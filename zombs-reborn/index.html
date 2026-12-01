@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZOMBS // Reborn</title>
+  </head>
+  <body>
+    <canvas id="game-canvas"></canvas>
+
+    <div id="hud">
+      <!-- RISORSE + VITA + EQUIPAGGIAMENTO IN ALTO A SINISTRA -->
+      <div class="hud-box resources-box">
+        <div class="res-row"><span class="dot wood"></span><span>LEGNO</span><strong id="res-wood">0</strong></div>
+        <div class="res-row"><span class="dot stone"></span><span>PIETRA</span><strong id="res-stone">0</strong></div>
+        <div class="res-row"><span class="dot gold"></span><span>ORO</span><strong id="res-gold">0</strong></div>
+
+        <div class="hp-section">
+          <div class="hp-label"><span>TU</span><strong id="hp-player-text">100/100</strong></div>
+          <div class="hp-track"><div id="hp-player-fill" class="hp-fill player"></div></div>
+          <div class="hp-label"><span>STASH</span><strong id="hp-stash-text">—</strong></div>
+          <div class="hp-track"><div id="hp-stash-fill" class="hp-fill stash"></div></div>
+        </div>
+
+        <div id="player-loadout" class="loadout-bar"></div>
+        <button id="btn-shop" class="action-btn shop-btn">🛒 Armeria [B]</button>
+      </div>
+
+      <!-- CICLO GIORNO / NOTTE IN ALTO AL CENTRO -->
+      <div class="hud-box clock-box">
+        <div class="clock-head">
+          <strong id="phase-label">PREPARAZIONE</strong>
+          <span id="wave-label">Ondata 1</span>
+        </div>
+        <div class="clock-track">
+          <div id="clock-fill" class="clock-fill"></div>
+        </div>
+        <small id="hint-label">Raccogli risorse e piazza il Gold Stash [1] per iniziare!</small>
+      </div>
+
+      <!-- GESTIONE BASE & AZIONI DI MASSA IN ALTO A DESTRA -->
+      <div class="hud-box info-box">
+        <div class="box-head">
+          <span class="box-title">GESTIONE BASE</span>
+          <div class="sys-btns">
+            <button id="btn-mute" class="icon-btn" title="Audio [M]">🔊</button>
+            <button id="btn-newgame" class="icon-btn" title="Nuova Partita (cancella salvataggio)">🗑️</button>
+          </div>
+        </div>
+        <div class="info-line"><span>TAB</span> Arma &nbsp;<span>Q</span> Pozione &nbsp;<span>B</span> Shop</div>
+        <div class="quick-actions">
+          <button id="btn-repair" class="action-btn" disabled>🔧 Ripara Base (0O)</button>
+          <div class="mass-grid">
+            <button id="btn-up-walls" class="action-btn mini" disabled>⬆️ Mura</button>
+            <button id="btn-up-mines" class="action-btn mini" disabled>⬆️ Miniere</button>
+            <button id="btn-up-turrets" class="action-btn mini" disabled>⬆️ Torrette</button>
+          </div>
+          <button id="btn-skip" class="action-btn skip hidden">🌙 Inizia Notte Ora</button>
+        </div>
+      </div>
+
+      <!-- MINIMAPPA LIVE IN BASSO A SINISTRA -->
+      <div class="hud-box minimap-box">
+        <canvas id="minimap" width="156" height="156"></canvas>
+        <div class="minimap-footer">
+          <span id="save-status">Auto-save attivo</span>
+          <span id="best-wave-label">Record: 1</span>
+        </div>
+      </div>
+
+      <!-- ISPETTORE EDIFICIO SELEZIONATO (IN BASSO A DESTRA) -->
+      <div id="inspector-panel" class="hud-box inspector-box hidden"></div>
+
+      <!-- HOTBAR COSTRUZIONE IN BASSO -->
+      <div id="hotbar" class="hotbar"></div>
+
+      <!-- MODALE ARMERIA / SHOP [B] -->
+      <div id="shop-overlay" class="overlay hidden">
+        <div id="shop-modal" class="shop-modal"></div>
+      </div>
+
+      <!-- GAME OVER -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <div class="modal-box">
+          <h1>BASE DISTRUTTA</h1>
+          <p id="gameover-reason">Il tuo Gold Stash è caduto sotto l'orda.</p>
+          <div class="stats-row">
+            <div><span>ONDATE</span><strong id="stat-waves">1</strong></div>
+            <div><span>RECORD</span><strong id="stat-best">1</strong></div>
+            <div><span>UCCISI</span><strong id="stat-kills">0</strong></div>
+          </div>
+          <button id="btn-restart" class="restart-btn">🔄 NUOVA PARTITA</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

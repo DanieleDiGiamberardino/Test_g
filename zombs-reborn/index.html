@@ -4,77 +4,127 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ZOMBS // Reborn</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
   </head>
   <body>
     <canvas id="game-canvas"></canvas>
 
     <div id="hud">
-      <!-- RISORSE + VITA + EQUIPAGGIAMENTO IN ALTO A SINISTRA -->
-      <div class="hud-box resources-box">
-        <div class="res-row"><span class="dot wood"></span><span>LEGNO</span><strong id="res-wood">0</strong></div>
-        <div class="res-row"><span class="dot stone"></span><span>PIETRA</span><strong id="res-stone">0</strong></div>
-        <div class="res-row"><span class="dot gold"></span><span>ORO</span><strong id="res-gold">0</strong></div>
+      <!-- PANNELLO GIOCATORE: RISORSE + SALUTE + LOADOUT -->
+      <div class="game-panel resources-box">
+        <div class="res-grid">
+          <div class="res-pill wood">
+            <span class="res-ico">
+              <svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="4" fill="#b45309" stroke="#11151a" stroke-width="2.2"/><circle cx="17.5" cy="12" r="3" fill="#fde68a" stroke="#11151a" stroke-width="1.8"/></svg>
+            </span>
+            <strong id="res-wood">0</strong>
+          </div>
+          <div class="res-pill stone">
+            <span class="res-ico">
+              <svg viewBox="0 0 24 24"><polygon points="6,5 17,4 21,12 16,20 7,19 3,12" fill="#94a3b8" stroke="#11151a" stroke-width="2.2"/><polygon points="8,7 14,7 15,11 9,12" fill="#cbd5e1"/></svg>
+            </span>
+            <strong id="res-stone">0</strong>
+          </div>
+          <div class="res-pill gold">
+            <span class="res-ico">
+              <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#f5b82e" stroke="#11151a" stroke-width="2.2"/><circle cx="12" cy="12" r="4.5" fill="#fef08a"/></svg>
+            </span>
+            <strong id="res-gold">0</strong>
+          </div>
+        </div>
 
         <div class="hp-section">
-          <div class="hp-label"><span>TU</span><strong id="hp-player-text">100/100</strong></div>
-          <div class="hp-track"><div id="hp-player-fill" class="hp-fill player"></div></div>
-          <div class="hp-label"><span>STASH</span><strong id="hp-stash-text">—</strong></div>
-          <div class="hp-track"><div id="hp-stash-fill" class="hp-fill stash"></div></div>
+          <div class="bar-wrap">
+            <div class="bar-meta"><span>EROE</span><strong id="hp-player-text">100/100</strong></div>
+            <div class="bar-track"><div id="hp-player-fill" class="bar-fill player"></div></div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar-meta"><span>STASH</span><strong id="hp-stash-text">—</strong></div>
+            <div class="bar-track"><div id="hp-stash-fill" class="bar-fill stash"></div></div>
+          </div>
         </div>
 
         <div id="player-loadout" class="loadout-bar"></div>
-        <button id="btn-shop" class="action-btn shop-btn">🛒 Armeria [B]</button>
+
+        <button id="btn-shop" class="game-btn btn-gold shop-btn">
+          <span class="btn-svg">
+            <svg viewBox="0 0 24 24"><path d="M4 18h16v3H4zM6 14h12l2-6H4zM9 8V4h6v4" fill="#fef08a" stroke="#11151a" stroke-width="2" stroke-linejoin="round"/></svg>
+          </span>
+          <span>ARMERIA</span>
+          <span class="keycap">B</span>
+        </button>
       </div>
 
-      <!-- CICLO GIORNO / NOTTE IN ALTO AL CENTRO -->
-      <div class="hud-box clock-box">
+      <!-- BANNER CICLO GIORNO / NOTTE -->
+      <div class="game-panel clock-box">
         <div class="clock-head">
-          <strong id="phase-label">PREPARAZIONE</strong>
-          <span id="wave-label">Ondata 1</span>
+          <div class="phase-wrap">
+            <span id="phase-icon" class="phase-icon"></span>
+            <strong id="phase-label">PREPARAZIONE</strong>
+          </div>
+          <span id="wave-label" class="wave-pill">ONDATA 1</span>
         </div>
         <div class="clock-track">
           <div id="clock-fill" class="clock-fill"></div>
         </div>
-        <small id="hint-label">Raccogli risorse e piazza il Gold Stash [1] per iniziare!</small>
+        <small id="hint-label">Piazza il Gold Stash [1] per iniziare!</small>
+      </div>
+      
+      <!-- BARRA VITA BOSS (VISIBILE SOLO QUANDO COMPARE UN BOSS) -->
+      <div id="boss-bar" class="game-panel boss-bar hidden">
+        <div class="boss-head">
+          <strong id="boss-name">RE NON-MORTO</strong>
+          <span id="boss-hp-text">0 / 0</span>
+        </div>
+        <div class="bar-track boss-track">
+          <div id="boss-hp-fill" class="bar-fill boss"></div>
+        </div>
       </div>
 
-      <!-- GESTIONE BASE & AZIONI DI MASSA IN ALTO A DESTRA -->
-      <div class="hud-box info-box">
+      <!-- COMANDO BASE IN ALTO A DESTRA -->
+      <div class="game-panel info-box">
         <div class="box-head">
-          <span class="box-title">GESTIONE BASE</span>
+          <span class="box-title">BASE</span>
           <div class="sys-btns">
-            <button id="btn-mute" class="icon-btn" title="Audio [M]">🔊</button>
-            <button id="btn-newgame" class="icon-btn" title="Nuova Partita (cancella salvataggio)">🗑️</button>
+            <button id="btn-mute" class="game-btn icon-btn" title="Audio [M]"></button>
+            <button id="btn-newgame" class="game-btn icon-btn danger" title="Nuova Partita">
+              <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
           </div>
         </div>
-        <div class="info-line"><span>TAB</span> Arma &nbsp;<span>Q</span> Pozione &nbsp;<span>B</span> Shop</div>
+
         <div class="quick-actions">
-          <button id="btn-repair" class="action-btn" disabled>🔧 Ripara Base (0O)</button>
+          <button id="btn-repair" class="game-btn btn-slate" disabled>RIPARA BASE (0)</button>
           <div class="mass-grid">
-            <button id="btn-up-walls" class="action-btn mini" disabled>⬆️ Mura</button>
-            <button id="btn-up-mines" class="action-btn mini" disabled>⬆️ Miniere</button>
-            <button id="btn-up-turrets" class="action-btn mini" disabled>⬆️ Torrette</button>
+            <button id="btn-up-walls" class="game-btn btn-mini" disabled>MURA</button>
+            <button id="btn-up-mines" class="game-btn btn-mini" disabled>MINIERE</button>
+            <button id="btn-up-turrets" class="game-btn btn-mini" disabled>TORRI</button>
           </div>
-          <button id="btn-skip" class="action-btn skip hidden">🌙 Inizia Notte Ora</button>
+          <button id="btn-skip" class="game-btn btn-night hidden">INIZIA NOTTE</button>
         </div>
       </div>
 
-      <!-- MINIMAPPA LIVE IN BASSO A SINISTRA -->
-      <div class="hud-box minimap-box">
+      <!-- MINIMAPPA LIVE -->
+      <div class="game-panel minimap-box">
         <canvas id="minimap" width="156" height="156"></canvas>
         <div class="minimap-footer">
-          <span id="save-status">Auto-save attivo</span>
-          <span id="best-wave-label">Record: 1</span>
+          <span id="save-status">SALVATO</span>
+          <span id="best-wave-label">REC 1</span>
         </div>
       </div>
 
-      <!-- ISPETTORE EDIFICIO SELEZIONATO (IN BASSO A DESTRA) -->
-      <div id="inspector-panel" class="hud-box inspector-box hidden"></div>
+      <!-- ISPETTORE TATTICO EDIFICIO -->
+      <div id="inspector-panel" class="game-panel inspector-box hidden"></div>
 
-      <!-- HOTBAR COSTRUZIONE IN BASSO -->
+      <!-- HOTBAR COSTRUZIONE -->
       <div id="hotbar" class="hotbar"></div>
 
-      <!-- MODALE ARMERIA / SHOP [B] -->
+      <!-- MODALE ARMERIA [B] -->
       <div id="shop-overlay" class="overlay hidden">
         <div id="shop-modal" class="shop-modal"></div>
       </div>
@@ -82,14 +132,14 @@
       <!-- GAME OVER -->
       <div id="gameover-overlay" class="overlay hidden">
         <div class="modal-box">
-          <h1>BASE DISTRUTTA</h1>
-          <p id="gameover-reason">Il tuo Gold Stash è caduto sotto l'orda.</p>
+          <div class="modal-banner">BASE CADUTA</div>
+          <p id="gameover-reason">Il tuo Gold Stash è stato distrutto dall'orda.</p>
           <div class="stats-row">
-            <div><span>ONDATE</span><strong id="stat-waves">1</strong></div>
-            <div><span>RECORD</span><strong id="stat-best">1</strong></div>
-            <div><span>UCCISI</span><strong id="stat-kills">0</strong></div>
+            <div class="stat-pill"><span>ONDATE</span><strong id="stat-waves">1</strong></div>
+            <div class="stat-pill"><span>RECORD</span><strong id="stat-best">1</strong></div>
+            <div class="stat-pill"><span>UCCISI</span><strong id="stat-kills">0</strong></div>
           </div>
-          <button id="btn-restart" class="restart-btn">🔄 NUOVA PARTITA</button>
+          <button id="btn-restart" class="game-btn btn-green restart-btn">NUOVA PARTITA</button>
         </div>
       </div>
     </div>

@@ -116,7 +116,7 @@ export class Game {
     this.addFloatingText(
       this.player.x,
       this.player.y - 30,
-      `${item.icon} ${item.name} ${nextDef.tier}!`,
+      `${item.name} ${nextDef.tier}!`,
       nextDef.color
     );
     this.saveGame();
@@ -151,7 +151,7 @@ export class Game {
     if (this.gameOver || !this.hasStash()) return;
     try {
       const payload = {
-        v: 2,
+        v: 3,
         kills: this.kills,
         resources: this.resources,
         gear: this.gear,
@@ -306,6 +306,9 @@ export class Game {
             damage: sz.damage,
             angle: 0,
             attackCooldown: 0,
+            spitCooldown: 1.0,
+            slowTimer: 0,
+            slowFactor: 0,
             hitFlash: 0,
             dead: false,
             def,
@@ -313,6 +316,7 @@ export class Game {
         });
 
       this.projectiles = [];
+      this.enemyProjectiles = [];
       this.explosions = [];
       this.slashes = [];
       this.particles = [];
@@ -377,6 +381,7 @@ export class Game {
     this.buildings = [];
     this.zombies = [];
     this.projectiles = [];
+    this.enemyProjectiles = [];
     this.explosions = [];
     this.slashes = [];
     this.particles = [];
@@ -640,7 +645,7 @@ export class Game {
 
     if (count > 0) {
       this.sound.playUpgrade();
-      this.addFloatingText(this.player.x, this.player.y - 30, `⬆️ ${count} ${label} potenziati!`, '#4ade80');
+      this.addFloatingText(this.player.x, this.player.y - 30, `${count} ${label} potenziati!`, '#4ade80');
       this.saveGame();
       this.emitHud();
     }
@@ -767,7 +772,11 @@ export class Game {
     const cy = gy + pxSize / 2;
     if (Math.hypot(cx - this.player.x, cy - this.player.y) > 330) valid = false;
 
-    if (!def.isDoor && this.circleRectOverlap(this.player.x, this.player.y, this.player.radius + 2, gx, gy, pxSize, pxSize)) {
+    if (
+      !def.isDoor &&
+      !def.isTrap &&
+      this.circleRectOverlap(this.player.x, this.player.y, this.player.radius + 2, gx, gy, pxSize, pxSize)
+    ) {
       valid = false;
     }
 
@@ -834,9 +843,8 @@ export class Game {
     this.emitHud();
   }
 
-  // --- ATTACCO & RACCOLTA (PICCONE / SPADA / ARCO) ---
+  // --- ATTACCO & RACCOLTA ---
   performAttack() {
-    // 1. ARCO (a distanza)
     if (this.activeWeapon === 'bow' && this.gear.bow > 0) {
       const cfg = SHOP_ITEMS.bow.levels[this.gear.bow - 1];
       this.player.swingTimer = 0.16;
@@ -852,12 +860,13 @@ export class Game {
         radius: 5,
         color: cfg.color,
         splash: 0,
+        slow: 0,
+        slowDuration: 0,
         life: cfg.range / cfg.speed + 0.1,
       });
       return;
     }
 
-    // 2. SPADA (fendente ad arco ampio)
     if (this.activeWeapon === 'sword' && this.gear.sword > 0) {
       const cfg = SHOP_ITEMS.sword.levels[this.gear.sword - 1];
       this.player.swingTimer = 0.22;
@@ -874,7 +883,7 @@ export class Game {
         maxLife: 0.18,
       });
 
-      const halfArc = 1.15; // ~65 gradi per lato (arco totale 130°)
+      const halfArc = 1.15;
       for (let i = this.zombies.length - 1; i >= 0; i--) {
         const z = this.zombies[i];
         const dx = z.x - this.player.x;
@@ -885,9 +894,10 @@ export class Game {
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
           if (Math.abs(diff) <= halfArc) {
+            const kb = z.def.isBoss ? cfg.knockback * 0.2 : cfg.knockback;
             const pushAngle = Math.atan2(dy, dx);
-            z.x += Math.cos(pushAngle) * cfg.knockback;
-            z.y += Math.sin(pushAngle) * cfg.knockback;
+            z.x += Math.cos(pushAngle) * kb;
+            z.y += Math.sin(pushAngle) * kb;
             this.damageZombie(z, cfg.damage);
           }
         }
@@ -895,7 +905,6 @@ export class Game {
       return;
     }
 
-    // 3. PICCONE (raccolta risorse + difesa base)
     const pick = SHOP_ITEMS.pickaxe.levels[this.gear.pickaxe - 1];
     this.player.swingTimer = 0.22;
     this.player.swingCooldown = pick.cooldown;
@@ -907,9 +916,10 @@ export class Game {
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
       if (Math.hypot(z.x - hitX, z.y - hitY) < z.radius + hitRadius) {
+        const kb = z.def.isBoss ? 4 : 18;
         const pushAngle = Math.atan2(z.y - this.player.y, z.x - this.player.x);
-        z.x += Math.cos(pushAngle) * 18;
-        z.y += Math.sin(pushAngle) * 18;
+        z.x += Math.cos(pushAngle) * kb;
+        z.y += Math.sin(pushAngle) * kb;
         this.damageZombie(z, pick.damage);
       }
     }
@@ -935,33 +945,121 @@ export class Game {
     }
   }
 
-  damageZombie(z, dmg) {
+  damageZombie(z, dmg, silent = false) {
     z.hp -= dmg;
     z.hitFlash = 1.0;
-    this.sound.playHitZombie();
-    this.spawnParticles(z.x, z.y, '#84cc16', 4);
+    if (!silent) {
+      this.sound.playHitZombie();
+      this.spawnParticles(z.x, z.y, z.def.id === 'boss' ? '#c084fc' : '#84cc16', 4);
+    }
 
     if (z.hp <= 0 && !z.dead) {
       z.dead = true;
       this.kills += 1;
       this.resources.gold += z.def.goldDrop;
-      this.spawnParticles(z.x, z.y, '#4d7c0f', 12);
-      this.addFloatingText(z.x, z.y - 12, `+${z.def.goldDrop}O`, '#facc15');
+      this.spawnParticles(z.x, z.y, z.def.isBoss ? '#c084fc' : '#4d7c0f', z.def.isBoss ? 32 : 12);
+      this.addFloatingText(
+        z.x,
+        z.y - 12,
+        z.def.isBoss ? `BOSS SCONFITTO! +${z.def.goldDrop}O` : `+${z.def.goldDrop}O`,
+        z.def.isBoss ? '#e9d5ff' : '#facc15'
+      );
+      if (z.def.isBoss) this.sound.playUpgrade();
     }
   }
 
-  // --- ONDATE ZOMBIE ---
+  detonateBomber(z) {
+    if (z.dead) return;
+    z.dead = true;
+    const rad = z.def.explodeRadius || 85;
+    this.sound.playExplosion();
+    this.explosions.push({ x: z.x, y: z.y, radius: rad, color: '#ef4444', life: 0.34, maxLife: 0.34 });
+    this.spawnParticles(z.x, z.y, '#fb923c', 22);
+
+    // Danno al giocatore se nel raggio
+    if (Math.hypot(this.player.x - z.x, this.player.y - z.y) <= rad + this.player.radius) {
+      const dmg = Math.max(1, Math.round(z.damage * 0.7 * (1 - this.getPlayerDamageReduction())));
+      this.player.hp = Math.max(0, this.player.hp - dmg);
+      this.player.hitFlash = 1.0;
+      this.sound.playPlayerHurt();
+      if (this.player.hp <= 0) {
+        this.triggerGameOver('Un Kamikaze ti ha fatto saltare in aria!');
+        return;
+      }
+    }
+
+    // Danno agli edifici nel raggio
+    for (let i = this.buildings.length - 1; i >= 0; i--) {
+      const b = this.buildings[i];
+      if (b.def.isTrap) continue;
+      if (this.circleRectOverlap(z.x, z.y, rad, b.x, b.y, b.w, b.h)) {
+        b.hp -= z.damage;
+        b.hitFlash = 1.0;
+        if (b.hp <= 0) {
+          this.spawnParticles(b.cx, b.cy, '#ef4444', 14);
+          const wasStash = b.id === 'stash';
+          if (this.selectedEntity === b) this.selectedEntity = null;
+          this.buildings.splice(i, 1);
+          if (wasStash) {
+            this.triggerGameOver('Un Kamikaze ha distrutto il tuo Gold Stash!');
+            return;
+          }
+        }
+      }
+    }
+  }
+
+  // --- ONDATE ZOMBIE & BOSS ---
   startNightWave() {
     this.isNight = true;
-    this.phaseTimer = NIGHT_DURATION;
+    this.phaseTimer = NIGHT_DURATION + (this.dayNumber % 5 === 0 ? 12 : 0);
     this.zombiesToSpawn = 6 + this.dayNumber * 4;
     this.spawnCooldown = 0.6;
-    this.sound.playNightAlarm();
+
     const stash = this.getStash();
-    if (stash) {
-      this.addFloatingText(stash.cx, stash.y - 20, `🌙 ONDATA ${this.dayNumber}!`, '#818cf8');
+    if (this.dayNumber % 5 === 0) {
+      this.spawnBoss();
+      this.sound.playBossSpawn();
+      if (stash) {
+        this.addFloatingText(stash.cx, stash.y - 24, `BOSS IN ARRIVO — ONDATA ${this.dayNumber}!`, '#c084fc');
+      }
+    } else {
+      this.sound.playNightAlarm();
+      if (stash) {
+        this.addFloatingText(stash.cx, stash.y - 20, `ONDATA ${this.dayNumber}!`, '#818cf8');
+      }
     }
     this.saveGame();
+  }
+
+  spawnBoss() {
+    const stash = this.getStash();
+    if (!stash) return;
+    const def = ZOMBIE_TYPES.boss;
+    const bossTier = Math.max(1, Math.floor(this.dayNumber / 5));
+    const hp = Math.round(def.hp * (1 + (bossTier - 1) * 0.85));
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 680;
+    const x = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cx + Math.cos(angle) * dist));
+    const y = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cy + Math.sin(angle) * dist));
+
+    this.zombies.push({
+      x,
+      y,
+      radius: def.radius,
+      hp,
+      maxHp: hp,
+      speed: def.speed,
+      damage: Math.round(def.damage * (1 + (bossTier - 1) * 0.35)),
+      angle: 0,
+      attackCooldown: 0,
+      spitCooldown: 2.0,
+      slowTimer: 0,
+      slowFactor: 0,
+      hitFlash: 0,
+      dead: false,
+      def,
+    });
   }
 
   spawnOneZombie() {
@@ -970,8 +1068,10 @@ export class Game {
 
     let typeKey = 'walker';
     const r = Math.random();
-    if (this.dayNumber >= 3 && r < 0.22) typeKey = 'brute';
-    else if (this.dayNumber >= 2 && r < 0.52) typeKey = 'runner';
+    if (this.dayNumber >= 5 && r < 0.14) typeKey = 'bomber';
+    else if (this.dayNumber >= 4 && r < 0.28) typeKey = 'spitter';
+    else if (this.dayNumber >= 3 && r < 0.44) typeKey = 'brute';
+    else if (this.dayNumber >= 2 && r < 0.68) typeKey = 'runner';
 
     const def = ZOMBIE_TYPES[typeKey];
     const hpScale = 1 + (this.dayNumber - 1) * 0.22;
@@ -991,6 +1091,9 @@ export class Game {
       damage: Math.round(def.damage * (1 + (this.dayNumber - 1) * 0.12)),
       angle: 0,
       attackCooldown: 0,
+      spitCooldown: 0.8 + Math.random() * 0.8,
+      slowTimer: 0,
+      slowFactor: 0,
       hitFlash: 0,
       dead: false,
       def,
@@ -1006,7 +1109,7 @@ export class Game {
       if (this.spawnCooldown <= 0) {
         this.spawnOneZombie();
         this.zombiesToSpawn -= 1;
-        this.spawnCooldown = Math.max(0.25, 1.25 - this.dayNumber * 0.08);
+        this.spawnCooldown = Math.max(0.24, 1.25 - this.dayNumber * 0.08);
       }
     }
 
@@ -1018,9 +1121,15 @@ export class Game {
       }
       if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt * 6);
       if (z.attackCooldown > 0) z.attackCooldown -= dt;
+      if (z.spitCooldown > 0) z.spitCooldown -= dt;
+      if (z.slowTimer > 0) {
+        z.slowTimer = Math.max(0, z.slowTimer - dt);
+        if (z.slowTimer === 0) z.slowFactor = 0;
+      }
 
+      // Di giorno gli zombie normali bruciano (il Boss resiste un po' di più)
       if (!this.isNight) {
-        z.hp -= 45 * dt;
+        z.hp -= (z.def.isBoss ? 120 : 45) * dt;
         if (Math.random() < dt * 8) this.spawnParticles(z.x, z.y, '#f97316', 2);
         if (z.hp <= 0) {
           this.spawnParticles(z.x, z.y, '#fb923c', 8);
@@ -1030,13 +1139,34 @@ export class Game {
       }
 
       const distToPlayer = Math.hypot(this.player.x - z.x, this.player.y - z.y);
-      const targetX = distToPlayer < 170 ? this.player.x : stash.cx;
-      const targetY = distToPlayer < 170 ? this.player.y : stash.cy;
+      const targetX = distToPlayer < 175 ? this.player.x : stash.cx;
+      const targetY = distToPlayer < 175 ? this.player.y : stash.cy;
+      const distToTarget = Math.hypot(targetX - z.x, targetY - z.y);
 
       z.angle = Math.atan2(targetY - z.y, targetX - z.x);
-      z.x += Math.cos(z.angle) * z.speed * dt;
-      z.y += Math.sin(z.angle) * z.speed * dt;
+      const effSpeed = z.speed * (1 - (z.slowFactor || 0));
 
+      // Sputatore: si ferma a distanza e spara globi di acido
+      if (z.def.spitRange && distToTarget <= z.def.spitRange) {
+        if (z.spitCooldown <= 0) {
+          z.spitCooldown = z.def.attackRate;
+          this.sound.playSpit();
+          this.enemyProjectiles.push({
+            x: z.x + Math.cos(z.angle) * (z.radius + 4),
+            y: z.y + Math.sin(z.angle) * (z.radius + 4),
+            vx: Math.cos(z.angle) * 320,
+            vy: Math.sin(z.angle) * 320,
+            damage: z.damage,
+            radius: 6,
+            life: 1.0,
+          });
+        }
+      } else {
+        z.x += Math.cos(z.angle) * effSpeed * dt;
+        z.y += Math.sin(z.angle) * effSpeed * dt;
+      }
+
+      // Separazione tra zombie
       for (let j = i - 1; j >= 0; j--) {
         const o = this.zombies[j];
         const dx = z.x - o.x;
@@ -1052,9 +1182,15 @@ export class Game {
         }
       }
 
+      // Collisione & Attacco contro il giocatore
       const pDist = Math.hypot(z.x - this.player.x, z.y - this.player.y);
       const pMin = z.radius + this.player.radius;
       if (pDist < pMin && pDist > 0.01) {
+        if (z.def.explodeRadius) {
+          this.detonateBomber(z);
+          if (this.gameOver) return;
+          continue;
+        }
         const push = pMin - pDist;
         z.x += ((z.x - this.player.x) / pDist) * push;
         z.y += ((z.y - this.player.y) / pDist) * push;
@@ -1072,6 +1208,7 @@ export class Game {
         }
       }
 
+      // Collisione con Edifici & Trappole
       for (let bIdx = this.buildings.length - 1; bIdx >= 0; bIdx--) {
         const b = this.buildings[bIdx];
         const closestX = Math.max(b.x, Math.min(z.x, b.x + b.w));
@@ -1081,6 +1218,28 @@ export class Game {
         const dist = Math.hypot(dx, dy);
 
         if (dist < z.radius) {
+          // Trappola a Chiodi: lascia passare ma danneggia e rallenta
+          if (b.def.isTrap) {
+            this.damageZombie(z, b.stats.trapDps * dt, true);
+            z.slowTimer = Math.max(z.slowTimer, 0.25);
+            z.slowFactor = Math.max(z.slowFactor, 0.25);
+            b.hp -= (z.def.isBoss ? 18 : 6) * dt;
+            if (Math.random() < dt * 5) this.spawnParticles(z.x, z.y, '#cbd5e1', 1);
+            if (b.hp <= 0) {
+              if (this.selectedEntity === b) this.selectedEntity = null;
+              this.buildings.splice(bIdx, 1);
+            }
+            if (z.dead) break;
+            continue;
+          }
+
+          // Kamikaze: esplode sull'edificio!
+          if (z.def.explodeRadius) {
+            this.detonateBomber(z);
+            if (this.gameOver) return;
+            break;
+          }
+
           if (dist > 0.01) {
             const push = z.radius - dist;
             z.x += (dx / dist) * push;
@@ -1107,6 +1266,57 @@ export class Game {
         }
       }
     }
+
+    // Proiettili nemici (Acido degli Sputatori)
+    for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+      const ep = this.enemyProjectiles[i];
+      ep.x += ep.vx * dt;
+      ep.y += ep.vy * dt;
+      ep.life -= dt;
+
+      let hit = false;
+
+      if (Math.hypot(this.player.x - ep.x, this.player.y - ep.y) < this.player.radius + ep.radius) {
+        hit = true;
+        const dmg = Math.max(1, Math.round(ep.damage * (1 - this.getPlayerDamageReduction())));
+        this.player.hp = Math.max(0, this.player.hp - dmg);
+        this.player.hitFlash = 1.0;
+        this.sound.playPlayerHurt();
+        this.spawnParticles(ep.x, ep.y, '#a3e635', 6);
+        if (this.player.hp <= 0) {
+          this.triggerGameOver('Sei stato sciolto dall’acido di uno Sputatore!');
+          return;
+        }
+      }
+
+      if (!hit) {
+        for (let bIdx = this.buildings.length - 1; bIdx >= 0; bIdx--) {
+          const b = this.buildings[bIdx];
+          if (b.def.isTrap) continue;
+          if (this.circleRectOverlap(ep.x, ep.y, ep.radius, b.x, b.y, b.w, b.h)) {
+            hit = true;
+            b.hp -= ep.damage;
+            b.hitFlash = 1.0;
+            this.spawnParticles(ep.x, ep.y, '#a3e635', 6);
+            if (b.hp <= 0) {
+              this.sound.playExplosion();
+              const wasStash = b.id === 'stash';
+              if (this.selectedEntity === b) this.selectedEntity = null;
+              this.buildings.splice(bIdx, 1);
+              if (wasStash) {
+                this.triggerGameOver('Gli Sputatori hanno distrutto il tuo Gold Stash!');
+                return;
+              }
+            }
+            break;
+          }
+        }
+      }
+
+      if (hit || ep.life <= 0) {
+        this.enemyProjectiles.splice(i, 1);
+      }
+    }
   }
 
   // --- TORRETTE CON AI TARGETING ---
@@ -1124,6 +1334,9 @@ export class Game {
       if (b.targetMode === 'strongest') score = z.hp * 10 - d * 0.01;
       else if (b.targetMode === 'weakest') score = -z.hp * 10 - d * 0.01;
       else if (b.targetMode === 'fastest') score = z.speed * 10 - d * 0.01;
+
+      // Torre Gelo preferisce leggermente chi non è ancora rallentato
+      if (b.id === 'frost' && z.slowTimer <= 0.2) score += 220;
 
       if (score > bestScore) {
         bestScore = score;
@@ -1154,6 +1367,7 @@ export class Game {
           b.recoil = 1.0;
 
           if (b.id === 'cannon') this.sound.playCannon();
+          else if (b.id === 'frost') this.sound.playFrost();
           else this.sound.playArrow();
 
           this.projectiles.push({
@@ -1163,8 +1377,10 @@ export class Game {
             vy: Math.sin(b.angle) * t.projSpeed,
             damage: t.damage,
             radius: t.projRadius,
-            color: b.level >= 5 ? TIERS[b.level].trim : t.projColor,
+            color: b.id === 'frost' ? '#7dd3fc' : b.level >= 5 ? TIERS[b.level].trim : t.projColor,
             splash: t.splash,
+            slow: t.slow || 0,
+            slowDuration: t.slowDuration || 0,
             life: t.range / t.projSpeed + 0.15,
           });
         }
@@ -1183,11 +1399,24 @@ export class Game {
         if (Math.hypot(z.x - pr.x, z.y - pr.y) < z.radius + pr.radius) {
           hit = true;
           if (pr.splash > 0) {
-            this.sound.playExplosion();
-            this.explosions.push({ x: pr.x, y: pr.y, radius: pr.splash, life: 0.28, maxLife: 0.28 });
-            this.spawnParticles(pr.x, pr.y, '#fb923c', 14);
+            const isFrost = pr.slow > 0;
+            if (!isFrost) this.sound.playExplosion();
+            this.explosions.push({
+              x: pr.x,
+              y: pr.y,
+              radius: pr.splash,
+              color: isFrost ? '#38bdf8' : '#fb923c',
+              life: 0.28,
+              maxLife: 0.28,
+            });
+            this.spawnParticles(pr.x, pr.y, isFrost ? '#bae6fd' : '#fb923c', isFrost ? 10 : 14);
             for (const oz of this.zombies) {
               if (!oz.dead && Math.hypot(oz.x - pr.x, oz.y - pr.y) <= pr.splash + oz.radius) {
+                if (isFrost) {
+                  const bossResist = oz.def.isBoss ? 0.5 : 1;
+                  oz.slowTimer = Math.max(oz.slowTimer, pr.slowDuration * bossResist);
+                  oz.slowFactor = Math.max(oz.slowFactor, pr.slow * bossResist);
+                }
                 this.damageZombie(oz, pr.damage);
               }
             }
@@ -1243,7 +1472,7 @@ export class Game {
   }
 
   addFloatingText(x, y, text, color) {
-    this.floatingTexts.push({ x, y, text, color, life: 0.9, maxLife: 0.9 });
+    this.floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
   }
 
   // --- FISICA ---
@@ -1273,7 +1502,7 @@ export class Game {
     }
 
     for (const b of this.buildings) {
-      if (b.def.isDoor) continue;
+      if (b.def.isDoor || b.def.isTrap) continue;
       const closestX = Math.max(b.x, Math.min(p.x, b.x + b.w));
       const closestY = Math.max(b.y, Math.min(p.y, b.y + b.h));
       const dx = p.x - closestX;
@@ -1355,7 +1584,7 @@ export class Game {
           }
           this.phaseTimer = DAY_DURATION;
           this.sound.playDawn();
-          this.addFloatingText(this.player.x, this.player.y - 34, `☀️ ALBA — GIORNO ${this.dayNumber}`, '#fde047');
+          this.addFloatingText(this.player.x, this.player.y - 34, `ALBA — GIORNO ${this.dayNumber}`, '#fde047');
           this.saveGame();
         }
       }
@@ -1403,8 +1632,12 @@ export class Game {
   }
 
   emitHud() {
-    const duration = this.isNight ? NIGHT_DURATION : DAY_DURATION;
+    const duration = this.isNight
+      ? NIGHT_DURATION + (this.dayNumber % 5 === 0 ? 12 : 0)
+      : DAY_DURATION;
     const stash = this.getStash();
+    const activeBoss = this.zombies.find((z) => !z.dead && z.def.isBoss) || null;
+
     this.onHudUpdate({
       resources: this.resources,
       gear: this.gear,
@@ -1416,10 +1649,13 @@ export class Game {
       stashHp: stash ? Math.ceil(stash.hp) : null,
       stashMaxHp: stash ? stash.maxHp : null,
       stashLevel: stash ? stash.level : 0,
+      boss: activeBoss
+        ? { name: activeBoss.def.name, hp: Math.ceil(activeBoss.hp), maxHp: activeBoss.maxHp }
+        : null,
       repairCost: this.getRepairAllCost(),
-      upWallsCount: this.countUpgradeableOfTypes(['wall', 'door']),
+      upWallsCount: this.countUpgradeableOfTypes(['wall', 'door', 'trap']),
       upMinesCount: this.countUpgradeableOfTypes(['mine']),
-      upTurretsCount: this.countUpgradeableOfTypes(['arrow', 'cannon']),
+      upTurretsCount: this.countUpgradeableOfTypes(['arrow', 'cannon', 'frost']),
       cycleStarted: this.cycleStarted,
       isNight: this.isNight,
       dayNumber: this.dayNumber,
@@ -1490,8 +1726,12 @@ export class Game {
       }
     }
 
+    // Disegna prima le Trappole (sul terreno), poi gli altri edifici
     for (const b of this.buildings) {
-      this.drawBuilding(ctx, b);
+      if (b.def.isTrap) this.drawBuilding(ctx, b);
+    }
+    for (const b of this.buildings) {
+      if (!b.def.isTrap) this.drawBuilding(ctx, b);
     }
 
     const preview = this.getPlacementPreview();
@@ -1522,7 +1762,6 @@ export class Game {
       this.drawZombie(ctx, z);
     }
 
-    // Scie fendente Spada
     for (const sl of this.slashes) {
       const alpha = Math.max(0, sl.life / sl.maxLife);
       ctx.save();
@@ -1540,6 +1779,7 @@ export class Game {
 
     this.drawPlayer(ctx);
 
+    // Proiettili amici
     for (const pr of this.projectiles) {
       ctx.fillStyle = pr.color;
       ctx.strokeStyle = '#1e293b';
@@ -1550,10 +1790,21 @@ export class Game {
       ctx.stroke();
     }
 
+    // Globi acido nemici
+    for (const ep of this.enemyProjectiles) {
+      ctx.fillStyle = '#a3e635';
+      ctx.strokeStyle = '#365314';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(ep.x, ep.y, ep.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     for (const ex of this.explosions) {
       const p = 1 - ex.life / ex.maxLife;
       ctx.globalAlpha = 1 - p;
-      ctx.fillStyle = '#fb923c';
+      ctx.fillStyle = ex.color || '#fb923c';
       ctx.beginPath();
       ctx.arc(ex.x, ex.y, ex.radius * (0.4 + p * 0.65), 0, Math.PI * 2);
       ctx.fill();
@@ -1569,7 +1820,7 @@ export class Game {
     }
     ctx.globalAlpha = 1;
 
-    ctx.font = 'bold 13px Segoe UI, sans-serif';
+    ctx.font = 'bold 13px Rubik, Segoe UI, sans-serif';
     ctx.textAlign = 'center';
     for (const ft of this.floatingTexts) {
       ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
@@ -1615,11 +1866,18 @@ export class Game {
       }
     }
 
-    mctx.fillStyle = '#ef4444';
     for (const z of this.zombies) {
-      mctx.beginPath();
-      mctx.arc(z.x * scale, z.y * scale, z.def.id === 'brute' ? 2.6 : 1.8, 0, Math.PI * 2);
-      mctx.fill();
+      if (z.def.isBoss) {
+        mctx.fillStyle = '#c084fc';
+        mctx.beginPath();
+        mctx.arc(z.x * scale, z.y * scale, 4.5, 0, Math.PI * 2);
+        mctx.fill();
+      } else {
+        mctx.fillStyle = z.def.id === 'bomber' ? '#fb923c' : '#ef4444';
+        mctx.beginPath();
+        mctx.arc(z.x * scale, z.y * scale, z.def.id === 'brute' ? 2.6 : 1.8, 0, Math.PI * 2);
+        mctx.fill();
+      }
     }
 
     mctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
@@ -1636,16 +1894,31 @@ export class Game {
   }
 
   drawZombie(ctx, z) {
+    const now = performance.now() * 0.001;
     ctx.save();
     ctx.translate(z.x, z.y);
     ctx.rotate(z.angle);
 
-    const bodyCol = z.hitFlash > 0.25 ? '#ffffff' : z.def.color;
+    let bodyCol = z.def.color;
+    if (z.def.id === 'bomber') {
+      const pulse = 0.5 + 0.5 * Math.sin(now * 14);
+      bodyCol = pulse > 0.55 ? '#ef4444' : '#b91c1c';
+    }
+    if (z.hitFlash > 0.25) bodyCol = '#ffffff';
     const handCol = z.hitFlash > 0.25 ? '#ffffff' : z.def.handColor;
+
+    // Aura Boss
+    if (z.def.isBoss) {
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(0, 0, z.radius + 7 + Math.sin(now * 5) * 2, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     ctx.fillStyle = handCol;
     ctx.strokeStyle = '#142609';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = z.def.isBoss ? 4.5 : 3;
     [-1, 1].forEach((side) => {
       ctx.beginPath();
       ctx.arc(z.radius * 0.85, side * z.radius * 0.62, z.radius * 0.34, 0, Math.PI * 2);
@@ -1659,13 +1932,49 @@ export class Game {
     ctx.fill();
     ctx.stroke();
 
+    // Dettagli speciali
+    if (z.def.id === 'bomber') {
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath();
+      ctx.arc(0, 0, 6 + Math.sin(now * 16) * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (z.def.id === 'spitter') {
+      ctx.fillStyle = '#a3e635';
+      ctx.beginPath();
+      ctx.arc(6, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (z.def.isBoss) {
+      // Corona del Boss
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-12, -14);
+      ctx.lineTo(10, -8);
+      ctx.lineTo(2, 0);
+      ctx.lineTo(10, 8);
+      ctx.lineTo(-12, 14);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Alone ghiacciato se rallentato
+    if (z.slowTimer > 0) {
+      ctx.strokeStyle = '#7dd3fc';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, z.radius + 3, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
     ctx.restore();
 
-    if (z.hp < z.maxHp) {
+    if (z.hp < z.maxHp && !z.def.isBoss) {
       const bw = z.radius * 2;
       ctx.fillStyle = 'rgba(0,0,0,0.65)';
       ctx.fillRect(z.x - bw / 2, z.y - z.radius - 10, bw, 5);
-      ctx.fillStyle = '#ef4444';
+      ctx.fillStyle = z.slowTimer > 0 ? '#38bdf8' : '#ef4444';
       ctx.fillRect(z.x - bw / 2, z.y - z.radius - 10, bw * Math.max(0, z.hp / z.maxHp), 5);
     }
   }
@@ -1747,7 +2056,7 @@ export class Game {
     ctx.fillRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
     ctx.strokeRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4);
 
-    if (b.level >= 2 && b.id !== 'wall' && b.id !== 'door') {
+    if (b.level >= 2 && b.id !== 'wall' && b.id !== 'door' && b.id !== 'trap') {
       ctx.strokeStyle = tier.trim;
       ctx.lineWidth = 3;
       ctx.strokeRect(b.x + 7, b.y + 7, b.w - 14, b.h - 14);
@@ -1837,6 +2146,23 @@ export class Game {
       ctx.arc(b.cx - 7, b.cy, 3, 0, Math.PI * 2);
       ctx.arc(b.cx + 7, b.cy, 3, 0, Math.PI * 2);
       ctx.fill();
+    } else if (b.id === 'trap') {
+      // Griglia metallica con 4 punte metalliche/color Tier
+      ctx.fillStyle = b.level >= 3 ? tier.trim : '#e2e8f0';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      [
+        [b.cx - 10, b.cy - 10],
+        [b.cx + 10, b.cy - 10],
+        [b.cx - 10, b.cy + 10],
+        [b.cx + 10, b.cy + 10],
+        [b.cx, b.cy],
+      ].forEach(([sx, sy]) => {
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      });
     } else if (b.id === 'arrow') {
       ctx.save();
       ctx.translate(b.cx, b.cy);
@@ -1940,6 +2266,40 @@ export class Game {
       ctx.fill();
       ctx.stroke();
       ctx.restore();
+    } else if (b.id === 'frost') {
+      // === TORRE GELO (Cristallo criogenico rotante) ===
+      ctx.save();
+      ctx.translate(b.cx, b.cy);
+      ctx.rotate(b.angle);
+      const kick = b.recoil * 4;
+
+      ctx.fillStyle = '#082f49';
+      ctx.strokeStyle = '#0c4a6e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, 23, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Cristallo puntato verso il bersaglio
+      ctx.fillStyle = '#38bdf8';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(30 - kick, 0);
+      ctx.lineTo(4 - kick, -13);
+      ctx.lineTo(-14 - kick, 0);
+      ctx.lineTo(4 - kick, 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Nucleo luminoso
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath();
+      ctx.arc(2 - kick, 0, 6 + Math.sin(now * 6) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
     }
 
     ctx.restore();
@@ -1952,7 +2312,7 @@ export class Game {
       ctx.fillRect(b.x + 4, b.y + 4, 21, 15);
       ctx.strokeRect(b.x + 4, b.y + 4, 21, 15);
       ctx.fillStyle = tier.badge;
-      ctx.font = 'bold 10px Segoe UI, sans-serif';
+      ctx.font = 'bold 10px Rubik, Segoe UI, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(`L${b.level}`, b.x + 14.5, b.y + 15);
       ctx.restore();
@@ -1977,7 +2337,6 @@ export class Game {
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
 
-    // Arma attiva in mano
     if (this.activeWeapon === 'bow' && this.gear.bow > 0) {
       const bowCol = SHOP_ITEMS.bow.levels[this.gear.bow - 1].color;
       ctx.save();
@@ -2001,7 +2360,6 @@ export class Game {
       const swCol = SHOP_ITEMS.sword.levels[this.gear.sword - 1].color;
       ctx.save();
       ctx.rotate(-0.65 + swingOffset * 1.45);
-      // Impugnatura + guardia
       ctx.fillStyle = '#78350f';
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 2.5;
@@ -2010,7 +2368,6 @@ export class Game {
       ctx.fillStyle = '#facc15';
       ctx.fillRect(18, 5, 4, 17);
       ctx.strokeRect(18, 5, 4, 17);
-      // Lama
       ctx.fillStyle = swCol;
       ctx.beginPath();
       ctx.moveTo(22, 10);
@@ -2021,7 +2378,6 @@ export class Game {
       ctx.stroke();
       ctx.restore();
     } else {
-      // Piccone (colore punta in base al Tier)
       const pickCol = SHOP_ITEMS.pickaxe.levels[this.gear.pickaxe - 1].color;
       ctx.save();
       ctx.rotate(-0.45 + swingOffset);
@@ -2036,7 +2392,6 @@ export class Game {
       ctx.restore();
     }
 
-    // Manine
     ctx.fillStyle = p.hitFlash > 0.2 ? '#fca5a5' : '#fcd34d';
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 3.5;
@@ -2053,14 +2408,12 @@ export class Game {
     ctx.fill();
     ctx.stroke();
 
-    // Corpo circolare
     ctx.fillStyle = p.hitFlash > 0.2 ? '#ef4444' : '#fbbf24';
     ctx.beginPath();
     ctx.arc(0, 0, p.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Corazza visibile se Armatura >= Lv. 1
     if (this.gear.armor > 0) {
       const armCol = SHOP_ITEMS.armor.levels[this.gear.armor - 1].color;
       ctx.strokeStyle = armCol;
@@ -2110,6 +2463,9 @@ export class Game {
 
     for (const pr of this.projectiles) {
       cutLight(pr.x, pr.y, pr.splash > 0 ? 110 : 70);
+    }
+    for (const ep of this.enemyProjectiles) {
+      cutLight(ep.x, ep.y, 65);
     }
     for (const ex of this.explosions) {
       cutLight(ex.x, ex.y, ex.radius * 2.1);

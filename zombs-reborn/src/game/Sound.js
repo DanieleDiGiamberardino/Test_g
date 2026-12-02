@@ -169,4 +169,22 @@ playMine() {
     this.tone(587.33, 0.09, 'triangle', 0.08, 0);
     this.tone(880, 0.14, 'sine', 0.08, 0.07);
   }
+  playFrost() {
+    if (!this.canPlay('frost', 80)) return;
+    this.tone(1180, 0.09, 'sine', 0.045, 0, 1760);
+    this.tone(1760, 0.1, 'triangle', 0.03, 0.02, 980);
+  }
+
+  playSpit() {
+    if (!this.canPlay('spit', 120)) return;
+    this.tone(320, 0.09, 'sawtooth', 0.04, 0, 140);
+    this.noise(0.06, 0.05, 1100, 'bandpass');
+  }
+
+  playBossSpawn() {
+    if (!this.canPlay('boss', 800)) return;
+    this.tone(92, 0.55, 'sawtooth', 0.12, 0, 68);
+    this.tone(138, 0.55, 'sawtooth', 0.08, 0.05, 103);
+    this.tone(68, 0.7, 'triangle', 0.12, 0.45, 52);
+  }
 }

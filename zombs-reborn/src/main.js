@@ -19,10 +19,15 @@ const elHpPlayerFill = document.getElementById('hp-player-fill');
 const elHpStashText = document.getElementById('hp-stash-text');
 const elHpStashFill = document.getElementById('hp-stash-fill');
 const elLoadout = document.getElementById('player-loadout');
+const elPhaseIcon = document.getElementById('phase-icon');
 const elPhase = document.getElementById('phase-label');
 const elWave = document.getElementById('wave-label');
 const elClockFill = document.getElementById('clock-fill');
 const elHint = document.getElementById('hint-label');
+const elBossBar = document.getElementById('boss-bar');
+const elBossName = document.getElementById('boss-name');
+const elBossHpText = document.getElementById('boss-hp-text');
+const elBossHpFill = document.getElementById('boss-hp-fill');
 const elHotbar = document.getElementById('hotbar');
 const elInspector = document.getElementById('inspector-panel');
 const elShopOverlay = document.getElementById('shop-overlay');
@@ -46,15 +51,65 @@ const elStatBest = document.getElementById('stat-best');
 const elStatKills = document.getElementById('stat-kills');
 const btnRestart = document.getElementById('btn-restart');
 
-const BUILDING_SVGS = {
-  stash: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#eab308" stroke="#1e293b" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#fef08a" stroke="#1e293b" stroke-width="2.5"/><path d="M14 22l2-7 4 4 4-4 2 7z" fill="#b45309"/></svg>`,
-  wall: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#92400e" stroke="#1e293b" stroke-width="3"/><rect x="11" y="11" width="18" height="18" fill="none" stroke="#451a03" stroke-width="2.5"/></svg>`,
-  mine: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#ca8a04" stroke="#1e293b" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#334155" stroke="#1e293b" stroke-width="2.5"/><circle cx="20" cy="20" r="4.5" fill="#facc15"/></svg>`,
-  torch: `<svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="4" fill="#c2410c" stroke="#1e293b" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="#fb923c"/><circle cx="20" cy="20" r="4.5" fill="#fef08a"/></svg>`,
-  arrow: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#475569" stroke="#1e293b" stroke-width="3"/><path d="M12 24 Q20 10 28 24" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/><line x1="20" y1="8" x2="20" y2="29" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/><polygon points="20,5 16,12 24,12" fill="#fef08a"/><circle cx="20" cy="23" r="5" fill="#cbd5e1" stroke="#1e293b" stroke-width="2"/></svg>`,
-  cannon: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#334155" stroke="#1e293b" stroke-width="3"/><rect x="14" y="6" width="12" height="18" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="2"/><circle cx="20" cy="23" r="9" fill="#64748b" stroke="#1e293b" stroke-width="2.5"/><circle cx="20" cy="9" r="3" fill="#fb923c"/></svg>`,
-  door: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#78350f" stroke="#1e293b" stroke-width="3"/><line x1="20" y1="7" x2="20" y2="33" stroke="#1e293b" stroke-width="3"/><circle cx="15" cy="20" r="2" fill="#facc15"/><circle cx="25" cy="20" r="2" fill="#facc15"/></svg>`,
+// === ICONE SVG DI GIOCO (ZERO EMOJI DI SISTEMA) ===
+const UI_SVGS = {
+  coin: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#f5b82e" stroke="#11151a" stroke-width="2.4"/><circle cx="12" cy="12" r="4.2" fill="#fef08a"/></svg>`,
+  sun: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5" fill="#fbbf24" stroke="#11151a" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  moon: `<svg viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" fill="#818cf8" stroke="#11151a" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+  soundOn: `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="#11151a" stroke-width="1.6" stroke-linejoin="round"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  soundOff: `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="#9aa5b5" stroke="#11151a" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="#ef5b5f" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  anvil: `<svg viewBox="0 0 24 24"><path d="M3 8h18l-2 5h-4l2 5H7l2-5H5z" fill="#f5b82e" stroke="#11151a" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
 };
+
+const BUILDING_SVGS = {
+  stash: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#eab308" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#fef08a" stroke="#11151a" stroke-width="2.5"/><path d="M14 22l2-7 4 4 4-4 2 7z" fill="#b45309"/></svg>`,
+  wall: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#92400e" stroke="#11151a" stroke-width="3"/><rect x="11" y="11" width="18" height="18" fill="none" stroke="#451a03" stroke-width="2.5"/></svg>`,
+  mine: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#ca8a04" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#334155" stroke="#11151a" stroke-width="2.5"/><circle cx="20" cy="20" r="4.5" fill="#facc15"/></svg>`,
+  torch: `<svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="4" fill="#c2410c" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="#fb923c"/><circle cx="20" cy="20" r="4.5" fill="#fef08a"/></svg>`,
+  arrow: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#475569" stroke="#11151a" stroke-width="3"/><path d="M12 24 Q20 10 28 24" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/><line x1="20" y1="8" x2="20" y2="29" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/><polygon points="20,5 16,12 24,12" fill="#fef08a"/><circle cx="20" cy="23" r="5" fill="#cbd5e1" stroke="#11151a" stroke-width="2"/></svg>`,
+  cannon: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#334155" stroke="#11151a" stroke-width="3"/><rect x="14" y="6" width="12" height="18" rx="2" fill="#0f172a" stroke="#11151a" stroke-width="2"/><circle cx="20" cy="23" r="9" fill="#64748b" stroke="#11151a" stroke-width="2.5"/><circle cx="20" cy="9" r="3" fill="#fb923c"/></svg>`,
+  door: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#78350f" stroke="#11151a" stroke-width="3"/><line x1="20" y1="7" x2="20" y2="33" stroke="#11151a" stroke-width="3"/><circle cx="15" cy="20" r="2" fill="#facc15"/><circle cx="25" cy="20" r="2" fill="#facc15"/></svg>`,
+  frost: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#0e4f6e" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#082f49" stroke="#11151a" stroke-width="2"/><polygon points="20,7 27,20 20,33 13,20" fill="#38bdf8" stroke="#11151a" stroke-width="2"/><circle cx="20" cy="20" r="3.5" fill="#e0f2fe"/></svg>`,
+  trap: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#475569" stroke="#11151a" stroke-width="3"/><circle cx="13" cy="13" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="27" cy="13" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="13" cy="27" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="27" cy="27" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="20" cy="20" r="3.5" fill="#f8fafc" stroke="#11151a" stroke-width="1.8"/></svg>`,
+};
+
+// Icone dinamiche armi/armatura/pozione che cambiano colore in base al Tier
+function getGearSvg(id, color = '#cbd5e1') {
+  if (id === 'pickaxe') {
+    return `<svg viewBox="0 0 44 44">
+      <line x1="10" y1="34" x2="29" y2="15" stroke="#8b4513" stroke-width="5.5" stroke-linecap="round"/>
+      <line x1="10" y1="34" x2="29" y2="15" stroke="#11151a" stroke-width="1.5" stroke-linecap="round" opacity="0.35"/>
+      <path d="M14 10 Q25 9 34 29 L29 31 Q23 18 12 15 Z" fill="${color}" stroke="#11151a" stroke-width="2.6" stroke-linejoin="round"/>
+    </svg>`;
+  }
+  if (id === 'sword') {
+    return `<svg viewBox="0 0 44 44">
+      <path d="M15 29 L33 7 L37 11 L19 33 Z" fill="${color}" stroke="#11151a" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M11 23 L21 33" stroke="#f5b82e" stroke-width="5.5" stroke-linecap="round"/>
+      <path d="M11 23 L21 33" stroke="#11151a" stroke-width="2" stroke-linecap="round" opacity="0.3"/>
+      <line x1="9" y1="35" x2="15" y2="29" stroke="#78350f" stroke-width="5" stroke-linecap="round"/>
+    </svg>`;
+  }
+  if (id === 'bow') {
+    return `<svg viewBox="0 0 44 44">
+      <path d="M13 8 Q34 22 13 36" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>
+      <path d="M13 8 L13 36" stroke="#e2e8f0" stroke-width="2"/>
+      <line x1="9" y1="22" x2="34" y2="22" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+      <polygon points="38,22 30,17 30,27" fill="#fef08a" stroke="#11151a" stroke-width="1.8"/>
+    </svg>`;
+  }
+  if (id === 'armor') {
+    return `<svg viewBox="0 0 44 44">
+      <path d="M22 5 L36 11 V23 C36 32 22 39 22 39 C22 39 8 32 8 23 V11 Z" fill="${color}" stroke="#11151a" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M22 10 L31 14 V22 C31 28 22 33 22 33 Z" fill="rgba(255,255,255,0.22)"/>
+    </svg>`;
+  }
+  return `<svg viewBox="0 0 44 44">
+    <rect x="17" y="6" width="10" height="5" rx="2" fill="#92400e" stroke="#11151a" stroke-width="2.2"/>
+    <path d="M18 11 H26 V16 L34 28 C36 33 33 38 27 38 H17 C11 38 8 33 10 28 L18 16 Z" fill="#38c165" stroke="#11151a" stroke-width="2.8" stroke-linejoin="round"/>
+    <ellipse cx="18" cy="28" rx="3" ry="5" fill="rgba(255,255,255,0.35)"/>
+  </svg>`;
+}
 
 const DISPLAY_NAMES = { arrow: 'Balestra' };
 
@@ -89,7 +144,7 @@ function renderCostPills(cost, res) {
   if (cost.gold > 0) {
     parts.push(`<span class="${res.gold >= cost.gold ? 'cost-ok gold' : 'cost-miss'}">${cost.gold}O</span>`);
   }
-  return parts.length ? parts.join(' ') : '<span class="cost-ok gold">GRATIS</span>';
+  return parts.length ? parts.join(' ') : '<span class="cost-ok gold">FREE</span>';
 }
 
 function renderLoadout(hud) {
@@ -104,27 +159,21 @@ function renderLoadout(hud) {
   if (sig === lastLoadoutSig) return;
   lastLoadoutSig = sig;
 
-  const weapons = [
-    { id: 'pickaxe', icon: '⛏️', lv: hud.gear.pickaxe, title: 'Piccone (Raccolta)' },
-    { id: 'sword', icon: '⚔️', lv: hud.gear.sword, title: 'Spada (Fendente ad arco)' },
-    { id: 'bow', icon: '🏹', lv: hud.gear.bow, title: 'Arco (Distanza)' },
-  ];
-
-  const wHtml = weapons
-    .map(
-      (w) => `
+  const weapons = ['pickaxe', 'sword', 'bow'].map((id) => {
+    const lv = hud.gear[id] || 0;
+    const col = lv > 0 ? SHOP_ITEMS[id].levels[lv - 1].color : '#64748b';
+    return `
       <button
-        class="loadout-slot ${hud.activeWeapon === w.id ? 'active' : ''}"
-        data-weapon="${w.id}"
-        ${w.lv <= 0 ? 'disabled' : ''}
-        title="${w.title}"
+        class="loadout-slot ${hud.activeWeapon === id ? 'active' : ''}"
+        data-weapon="${id}"
+        ${lv <= 0 ? 'disabled' : ''}
+        title="${SHOP_ITEMS[id].name} ${lv > 0 ? `Lv.${lv}` : '(Bloccato)'}"
       >
-        <span>${w.icon}</span>
-        <span class="loadout-lv">${w.lv > 0 ? `L${w.lv}` : '🔒'}</span>
+        ${getGearSvg(id, col)}
+        <span class="loadout-lv">${lv > 0 ? `L${lv}` : '—'}</span>
       </button>
-    `
-    )
-    .join('');
+    `;
+  });
 
   const potHtml = `
     <button
@@ -134,22 +183,36 @@ function renderLoadout(hud) {
       title="Usa Pozione [Q] (+50% HP)"
     >
       <span class="loadout-key">Q</span>
-      <span>🧪</span>
+      ${getGearSvg('potion')}
       <span class="loadout-lv">x${hud.potions}</span>
     </button>
   `;
 
-  elLoadout.innerHTML = wHtml + potHtml;
+  elLoadout.innerHTML = weapons.join('') + potHtml;
 }
 
-function describeGearStats(item, lv) {
-  if (lv <= 0) return 'Bloccato';
-  const s = item.levels[lv - 1];
-  if (item.id === 'pickaxe') return `+${s.yield} Risorse • ${s.damage} Danno`;
-  if (item.id === 'sword') return `${s.damage} Danno • Arco ${s.range}px`;
-  if (item.id === 'bow') return `${s.damage} Danno • Raggio ${s.range}px`;
-  if (item.id === 'armor') return `+${s.bonusHp} HP • -${Math.round(s.dmgReduce * 100)}% Danni`;
-  return '';
+function buildGearChips(item, lv) {
+  const chips = [];
+  const cur = lv > 0 ? item.levels[lv - 1] : null;
+  const next = lv < item.levels.length ? item.levels[lv] : null;
+
+  if (item.id === 'pickaxe') {
+    chips.push(`<span class="stat-chip">+${cur.yield} RIS</span>`);
+    if (next) chips.push(`<span class="stat-chip next">→ +${next.yield} RIS</span>`);
+    chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
+  } else if (item.id === 'sword') {
+    if (cur) chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
+    if (next) chips.push(`<span class="stat-chip next">→ ${next.damage} DMG</span>`);
+    chips.push(`<span class="stat-chip">ARCO ${(cur || next).range}</span>`);
+  } else if (item.id === 'bow') {
+    if (cur) chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
+    if (next) chips.push(`<span class="stat-chip next">→ ${next.damage} DMG</span>`);
+    chips.push(`<span class="stat-chip">RNG ${(cur || next).range}</span>`);
+  } else if (item.id === 'armor') {
+    if (cur) chips.push(`<span class="stat-chip">+${cur.bonusHp} HP • -${Math.round(cur.dmgReduce * 100)}%</span>`);
+    if (next) chips.push(`<span class="stat-chip next">→ +${next.bonusHp} HP • -${Math.round(next.dmgReduce * 100)}%</span>`);
+  }
+  return chips.join('');
 }
 
 function renderShop(hud) {
@@ -177,31 +240,42 @@ function renderShop(hud) {
       const isMax = lv >= item.levels.length;
       const next = isMax ? null : item.levels[lv];
       const canBuy = next && hud.resources.gold >= next.costGold;
+      const iconCol = lv > 0 ? item.levels[lv - 1].color : next.color;
+
+      const pipsHtml = item.levels
+        .map((lvlDef, idx) => {
+          const active = idx < lv;
+          return `<span class="plaque-pip" style="${active ? `background:${lvlDef.color}` : ''}"></span>`;
+        })
+        .join('');
 
       return `
-        <div class="shop-card">
-          <div>
-            <div class="shop-card-top">
-              <span class="shop-card-name">${item.icon} ${item.name}</span>
-              <span class="tier-badge" style="color:${lv > 0 ? item.levels[lv - 1].color : '#94a3b8'}">
-                ${lv > 0 ? `Lv.${lv} ${item.levels[lv - 1].tier}` : 'Non sbloccato'}
-              </span>
+        <div class="shop-plaque">
+          <div class="plaque-top">
+            <div class="item-pedestal" style="${lv > 0 ? `border-color:${iconCol}` : ''}">
+              ${getGearSvg(item.id, iconCol)}
             </div>
-            <p class="shop-card-desc">${item.desc}</p>
+            <div class="plaque-info">
+              <div class="plaque-name-row">
+                <span class="plaque-name">${item.name.toUpperCase()}</span>
+                <span class="tier-badge" style="color:${lv > 0 ? iconCol : '#9aa5b5'}">
+                  ${lv > 0 ? item.levels[lv - 1].tier.toUpperCase() : 'BLOCCATO'}
+                </span>
+              </div>
+              <div class="plaque-pips">${pipsHtml}</div>
+              <div class="plaque-stats">${buildGearChips(item, lv)}</div>
+            </div>
           </div>
-          <div class="shop-card-stats">
-            <div>Attuale: <strong>${describeGearStats(item, lv)}</strong></div>
+          <button
+            class="game-btn ${isMax ? 'btn-slate' : canBuy ? 'btn-green' : 'btn-slate'} shop-buy-btn"
+            data-shop-gear="${item.id}"
+            ${canBuy ? '' : 'disabled'}
+          >
             ${
-              next
-                ? `<div style="color:#4ade80; margin-top:2px;">Prossimo (${next.tier}): ${describeGearStats(
-                    item,
-                    lv + 1
-                  )}</div>`
-                : `<div style="color:#facc15; margin-top:2px;">★ Livello massimo raggiunto</div>`
+              isMax
+                ? 'LIVELLO MASSIMO'
+                : `${lv === 0 ? 'SBLOCCA' : `FORGIA ${next.tier.toUpperCase()}`} <span class="coin-inline">${UI_SVGS.coin}</span> ${next.costGold}`
             }
-          </div>
-          <button class="shop-buy-btn" data-shop-gear="${item.id}" ${canBuy ? '' : 'disabled'}>
-            ${isMax ? '★ MAX' : lv === 0 ? `Sblocca (${next.costGold} ORO)` : `Potenzia (${next.costGold} ORO)`}
           </button>
         </div>
       `;
@@ -210,16 +284,29 @@ function renderShop(hud) {
 
   const canBuyPot = hud.potions < POTION_CONFIG.maxStack && hud.resources.gold >= POTION_CONFIG.costGold;
   const potionCardHtml = `
-    <div class="shop-card wide">
-      <div>
-        <div class="shop-card-name">🧪 Pozione Curativa (${hud.potions}/${POTION_CONFIG.maxStack})</div>
-        <p class="shop-card-desc">Premi [Q] in qualsiasi momento per curarti istantaneamente del 50% HP massimi.</p>
+    <div class="shop-plaque wide">
+      <div class="plaque-top">
+        <div class="item-pedestal">${getGearSvg('potion')}</div>
+        <div class="plaque-info">
+          <div class="plaque-name-row">
+            <span class="plaque-name">POZIONE CURATIVA</span>
+            <span class="tier-badge" style="color:#4ade80">${hud.potions} / ${POTION_CONFIG.maxStack}</span>
+          </div>
+          <div class="plaque-stats">
+            <span class="stat-chip">+50% SALUTE ISTANTANEA</span>
+            <span class="stat-chip">TASTO RAPIDO [Q]</span>
+          </div>
+        </div>
       </div>
-      <button class="shop-buy-btn" data-shop-potion="buy" ${canBuyPot ? '' : 'disabled'}>
+      <button
+        class="game-btn ${canBuyPot ? 'btn-green' : 'btn-slate'} shop-buy-btn"
+        data-shop-potion="buy"
+        ${canBuyPot ? '' : 'disabled'}
+      >
         ${
           hud.potions >= POTION_CONFIG.maxStack
-            ? 'PIENO'
-            : `Compra (${POTION_CONFIG.costGold} ORO)`
+            ? 'ZAINO PIENO'
+            : `COMPRA <span class="coin-inline">${UI_SVGS.coin}</span> ${POTION_CONFIG.costGold}`
         }
       </button>
     </div>
@@ -227,13 +314,16 @@ function renderShop(hud) {
 
   elShopModal.innerHTML = `
     <div class="shop-head">
-      <h2>🛒 ARMERIA DEL GIOCATORE</h2>
+      <div class="shop-title-wrap">
+        <span class="btn-svg" style="width:22px;height:22px">${UI_SVGS.anvil}</span>
+        <h2>FUCINA & ARMERIA</h2>
+      </div>
       <div style="display:flex; align-items:center; gap:10px;">
-        <span class="shop-gold">🪙 ${hud.resources.gold} ORO</span>
+        <span class="shop-gold-pouch">${UI_SVGS.coin} ${hud.resources.gold}</span>
         <button id="shop-close" class="insp-close">✕</button>
       </div>
     </div>
-    <div class="shop-grid">
+    <div class="shop-body">
       ${cardsHtml}
       ${potionCardHtml}
     </div>
@@ -246,17 +336,20 @@ function renderBuildBanner(buildId) {
   const st = getBuildingStats(def, 1);
   const name = getDisplayName(def);
 
-  const info = [`<span>❤️ ${st.maxHp} HP</span>`];
+  const info = [`<span>HP ${st.maxHp}</span>`];
   if (st.turret) {
     const dps = Math.round(st.turret.damage / st.turret.fireRate);
-    info.push(`<span>⚔️ ${st.turret.damage} (${dps} DPS)</span>`);
-    info.push(`<span>🎯 ${st.turret.range}px</span>`);
-    info.push(`<span>⚡ ${st.turret.fireRate}s</span>`);
-    if (st.turret.splash > 0) info.push(`<span>💥 Area ${st.turret.splash}px</span>`);
+    info.push(`<span>DMG ${st.turret.damage} (${dps}/s)</span>`);
+    info.push(`<span>RNG ${st.turret.range}</span>`);
+    if (st.turret.slow > 0) info.push(`<span>GELO -${Math.round(st.turret.slow * 100)}%</span>`);
+    else if (st.turret.splash > 0) info.push(`<span>AREA ${st.turret.splash}</span>`);
+  } else if (st.trapDps > 0) {
+    info.push(`<span>${st.trapDps} DPS</span>`);
+    info.push(`<span>RALLENTA 25%</span>`);
   } else if (st.goldPerSec > 0) {
-    info.push(`<span>🪙 +${st.goldPerSec} Oro/s</span>`);
+    info.push(`<span>+${st.goldPerSec} ORO/s</span>`);
   } else if (st.lightRadius > 0) {
-    info.push(`<span>💡 Luce ${st.lightRadius}px</span>`);
+    info.push(`<span>LUCE ${st.lightRadius}</span>`);
   } else {
     info.push(`<span>${def.desc}</span>`);
   }
@@ -300,7 +393,7 @@ function renderHotbar(hud) {
         >
           <span class="slot-key">${b.key}</span>
           <span class="slot-count">${count}/${b.maxCount}</span>
-          <span class="slot-svg">${BUILDING_SVGS[b.id] || b.icon}</span>
+          <span class="slot-svg">${BUILDING_SVGS[b.id] || ''}</span>
           <span class="slot-name">${name}</span>
           <div class="cost-pills">${renderCostPills(b.cost, hud.resources)}</div>
         </button>
@@ -359,7 +452,7 @@ function renderInspector(hud) {
   const tierPipsHtml = Array.from({ length: MAX_TIER }, (_, idx) => {
     const lv = idx + 1;
     const filled = lv <= b.level;
-    const col = filled ? TIERS[lv].badge : 'rgba(255,255,255,0.14)';
+    const col = filled ? TIERS[lv].badge : '#232933';
     return `<span class="tier-pip" style="background:${col}"></span>`;
   }).join('');
 
@@ -373,32 +466,48 @@ function renderInspector(hud) {
 
     cards.push(`
       <div class="stat-card">
-        <span class="stat-card-label">⚔️ Danno</span>
+        <span class="stat-card-label">DANNO</span>
         <span class="stat-card-val">${t.damage}${nt ? `<span class="stat-next">→${nt.damage}</span>` : ''}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-card-label">🔥 DPS</span>
+        <span class="stat-card-label">DPS</span>
         <span class="stat-card-val">${dps}${nextDps ? `<span class="stat-next">→${nextDps}</span>` : ''}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-card-label">🎯 Raggio</span>
-        <span class="stat-card-val">${t.range}px${nt ? `<span class="stat-next">→${nt.range}</span>` : ''}</span>
+        <span class="stat-card-label">RAGGIO</span>
+        <span class="stat-card-val">${t.range}${nt ? `<span class="stat-next">→${nt.range}</span>` : ''}</span>
       </div>
       <div class="stat-card">
-        <span class="stat-card-label">${t.splash > 0 ? '💥 Area' : '⚡ Cadenza'}</span>
+        <span class="stat-card-label">${t.slow > 0 ? 'GELO' : t.splash > 0 ? 'AREA' : 'CADENZA'}</span>
         <span class="stat-card-val">${
-          t.splash > 0
-            ? `${t.splash}px${nt ? `<span class="stat-next">→${nt.splash}</span>` : ''}`
+          t.slow > 0
+            ? `-${Math.round(t.slow * 100)}%${nt ? `<span class="stat-next">→-${Math.round(nt.slow * 100)}%</span>` : ''}`
+            : t.splash > 0
+            ? `${t.splash}${nt ? `<span class="stat-next">→${nt.splash}</span>` : ''}`
             : `${t.fireRate}s${nt ? `<span class="stat-next">→${nt.fireRate}s</span>` : ''}`
         }</span>
       </div>
     `);
   } else {
+    if (b.stats.trapDps > 0) {
+      cards.push(`
+        <div class="stat-card">
+          <span class="stat-card-label">DPS CHIODI</span>
+          <span class="stat-card-val">${b.stats.trapDps}${
+            nextStats ? `<span class="stat-next">→${nextStats.trapDps}</span>` : ''
+          }</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-card-label">RALLENTA</span>
+          <span class="stat-card-val">-25%</span>
+        </div>
+      `);
+    }
     if (b.stats.goldPerSec > 0) {
       cards.push(`
         <div class="stat-card">
-          <span class="stat-card-label">🪙 Produzione</span>
-          <span class="stat-card-val">+${b.stats.goldPerSec}/s${
+          <span class="stat-card-label">ORO / SEC</span>
+          <span class="stat-card-val">+${b.stats.goldPerSec}${
             nextStats ? `<span class="stat-next">→+${nextStats.goldPerSec}</span>` : ''
           }</span>
         </div>
@@ -407,8 +516,8 @@ function renderInspector(hud) {
     if (b.stats.lightRadius > 0) {
       cards.push(`
         <div class="stat-card">
-          <span class="stat-card-label">💡 Raggio Luce</span>
-          <span class="stat-card-val">${b.stats.lightRadius}px${
+          <span class="stat-card-label">LUCE</span>
+          <span class="stat-card-val">${b.stats.lightRadius}${
             nextStats ? `<span class="stat-next">→${nextStats.lightRadius}</span>` : ''
           }</span>
         </div>
@@ -417,9 +526,9 @@ function renderInspector(hud) {
     if (b.id === 'stash') {
       cards.push(`
         <div class="stat-card">
-          <span class="stat-card-label">🏰 Limite Base</span>
-          <span class="stat-card-val">Tier ${b.level}${
-            b.level < MAX_TIER ? `<span class="stat-next">→Tier ${b.level + 1}</span>` : ''
+          <span class="stat-card-label">ERA BASE</span>
+          <span class="stat-card-val">T${b.level}${
+            b.level < MAX_TIER ? `<span class="stat-next">→T${b.level + 1}</span>` : ''
           }</span>
         </div>
       `);
@@ -429,12 +538,12 @@ function renderInspector(hud) {
   const targetHtml = b.stats.turret
     ? `
       <div class="target-section">
-        <div class="target-label">Priorità di Fuoco (AI)</div>
+        <div class="target-label">PRIORITA BERSAGLIO</div>
         <div class="target-grid">
           ${TARGET_MODES.map(
             (m) => `
               <button class="target-btn ${b.targetMode === m.id ? 'active' : ''}" data-tmode="${m.id}">
-                ${m.label}
+                ${m.label.toUpperCase()}
               </button>
             `
           ).join('')}
@@ -451,11 +560,11 @@ function renderInspector(hud) {
   elInspector.innerHTML = `
     <div class="insp-head">
       <div class="insp-title-wrap">
-        <div class="insp-icon-box">${BUILDING_SVGS[b.id] || b.def.icon}</div>
+        <div class="insp-icon-box">${BUILDING_SVGS[b.id] || ''}</div>
         <div>
           <div class="insp-title">
-            <span>${name}</span>
-            <span class="tier-badge" style="color:${tier.badge}">Lv.${b.level} ${tier.name}</span>
+            <span>${name.toUpperCase()}</span>
+            <span class="tier-badge" style="color:${tier.badge}">L${b.level} ${tier.name.toUpperCase()}</span>
           </div>
           <div class="tier-pips">${tierPipsHtml}</div>
         </div>
@@ -464,13 +573,13 @@ function renderInspector(hud) {
     </div>
 
     <div class="insp-hp-wrap">
-      <div class="insp-hp-row">
-        <span>❤️ Salute</span>
-        <span><strong>${Math.ceil(b.hp)}/${b.maxHp}</strong>${
-          nextStats ? ` <span class="stat-next">→ ${nextStats.maxHp}</span>` : ''
-        }</span>
+      <div class="bar-meta">
+        <span>SALUTE</span>
+        <strong>${Math.ceil(b.hp)}/${b.maxHp}${
+          nextStats ? `<span class="stat-next">→${nextStats.maxHp}</span>` : ''
+        }</strong>
       </div>
-      <div class="hp-track"><div class="hp-fill player" style="width:${hpPct}%"></div></div>
+      <div class="bar-track"><div class="bar-fill player" style="width:${hpPct}%"></div></div>
     </div>
 
     ${cards.length ? `<div class="insp-stat-grid">${cards.join('')}</div>` : ''}
@@ -478,32 +587,32 @@ function renderInspector(hud) {
     ${warnHtml}
 
     <div class="insp-actions">
-      <button id="insp-upgrade" class="insp-btn upgrade" ${check.ok ? '' : 'disabled'}>
+      <button id="insp-upgrade" class="game-btn btn-green" ${check.ok ? '' : 'disabled'}>
         ${
           b.level >= MAX_TIER
-            ? '★ LIVELLO MASSIMO'
-            : `⬆️ Potenzia [E] &nbsp; ${renderCostPills(upCost, hud.resources)}`
+            ? 'LIVELLO MASSIMO'
+            : `POTENZIA <span class="keycap">E</span> ${renderCostPills(upCost, hud.resources)}`
         }
       </button>
 
       ${
         b.id !== 'stash' && sameUpCount > 1
-          ? `<button id="insp-up-all" class="insp-btn">
-               ⬆️ Potenzia tutti: ${name} (${sameUpCount})
+          ? `<button id="insp-up-all" class="game-btn btn-slate">
+               POTENZIA TUTTI: ${name.toUpperCase()} (${sameUpCount})
              </button>`
           : ''
       }
 
       <div class="insp-row">
-        <button id="insp-repair" class="insp-btn" ${
+        <button id="insp-repair" class="game-btn btn-slate" ${
           repairCost > 0 && hud.resources.gold >= repairCost ? '' : 'disabled'
         }>
-          🔧 Ripara (${repairCost}O)
+          RIPARA (${repairCost}O)
         </button>
         ${
           b.id !== 'stash'
-            ? `<button id="insp-sell" class="insp-btn sell" title="Rimborso: ${formatCostPlain(refund)}">
-                 🗑️ Vendi [X]
+            ? `<button id="insp-sell" class="game-btn btn-red" title="Rimborso: ${formatCostPlain(refund)}">
+                 VENDI <span class="keycap">X</span>
                </button>`
             : ''
         }
@@ -526,37 +635,48 @@ function onHudUpdate(hud) {
     elHpStashText.textContent = `${hud.stashHp}/${hud.stashMaxHp} (L${hud.stashLevel})`;
     elHpStashFill.style.width = `${(hud.stashHp / hud.stashMaxHp) * 100}%`;
   } else {
-    elHpStashText.textContent = 'Non piazzato';
+    elHpStashText.textContent = 'NON PIAZZATO';
     elHpStashFill.style.width = '0%';
   }
 
   if (!hud.cycleStarted) {
+    elPhaseIcon.innerHTML = UI_SVGS.sun;
     elPhase.textContent = 'PREPARAZIONE';
-    elWave.textContent = 'Ondata 1';
-    elHint.textContent = 'Premi [1] per piazzare il Gold Stash e avviare le ondate!';
+    elWave.textContent = 'ONDATA 1';
+    elHint.textContent = 'Premi [1] per piazzare il Gold Stash e avviare le ondate';
   } else {
-    elPhase.textContent = hud.isNight ? `🌙 NOTTE (${hud.phaseSec}s)` : `☀️ GIORNO (${hud.phaseSec}s)`;
-    elWave.textContent = hud.isNight ? `Zombie: ${hud.zombiesAlive}` : `Ondata ${hud.dayNumber}`;
+    elPhaseIcon.innerHTML = hud.isNight ? UI_SVGS.moon : UI_SVGS.sun;
+    elPhase.textContent = hud.isNight ? `NOTTE • ${hud.phaseSec}s` : `GIORNO • ${hud.phaseSec}s`;
+    elWave.textContent = hud.isNight ? `ZOMBIE ${hud.zombiesAlive}` : `ONDATA ${hud.dayNumber}`;
     elHint.textContent = hud.isNight
-      ? 'Usa [TAB] per cambiare arma, [Q] per curarti e [B] per l’Armeria!'
-      : 'Spendi Oro in Armeria [B] per Picconi più rapidi, Spada, Arco e Armatura.';
+      ? '[TAB] Cambia arma • [Q] Pozione • [R] Ripara base'
+      : 'Apri l’Armeria [B] o potenzia il Gold Stash per sbloccare i Tier superiori';
   }
 
   elClockFill.style.width = `${hud.phasePct}%`;
   elClockFill.classList.toggle('night', hud.isNight);
 
-  btnMute.textContent = hud.muted ? '🔇' : '🔊';
-  elSaveStatus.textContent = hud.saveStatus;
-  elBestWave.textContent = `Record: ${hud.bestWave}`;
+  if (hud.boss) {
+    elBossBar.classList.remove('hidden');
+    elBossName.textContent = hud.boss.name;
+    elBossHpText.textContent = `${hud.boss.hp} / ${hud.boss.maxHp}`;
+    elBossHpFill.style.width = `${Math.max(0, (hud.boss.hp / hud.boss.maxHp) * 100)}%`;
+  } else {
+    elBossBar.classList.add('hidden');
+  }
 
-  btnRepair.textContent = `🔧 Ripara Base (${hud.repairCost}O)`;
+  btnMute.innerHTML = hud.muted ? UI_SVGS.soundOff : UI_SVGS.soundOn;
+  elSaveStatus.textContent = hud.saveStatus.toUpperCase();
+  elBestWave.textContent = `REC ${hud.bestWave}`;
+
+  btnRepair.textContent = `RIPARA BASE (${hud.repairCost}O)`;
   btnRepair.disabled = hud.repairCost <= 0 || hud.resources.gold < hud.repairCost;
 
-  btnUpWalls.textContent = `⬆️ Mura (${hud.upWallsCount})`;
+  btnUpWalls.textContent = `MURA (${hud.upWallsCount})`;
   btnUpWalls.disabled = hud.upWallsCount === 0;
-  btnUpMines.textContent = `⬆️ Miniere (${hud.upMinesCount})`;
+  btnUpMines.textContent = `MINIERE (${hud.upMinesCount})`;
   btnUpMines.disabled = hud.upMinesCount === 0;
-  btnUpTurrets.textContent = `⬆️ Torrette (${hud.upTurretsCount})`;
+  btnUpTurrets.textContent = `TORRI (${hud.upTurretsCount})`;
   btnUpTurrets.disabled = hud.upTurretsCount === 0;
 
   btnSkip.classList.toggle('hidden', !hud.cycleStarted || hud.isNight);
@@ -600,9 +720,9 @@ btnNewGame.addEventListener('click', () => {
 });
 
 btnRepair.addEventListener('click', () => game.repairAllBuildings());
-btnUpWalls.addEventListener('click', () => game.upgradeAllOfTypes(['wall', 'door'], 'Mura/Porte'));
+btnUpWalls.addEventListener('click', () => game.upgradeAllOfTypes(['wall', 'door', 'trap'], 'Mura/Trappole'));
 btnUpMines.addEventListener('click', () => game.upgradeAllOfTypes(['mine'], 'Miniere'));
-btnUpTurrets.addEventListener('click', () => game.upgradeAllOfTypes(['arrow', 'cannon'], 'Torrette'));
+btnUpTurrets.addEventListener('click', () => game.upgradeAllOfTypes(['arrow', 'cannon', 'frost'], 'Torrette'));
 btnSkip.addEventListener('click', () => game.skipToNight());
 btnRestart.addEventListener('click', () => game.resetGame(true));
 

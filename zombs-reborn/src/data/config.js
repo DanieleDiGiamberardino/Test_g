@@ -103,6 +103,8 @@ export const BUILDINGS = {
       projColor: '#fef08a',
       projRadius: 5,
       splash: 0,
+      slow: 0,
+      slowDuration: 0,
     },
     desc: 'Fuoco rapido e preciso',
   },
@@ -126,6 +128,8 @@ export const BUILDINGS = {
       projColor: '#fb923c',
       projRadius: 9,
       splash: 85,
+      slow: 0,
+      slowDuration: 0,
     },
     desc: 'Esplosioni ad area',
   },
@@ -145,9 +149,50 @@ export const BUILDINGS = {
     lightRadius: 0,
     desc: 'Si apre per te, blocca gli zombie',
   },
+  frost: {
+    id: 'frost',
+    key: '8',
+    name: 'Torre Gelo',
+    icon: '❄️',
+    size: 2,
+    cost: { wood: 14, stone: 18, gold: 75 },
+    upgradeBase: { wood: 16, stone: 18, gold: 65 },
+    maxCount: 8,
+    hp: 210,
+    color: '#0e4f6e',
+    lightRadius: 140,
+    turret: {
+      range: 310,
+      fireRate: 0.72,
+      damage: 16,
+      projSpeed: 540,
+      projColor: '#7dd3fc',
+      projRadius: 6,
+      splash: 55,
+      slow: 0.42,
+      slowDuration: 2.4,
+    },
+    desc: 'Rallenta gruppi di zombie in area',
+  },
+  trap: {
+    id: 'trap',
+    key: '9',
+    name: 'Chiodi',
+    icon: '⚙️',
+    size: 1,
+    draggable: true,
+    isTrap: true,
+    cost: { wood: 6, stone: 8, gold: 10 },
+    upgradeBase: { wood: 6, stone: 8, gold: 16 },
+    maxCount: 40,
+    hp: 140,
+    trapDps: 22,
+    color: '#475569',
+    lightRadius: 0,
+    desc: 'Trappola calpestabile: danneggia e rallenta gli zombie',
+  },
 };
 
-// Statistiche scalate per livello (1..6)
 export function getBuildingStats(def, level = 1) {
   const lv = Math.max(1, Math.min(MAX_TIER, level));
   const hpMult = 1 + (lv - 1) * 0.65 + (lv - 1) * (lv - 1) * 0.12;
@@ -155,6 +200,7 @@ export function getBuildingStats(def, level = 1) {
     maxHp: Math.round(def.hp * hpMult),
     lightRadius: def.lightRadius > 0 ? Math.round(def.lightRadius * (1 + (lv - 1) * 0.14)) : 0,
     goldPerSec: def.goldPerSec ? Math.round(def.goldPerSec * (1 + (lv - 1) * 0.75)) : 0,
+    trapDps: def.trapDps ? Math.round(def.trapDps * (1 + (lv - 1) * 0.55)) : 0,
     turret: null,
   };
 
@@ -166,12 +212,13 @@ export function getBuildingStats(def, level = 1) {
       range: Math.round(t.range + (lv - 1) * 26),
       fireRate: Math.max(0.16, Number((t.fireRate * Math.pow(0.91, lv - 1)).toFixed(2))),
       splash: t.splash > 0 ? Math.round(t.splash + (lv - 1) * 10) : 0,
+      slow: t.slow > 0 ? Math.min(0.65, Number((t.slow + (lv - 1) * 0.045).toFixed(2))) : 0,
+      slowDuration: t.slowDuration > 0 ? Number((t.slowDuration + (lv - 1) * 0.3).toFixed(1)) : 0,
     };
   }
   return stats;
 }
 
-// Costo per passare da `currentLevel` a `currentLevel + 1`
 export function getUpgradeCost(def, currentLevel) {
   if (currentLevel >= MAX_TIER) return null;
   const mult = Math.pow(1.65, currentLevel - 1);
@@ -216,7 +263,45 @@ export const ZOMBIE_TYPES = {
     color: '#3f6212',
     handColor: '#84cc16',
   },
+  spitter: {
+    id: 'spitter',
+    radius: 16,
+    speed: 82,
+    hp: 70,
+    damage: 18,
+    attackRate: 1.65,
+    spitRange: 230,
+    goldDrop: 15,
+    color: '#6b21a8',
+    handColor: '#a3e635',
+  },
+  bomber: {
+    id: 'bomber',
+    radius: 16,
+    speed: 126,
+    hp: 58,
+    damage: 65,
+    attackRate: 0.5,
+    explodeRadius: 88,
+    goldDrop: 16,
+    color: '#b91c1c',
+    handColor: '#fb923c',
+  },
+  boss: {
+    id: 'boss',
+    isBoss: true,
+    name: 'RE NON-MORTO',
+    radius: 40,
+    speed: 56,
+    hp: 1150,
+    damage: 48,
+    attackRate: 1.1,
+    goldDrop: 180,
+    color: '#3b0764',
+    handColor: '#a855f7',
+  },
 };
+
 export const POTION_CONFIG = {
   costGold: 45,
   maxStack: 5,

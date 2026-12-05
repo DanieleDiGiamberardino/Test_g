@@ -87,13 +87,15 @@ const UI_SVGS = {
 const BUILDING_SVGS = {
   stash: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#eab308" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#fef08a" stroke="#11151a" stroke-width="2.5"/><path d="M14 22l2-7 4 4 4-4 2 7z" fill="#b45309"/></svg>`,
   wall: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#92400e" stroke="#11151a" stroke-width="3"/><rect x="11" y="11" width="18" height="18" fill="none" stroke="#451a03" stroke-width="2.5"/></svg>`,
-  mine: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#ca8a04" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#334155" stroke="#11151a" stroke-width="2.5"/><circle cx="20" cy="20" r="4.5" fill="#facc15"/></svg>`,
+  mine: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#a16207" stroke="#11151a" stroke-width="3"/><polygon points="8,29 14,17 26,17 32,29" fill="#facc15" stroke="#11151a" stroke-width="2.4" stroke-linejoin="round"/><polygon points="13,20 17,11 23,11 27,20" fill="#fef08a" stroke="#11151a" stroke-width="2.2" stroke-linejoin="round"/><circle cx="13" cy="11" r="2.2" fill="#fef9c3"/><circle cx="29" cy="14" r="1.8" fill="#fef9c3"/></svg>`,  torch: `<svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="4" fill="#c2410c" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="#fb923c"/><circle cx="20" cy="20" r="4.5" fill="#fef08a"/></svg>`,
   torch: `<svg viewBox="0 0 40 40"><rect x="7" y="7" width="26" height="26" rx="4" fill="#c2410c" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="8" fill="#fb923c"/><circle cx="20" cy="20" r="4.5" fill="#fef08a"/></svg>`,
   arrow: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#475569" stroke="#11151a" stroke-width="3"/><path d="M12 24 Q20 10 28 24" fill="none" stroke="#92400e" stroke-width="3.5" stroke-linecap="round"/><line x1="20" y1="8" x2="20" y2="29" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/><polygon points="20,5 16,12 24,12" fill="#fef08a"/><circle cx="20" cy="23" r="5" fill="#cbd5e1" stroke="#11151a" stroke-width="2"/></svg>`,
   cannon: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#334155" stroke="#11151a" stroke-width="3"/><rect x="14" y="6" width="12" height="18" rx="2" fill="#0f172a" stroke="#11151a" stroke-width="2"/><circle cx="20" cy="23" r="9" fill="#64748b" stroke="#11151a" stroke-width="2.5"/><circle cx="20" cy="9" r="3" fill="#fb923c"/></svg>`,
   door: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="3" fill="#78350f" stroke="#11151a" stroke-width="3"/><line x1="20" y1="7" x2="20" y2="33" stroke="#11151a" stroke-width="3"/><circle cx="15" cy="20" r="2" fill="#facc15"/><circle cx="25" cy="20" r="2" fill="#facc15"/></svg>`,
   frost: `<svg viewBox="0 0 40 40"><rect x="5" y="5" width="30" height="30" rx="4" fill="#0e4f6e" stroke="#11151a" stroke-width="3"/><circle cx="20" cy="20" r="10" fill="#082f49" stroke="#11151a" stroke-width="2"/><polygon points="20,7 27,20 20,33 13,20" fill="#38bdf8" stroke="#11151a" stroke-width="2"/><circle cx="20" cy="20" r="3.5" fill="#e0f2fe"/></svg>`,
   trap: `<svg viewBox="0 0 40 40"><rect x="6" y="6" width="28" height="28" rx="3" fill="#475569" stroke="#11151a" stroke-width="3"/><circle cx="13" cy="13" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="27" cy="13" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="13" cy="27" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="27" cy="27" r="3.2" fill="#e2e8f0" stroke="#11151a" stroke-width="1.8"/><circle cx="20" cy="20" r="3.5" fill="#f8fafc" stroke="#11151a" stroke-width="1.8"/></svg>`,
+  lumber: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#854d0e" stroke="#11151a" stroke-width="3"/><rect x="8" y="21" width="16" height="9" rx="3" fill="#b45309" stroke="#11151a" stroke-width="2.2"/><circle cx="25" cy="17" r="9" fill="#e2e8f0" stroke="#11151a" stroke-width="2.4"/><circle cx="25" cy="17" r="3" fill="#f59e0b"/></svg>`,
+  quarry: `<svg viewBox="0 0 40 40"><rect x="4" y="4" width="32" height="32" rx="4" fill="#475569" stroke="#11151a" stroke-width="3"/><polygon points="9,29 15,15 26,14 31,29" fill="#94a3b8" stroke="#11151a" stroke-width="2.4" stroke-linejoin="round"/><polygon points="15,15 22,15 23,21 14,22" fill="#e2e8f0"/></svg>`,
 };
 
 // Icone dinamiche armi/armatura/pozione che cambiano colore in base al Tier
@@ -371,7 +373,13 @@ function renderBuildBanner(buildId) {
     info.push(`<span>RALLENTA 25%</span>`);
   } else if (st.goldPerSec > 0) {
     info.push(`<span>+${st.goldPerSec} ORO/s</span>`);
-  } else if (st.lightRadius > 0) {
+  } else if (st.woodPerSec > 0) {
+    info.push(`<span>+${st.woodPerSec} LEGNO/s</span>`);
+    info.push(`<span>VICINO AD ALBERO</span>`);
+  } else if (st.stonePerSec > 0) {
+    info.push(`<span>+${st.stonePerSec} PIETRA/s</span>`);
+    info.push(`<span>VICINO A ROCCIA</span>`);
+   } else if (st.lightRadius > 0) {
     info.push(`<span>LUCE ${st.lightRadius}</span>`);
   } else {
     info.push(`<span>${def.desc}</span>`);
@@ -532,6 +540,26 @@ function renderInspector(hud) {
           <span class="stat-card-label">ORO / SEC</span>
           <span class="stat-card-val">+${b.stats.goldPerSec}${
             nextStats ? `<span class="stat-next">→+${nextStats.goldPerSec}</span>` : ''
+          }</span>
+        </div>
+      `);
+    }
+    if (b.stats.woodPerSec > 0) {
+      cards.push(`
+        <div class="stat-card">
+          <span class="stat-card-label">LEGNO / SEC</span>
+          <span class="stat-card-val">+${b.stats.woodPerSec}${
+            nextStats ? `<span class="stat-next">→+${nextStats.woodPerSec}</span>` : ''
+          }</span>
+        </div>
+      `);
+    }
+    if (b.stats.stonePerSec > 0) {
+      cards.push(`
+        <div class="stat-card">
+          <span class="stat-card-label">PIETRA / SEC</span>
+          <span class="stat-card-val">+${b.stats.stonePerSec}${
+            nextStats ? `<span class="stat-next">→+${nextStats.stonePerSec}</span>` : ''
           }</span>
         </div>
       `);
@@ -872,3 +900,4 @@ btnPauseSave.addEventListener('click', () => {
   game.emitHud();
 });
 btnPauseMenu.addEventListener('click', () => game.returnToMenu());
+btnUpMines.addEventListener('click', () => game.upgradeAllOfTypes(['mine', 'lumber', 'quarry'], 'Miniere/Farm'));

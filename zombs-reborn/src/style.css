@@ -510,8 +510,8 @@ body {
 
 .slot-btn {
   position: relative;
-  width: 82px;
-  height: 82px;
+  width: 72px;
+  height: 78px;
   background: var(--panel-dark);
   border: 2.5px solid var(--ink);
   border-radius: 8px;

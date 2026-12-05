@@ -248,6 +248,8 @@ export class Game {
 
       this.resources = { ...d.resources };
       this.goldAccum = 0;
+      this.woodAccum = 0;
+      this.stoneAccum = 0;
 
       this.cycleStarted = Boolean(d.cycleStarted);
       this.isNight = Boolean(d.isNight);
@@ -373,6 +375,8 @@ export class Game {
 
     this.resources = { wood: 35, stone: 25, gold: 50 };
     this.goldAccum = 0;
+    this.woodAccum = 0;
+    this.stoneAccum = 0;
 
     this.cycleStarted = false;
     this.isNight = false;
@@ -795,12 +799,20 @@ export class Game {
       valid = false;
     }
 
-    for (const n of this.nodes) {
-      if (this.circleRectOverlap(n.x, n.y, n.radius, gx, gy, pxSize, pxSize)) {
-        valid = false;
-        break;
-      }
-    }
+    let hasRequiredNode = !def.requiresNode;
+        for (const n of this.nodes) {
+          // Smaller trunk/core hitbox so walls can be placed snug next to trees and stones
+          if (this.circleRectOverlap(n.x, n.y, n.radius * 0.62, gx, gy, pxSize, pxSize)) {
+            valid = false;
+            break;
+          }
+          if (def.requiresNode && n.type === def.requiresNode) {
+            if (Math.hypot(cx - n.x, cy - n.y) <= def.harvestRange + n.radius) {
+              hasRequiredNode = true;
+            }
+          }
+        }
+    if (!hasRequiredNode) valid = false;
 
     for (const b of this.buildings) {
       if (gx < b.x + b.w && gx + pxSize > b.x && gy < b.y + b.h && gy + pxSize > b.y) {
@@ -1198,6 +1210,18 @@ export class Game {
           o.y -= (dy / d) * push;
         }
       }
+      // Collide with trees and stones
+      for (const n of this.nodes) {
+        const dx = z.x - n.x;
+        const dy = z.y - n.y;
+        const dist = Math.hypot(dx, dy);
+        const minDist = z.radius + n.radius * 0.78;
+        if (dist < minDist && dist > 0.001) {
+          const push = minDist - dist;
+          z.x += (dx / dist) * push;
+          z.y += (dy / dist) * push;
+        }
+      }
 
       // Collisione & Attacco contro il giocatore
       const pDist = Math.hypot(z.x - this.player.x, z.y - this.player.y);
@@ -1576,8 +1600,12 @@ export class Game {
     this.camera.y += (this.player.y - this.camera.y) * Math.min(1, dt * 10);
 
     let goldRate = 0;
+    let woodRate = 0;
+    let stoneRate = 0;
     for (const b of this.buildings) {
       if (b.stats.goldPerSec > 0) goldRate += b.stats.goldPerSec;
+      if (b.stats.woodPerSec > 0) woodRate += b.stats.woodPerSec;
+      if (b.stats.stonePerSec > 0) stoneRate += b.stats.stonePerSec;
     }
     if (goldRate > 0) {
       this.goldAccum += goldRate * dt;
@@ -1585,6 +1613,22 @@ export class Game {
         const gain = Math.floor(this.goldAccum);
         this.resources.gold += gain;
         this.goldAccum -= gain;
+      }
+    }
+    if (woodRate > 0) {
+      this.woodAccum += woodRate * dt;
+      if (this.woodAccum >= 1) {
+        const gain = Math.floor(this.woodAccum);
+        this.resources.wood += gain;
+        this.woodAccum -= gain;
+      }
+    }
+    if (stoneRate > 0) {
+      this.stoneAccum += stoneRate * dt;
+      if (this.stoneAccum >= 1) {
+        const gain = Math.floor(this.stoneAccum);
+        this.resources.stone += gain;
+        this.stoneAccum -= gain;
       }
     }
 
@@ -1682,7 +1726,7 @@ export class Game {
         : null,
       repairCost: this.getRepairAllCost(),
       upWallsCount: this.countUpgradeableOfTypes(['wall', 'door', 'trap']),
-      upMinesCount: this.countUpgradeableOfTypes(['mine']),
+      upMinesCount: this.countUpgradeableOfTypes(['mine', 'lumber', 'quarry']),
       upTurretsCount: this.countUpgradeableOfTypes(['arrow', 'cannon', 'frost']),
       cycleStarted: this.cycleStarted,
       isNight: this.isNight,
@@ -1772,6 +1816,17 @@ export class Game {
         ctx.arc(preview.cx, preview.cy, preview.def.turret.range, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+      }
+      if (preview.def.harvestRange) {
+        ctx.fillStyle = preview.valid ? 'rgba(74, 222, 128, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+        ctx.strokeStyle = preview.valid ? 'rgba(74, 222, 128, 0.65)' : 'rgba(239, 68, 68, 0.65)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.arc(preview.cx, preview.cy, preview.def.harvestRange, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
       }
       ctx.fillStyle = preview.valid ? 'rgba(34, 197, 94, 0.35)' : 'rgba(239, 68, 68, 0.4)';
       ctx.strokeStyle = preview.valid ? '#22c55e' : '#ef4444';
@@ -2113,28 +2168,104 @@ export class Game {
       ctx.fill();
       ctx.stroke();
     } else if (b.id === 'mine') {
-      ctx.save();
-      ctx.translate(b.cx, b.cy);
-      ctx.rotate(now * (0.6 + b.level * 0.2));
-      ctx.fillStyle = '#334155';
+      // Gold ore base + rotating golden drill + gleaming nuggets
+      ctx.fillStyle = '#713f12';
       ctx.strokeStyle = '#1e293b';
       ctx.lineWidth = 3;
-      for (let i = 0; i < 6; i++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.fillRect(-5, -24, 10, 8);
-        ctx.strokeRect(-5, -24, 10, 8);
-      }
       ctx.beginPath();
-      ctx.arc(0, 0, 18, 0, Math.PI * 2);
+      ctx.arc(b.cx, b.cy, 25, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      ctx.save();
+      ctx.translate(b.cx, b.cy);
+      ctx.rotate(now * (0.7 + b.level * 0.2));
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#422006';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 2);
+        ctx.fillRect(-5, -22, 10, 9);
+        ctx.strokeRect(-5, -22, 10, 9);
+      }
       ctx.restore();
 
-      ctx.fillStyle = b.level >= 5 ? tier.trim : '#facc15';
-      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = '#fde047';
+      ctx.strokeStyle = '#422006';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(b.cx, b.cy, 8 + Math.sin(now * 4) * 1.2, 0, Math.PI * 2);
+      ctx.arc(b.cx, b.cy, 12 + Math.sin(now * 4) * 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#fef9c3';
+      ctx.beginPath();
+      ctx.arc(b.cx - 3, b.cy - 3, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (b.id === 'lumber') {
+      // Rotating sawblade + stacked logs
+      ctx.fillStyle = '#451a03';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(b.x + 10, b.y + 12, 26, 12);
+      ctx.strokeRect(b.x + 10, b.y + 12, 26, 12);
+      ctx.fillRect(b.x + 10, b.y + b.h - 24, 26, 12);
+      ctx.strokeRect(b.x + 10, b.y + b.h - 24, 26, 12);
+
+      ctx.save();
+      ctx.translate(b.cx + 12, b.cy);
+      ctx.rotate(now * (3.2 + b.level * 0.5));
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        const r = i % 2 === 0 ? 18 : 13;
+        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (b.id === 'quarry') {
+      // Stone quarry pit + rotating drill bit
+      ctx.fillStyle = '#334155';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.save();
+      ctx.translate(b.cx, b.cy);
+      ctx.rotate(-now * (1.8 + b.level * 0.35));
+      ctx.fillStyle = '#cbd5e1';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i < 3; i++) {
+        ctx.rotate((Math.PI * 2) / 3);
+        ctx.beginPath();
+        ctx.moveTo(0, -19);
+        ctx.lineTo(7, -5);
+        ctx.lineTo(-7, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, 8, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (b.id === 'torch') {

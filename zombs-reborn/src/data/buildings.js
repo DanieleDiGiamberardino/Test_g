@@ -5,7 +5,6 @@ export const BUILDINGS = {
     id: 'stash',
     key: '1',
     name: 'Gold Stash',
-    icon: '👑',
     size: 2,
     cost: { wood: 0, stone: 0, gold: 0 },
     upgradeBase: { wood: 25, stone: 25, gold: 80 },
@@ -19,7 +18,6 @@ export const BUILDINGS = {
     id: 'wall',
     key: '2',
     name: 'Muro',
-    icon: '🧱',
     size: 1,
     draggable: true,
     cost: { wood: 4, stone: 0, gold: 0 },
@@ -34,7 +32,6 @@ export const BUILDINGS = {
     id: 'mine',
     key: '3',
     name: 'Miniera',
-    icon: '⛏️',
     size: 2,
     cost: { wood: 10, stone: 10, gold: 0 },
     upgradeBase: { wood: 12, stone: 12, gold: 35 },
@@ -49,7 +46,6 @@ export const BUILDINGS = {
     id: 'torch',
     key: '4',
     name: 'Torcia',
-    icon: '🔥',
     size: 1,
     draggable: true,
     cost: { wood: 6, stone: 2, gold: 0 },
@@ -63,8 +59,7 @@ export const BUILDINGS = {
   arrow: {
     id: 'arrow',
     key: '5',
-    name: 'Torre Frecce',
-    icon: '🏹',
+    name: 'Balestra',
     size: 2,
     cost: { wood: 12, stone: 12, gold: 25 },
     upgradeBase: { wood: 14, stone: 14, gold: 45 },
@@ -89,7 +84,6 @@ export const BUILDINGS = {
     id: 'cannon',
     key: '6',
     name: 'Cannone',
-    icon: '💣',
     size: 2,
     cost: { wood: 18, stone: 22, gold: 60 },
     upgradeBase: { wood: 18, stone: 20, gold: 70 },
@@ -114,7 +108,6 @@ export const BUILDINGS = {
     id: 'door',
     key: '7',
     name: 'Porta',
-    icon: '🚪',
     size: 1,
     draggable: true,
     isDoor: true,
@@ -130,7 +123,6 @@ export const BUILDINGS = {
     id: 'frost',
     key: '8',
     name: 'Torre Gelo',
-    icon: '❄️',
     size: 2,
     cost: { wood: 14, stone: 18, gold: 75 },
     upgradeBase: { wood: 16, stone: 18, gold: 65 },
@@ -155,7 +147,6 @@ export const BUILDINGS = {
     id: 'trap',
     key: '9',
     name: 'Chiodi',
-    icon: '⚙️',
     size: 1,
     draggable: true,
     isTrap: true,
@@ -172,7 +163,6 @@ export const BUILDINGS = {
     id: 'lumber',
     key: '0',
     name: 'Segheria',
-    icon: '🪵',
     size: 2,
     cost: { wood: 14, stone: 10, gold: 20 },
     upgradeBase: { wood: 16, stone: 12, gold: 30 },
@@ -189,7 +179,6 @@ export const BUILDINGS = {
     id: 'quarry',
     key: 'f',
     name: 'Cava',
-    icon: '🪨',
     size: 2,
     cost: { wood: 14, stone: 10, gold: 25 },
     upgradeBase: { wood: 16, stone: 14, gold: 35 },
@@ -206,14 +195,16 @@ export const BUILDINGS = {
 
 export function getBuildingStats(def, level = 1) {
   const lv = Math.max(1, Math.min(MAX_TIER, level));
-  const hpMult = 1 + (lv - 1) * 0.65 + (lv - 1) * (lv - 1) * 0.12;
+  const step = lv - 1;
+  const hpMult = 1 + step * 0.65 + step * step * 0.12;
+
   const stats = {
     maxHp: Math.round(def.hp * hpMult),
-    lightRadius: def.lightRadius > 0 ? Math.round(def.lightRadius * (1 + (lv - 1) * 0.14)) : 0,
-    goldPerSec: def.goldPerSec ? Math.round(def.goldPerSec * (1 + (lv - 1) * 0.75)) : 0,
-    woodPerSec: def.woodPerSec ? Math.round(def.woodPerSec * (1 + (lv - 1) * 0.65)) : 0,
-    stonePerSec: def.stonePerSec ? Math.round(def.stonePerSec * (1 + (lv - 1) * 0.65)) : 0,
-    trapDps: def.trapDps ? Math.round(def.trapDps * (1 + (lv - 1) * 0.55)) : 0,
+    lightRadius: def.lightRadius > 0 ? Math.round(def.lightRadius * (1 + step * 0.14)) : 0,
+    goldPerSec: def.goldPerSec ? Math.round(def.goldPerSec * (1 + step * 0.75)) : 0,
+    woodPerSec: def.woodPerSec ? Math.round(def.woodPerSec * (1 + step * 0.65)) : 0,
+    stonePerSec: def.stonePerSec ? Math.round(def.stonePerSec * (1 + step * 0.65)) : 0,
+    trapDps: def.trapDps ? Math.round(def.trapDps * (1 + step * 0.55)) : 0,
     turret: null,
   };
 
@@ -221,12 +212,12 @@ export function getBuildingStats(def, level = 1) {
     const t = def.turret;
     stats.turret = {
       ...t,
-      damage: Math.round(t.damage * (1 + (lv - 1) * 0.52)),
-      range: Math.round(t.range + (lv - 1) * 26),
-      fireRate: Math.max(0.16, Number((t.fireRate * Math.pow(0.91, lv - 1)).toFixed(2))),
-      splash: t.splash > 0 ? Math.round(t.splash + (lv - 1) * 10) : 0,
-      slow: t.slow > 0 ? Math.min(0.65, Number((t.slow + (lv - 1) * 0.045).toFixed(2))) : 0,
-      slowDuration: t.slowDuration > 0 ? Number((t.slowDuration + (lv - 1) * 0.3).toFixed(1)) : 0,
+      damage: Math.round(t.damage * (1 + step * 0.52)),
+      range: Math.round(t.range + step * 26),
+      fireRate: Math.max(0.16, Number((t.fireRate * Math.pow(0.91, step)).toFixed(2))),
+      splash: t.splash > 0 ? Math.round(t.splash + step * 10) : 0,
+      slow: t.slow > 0 ? Math.min(0.65, Number((t.slow + step * 0.045).toFixed(2))) : 0,
+      slowDuration: t.slowDuration > 0 ? Number((t.slowDuration + step * 0.3).toFixed(1)) : 0,
     };
   }
   return stats;

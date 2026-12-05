@@ -5,3 +5,4 @@ export * from './shop.js';
 export * from './hero.js';
 export * from './skills.js';
 export * from './relics.js';
+export * from './chapters.js';

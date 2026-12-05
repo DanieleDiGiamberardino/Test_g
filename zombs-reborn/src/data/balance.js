@@ -1,20 +1,24 @@
-export const WORLD_SIZE = 2800;
 export const TILE_SIZE = 48;
+export const WORLD_TILES = 60;
+export const WORLD_SIZE = TILE_SIZE * WORLD_TILES; // 2880px exact grid alignment
 
 export const DAY_DURATION = 45;
 export const NIGHT_DURATION = 35;
-
-export const MAX_TIER = 6;
+export const WAVES_PER_CHAPTER = 5;
 
 export const TIERS = [
   null,
-  { name: 'Legno',     border: '#1e293b', trim: '#b45309', badge: '#d97706' },
-  { name: 'Pietra',    border: '#334155', trim: '#94a3b8', badge: '#94a3b8' },
-  { name: 'Ferro',     border: '#1e293b', trim: '#cbd5e1', badge: '#e2e8f0' },
-  { name: 'Oro',       border: '#713f12', trim: '#facc15', badge: '#facc15' },
-  { name: 'Diamante',  border: '#0c4a6e', trim: '#38bdf8', badge: '#38bdf8' },
-  { name: 'Ossidiana', border: '#3b0764', trim: '#c084fc', badge: '#c084fc' },
+  { name: 'Legno',      border: '#1e293b', trim: '#b45309', badge: '#d97706' },
+  { name: 'Pietra',     border: '#334155', trim: '#94a3b8', badge: '#94a3b8' },
+  { name: 'Ferro',      border: '#1e293b', trim: '#cbd5e1', badge: '#e2e8f0' },
+  { name: 'Oro',        border: '#713f12', trim: '#facc15', badge: '#facc15' },
+  { name: 'Diamante',   border: '#0c4a6e', trim: '#38bdf8', badge: '#38bdf8' },
+  { name: 'Ossidiana',  border: '#3b0764', trim: '#c084fc', badge: '#c084fc' },
+  { name: 'Mitril',     border: '#064e3b', trim: '#34d399', badge: '#34d399' },
+  { name: 'Celestiale', border: '#7c2d12', trim: '#fb7185', badge: '#fda4af' },
 ];
+
+export const MAX_TIER = TIERS.length - 1;
 
 export const TARGET_MODES = [
   { id: 'closest',   label: 'Più vicino' },
@@ -23,16 +27,20 @@ export const TARGET_MODES = [
   { id: 'fastest',   label: 'Più veloce' },
 ];
 
-// Medium-hard difficulty curve aligned with building Tier scaling
-export function getWaveDifficulty(dayNumber = 1) {
-  const w = Math.max(1, dayNumber);
-  const n = w - 1;
+const MAX_ZOMBIES_PER_WAVE = 130;
 
-  const hpMult = Number((1 + n * 0.30 + n * n * 0.05).toFixed(2));
-  const dmgMult = Number((1 + n * 0.22 + n * n * 0.03).toFixed(2));
-  const speedMult = Number(Math.min(1.35, 1 + n * 0.035).toFixed(2));
-  const zombieCount = Math.round(7 + w * 4 + w * w * 0.38);
-  const spawnInterval = Math.max(0.22, Number((1.15 - n * 0.075).toFixed(2)));
+// Sawtooth-ramp curve: eases slightly on night 1 of each new chapter (rebuild breather),
+// then ramps cleanly toward each Chapter Boss to match Tier 1..8 turret/wall scaling.
+export function getWaveDifficulty(dayNumber = 1) {
+  const w = Math.max(1, Math.floor(dayNumber));
+  const chapterIdx = Math.floor((w - 1) / WAVES_PER_CHAPTER);
+  const waveInChapter = ((w - 1) % WAVES_PER_CHAPTER) + 1; // 1..5
+
+  const hpMult = Number((Math.pow(1.62, chapterIdx) * (1 + (waveInChapter - 1) * 0.24)).toFixed(2));
+  const dmgMult = Number((Math.pow(1.42, chapterIdx) * (1 + (waveInChapter - 1) * 0.16)).toFixed(2));
+  const speedMult = Number(Math.min(1.32, 1 + chapterIdx * 0.07 + (waveInChapter - 1) * 0.02).toFixed(2));
+  const zombieCount = Math.min(MAX_ZOMBIES_PER_WAVE, Math.round(10 + chapterIdx * 14 + waveInChapter * 4.5));
+  const spawnInterval = Math.max(0.24, Number((1.12 - chapterIdx * 0.16 - (waveInChapter - 1) * 0.05).toFixed(2)));
   const threat = Number(((hpMult + dmgMult) / 2).toFixed(1));
 
   return { hpMult, dmgMult, speedMult, zombieCount, spawnInterval, threat };

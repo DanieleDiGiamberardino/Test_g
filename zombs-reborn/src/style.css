@@ -1418,3 +1418,10 @@ body {
   color: var(--muted);
   line-height: 1.35;
 }
+/* === BLOCCO GESTIONE NOTTURNA === */
+.hotbar.night-locked {
+  opacity: 0.42;
+  filter: grayscale(0.55);
+  pointer-events: none;
+  border-color: #ef4444;
+}

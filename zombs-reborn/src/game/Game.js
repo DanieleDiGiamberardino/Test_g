@@ -16,9 +16,8 @@ import {
   getWaveDifficulty
 } from '../data/config.js';
 import { Sound } from './Sound.js';
-
-const SAVE_KEY = 'zombs_reborn_save_v1';
-const BEST_KEY = 'zombs_reborn_best_wave';
+import { RNG } from '../core/RNG.js';
+import { Save } from '../core/Save.js';
 
 export class Game {
   constructor(canvas, minimapCanvas, onHudUpdate) {
@@ -39,7 +38,7 @@ export class Game {
     this.keys = {};
     this.mouse = { x: window.innerWidth / 2, y: window.innerHeight / 2, down: false };
     this.nextUid = 1;
-    this.bestWave = Math.max(1, Number(localStorage.getItem(BEST_KEY) || 1));
+    this.bestWave = Save.getBestWave();
     this.saveStatusText = 'Auto-save attivo';
     this.autoSaveTimer = 0;
     this.inMenu = true;
@@ -204,7 +203,7 @@ export class Game {
           })),
           
       };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      if (!Save.save(payload)) return;
       const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
       this.saveStatusText = label || `Salvato ${nowStr}`;
     } catch (e) {
@@ -214,10 +213,9 @@ export class Game {
 
   loadGame() {
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return false;
-      const d = JSON.parse(raw);
-      if (!d || !Array.isArray(d.buildings) || d.buildings.length === 0) return false;
+      const d = Save.load();
+      if (!d) return false;
+      this.worldSeed = d.worldSeed;
 
       this.gameOver = false;
       this.gameOverReason = '';
@@ -340,7 +338,7 @@ export class Game {
   }
 
   clearSave() {
-    localStorage.removeItem(SAVE_KEY);
+    Save.clear();
   }
 
   resetGame(clearStorage = true) {
@@ -394,7 +392,7 @@ export class Game {
     this.slashes = [];
     this.particles = [];
     this.floatingTexts = [];
-
+    this.worldSeed = RNG.createSeed();
     this.generateWorld();
     this.emitHud();
   }
@@ -407,15 +405,16 @@ export class Game {
   }
 
   generateWorld() {
+    const rng = new RNG(this.worldSeed);
     const center = WORLD_SIZE / 2;
     for (let i = 0; i < 135; i++) {
-      const type = Math.random() < 0.56 ? 'tree' : 'stone';
-      const radius = type === 'tree' ? 32 + Math.random() * 10 : 28 + Math.random() * 10;
+      const type = rng.next() < 0.56 ? 'tree' : 'stone';
+      const radius = type === 'tree' ? 32 + rng.next() * 10 : 28 + rng.next() * 10;
 
       let x, y, valid;
       for (let tries = 0; tries < 25; tries++) {
-        x = 120 + Math.random() * (WORLD_SIZE - 240);
-        y = 120 + Math.random() * (WORLD_SIZE - 240);
+        x = 120 + rng.next() * (WORLD_SIZE - 240);
+        y = 120 + rng.next() * (WORLD_SIZE - 240);
         if (Math.hypot(x - center, y - center) < 230) continue;
 
         valid = true;
@@ -1599,7 +1598,7 @@ export class Game {
           this.dayNumber += 1;
           if (this.dayNumber > this.bestWave) {
             this.bestWave = this.dayNumber;
-            localStorage.setItem(BEST_KEY, String(this.bestWave));
+            Save.setBestWave(this.bestWave);
           }
           this.phaseTimer = DAY_DURATION;
           this.sound.playDawn();
@@ -1660,7 +1659,7 @@ export class Game {
     this.onHudUpdate({
       inMenu: this.inMenu,
       paused: this.paused,
-      hasSave: Boolean(localStorage.getItem(SAVE_KEY)),
+      hasSave: Save.hasSave(),
       threat: getWaveDifficulty(this.dayNumber).threat,
       isBossWave: this.dayNumber % 5 === 0,
       heroLevel: this.heroLevel,

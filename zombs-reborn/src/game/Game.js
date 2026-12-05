@@ -11,6 +11,9 @@ import {
   POTION_CONFIG,
   getBuildingStats,
   getUpgradeCost,
+  HERO_ABILITIES,
+  getXpForLevel,
+  getWaveDifficulty
 } from '../data/config.js';
 import { Sound } from './Sound.js';
 
@@ -39,6 +42,8 @@ export class Game {
     this.bestWave = Math.max(1, Number(localStorage.getItem(BEST_KEY) || 1));
     this.saveStatusText = 'Auto-save attivo';
     this.autoSaveTimer = 0;
+    this.inMenu = true;
+    this.paused = false;
 
     this.bindInputs();
 
@@ -55,7 +60,7 @@ export class Game {
   getPlayerMaxHp() {
     const aLv = this.gear.armor;
     const bonus = aLv > 0 ? SHOP_ITEMS.armor.levels[aLv - 1].bonusHp : 0;
-    return 100 + bonus;
+    return 100 + bonus + ((this.heroLevel || 1) - 1) * 12;
   }
 
   getPlayerDamageReduction() {
@@ -151,6 +156,8 @@ export class Game {
     if (this.gameOver || !this.hasStash()) return;
     try {
       const payload = {
+        heroLevel: this.heroLevel,
+        heroXp: this.heroXp,  
         v: 3,
         kills: this.kills,
         resources: this.resources,
@@ -195,6 +202,7 @@ export class Game {
             maxHp: z.maxHp,
             damage: z.damage,
           })),
+          
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
       const nowStr = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -224,7 +232,7 @@ export class Game {
           ? d.activeWeapon
           : 'pickaxe';
       this.potions = d.potions || 0;
-
+      this.initHeroProgress(d.heroLevel, d.heroXp);
       const maxHp = this.getPlayerMaxHp();
       this.player = {
         x: d.player.x,
@@ -349,7 +357,7 @@ export class Game {
     this.gear = { pickaxe: 1, sword: 0, bow: 0, armor: 0 };
     this.activeWeapon = 'pickaxe';
     this.potions = 0;
-
+    this.initHeroProgress(1, 0);
     this.player = {
       x: WORLD_SIZE / 2,
       y: WORLD_SIZE / 2,
@@ -438,7 +446,14 @@ export class Game {
     window.addEventListener('keydown', (e) => {
       this.sound.unlock();
       if (this.gameOver) return;
+      if (this.inMenu) return;
       const k = e.key.toLowerCase();
+      if (k === 'p') { this.togglePause(); return; }
+      if (k === 'escape' && !this.shopOpen && !this.selectedBuild && !this.selectedEntity) {
+        this.togglePause();
+        return;
+      }
+      if (this.paused) return;
 
       if (k === 'tab') {
         e.preventDefault();
@@ -460,6 +475,8 @@ export class Game {
       }
 
       if (this.shopOpen) return;
+      if (k === 'shift') { this.triggerDash(); return; }
+      if (e.code === 'Space') { e.preventDefault(); this.triggerShockwave(); return; }
 
       this.keys[k] = true;
 
@@ -487,7 +504,7 @@ export class Game {
     });
 
     window.addEventListener('wheel', (e) => {
-      if (this.gameOver || this.shopOpen || this.selectedBuild) return;
+      if (this.gameOver || this.shopOpen || this.selectedBuild || this.inMenu || this.paused) return;
       this.cycleWeapon(e.deltaY > 0 ? 1 : -1);
     });
 
@@ -498,8 +515,7 @@ export class Game {
 
     this.canvas.addEventListener('mousedown', (e) => {
       this.sound.unlock();
-      if (this.gameOver || this.shopOpen) return;
-      if (e.button === 2) {
+      if (this.gameOver || this.shopOpen || this.inMenu || this.paused) return;      if (e.button === 2) {
         this.selectBuild(null);
         this.selectEntity(null);
         return;
@@ -957,6 +973,7 @@ export class Game {
       z.dead = true;
       this.kills += 1;
       this.resources.gold += z.def.goldDrop;
+      this.gainXp(z.def.isBoss ? 120 : Math.max(8, z.def.goldDrop * 2));
       this.spawnParticles(z.x, z.y, z.def.isBoss ? '#c084fc' : '#4d7c0f', z.def.isBoss ? 32 : 12);
       this.addFloatingText(
         z.x,
@@ -1013,7 +1030,8 @@ export class Game {
   startNightWave() {
     this.isNight = true;
     this.phaseTimer = NIGHT_DURATION + (this.dayNumber % 5 === 0 ? 12 : 0);
-    this.zombiesToSpawn = 6 + this.dayNumber * 4;
+    const diff = getWaveDifficulty(this.dayNumber);
+    this.zombiesToSpawn = diff.zombieCount;
     this.spawnCooldown = 0.6;
 
     const stash = this.getStash();
@@ -1074,7 +1092,7 @@ export class Game {
     else if (this.dayNumber >= 2 && r < 0.68) typeKey = 'runner';
 
     const def = ZOMBIE_TYPES[typeKey];
-    const hpScale = 1 + (this.dayNumber - 1) * 0.22;
+    const diff = getWaveDifficulty(this.dayNumber);
 
     const angle = Math.random() * Math.PI * 2;
     const dist = 560 + Math.random() * 220;
@@ -1085,10 +1103,10 @@ export class Game {
       x,
       y,
       radius: def.radius,
-      hp: Math.round(def.hp * hpScale),
-      maxHp: Math.round(def.hp * hpScale),
-      speed: def.speed,
-      damage: Math.round(def.damage * (1 + (this.dayNumber - 1) * 0.12)),
+      hp: Math.round(def.hp * diff.hpMult),
+      maxHp: Math.round(def.hp * diff.hpMult),
+      speed: Math.round(def.speed * diff.speedMult),
+      damage: Math.round(def.damage * diff.dmgMult),
       angle: 0,
       attackCooldown: 0,
       spitCooldown: 0.8 + Math.random() * 0.8,
@@ -1109,7 +1127,7 @@ export class Game {
       if (this.spawnCooldown <= 0) {
         this.spawnOneZombie();
         this.zombiesToSpawn -= 1;
-        this.spawnCooldown = Math.max(0.24, 1.25 - this.dayNumber * 0.08);
+        this.spawnCooldown = getWaveDifficulty(this.dayNumber).spawnInterval;
       }
     }
 
@@ -1194,7 +1212,7 @@ export class Game {
         const push = pMin - pDist;
         z.x += ((z.x - this.player.x) / pDist) * push;
         z.y += ((z.y - this.player.y) / pDist) * push;
-        if (z.attackCooldown <= 0) {
+        if (this.dashTimer <= 0 && z.attackCooldown <= 0) {
           const finalDmg = Math.max(1, Math.round(z.damage * (1 - this.getPlayerDamageReduction())));
           this.player.hp = Math.max(0, this.player.hp - finalDmg);
           this.player.hitFlash = 1.0;
@@ -1518,7 +1536,7 @@ export class Game {
 
   // --- UPDATE ---
   update(dt) {
-    if (this.gameOver) return;
+    if (this.gameOver || this.inMenu || this.paused) return;
 
     if (!this.shopOpen) {
       let mx = 0;
@@ -1535,6 +1553,7 @@ export class Game {
       }
 
       this.resolvePlayerCollisions();
+      this.updateHeroAbilities(dt);
 
       const wm = this.getWorldMouse();
       this.player.angle = Math.atan2(wm.y - this.player.y, wm.x - this.player.x);
@@ -1639,6 +1658,16 @@ export class Game {
     const activeBoss = this.zombies.find((z) => !z.dead && z.def.isBoss) || null;
 
     this.onHudUpdate({
+      inMenu: this.inMenu,
+      paused: this.paused,
+      hasSave: Boolean(localStorage.getItem(SAVE_KEY)),
+      threat: getWaveDifficulty(this.dayNumber).threat,
+      isBossWave: this.dayNumber % 5 === 0,
+      heroLevel: this.heroLevel,
+      heroXp: this.heroXp,
+      heroXpNext: getXpForLevel(this.heroLevel),
+      dashCd: this.dashCd,
+      shockwaveCd: this.shockwaveCd,
       resources: this.resources,
       gear: this.gear,
       activeWeapon: this.activeWeapon,
@@ -1778,6 +1807,7 @@ export class Game {
     }
 
     this.drawPlayer(ctx);
+    this.renderShockwaves(ctx);
 
     // Proiettili amici
     for (const pr of this.projectiles) {
@@ -2482,5 +2512,182 @@ export class Game {
 
     this.update(dt);
     this.render();
+  }
+  // --- LIVELLI XP & ABILITA EROE (STEP 7) ---
+  initHeroProgress(level = 1, xp = 0) {
+    this.heroLevel = Math.max(1, level || 1);
+    this.heroXp = Math.max(0, xp || 0);
+    this.dashCd = 0;
+    this.dashTimer = 0;
+    this.dashDir = { x: 1, y: 0 };
+    this.shockwaveCd = 0;
+    this.shockwaves = [];
+  }
+
+  getHeroDamageMult() {
+    return 1 + (this.heroLevel - 1) * 0.06;
+  }
+
+  gainXp(amount) {
+    this.heroXp += amount;
+    let needed = getXpForLevel(this.heroLevel);
+    let leveled = false;
+
+    while (this.heroXp >= needed) {
+      this.heroXp -= needed;
+      this.heroLevel += 1;
+      leveled = true;
+      needed = getXpForLevel(this.heroLevel);
+
+      this.player.maxHp = this.getPlayerMaxHp();
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
+      this.player.speed = 255 + (this.heroLevel - 1) * 5;
+    }
+
+    if (leveled) {
+      this.sound.playLevelUp();
+      this.spawnParticles(this.player.x, this.player.y, '#38bdf8', 24);
+      const unlockMsg =
+        this.heroLevel === HERO_ABILITIES.shockwave.unlockLevel
+          ? ' — ONDA D’URTO [SPAZIO] SBLOCCATA!'
+          : '';
+      this.addFloatingText(
+        this.player.x,
+        this.player.y - 38,
+        `LEVEL UP! LV.${this.heroLevel}${unlockMsg}`,
+        '#38bdf8'
+      );
+      this.saveGame();
+      this.emitHud();
+    }
+  }
+
+  triggerDash() {
+    if (this.gameOver || this.shopOpen || this.dashCd > 0) return;
+
+    let dx = 0;
+    let dy = 0;
+    if (this.keys['w'] || this.keys['arrowup']) dy -= 1;
+    if (this.keys['s'] || this.keys['arrowdown']) dy += 1;
+    if (this.keys['a'] || this.keys['arrowleft']) dx -= 1;
+    if (this.keys['d'] || this.keys['arrowright']) dx += 1;
+
+    if (dx === 0 && dy === 0) {
+      dx = Math.cos(this.player.angle);
+      dy = Math.sin(this.player.angle);
+    } else {
+      const len = Math.hypot(dx, dy);
+      dx /= len;
+      dy /= len;
+    }
+
+    this.dashDir = { x: dx, y: dy };
+    this.dashTimer = HERO_ABILITIES.dash.duration;
+    this.dashCd = HERO_ABILITIES.dash.cooldown;
+    this.sound.playDash();
+    this.spawnParticles(this.player.x, this.player.y, '#bae6fd', 10);
+    this.emitHud();
+  }
+
+  triggerShockwave() {
+    const cfg = HERO_ABILITIES.shockwave;
+    if (this.gameOver || this.shopOpen) return;
+    if (this.heroLevel < cfg.unlockLevel || this.shockwaveCd > 0) return;
+
+    this.shockwaveCd = cfg.cooldown;
+    this.sound.playShockwave();
+    this.shockwaves.push({
+      x: this.player.x,
+      y: this.player.y,
+      radius: cfg.radius,
+      life: 0.32,
+      maxLife: 0.32,
+    });
+
+    const dmg = Math.round((cfg.baseDamage + this.heroLevel * cfg.damagePerLevel) * this.getHeroDamageMult());
+    for (let i = this.zombies.length - 1; i >= 0; i--) {
+      const z = this.zombies[i];
+      if (z.dead) continue;
+      const dx = z.x - this.player.x;
+      const dy = z.y - this.player.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= cfg.radius + z.radius) {
+        const push = z.def.isBoss ? cfg.knockback * 0.2 : cfg.knockback;
+        const ang = d > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        z.x += Math.cos(ang) * push;
+        z.y += Math.sin(ang) * push;
+        z.slowTimer = Math.max(z.slowTimer, 1.2);
+        z.slowFactor = Math.max(z.slowFactor, 0.45);
+        this.damageZombie(z, dmg);
+      }
+    }
+    this.spawnParticles(this.player.x, this.player.y, '#38bdf8', 20);
+    this.emitHud();
+  }
+
+  updateHeroAbilities(dt) {
+    if (this.dashCd > 0) this.dashCd = Math.max(0, this.dashCd - dt);
+    if (this.shockwaveCd > 0) this.shockwaveCd = Math.max(0, this.shockwaveCd - dt);
+
+    if (this.dashTimer > 0) {
+      this.dashTimer = Math.max(0, this.dashTimer - dt);
+      const spd = this.player.speed * HERO_ABILITIES.dash.speedMult;
+      this.player.x += this.dashDir.x * spd * dt;
+      this.player.y += this.dashDir.y * spd * dt;
+      this.resolvePlayerCollisions();
+      if (Math.random() < dt * 45) {
+        this.spawnParticles(this.player.x, this.player.y, '#7dd3fc', 1);
+      }
+    }
+
+    for (let i = this.shockwaves.length - 1; i >= 0; i--) {
+      this.shockwaves[i].life -= dt;
+      if (this.shockwaves[i].life <= 0) this.shockwaves.splice(i, 1);
+    }
+  }
+
+  renderShockwaves(ctx) {
+    for (const sw of this.shockwaves) {
+      const p = 1 - sw.life / sw.maxLife;
+      ctx.save();
+      ctx.globalAlpha = 1 - p;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 8 * (1 - p) + 2;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.radius * (0.2 + p * 0.85), 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+  // --- MENU & PAUSA (STEP 8) ---
+  togglePause(forceState = null) {
+    if (this.gameOver || this.inMenu) return;
+    this.paused = forceState !== null ? forceState : !this.paused;
+    if (this.paused) {
+      this.mouse.down = false;
+      this.shopOpen = false;
+      this.keys = {};
+    }
+    this.emitHud();
+  }
+
+  startFromMenu(continueSave = false) {
+    this.sound.unlock();
+    if (!continueSave) {
+      this.resetGame(true);
+    }
+    this.inMenu = false;
+    this.paused = false;
+    this.emitHud();
+  }
+
+  returnToMenu() {
+    this.saveGame('Salvato');
+    this.paused = false;
+    this.shopOpen = false;
+    this.selectedBuild = null;
+    this.selectedEntity = null;
+    this.inMenu = true;
+    this.emitHud();
   }
 }

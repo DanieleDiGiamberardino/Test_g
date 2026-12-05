@@ -366,3 +366,41 @@ export const SHOP_ITEMS = {
     ],
   },
 };
+export const HERO_ABILITIES = {
+  dash: {
+    cooldown: 3.5,
+    duration: 0.16,
+    speedMult: 3.4,
+  },
+  shockwave: {
+    unlockLevel: 2,
+    cooldown: 9.0,
+    radius: 165,
+    baseDamage: 55,
+    damagePerLevel: 18,
+    knockback: 110,
+  },
+};
+
+export function getXpForLevel(lv) {
+  return Math.round(45 * Math.pow(1.45, lv - 1));
+}
+// Curva di difficoltà "mediamente difficile" correlata allo scaling di Mura/Torrette
+export function getWaveDifficulty(dayNumber = 1) {
+  const w = Math.max(1, dayNumber);
+  const n = w - 1;
+
+  // HP zombie tiene il passo col DPS delle torrette ai Tier 1..6
+  const hpMult = Number((1 + n * 0.30 + n * n * 0.05).toFixed(2));
+  // Danno zombie scala in relazione agli HP delle mura (costringe a fare upgrade)
+  const dmgMult = Number((1 + n * 0.22 + n * n * 0.03).toFixed(2));
+  // Velocità cresce leggermente fino a max +35%
+  const speedMult = Number(Math.min(1.35, 1 + n * 0.035).toFixed(2));
+  // Quantità orda e ritmo di spawn
+  const zombieCount = Math.round(7 + w * 4 + w * w * 0.38);
+  const spawnInterval = Math.max(0.22, Number((1.15 - n * 0.075).toFixed(2)));
+  // Indice sintetico mostrato nell'HUD
+  const threat = Number(((hpMult + dmgMult) / 2).toFixed(1));
+
+  return { hpMult, dmgMult, speedMult, zombieCount, spawnInterval, threat };
+}

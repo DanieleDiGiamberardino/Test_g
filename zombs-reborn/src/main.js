@@ -8,6 +8,7 @@ import {
   POTION_CONFIG,
   getBuildingStats,
   getUpgradeCost,
+  HERO_ABILITIES,
 } from './data/config.js';
 import { Game } from './game/Game.js';
 
@@ -19,11 +20,33 @@ const elHpPlayerFill = document.getElementById('hp-player-fill');
 const elHpStashText = document.getElementById('hp-stash-text');
 const elHpStashFill = document.getElementById('hp-stash-fill');
 const elLoadout = document.getElementById('player-loadout');
+const elHeroLv = document.getElementById('hero-lv-label');
+const elHeroXpText = document.getElementById('hero-xp-text');
+const elHeroXpFill = document.getElementById('hero-xp-fill');
+const elAbilityBar = document.getElementById('ability-bar');
+let lastAbilitySig = '';
+const elWaveNum = document.getElementById('wave-num');
+const elThreatBadge = document.getElementById('threat-badge');
+const elThreatVal = document.getElementById('threat-val');
+const elWaveStatus = document.getElementById('wave-status-pill');
+const elBossWarn = document.getElementById('boss-warn-pill');
+
+const btnPause = document.getElementById('btn-pause');
+const elMenuOverlay = document.getElementById('menu-overlay');
+const elMenuBest = document.getElementById('menu-best-wave');
+const btnMenuContinue = document.getElementById('btn-menu-continue');
+const btnMenuNew = document.getElementById('btn-menu-new');
+
+const elPauseOverlay = document.getElementById('pause-overlay');
+const elPauseWave = document.getElementById('pause-wave');
+const elPauseKills = document.getElementById('pause-kills');
+const elPauseLv = document.getElementById('pause-lv');
+const btnPauseResume = document.getElementById('btn-pause-resume');
+const btnPauseSave = document.getElementById('btn-pause-save');
+const btnPauseMenu = document.getElementById('btn-pause-menu');
 const elPhaseIcon = document.getElementById('phase-icon');
 const elPhase = document.getElementById('phase-label');
-const elWave = document.getElementById('wave-label');
 const elClockFill = document.getElementById('clock-fill');
-const elHint = document.getElementById('hint-label');
 const elBossBar = document.getElementById('boss-bar');
 const elBossName = document.getElementById('boss-name');
 const elBossHpText = document.getElementById('boss-hp-text');
@@ -639,19 +662,7 @@ function onHudUpdate(hud) {
     elHpStashFill.style.width = '0%';
   }
 
-  if (!hud.cycleStarted) {
-    elPhaseIcon.innerHTML = UI_SVGS.sun;
-    elPhase.textContent = 'PREPARAZIONE';
-    elWave.textContent = 'ONDATA 1';
-    elHint.textContent = 'Premi [1] per piazzare il Gold Stash e avviare le ondate';
-  } else {
-    elPhaseIcon.innerHTML = hud.isNight ? UI_SVGS.moon : UI_SVGS.sun;
-    elPhase.textContent = hud.isNight ? `NOTTE • ${hud.phaseSec}s` : `GIORNO • ${hud.phaseSec}s`;
-    elWave.textContent = hud.isNight ? `ZOMBIE ${hud.zombiesAlive}` : `ONDATA ${hud.dayNumber}`;
-    elHint.textContent = hud.isNight
-      ? '[TAB] Cambia arma • [Q] Pozione • [R] Ripara base'
-      : 'Apri l’Armeria [B] o potenzia il Gold Stash per sbloccare i Tier superiori';
-  }
+  updateWaveAndMenusHud(hud);
 
   elClockFill.style.width = `${hud.phasePct}%`;
   elClockFill.classList.toggle('night', hud.isNight);
@@ -688,7 +699,10 @@ function onHudUpdate(hud) {
     elStatBest.textContent = hud.bestWave;
     elStatKills.textContent = hud.kills;
   }
-
+  elHeroLv.textContent = `LV. ${hud.heroLevel}`;
+  elHeroXpText.textContent = `${hud.heroXp}/${hud.heroXpNext} XP`;
+  elHeroXpFill.style.width = `${Math.min(100, (hud.heroXp / hud.heroXpNext) * 100)}%`;
+  renderAbilities(hud);
   renderLoadout(hud);
   renderShop(hud);
   renderHotbar(hud);
@@ -769,3 +783,92 @@ elInspector.addEventListener('mousedown', (e) => {
   else if (btn.id === 'insp-sell') game.sellBuilding(b);
   else if (btn.dataset.tmode) game.setTurretTargetMode(b, btn.dataset.tmode);
 });
+function renderAbilities(hud) {
+  const dashSec = hud.dashCd > 0 ? hud.dashCd.toFixed(1) : '0';
+  const shockLocked = hud.heroLevel < HERO_ABILITIES.shockwave.unlockLevel;
+  const shockSec = hud.shockwaveCd > 0 ? hud.shockwaveCd.toFixed(1) : '0';
+  const sig = `${dashSec}|${shockLocked}|${shockSec}`;
+  if (sig === lastAbilitySig) return;
+  lastAbilitySig = sig;
+
+  elAbilityBar.innerHTML = `
+    <button class="game-btn ability-btn ${hud.dashCd <= 0 ? 'ready' : ''}" data-ability="dash" ${
+      hud.dashCd > 0 ? 'disabled' : ''
+    } title="Scatto rapido con invulnerabilità [SHIFT]">
+      <span>SCATTO</span>
+      <span class="keycap">SHF</span>
+      ${hud.dashCd > 0 ? `<span class="ability-cd">${dashSec}s</span>` : ''}
+    </button>
+    <button class="game-btn ability-btn ${!shockLocked && hud.shockwaveCd <= 0 ? 'ready' : ''}" data-ability="shockwave" ${
+      shockLocked || hud.shockwaveCd > 0 ? 'disabled' : ''
+    } title="Onda d'Urto ad area [SPAZIO]">
+      <span>${shockLocked ? `LV.${HERO_ABILITIES.shockwave.unlockLevel}` : 'ONDA'}</span>
+      <span class="keycap">SPC</span>
+      ${!shockLocked && hud.shockwaveCd > 0 ? `<span class="ability-cd">${shockSec}s</span>` : ''}
+    </button>
+  `;
+}
+
+elAbilityBar.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  game.sound.unlock();
+  if (btn.dataset.ability === 'dash') game.triggerDash();
+  else if (btn.dataset.ability === 'shockwave') game.triggerShockwave();
+});
+function updateWaveAndMenusHud(hud) {
+  elWaveNum.textContent = hud.dayNumber;
+  elThreatVal.textContent = `x${hud.threat.toFixed(1)}`;
+  elThreatBadge.classList.toggle('high', hud.threat >= 2.0);
+  elBossWarn.classList.toggle('hidden', !hud.isBossWave);
+
+  if (!hud.cycleStarted) {
+    elPhaseIcon.innerHTML = UI_SVGS.sun;
+    elPhase.textContent = 'PREPARAZIONE';
+    elWaveStatus.textContent = 'PIAZZA IL GOLD STASH [1]';
+    elWaveStatus.classList.remove('night-alert');
+  } else if (hud.isNight) {
+    elPhaseIcon.innerHTML = UI_SVGS.moon;
+    elPhase.textContent = `NOTTE • ${hud.phaseSec}s`;
+    elWaveStatus.textContent = `ZOMBIE RIMASTI: ${hud.zombiesAlive}`;
+    elWaveStatus.classList.add('night-alert');
+  } else {
+    elPhaseIcon.innerHTML = UI_SVGS.sun;
+    elPhase.textContent = `GIORNO • ${hud.phaseSec}s`;
+    elWaveStatus.textContent = hud.isBossWave
+      ? 'PREPARA LE DIFESE: ARRIVA IL BOSS!'
+      : 'COSTRUISCI • POTENZIA • ARMERIA [B]';
+    elWaveStatus.classList.remove('night-alert');
+  }
+
+  // Menu Iniziale
+  elMenuOverlay.classList.toggle('hidden', !hud.inMenu);
+  if (hud.inMenu) {
+    elMenuBest.textContent = `RECORD: ONDATA ${hud.bestWave}`;
+    btnMenuContinue.classList.toggle('hidden', !hud.hasSave);
+  }
+
+  // Menu Pausa
+  elPauseOverlay.classList.toggle('hidden', !hud.paused);
+  if (hud.paused) {
+    elPauseWave.textContent = hud.dayNumber;
+    elPauseKills.textContent = hud.kills;
+    elPauseLv.textContent = `LV.${hud.heroLevel}`;
+  }
+}
+
+btnPause.addEventListener('click', () => game.togglePause());
+btnMenuContinue.addEventListener('click', () => game.startFromMenu(true));
+btnMenuNew.addEventListener('click', () => {
+  if (!localStorage.getItem('zombs_reborn_save_v1') || confirm('Iniziare una nuova partita sovrascrivendo il salvataggio?')) {
+    game.startFromMenu(false);
+  }
+});
+btnPauseResume.addEventListener('click', () => game.togglePause(false));
+btnPauseSave.addEventListener('click', () => {
+  game.saveGame('Salvato ora');
+  game.emitHud();
+});
+btnPauseMenu.addEventListener('click', () => game.returnToMenu());

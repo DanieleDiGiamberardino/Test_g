@@ -1052,3 +1052,232 @@ body {
 .bar-fill.boss {
   background: linear-gradient(180deg, #c084fc, #7e22ce);
 }
+/* === XP & ABILITA EROE === */
+.xp-track {
+  height: 8px;
+}
+
+.bar-fill.xp {
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+}
+
+.ability-bar {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.ability-btn {
+  position: relative;
+  overflow: hidden;
+  padding: 6px 5px;
+  font-size: 0.65rem;
+  justify-content: space-between;
+}
+
+.ability-btn.ready {
+  border-color: #38bdf8;
+  background: linear-gradient(180deg, #1e3a52, #15283a);
+}
+
+.ability-cd {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 14, 20, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.76rem;
+  font-weight: 900;
+  color: #fde047;
+}
+/* === NUOVO HUD GIORNO / ONDATE (STEP 8) === */
+.clock-box {
+  width: 390px;
+  padding: 8px 10px;
+}
+
+.wave-top-row {
+  display: grid;
+  grid-template-columns: 66px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+}
+
+.wave-badge,
+.threat-badge {
+  background: var(--panel-dark);
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  padding: 4px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.wave-tag {
+  font-size: 0.54rem;
+  font-weight: 900;
+  color: var(--muted);
+  letter-spacing: 0.6px;
+}
+
+.wave-badge strong {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: var(--gold);
+  text-shadow: 0 2px 0 #000;
+}
+
+.threat-badge strong {
+  font-size: 0.92rem;
+  font-weight: 900;
+  color: #fb923c;
+  text-shadow: 0 1.5px 0 #000;
+}
+
+.threat-badge.high {
+  border-color: #ef4444;
+  background: #2b1418;
+}
+
+.phase-center {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.phase-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 0 #000;
+}
+
+.wave-sub-row {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.status-pill {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--panel-dark);
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  padding: 2px 8px;
+  letter-spacing: 0.4px;
+}
+
+.status-pill.night-alert {
+  color: #fca5a5;
+  background: #2b1418;
+  border-color: #ef4444;
+}
+
+.status-pill.boss-warn {
+  color: #e9d5ff;
+  background: #3b0764;
+  border-color: #c084fc;
+}
+
+.boss-bar {
+  top: 108px;
+}
+
+/* === MENU INIZIALE & PAUSA === */
+.menu-card {
+  background: var(--panel);
+  border: 4px solid var(--ink);
+  border-radius: 14px;
+  padding: 24px 28px;
+  width: 410px;
+  max-width: 92vw;
+  text-align: center;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.08),
+    0 14px 0 rgba(0, 0, 0, 0.6);
+}
+
+.pause-card {
+  width: 350px;
+}
+
+.menu-logo {
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: var(--text);
+  text-shadow: 0 4px 0 #000;
+  margin-bottom: 6px;
+}
+
+.menu-logo span {
+  color: var(--gold);
+}
+
+.menu-logo.small {
+  font-size: 1.5rem;
+  color: var(--gold);
+  margin-bottom: 14px;
+}
+
+.menu-sub {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.menu-meta {
+  display: flex;
+  justify-content: space-between;
+  background: var(--panel-dark);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 7px 12px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+.menu-meta strong {
+  color: #fb923c;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.menu-btn {
+  width: 100%;
+  padding: 11px 14px;
+  font-size: 0.86rem;
+}
+
+.menu-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 2px solid var(--panel-dark);
+  font-size: 0.64rem;
+  color: var(--muted);
+}
+
+.menu-keys b {
+  color: var(--gold);
+}

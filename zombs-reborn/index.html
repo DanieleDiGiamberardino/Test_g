@@ -47,9 +47,14 @@
             <div class="bar-meta"><span>STASH</span><strong id="hp-stash-text">—</strong></div>
             <div class="bar-track"><div id="hp-stash-fill" class="bar-fill stash"></div></div>
           </div>
+          <div class="bar-wrap">
+            <div class="bar-meta"><span id="hero-lv-label">LV. 1</span><strong id="hero-xp-text">0/45 XP</strong></div>
+            <div class="bar-track xp-track"><div id="hero-xp-fill" class="bar-fill xp"></div></div>
+          </div>
         </div>
 
         <div id="player-loadout" class="loadout-bar"></div>
+        <div id="ability-bar" class="ability-bar"></div>
 
         <button id="btn-shop" class="game-btn btn-gold shop-btn">
           <span class="btn-svg">
@@ -60,19 +65,34 @@
         </button>
       </div>
 
-      <!-- BANNER CICLO GIORNO / NOTTE -->
+      <!-- NUOVO HUD GIORNO / ONDATE -->
       <div class="game-panel clock-box">
-        <div class="clock-head">
-          <div class="phase-wrap">
-            <span id="phase-icon" class="phase-icon"></span>
-            <strong id="phase-label">PREPARAZIONE</strong>
+        <div class="wave-top-row">
+          <div class="wave-badge">
+            <span class="wave-tag">ONDATA</span>
+            <strong id="wave-num">1</strong>
           </div>
-          <span id="wave-label" class="wave-pill">ONDATA 1</span>
+
+          <div class="phase-center">
+            <div class="phase-line">
+              <span id="phase-icon" class="phase-icon"></span>
+              <strong id="phase-label">PREPARAZIONE</strong>
+            </div>
+            <div class="clock-track">
+              <div id="clock-fill" class="clock-fill"></div>
+            </div>
+          </div>
+
+          <div class="threat-badge" id="threat-badge">
+            <span class="wave-tag">MINACCIA</span>
+            <strong id="threat-val">x1.0</strong>
+          </div>
         </div>
-        <div class="clock-track">
-          <div id="clock-fill" class="clock-fill"></div>
+
+        <div class="wave-sub-row">
+          <span id="wave-status-pill" class="status-pill">PIAZZA IL GOLD STASH [1]</span>
+          <span id="boss-warn-pill" class="status-pill boss-warn hidden">NOTTE BOSS</span>
         </div>
-        <small id="hint-label">Piazza il Gold Stash [1] per iniziare!</small>
       </div>
       
       <!-- BARRA VITA BOSS (VISIBILE SOLO QUANDO COMPARE UN BOSS) -->
@@ -91,6 +111,9 @@
         <div class="box-head">
           <span class="box-title">BASE</span>
           <div class="sys-btns">
+            <button id="btn-pause" class="game-btn icon-btn" title="Pausa [P]">
+              <svg viewBox="0 0 24 24"><rect x="6" y="5" width="4.5" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4.5" height="14" rx="1" fill="currentColor"/></svg>
+            </button>
             <button id="btn-mute" class="game-btn icon-btn" title="Audio [M]"></button>
             <button id="btn-newgame" class="game-btn icon-btn danger" title="Nuova Partita">
               <svg viewBox="0 0 24 24"><path d="M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -128,7 +151,46 @@
       <div id="shop-overlay" class="overlay hidden">
         <div id="shop-modal" class="shop-modal"></div>
       </div>
+      <!-- MENU INIZIALE -->
+      <div id="menu-overlay" class="overlay">
+        <div class="menu-card">
+          <div class="menu-logo">ZOMBS <span>REBORN</span></div>
+          <p class="menu-sub">Sopravvivi all'orda, potenzia la fortezza, scala i 6 Tier.</p>
+          <div class="menu-meta">
+            <span>DIFFICOLTA: <strong>MEDIA-ALTA</strong></span>
+            <span id="menu-best-wave">RECORD: ONDATA 1</span>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-menu-continue" class="game-btn btn-green menu-btn hidden">CONTINUA PARTITA</button>
+            <button id="btn-menu-new" class="game-btn btn-gold menu-btn">NUOVA PARTITA</button>
+          </div>
+          <div class="menu-keys">
+            <span><b>WASD</b> Muovi</span>
+            <span><b>1-9</b> Costruisci</span>
+            <span><b>B</b> Armeria</span>
+            <span><b>TAB</b> Arma</span>
+            <span><b>SHIFT</b> Scatto</span>
+            <span><b>P</b> Pausa</span>
+          </div>
+        </div>
+      </div>
 
+      <!-- MENU PAUSA [P] -->
+      <div id="pause-overlay" class="overlay hidden">
+        <div class="menu-card pause-card">
+          <div class="menu-logo small">PAUSA</div>
+          <div class="stats-row">
+            <div class="stat-pill"><span>ONDATA</span><strong id="pause-wave">1</strong></div>
+            <div class="stat-pill"><span>UCCISI</span><strong id="pause-kills">0</strong></div>
+            <div class="stat-pill"><span>EROE</span><strong id="pause-lv">LV.1</strong></div>
+          </div>
+          <div class="menu-actions">
+            <button id="btn-pause-resume" class="game-btn btn-green menu-btn">RIPRENDI [P]</button>
+            <button id="btn-pause-save" class="game-btn btn-slate menu-btn">SALVA ORA</button>
+            <button id="btn-pause-menu" class="game-btn btn-red menu-btn">TORNA AL MENU</button>
+          </div>
+        </div>
+      </div>
       <!-- GAME OVER -->
       <div id="gameover-overlay" class="overlay hidden">
         <div class="modal-box">

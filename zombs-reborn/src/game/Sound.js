@@ -187,4 +187,23 @@ playMine() {
     this.tone(138, 0.55, 'sawtooth', 0.08, 0.05, 103);
     this.tone(68, 0.7, 'triangle', 0.12, 0.45, 52);
   }
+  playLevelUp() {
+    if (!this.canPlay('lvlup', 300)) return;
+    this.tone(523.25, 0.12, 'triangle', 0.09, 0);
+    this.tone(659.25, 0.12, 'triangle', 0.09, 0.09);
+    this.tone(783.99, 0.14, 'triangle', 0.09, 0.18);
+    this.tone(1046.5, 0.28, 'sine', 0.1, 0.27);
+  }
+
+  playDash() {
+    if (!this.canPlay('dash', 120)) return;
+    this.noise(0.12, 0.08, 2200, 'bandpass');
+    this.tone(260, 0.11, 'sine', 0.05, 0, 520);
+  }
+
+  playShockwave() {
+    if (!this.canPlay('shock', 200)) return;
+    this.tone(160, 0.28, 'sawtooth', 0.11, 0, 36);
+    this.noise(0.24, 0.12, 520);
+  }
 }

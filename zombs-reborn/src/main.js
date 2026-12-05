@@ -9,6 +9,10 @@ import {
   getBuildingStats,
   getUpgradeCost,
   HERO_ABILITIES,
+  SKILL_BRANCHES,
+  SKILLS,
+  RELIC_RARITIES,
+  RELICS,
 } from './data/config.js';
 import { Game } from './game/Game.js';
 
@@ -59,6 +63,14 @@ const elSaveStatus = document.getElementById('save-status');
 const elBestWave = document.getElementById('best-wave-label');
 
 const btnShop = document.getElementById('btn-shop');
+const btnSkills = document.getElementById('btn-skills');
+const elSkillPtsBadge = document.getElementById('skill-pts-badge');
+const elSkillsOverlay = document.getElementById('skills-overlay');
+const elSkillsModal = document.getElementById('skills-modal');
+const elRelicOverlay = document.getElementById('relic-overlay');
+const elRelicModal = document.getElementById('relic-modal');
+let lastSkillsSig = '';
+let lastRelicSig = '';
 const btnMute = document.getElementById('btn-mute');
 const btnNewGame = document.getElementById('btn-newgame');
 const btnRepair = document.getElementById('btn-repair');
@@ -733,6 +745,7 @@ function onHudUpdate(hud) {
   renderAbilities(hud);
   renderLoadout(hud);
   renderShop(hud);
+  renderSkillsAndRelics(hud);
   renderHotbar(hud);
   renderInspector(hud);
 }
@@ -901,3 +914,132 @@ btnPauseSave.addEventListener('click', () => {
 });
 btnPauseMenu.addEventListener('click', () => game.returnToMenu());
 btnUpMines.addEventListener('click', () => game.upgradeAllOfTypes(['mine', 'lumber', 'quarry'], 'Miniere/Farm'));
+function renderSkillsAndRelics(hud) {
+  // Badge punti abilità sul pulsante
+  elSkillPtsBadge.textContent = hud.skillPoints;
+  elSkillPtsBadge.classList.toggle('hidden', hud.skillPoints <= 0);
+
+  // Modale Albero Abilità [C]
+  if (!hud.skillsOpen) {
+    elSkillsOverlay.classList.add('hidden');
+    lastSkillsSig = '';
+  } else {
+    elSkillsOverlay.classList.remove('hidden');
+    const sig = `${hud.skillPoints}|${JSON.stringify(hud.skills)}|${hud.relics.join(',')}`;
+    if (sig !== lastSkillsSig) {
+      lastSkillsSig = sig;
+      const colsHtml = SKILL_BRANCHES.map((br) => {
+        const list = Object.values(SKILLS).filter((s) => s.branch === br.id);
+        const cards = list
+          .map((s) => {
+            const rank = hud.skills[s.id] || 0;
+            const maxed = rank >= s.maxRank;
+            const canUp = hud.skillPoints > 0 && !maxed;
+            const pips = Array.from({ length: s.maxRank }, (_, i) =>
+              `<span class="plaque-pip" style="${i < rank ? `background:${br.color}` : ''}"></span>`
+            ).join('');
+            return `
+              <div class="skill-card">
+                <div class="skill-top">
+                  <span>${s.name}</span>
+                  <span style="color:${br.color}">${rank}/${s.maxRank}</span>
+                </div>
+                <div class="plaque-pips">${pips}</div>
+                <div class="skill-desc">${s.desc}</div>
+                <button class="game-btn ${canUp ? 'btn-green' : 'btn-slate'} btn-mini" data-skill="${s.id}" ${
+                  canUp ? '' : 'disabled'
+                }>
+                  ${maxed ? 'MAX' : '+1 GRADO'}
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+        return `<div class="skill-col"><div class="skill-col-head" style="color:${br.color}">${br.name}</div>${cards}</div>`;
+      }).join('');
+
+      const relicsHtml = hud.relics.length
+        ? `<div class="owned-relics-strip"><span class="wave-tag">RELIQUIE ATTIVE:</span>${hud.relics
+            .map((id) => {
+              const r = RELICS[id];
+              const col = RELIC_RARITIES[r.rarity].color;
+              return `<span class="relic-chip" style="border-color:${col};color:${col}" title="${r.desc}">${r.name}</span>`;
+            })
+            .join('')}</div>`
+        : '';
+
+      elSkillsModal.innerHTML = `
+        <div class="shop-head">
+          <div class="shop-title-wrap"><h2>ALBERO ABILITA EROE</h2></div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span class="shop-gold-pouch" style="color:#38bdf8">PUNTI: ${hud.skillPoints}</span>
+            <button id="skills-close" class="insp-close">✕</button>
+          </div>
+        </div>
+        <div class="skills-columns">${colsHtml}</div>
+        ${relicsHtml}
+      `;
+    }
+  }
+
+  // Modale Scelta Reliquia all'Alba
+  if (!hud.relicDraft) {
+    elRelicOverlay.classList.add('hidden');
+    lastRelicSig = '';
+  } else {
+    elRelicOverlay.classList.remove('hidden');
+    const rSig = hud.relicDraft.map((r) => r.id).join(',');
+    if (rSig !== lastRelicSig) {
+      lastRelicSig = rSig;
+      const cards = hud.relicDraft
+        .map((r) => {
+          const rar = RELIC_RARITIES[r.rarity];
+          return `
+            <div class="relic-card" style="border-color:${rar.color}">
+              <div>
+                <div class="relic-rarity" style="color:${rar.color}">${rar.label}</div>
+                <div class="relic-name">${r.name}</div>
+              </div>
+              <div class="relic-desc">${r.desc}</div>
+              <button class="game-btn btn-gold" data-pick-relic="${r.id}">SCEGLI</button>
+            </div>
+          `;
+        })
+        .join('');
+      elRelicModal.innerHTML = `
+        <div class="shop-head">
+          <div class="shop-title-wrap"><h2>RICOMPENSA ALBA — SCEGLI UNA RELIQUIA</h2></div>
+        </div>
+        <div class="relic-grid">${cards}</div>
+      `;
+    }
+  }
+}
+
+btnSkills.addEventListener('click', () => {
+  game.sound.unlock();
+  game.toggleSkills();
+});
+
+elSkillsOverlay.addEventListener('mousedown', (e) => {
+  if (e.target === elSkillsOverlay) game.toggleSkills(false);
+});
+
+elSkillsModal.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  game.sound.unlock();
+  if (btn.id === 'skills-close') game.toggleSkills(false);
+  else if (btn.dataset.skill) game.buySkill(btn.dataset.skill);
+});
+
+elRelicModal.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  game.sound.unlock();
+  if (btn.dataset.pickRelic) game.pickRelic(btn.dataset.pickRelic);
+});

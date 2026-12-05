@@ -1281,3 +1281,140 @@ body {
 .menu-keys b {
   color: var(--gold);
 }
+/* === ALBERO ABILITA & RELIQUIE === */
+.hero-modal-btns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.hero-modal-btns .shop-btn {
+  margin-top: 0;
+  padding: 7px 6px;
+  font-size: 0.68rem;
+}
+
+.pts-badge {
+  background: #38bdf8;
+  color: #09131c;
+  border: 1.5px solid var(--ink);
+  border-radius: 99px;
+  padding: 0 5px;
+  font-size: 0.64rem;
+  font-weight: 900;
+  text-shadow: none;
+}
+
+.skills-modal {
+  width: 780px;
+}
+
+.skills-columns {
+  padding: 14px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.skill-col {
+  background: var(--panel-dark);
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skill-col-head {
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  text-align: center;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--panel);
+  text-shadow: 0 1.5px 0 #000;
+}
+
+.skill-card {
+  background: var(--panel);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.skill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.skill-desc {
+  font-size: 0.66rem;
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.owned-relics-strip {
+  padding: 0 14px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.relic-chip {
+  font-size: 0.66rem;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--panel-dark);
+  border: 2px solid var(--ink);
+}
+
+.relic-modal {
+  width: 720px;
+}
+
+.relic-grid {
+  padding: 16px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.relic-card {
+  background: var(--panel-dark);
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: center;
+}
+
+.relic-rarity {
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+.relic-name {
+  font-size: 0.95rem;
+  font-weight: 900;
+  text-shadow: 0 2px 0 #000;
+}
+
+.relic-desc {
+  font-size: 0.74rem;
+  color: var(--muted);
+  line-height: 1.35;
+}

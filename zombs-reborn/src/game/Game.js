@@ -18,6 +18,7 @@ import {
 import { Sound } from './Sound.js';
 import { RNG } from '../core/RNG.js';
 import { Save } from '../core/Save.js';
+import { Progression } from '../systems/Progression.js';
 
 export class Game {
   constructor(canvas, minimapCanvas, onHudUpdate) {
@@ -43,6 +44,9 @@ export class Game {
     this.autoSaveTimer = 0;
     this.inMenu = true;
     this.paused = false;
+    this.prog = new Progression();
+    this.skillsOpen = false;
+    this.relicDraft = null;
 
     this.bindInputs();
 
@@ -59,7 +63,7 @@ export class Game {
   getPlayerMaxHp() {
     const aLv = this.gear.armor;
     const bonus = aLv > 0 ? SHOP_ITEMS.armor.levels[aLv - 1].bonusHp : 0;
-    return 100 + bonus + ((this.heroLevel || 1) - 1) * 12;
+    return 100 + bonus + ((this.heroLevel || 1) - 1) * 12 + (this.prog ? this.prog.getBonusHp() : 0);
   }
 
   getPlayerDamageReduction() {
@@ -155,6 +159,7 @@ export class Game {
     if (this.gameOver || !this.hasStash()) return;
     try {
       const payload = {
+        progression: this.prog.serialize(),
         heroLevel: this.heroLevel,
         heroXp: this.heroXp,  
         v: 3,
@@ -231,6 +236,9 @@ export class Game {
           : 'pickaxe';
       this.potions = d.potions || 0;
       this.initHeroProgress(d.heroLevel, d.heroXp);
+      this.prog.load(d.progression, this.heroLevel);
+      this.skillsOpen = false;
+      this.relicDraft = null;
       const maxHp = this.getPlayerMaxHp();
       this.player = {
         x: d.player.x,
@@ -358,6 +366,9 @@ export class Game {
     this.activeWeapon = 'pickaxe';
     this.potions = 0;
     this.initHeroProgress(1, 0);
+    this.prog.reset();
+    this.skillsOpen = false;
+    this.relicDraft = null;
     this.player = {
       x: WORLD_SIZE / 2,
       y: WORLD_SIZE / 2,
@@ -457,6 +468,8 @@ export class Game {
         return;
       }
       if (this.paused) return;
+      if (this.relicDraft) return;
+      if (k === 'c') { this.toggleSkills(); return; }
 
       if (k === 'tab') {
         e.preventDefault();
@@ -468,6 +481,7 @@ export class Game {
         return;
       }
       if (k === 'escape') {
+        if (this.skillsOpen) { this.toggleSkills(false); return; }
         if (this.shopOpen) {
           this.toggleShop(false);
           return;
@@ -477,7 +491,7 @@ export class Game {
         return;
       }
 
-      if (this.shopOpen) return;
+      if (this.shopOpen || this.skillsOpen) return;
       if (k === 'shift') { this.triggerDash(); return; }
       if (e.code === 'Space') { e.preventDefault(); this.triggerShockwave(); return; }
 
@@ -518,7 +532,8 @@ export class Game {
 
     this.canvas.addEventListener('mousedown', (e) => {
       this.sound.unlock();
-      if (this.gameOver || this.shopOpen || this.inMenu || this.paused) return;      if (e.button === 2) {
+      if (this.gameOver || this.shopOpen || this.skillsOpen || this.relicDraft || this.inMenu || this.paused) return;      
+      if (e.button === 2) {
         this.selectBuild(null);
         this.selectEntity(null);
         return;
@@ -872,6 +887,10 @@ export class Game {
 
   // --- ATTACCO & RACCOLTA ---
   performAttack() {
+    damage: Math.round(cfg.damage * this.getHeroDamageMult())
+    this.damageZombie(z, Math.round(cfg.damage * this.getHeroDamageMult()));
+    Math.round(pick.damage * this.getHeroDamageMult())
+    const yld = Math.round(pick.yield * this.prog.getHarvestMult());
     if (this.activeWeapon === 'bow' && this.gear.bow > 0) {
       const cfg = SHOP_ITEMS.bow.levels[this.gear.bow - 1];
       this.player.swingTimer = 0.16;
@@ -891,6 +910,7 @@ export class Game {
         slowDuration: 0,
         life: cfg.range / cfg.speed + 0.1,
       });
+      
       return;
     }
 
@@ -957,15 +977,15 @@ export class Game {
         n.wobble = 1.0;
 
         if (n.type === 'tree') {
-          this.resources.wood += pick.yield;
+          this.resources.wood += yld;
           this.sound.playChop();
           this.spawnParticles(n.x, n.y, '#854d0e', 6);
-          this.addFloatingText(n.x, n.y - n.radius * 0.6, `+${pick.yield} Legno`, '#fde047');
+          this.addFloatingText(n.x, n.y - n.radius * 0.6, `+${yld} Legno`, '#fde047');
         } else {
-          this.resources.stone += pick.yield;
+          this.resources.stone += yld;
           this.sound.playMine();
           this.spawnParticles(n.x, n.y, '#cbd5e1', 6);
-          this.addFloatingText(n.x, n.y - n.radius * 0.6, `+${pick.yield} Pietra`, '#e2e8f0');
+          this.addFloatingText(n.x, n.y - n.radius * 0.6, `+${yld} Pietra`, '#e2e8f0');
         }
         this.emitHud();
       }
@@ -981,15 +1001,17 @@ export class Game {
     }
 
     if (z.hp <= 0 && !z.dead) {
+      const gold = Math.round(z.def.goldDrop * this.prog.getGoldDropMult());
+      const xp = Math.round((z.def.isBoss ? 120 : Math.max(8, z.def.goldDrop * 2)) * this.prog.getXpMult());
       z.dead = true;
       this.kills += 1;
-      this.resources.gold += z.def.goldDrop;
-      this.gainXp(z.def.isBoss ? 120 : Math.max(8, z.def.goldDrop * 2));
+      this.resources.gold += gold;
+      this.gainXp(xp);
       this.spawnParticles(z.x, z.y, z.def.isBoss ? '#c084fc' : '#4d7c0f', z.def.isBoss ? 32 : 12);
       this.addFloatingText(
         z.x,
         z.y - 12,
-        z.def.isBoss ? `BOSS SCONFITTO! +${z.def.goldDrop}O` : `+${z.def.goldDrop}O`,
+        z.def.isBoss ? `BOSS SCONFITTO! +${gold}O` : `+${gold}O`,
         z.def.isBoss ? '#e9d5ff' : '#facc15'
       );
       if (z.def.isBoss) this.sound.playUpgrade();
@@ -1559,9 +1581,9 @@ export class Game {
 
   // --- UPDATE ---
   update(dt) {
-    if (this.gameOver || this.inMenu || this.paused) return;
+    if (this.gameOver || this.inMenu || this.paused || this.relicDraft) return;
 
-    if (!this.shopOpen) {
+    if (!this.shopOpen && !this.skillsOpen) {
       let mx = 0;
       let my = 0;
       if (this.keys['w'] || this.keys['arrowup']) my -= 1;
@@ -2655,7 +2677,7 @@ export class Game {
   }
 
   getHeroDamageMult() {
-    return 1 + (this.heroLevel - 1) * 0.06;
+    return (1 + (this.heroLevel - 1) * 0.06) * this.prog.getHeroDmgMult();
   }
 
   gainXp(amount) {
@@ -2664,6 +2686,7 @@ export class Game {
     let leveled = false;
 
     while (this.heroXp >= needed) {
+      this.prog.addSkillPoints(this.heroLevel % 5 === 0 ? 2 : 1);
       this.heroXp -= needed;
       this.heroLevel += 1;
       leveled = true;
@@ -2671,7 +2694,7 @@ export class Game {
 
       this.player.maxHp = this.getPlayerMaxHp();
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + 25);
-      this.player.speed = 255 + (this.heroLevel - 1) * 5;
+      this.refreshHeroStats();
     }
 
     if (leveled) {
@@ -2818,6 +2841,59 @@ export class Game {
     this.selectedBuild = null;
     this.selectedEntity = null;
     this.inMenu = true;
+    this.emitHud();
+  }
+  // --- ALBERO ABILITA & RELIQUIE ---
+  refreshHeroStats() {
+    const oldMax = this.player.maxHp;
+    this.player.maxHp = this.getPlayerMaxHp();
+    if (this.player.maxHp > oldMax) {
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + (this.player.maxHp - oldMax));
+    }
+    this.player.speed = Math.round((255 + (this.heroLevel - 1) * 5) * this.prog.getMoveSpeedMult());
+  }
+
+  toggleSkills(forceState = null) {
+    if (this.gameOver || this.inMenu || this.paused || this.relicDraft) return;
+    this.skillsOpen = forceState !== null ? forceState : !this.skillsOpen;
+    if (this.skillsOpen) {
+      this.shopOpen = false;
+      this.mouse.down = false;
+      this.selectedBuild = null;
+    }
+    this.emitHud();
+  }
+
+  buySkill(skillId) {
+    const res = this.prog.upgradeSkill(skillId);
+    if (!res) return;
+    this.refreshHeroStats();
+    this.sound.playBuy();
+    this.spawnParticles(this.player.x, this.player.y, '#38bdf8', 12);
+    this.addFloatingText(this.player.x, this.player.y - 30, `${res.skill.name} Lv.${res.rank}`, '#38bdf8');
+    this.saveGame();
+    this.emitHud();
+  }
+
+  openRelicDraft() {
+    const choices = this.prog.rollRelicDraft(3);
+    if (choices.length === 0) return;
+    this.relicDraft = choices;
+    this.shopOpen = false;
+    this.skillsOpen = false;
+    this.mouse.down = false;
+    this.keys = {};
+    this.emitHud();
+  }
+
+  pickRelic(relicId) {
+    if (!this.relicDraft) return;
+    if (!this.prog.addRelic(relicId)) return;
+    this.relicDraft = null;
+    this.refreshHeroStats();
+    this.sound.playLevelUp();
+    this.spawnParticles(this.player.x, this.player.y, '#f59e0b', 22);
+    this.saveGame();
     this.emitHud();
   }
 }

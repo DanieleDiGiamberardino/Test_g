@@ -579,6 +579,10 @@ export class Game {
     this.selectedBuild = buildId;
     if (buildId) this.selectedEntity = null;
     this.emitHud();
+    if (id && this.isNightLocked()) {
+    this.addFloatingText(this.player.x, this.player.y - 34, 'Costruzione solo di giorno!', '#f87171');
+    return;
+    }
   }
 
   selectEntity(b) {
@@ -842,7 +846,7 @@ export class Game {
   tryPlaceBuilding() {
     const p = this.getPlacementPreview();
     if (!p || !p.valid) return;
-
+    if (this.isNightLocked()) return;
     this.spend(p.def.cost);
     const stats = getBuildingStats(p.def, 1);
 
@@ -887,10 +891,6 @@ export class Game {
 
   // --- ATTACCO & RACCOLTA ---
   performAttack() {
-    damage: Math.round(cfg.damage * this.getHeroDamageMult())
-    this.damageZombie(z, Math.round(cfg.damage * this.getHeroDamageMult()));
-    Math.round(pick.damage * this.getHeroDamageMult())
-    const yld = Math.round(pick.yield * this.prog.getHarvestMult());
     if (this.activeWeapon === 'bow' && this.gear.bow > 0) {
       const cfg = SHOP_ITEMS.bow.levels[this.gear.bow - 1];
       this.player.swingTimer = 0.16;
@@ -902,7 +902,7 @@ export class Game {
         y: this.player.y + Math.sin(this.player.angle) * 24,
         vx: Math.cos(this.player.angle) * cfg.speed,
         vy: Math.sin(this.player.angle) * cfg.speed,
-        damage: cfg.damage,
+        damage: Math.round(cfg.damage * this.getHeroDamageMult()),
         radius: 5,
         color: cfg.color,
         splash: 0,
@@ -910,7 +910,7 @@ export class Game {
         slowDuration: 0,
         life: cfg.range / cfg.speed + 0.1,
       });
-      
+
       return;
     }
 
@@ -945,7 +945,7 @@ export class Game {
             const pushAngle = Math.atan2(dy, dx);
             z.x += Math.cos(pushAngle) * kb;
             z.y += Math.sin(pushAngle) * kb;
-            this.damageZombie(z, cfg.damage);
+            this.damageZombie(z, Math.round(cfg.damage * this.getHeroDamageMult()));
           }
         }
       }
@@ -953,6 +953,7 @@ export class Game {
     }
 
     const pick = SHOP_ITEMS.pickaxe.levels[this.gear.pickaxe - 1];
+    const yld = Math.round(pick.yield * this.prog.getHarvestMult());
     this.player.swingTimer = 0.22;
     this.player.swingCooldown = pick.cooldown;
 
@@ -967,7 +968,7 @@ export class Game {
         const pushAngle = Math.atan2(z.y - this.player.y, z.x - this.player.x);
         z.x += Math.cos(pushAngle) * kb;
         z.y += Math.sin(pushAngle) * kb;
-        this.damageZombie(z, pick.damage);
+        this.damageZombie(z, Math.round(pick.damage * this.getHeroDamageMult()));
       }
     }
 
@@ -1061,6 +1062,15 @@ export class Game {
 
   // --- ONDATE ZOMBIE & BOSS ---
   startNightWave() {
+    this.shopOpen = false;
+    this.skillsOpen = false;
+    this.selectedBuild = null;
+    this.selectedEntity = null;
+    // Auto-equip a combat weapon if holding the pickaxe
+    if (this.activeWeapon === 'pickaxe') {
+      if (this.gear.sword > 0) this.activeWeapon = 'sword';
+      else if (this.gear.bow > 0) this.activeWeapon = 'bow';
+    }
     this.isNight = true;
     this.phaseTimer = NIGHT_DURATION + (this.dayNumber % 5 === 0 ? 12 : 0);
     const diff = getWaveDifficulty(this.dayNumber);
@@ -1723,6 +1733,11 @@ export class Game {
     const activeBoss = this.zombies.find((z) => !z.dead && z.def.isBoss) || null;
 
     this.onHudUpdate({
+      skillsOpen: this.skillsOpen,
+      skillPoints: this.prog.skillPoints,
+      skills: this.prog.skills,
+      relics: this.prog.relics,
+      relicDraft: this.relicDraft,
       inMenu: this.inMenu,
       paused: this.paused,
       hasSave: Save.hasSave(),
@@ -2895,5 +2910,8 @@ export class Game {
     this.spawnParticles(this.player.x, this.player.y, '#f59e0b', 22);
     this.saveGame();
     this.emitHud();
+  }
+  isNightLocked() {
+    return this.cycleStarted && this.isNight;
   }
 }

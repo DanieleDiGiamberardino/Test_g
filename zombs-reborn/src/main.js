@@ -36,14 +36,11 @@ const dom = {
   heroXpFill: $('hero-xp-fill'),
   abilityBar: $('ability-bar'),
 
-  waveNum: $('wave-num'),
-  threatBadge: $('threat-badge'),
-  threatVal: $('threat-val'),
-  waveStatus: $('wave-status-pill'),
-  bossWarn: $('boss-warn-pill'),
-  phaseIcon: $('phase-icon'),
-  phase: $('phase-label'),
-  clockFill: $('clock-fill'),
+  celestialHud: $('celestial-hud'),
+  sunBody: $('sun-body'),
+  moonBody: $('moon-body'),
+  waveLabel: $('wave-label'),
+  waveSub: $('wave-sub'),
 
   bossBar: $('boss-bar'),
   bossName: $('boss-name'),
@@ -537,30 +534,47 @@ function renderInspector(hud) {
     </div>`;
 }
 
-function updateWaveAndMenusHud(hud) {
-  dom.waveNum.textContent = hud.dayNumber;
-  dom.threatVal.textContent = `x${hud.threat.toFixed(1)}`;
-  dom.threatBadge.classList.toggle('high', hud.threat >= 2.0);
-  dom.bossWarn.classList.toggle('hidden', !hud.isBossWave);
+function positionBodyOnArc(el, progress, visible) {
+  // Arc from just below left horizon (p=0) through zenith (p=0.5) to below right horizon (p=1)
+  const p = Math.max(0, Math.min(1, progress));
+  const ang = Math.PI + 0.22 - p * (Math.PI + 0.44);
+  const cx = 86;
+  const cy = 68;
+  const rx = 62;
+  const ry = 50;
+  el.style.left = `${(cx + Math.cos(ang) * rx).toFixed(1)}px`;
+  el.style.top = `${(cy - Math.sin(ang) * ry).toFixed(1)}px`;
+  el.style.opacity = visible ? '1' : '0';
+}
 
+function updateWaveAndMenusHud(hud) {
+  const progress = hud.cycleStarted ? 1 - hud.phasePct / 100 : 0.22;
+
+  let sky = 'noon';
+  if (hud.isNight) {
+    sky = hud.isBossWave ? 'boss' : 'night';
+  } else if (hud.cycleStarted) {
+    if (progress < 0.16 && hud.dayNumber > 1) sky = 'dawn';
+    else if (progress > 0.72) sky = 'sunset';
+  }
+  dom.celestialHud.dataset.sky = sky;
+
+  positionBodyOnArc(dom.sunBody, hud.isNight ? 1 : progress, !hud.isNight);
+  positionBodyOnArc(dom.moonBody, hud.isNight ? progress : 0, hud.isNight);
+
+  dom.waveSub.classList.remove('night-alert', 'boss-alert');
   if (!hud.cycleStarted) {
-      dom.phaseIcon.innerHTML = UI_SVGS.sun;
-      dom.phase.textContent = `CAP.${hud.chapter.id} • ${hud.chapter.name.toUpperCase()}`;
-      dom.waveStatus.textContent = 'PIAZZA IL GOLD STASH [1]';
-      dom.waveStatus.classList.remove('night-alert');
-    } else if (hud.isNight) {
-      dom.phaseIcon.innerHTML = UI_SVGS.moon;
-      dom.phase.textContent = `CAP.${hud.chapter.id} NOTTE • ${hud.phaseSec}s`;
-      dom.waveStatus.textContent = `ZOMBIE RIMASTI: ${hud.zombiesAlive}`;
-      dom.waveStatus.classList.add('night-alert');
-    } else {
-      dom.phaseIcon.innerHTML = UI_SVGS.sun;
-      dom.phase.textContent = `CAP.${hud.chapter.id} GIORNO • ${hud.phaseSec}s`;
-      dom.waveStatus.textContent = hud.isBossWave
-        ? 'PREPARA LE DIFESE: ARRIVA IL BOSS DI CAPITOLO!'
-        : `${hud.chapter.name.toUpperCase()} • MAX TIER ${hud.chapter.maxTier}`;
-      dom.waveStatus.classList.remove('night-alert');
-    }
+    dom.waveLabel.textContent = `CAP.${hud.chapter.id} • ${hud.chapter.name.toUpperCase()}`;
+    dom.waveSub.textContent = 'PIAZZA STASH [1]';
+  } else if (hud.isNight) {
+    dom.waveLabel.textContent = `NOTTE ${hud.dayNumber}`;
+    dom.waveSub.textContent = hud.isBossWave ? `BOSS • ${hud.zombiesAlive} RIMASTI` : `${hud.zombiesAlive} RIMASTI`;
+    dom.waveSub.classList.add(hud.isBossWave ? 'boss-alert' : 'night-alert');
+  } else {
+    dom.waveLabel.textContent = `GIORNO ${hud.dayNumber}`;
+    dom.waveSub.textContent = hud.isBossWave ? 'BOSS STANOTTE' : hud.chapter.name.toUpperCase();
+    if (hud.isBossWave) dom.waveSub.classList.add('boss-alert');
+  }
 
   dom.menuOverlay.classList.toggle('hidden', !hud.inMenu);
   if (hud.inMenu) {
@@ -600,8 +614,6 @@ function onHudUpdate(hud) {
 
   updateWaveAndMenusHud(hud);
 
-  dom.clockFill.style.width = `${hud.phasePct}%`;
-  dom.clockFill.classList.toggle('night', hud.isNight);
 
   dom.bossBar.classList.toggle('hidden', !hud.boss);
   if (hud.boss) {

@@ -371,16 +371,32 @@ export class Game {
 
       let maxUid = 0;
       this.buildings = [];
+
+      this.buildings = [];
+      const seenPos = new Map();
+
       for (const sb of d.buildings || []) {
-        const b = {};
-        b.targetNode = this.findHarvestNode(b); b.harvestTimer = Math.random() * 0.6; b.harvestSwing = 0; this.buildings.push(b);
         const def = BUILDINGS[sb.id];
         if (!def) continue;
+        const posKey = `${sb.id}:${sb.x},${sb.y}`;
+        const prev = seenPos.get(posKey);
+        if (prev) {
+          // If a duplicate exists on the same tile, keep the highest level
+          if ((sb.level || 1) > prev.level) {
+            prev.level = sb.level || 1;
+            prev.stats = getBuildingStats(def, prev.level);
+            prev.maxHp = prev.stats.maxHp;
+            prev.hp = Math.min(prev.maxHp, sb.hp);
+            prev.invested = sb.invested || prev.invested;
+          }
+          continue;
+        }
+
         const stats = getBuildingStats(def, sb.level || 1);
         const w = def.size * TILE_SIZE;
         const h = def.size * TILE_SIZE;
         if (sb.uid > maxUid) maxUid = sb.uid;
-        this.buildings.push({
+        const b = {
           uid: sb.uid,
           id: sb.id,
           level: sb.level || 1,
@@ -401,8 +417,17 @@ export class Game {
           fireCooldown: 0,
           recoil: 0,
           hitFlash: 0,
-        });
+          targetNode: null,
+          harvestTimer: Math.random() * 0.6,
+          harvestSwing: 0,
+        };
+        b.targetNode = this.findHarvestNode(b);
+        seenPos.set(posKey, b);
+        this.buildings.push(b);
       }
+      this.nextUid = maxUid + 1;
+
+
       this.nextUid = maxUid + 1;
 
       this.zombies = (d.zombies || [])
@@ -414,6 +439,7 @@ export class Game {
 
       this.clearTransientEffects();
       this.saveStatusText = 'Partita caricata';
+      this.planWaveFronts();
       this.emitHud();
       return true;
     } catch (e) {
@@ -494,6 +520,7 @@ export class Game {
 
     this.worldSeed = RNG.createSeed();
     this.generateWorld();
+    this.planWaveFronts();
     this.emitHud();
   }
 
@@ -703,9 +730,9 @@ export class Game {
   canAfford(cost) {
     return Boolean(
       cost &&
-        this.resources.wood >= cost.wood &&
-        this.resources.stone >= cost.stone &&
-        this.resources.gold >= cost.gold
+      this.resources.wood >= cost.wood &&
+      this.resources.stone >= cost.stone &&
+      this.resources.gold >= cost.gold
     );
   }
 
@@ -946,13 +973,13 @@ export class Game {
   }
 
   tryPlaceBuilding() {
-
     if (this.isNightLocked()) return;
     const p = this.getPlacementPreview();
     if (!p || !p.valid) return;
 
     this.spend(p.def.cost);
     const stats = getBuildingStats(p.def, 1);
+
     const b = {
       uid: this.nextUid++,
       id: p.def.id,
@@ -981,29 +1008,6 @@ export class Game {
     b.targetNode = this.findHarvestNode(b);
     this.buildings.push(b);
 
-    this.buildings.push({
-      uid: this.nextUid++,
-      id: p.def.id,
-      level: 1,
-      x: p.x,
-      y: p.y,
-      w: p.w,
-      h: p.h,
-      cx: p.cx,
-      cy: p.cy,
-      hp: stats.maxHp,
-      maxHp: stats.maxHp,
-      stats,
-      def: p.def,
-      invested: { ...p.def.cost },
-      targetMode: 'closest',
-      isOpen: false,
-      angle: 0,
-      fireCooldown: 0,
-      recoil: 0,
-      hitFlash: 0,
-    });
-
     this.sound.playPlace();
     this.spawnParticles(p.cx, p.cy, p.def.color, 10);
 
@@ -1019,6 +1023,8 @@ export class Game {
     this.saveGame();
     this.emitHud();
   }
+
+
   findHarvestNode(b) {
     if (!b.def.requiresNode) return null;
     let best = null;
@@ -1245,8 +1251,7 @@ export class Game {
     }
   }
 
-  // --- ONDATE ZOMBIE & BOSS ---
-  createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
+createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
     return {
       x,
       y,
@@ -1258,13 +1263,80 @@ export class Game {
       angle: 0,
       attackCooldown: 0,
       spitCooldown: 0.8 + Math.random() * 0.8,
+      roarCooldown: 5.5,
+      rallyTimer: 0,
+      retargetTimer: Math.random() * 0.35,
+      targetX: x,
+      targetY: y,
+      flankSign: Math.random() < 0.5 ? -1 : 1,
+      fused: false,
       slowTimer: 0,
       slowFactor: 0,
       hitFlash: 0,
+      animSeed: Math.random() * Math.PI * 2,
       dead: false,
       def,
-      animSeed: Math.random() * Math.PI * 2,
     };
+  }
+
+  spawnBoss() {
+    const stash = this.getStash();
+    if (!stash) return;
+    if (!this.waveAngles || this.waveAngles.length === 0) this.planWaveFronts();
+
+    const def = ZOMBIE_TYPES.boss;
+    const bossTier = Math.max(1, Math.floor(this.dayNumber / WAVES_PER_CHAPTER));
+    const hp = Math.round(def.hp * (1 + (bossTier - 1) * 0.85));
+    const dmg = Math.round(def.damage * (1 + (bossTier - 1) * 0.35));
+    const angle = this.waveAngles[0];
+    const x = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cx + Math.cos(angle) * 680));
+    const y = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cy + Math.sin(angle) * 680));
+    this.zombies.push(this.createZombie(def, x, y, hp, dmg, def.speed));
+  }
+
+  spawnOneZombie() {
+    const stash = this.getStash();
+    if (!stash) return;
+    if (!this.waveAngles || this.waveAngles.length === 0) this.planWaveFronts();
+
+    let typeKey = 'walker';
+    const r = Math.random();
+    if (this.dayNumber >= 5 && r < 0.14) typeKey = 'bomber';
+    else if (this.dayNumber >= 4 && r < 0.28) typeKey = 'spitter';
+    else if (this.dayNumber >= 3 && r < 0.44) typeKey = 'brute';
+    else if (this.dayNumber >= 2 && r < 0.68) typeKey = 'runner';
+
+    const def = ZOMBIE_TYPES[typeKey];
+    const diff = getWaveDifficulty(this.dayNumber);
+
+    // Spawn in a tactical cone around one of the planned attack fronts
+    const frontAngle = this.waveAngles[Math.floor(Math.random() * this.waveAngles.length)];
+    const angle = frontAngle + (Math.random() - 0.5) * 0.65;
+    const dist = 560 + Math.random() * 200;
+    const x = Math.max(50, Math.min(WORLD_SIZE - 50, stash.cx + Math.cos(angle) * dist));
+    const y = Math.max(50, Math.min(WORLD_SIZE - 50, stash.cy + Math.sin(angle) * dist));
+
+    this.zombies.push(
+      this.createZombie(
+        def,
+        x,
+        y,
+        Math.round(def.hp * diff.hpMult),
+        Math.round(def.damage * diff.dmgMult),
+        Math.round(def.speed * diff.speedMult)
+      )
+    );
+  }
+
+  planWaveFronts() {
+    const fronts = this.dayNumber <= 2 ? 1 : this.dayNumber <= 5 ? 2 : 3;
+    const base = Math.random() * Math.PI * 2;
+    this.waveAngles = [];
+    for (let i = 0; i < fronts; i++) {
+      // Spread multiple fronts cleanly around the base with slight organic jitter
+      const spread = (i * Math.PI * 2) / fronts + (Math.random() - 0.5) * 0.55;
+      this.waveAngles.push(base + spread);
+    }
   }
 
   startNightWave() {
@@ -1313,47 +1385,69 @@ export class Game {
     this.saveGame();
   }
 
-  spawnBoss() {
-    const stash = this.getStash();
-    if (!stash) return;
-    const def = ZOMBIE_TYPES.boss;
-    const bossTier = Math.max(1, Math.floor(this.dayNumber / WAVES_PER_CHAPTER));
-    const hp = Math.round(def.hp * (1 + (bossTier - 1) * 0.85));
-    const dmg = Math.round(def.damage * (1 + (bossTier - 1) * 0.35));
-    const angle = Math.random() * Math.PI * 2;
-    const x = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cx + Math.cos(angle) * 680));
-    const y = Math.max(80, Math.min(WORLD_SIZE - 80, stash.cy + Math.sin(angle) * 680));
-    this.zombies.push(this.createZombie(def, x, y, hp, dmg, def.speed));
-  }
+  pickZombieTarget(z, stash) {
+    const id = z.def.id;
+    const dpx = this.player.x - z.x;
+    const dpy = this.player.y - z.y;
+    const pDistSq = dpx * dpx + dpy * dpy;
 
-  spawnOneZombie() {
-    const stash = this.getStash();
-    if (!stash) return;
+    // Player aggro radius varies by class (Brutes/Bosses focus the base)
+    const aggroR = id === 'runner' ? 235 : id === 'spitter' ? 260 : id === 'brute' || z.def.isBoss ? 105 : 175;
+    if (pDistSq < aggroR * aggroR) {
+      return { x: this.player.x, y: this.player.y, isPlayer: true };
+    }
 
-    let typeKey = 'walker';
-    const r = Math.random();
-    if (this.dayNumber >= 5 && r < 0.14) typeKey = 'bomber';
-    else if (this.dayNumber >= 4 && r < 0.28) typeKey = 'spitter';
-    else if (this.dayNumber >= 3 && r < 0.44) typeKey = 'brute';
-    else if (this.dayNumber >= 2 && r < 0.68) typeKey = 'runner';
+    // Spitter prioritizes nearby turrets
+    if (id === 'spitter') {
+      let best = null;
+      let bestSq = 460 * 460;
+      for (let i = 0; i < this.buildings.length; i++) {
+        const b = this.buildings[i];
+        if (!b.stats.turret) continue;
+        const dx = b.cx - z.x;
+        const dy = b.cy - z.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestSq) { bestSq = dSq; best = b; }
+      }
+      if (best) return { x: best.cx, y: best.cy, isPlayer: false };
+    }
 
-    const def = ZOMBIE_TYPES[typeKey];
-    const diff = getWaveDifficulty(this.dayNumber);
-    const angle = Math.random() * Math.PI * 2;
-    const dist = 560 + Math.random() * 220;
-    const x = Math.max(50, Math.min(WORLD_SIZE - 50, stash.cx + Math.cos(angle) * dist));
-    const y = Math.max(50, Math.min(WORLD_SIZE - 50, stash.cy + Math.sin(angle) * dist));
+    // Runner exploits damaged walls or exposed economy buildings
+    if (id === 'runner') {
+      let best = null;
+      let bestScore = Infinity;
+      for (let i = 0; i < this.buildings.length; i++) {
+        const b = this.buildings[i];
+        if (b.def.isTrap) continue;
+        const isEco = b.id === 'mine' || b.id === 'lumber' || b.id === 'quarry';
+        const isBreach = (b.id === 'wall' || b.id === 'door') && b.hp < b.maxHp * 0.72;
+        if (!isEco && !isBreach) continue;
+        const dx = b.cx - z.x;
+        const dy = b.cy - z.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq > 340 * 340) continue;
+        const score = dSq * (isBreach ? 0.6 : 0.85);
+        if (score < bestScore) { bestScore = score; best = b; }
+      }
+      if (best) return { x: best.cx, y: best.cy, isPlayer: false };
+    }
 
-    this.zombies.push(
-      this.createZombie(
-        def,
-        x,
-        y,
-        Math.round(def.hp * diff.hpMult),
-        Math.round(def.damage * diff.dmgMult),
-        Math.round(def.speed * diff.speedMult)
-      )
-    );
+    // Bomber aims for turrets/walls nearby to maximize blast value
+    if (id === 'bomber') {
+      let best = null;
+      let bestSq = 280 * 280;
+      for (let i = 0; i < this.buildings.length; i++) {
+        const b = this.buildings[i];
+        if (b.def.isTrap) continue;
+        const dx = b.cx - z.x;
+        const dy = b.cy - z.y;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < bestSq) { bestSq = dSq; best = b; }
+      }
+      if (best) return { x: best.cx, y: best.cy, isPlayer: false };
+    }
+
+    return { x: stash.cx, y: stash.cy, isPlayer: false };
   }
 
   updateZombies(dt) {
@@ -1384,6 +1478,20 @@ export class Game {
         z.slowTimer = Math.max(0, z.slowTimer - dt);
         if (z.slowTimer === 0) z.slowFactor = 0;
       }
+      if (z.rallyTimer > 0) z.rallyTimer = Math.max(0, z.rallyTimer - dt);
+
+      if (z.def.isBoss && this.isNight) {
+        z.roarCooldown -= dt;
+        if (z.roarCooldown <= 0) {
+          this.sound.playRoar();
+          z.roarCooldown = 7.2;
+          this.addShake(6);
+          this.explosions.push({ x: z.x, y: z.y, radius: 220, color: '#c084fc', life: 0.4, maxLife: 0.4 });
+          this.zombieGrid.forEachNear(z.x, z.y, 240, (ally) => {
+            if (!ally.dead && ally !== z) ally.rallyTimer = 2.6;
+          });
+        }
+      }
 
       if (!this.isNight) {
         z.hp -= (z.def.isBoss ? 120 : 45) * dt;
@@ -1393,20 +1501,27 @@ export class Game {
           swapPop(this.zombies, i);
           continue;
         }
+      }z.retargetTimer -= dt;
+      if (z.retargetTimer <= 0) {
+        z.retargetTimer = 0.28 + Math.random() * 0.2;
+        const tgt = this.pickZombieTarget(z, stash);
+        z.targetX = tgt.x;
+        z.targetY = tgt.y;
+        z.targetIsPlayer = tgt.isPlayer;
       }
 
-      const dpx = this.player.x - z.x;
-      const dpy = this.player.y - z.y;
-      const aggroPlayer = dpx * dpx + dpy * dpy < pAggroSq;
-      const targetX = aggroPlayer ? this.player.x : stash.cx;
-      const targetY = aggroPlayer ? this.player.y : stash.cy;
-      const tdx = targetX - z.x;
-      const tdy = targetY - z.y;
+      const tdx = z.targetX - z.x;
+      const tdy = z.targetY - z.y;
+      const tDistSq = tdx * tdx + tdy * tdy;
 
       z.angle = Math.atan2(tdy, tdx);
-      const effSpeed = z.speed * (1 - (z.slowFactor || 0));
 
-      if (z.def.spitRange && tdx * tdx + tdy * tdy <= z.def.spitRange * z.def.spitRange) {
+      // Bomber lights fuse and sprints when close to target
+      z.fused = Boolean(z.def.explodeRadius && tDistSq < 155 * 155);
+      const speedBonus = (z.rallyTimer > 0 ? 1.3 : 1) * (z.fused ? 1.32 : 1);
+      const effSpeed = z.speed * speedBonus * (1 - (z.slowFactor || 0));
+
+      if (z.def.spitRange && tDistSq <= z.def.spitRange * z.def.spitRange) {
         if (z.spitCooldown <= 0) {
           z.spitCooldown = z.def.attackRate;
           this.sound.playSpit();
@@ -1419,10 +1534,16 @@ export class Game {
             radius: 6,
             life: 1.0,
           });
+        } else if (z.targetIsPlayer && tDistSq < 130 * 130) {
+          // Spitter kites slightly backward if player rushes it
+          z.x -= Math.cos(z.angle) * effSpeed * 0.55 * dt;
+          z.y -= Math.sin(z.angle) * effSpeed * 0.55 * dt;
         }
       } else {
-        z.x += Math.cos(z.angle) * effSpeed * dt;
-        z.y += Math.sin(z.angle) * effSpeed * dt;
+        // Runners add subtle lateral flanking weave while approaching
+        const moveAng = z.def.id === 'runner' && tDistSq > 110 * 110 ? z.angle + z.flankSign * 0.24 : z.angle;
+        z.x += Math.cos(moveAng) * effSpeed * dt;
+        z.y += Math.sin(moveAng) * effSpeed * dt;
       }
 
       // Spatial-grid zombie separation
@@ -1444,19 +1565,25 @@ export class Game {
         }
       });
 
-      // Spatial-grid tree/stone collision
+            // Spatial-grid tree/stone collision
       this.nodeGrid.forEachNear(z.x, z.y, z.radius + MAX_ENTITY_PAD, (n) => {
-        const dx = z.x - n.x;
-        const dy = z.y - n.y;
-        const minD = z.radius + n.radius * 0.78;
-        const dSq = dx * dx + dy * dy;
-        if (dSq < minD * minD && dSq > 0.0001) {
-          const d = Math.sqrt(dSq);
-          const push = minD - d;
-          z.x += (dx / d) * push;
-          z.y += (dy / d) * push;
-        }
-      });
+              const dx = z.x - n.x;
+              const dy = z.y - n.y;
+              const minD = z.radius + n.radius * 0.78;
+              const dSq = dx * dx + dy * dy;
+              if (dSq < minD * minD && dSq > 0.0001) {
+                const d = Math.sqrt(dSq);
+                const nx = dx / d;
+                const ny = dy / d;
+                const push = minD - d;
+                z.x += nx * push;
+                z.y += ny * push;
+                // Slide smoothly around obstacle tangent
+                const slide = effSpeed * 0.45 * dt * z.flankSign;
+                z.x += -ny * slide;
+                z.y += nx * slide;
+              }
+            });
 
       // Player collision & attack
       const px = z.x - this.player.x;
@@ -1765,7 +1892,7 @@ export class Game {
     this.emitHud();
   }
   addShake(amount) {
-  this.shake = Math.min(20, Math.max(this.shake || 0, amount));
+    this.shake = Math.min(20, Math.max(this.shake || 0, amount));
   }
 
   addDecal(x, y, radius, type = 'ichor') {
@@ -1902,6 +2029,7 @@ export class Game {
           this.isNight = false;
           const clearedNight = this.dayNumber;
           this.dayNumber += 1;
+          this.planWaveFronts();
           if (this.dayNumber > this.bestWave) {
             this.bestWave = this.dayNumber;
             Save.setBestWave(this.bestWave);
@@ -1983,6 +2111,9 @@ export class Game {
     const duration = this.isNight ? NIGHT_DURATION + (isBoss ? 12 : 0) : DAY_DURATION;
     const stash = this.getStash();
     const activeBoss = this.zombies.find((z) => !z.dead && z.def.isBoss) || null;
+    this.sound.setAmbience(
+      this.inMenu || this.paused ? 'menu' : activeBoss ? 'boss' : this.isNight ? 'night' : 'day'
+    );
 
     this.onHudUpdate({
       banner: this.lastBanner,
@@ -2248,6 +2379,7 @@ export class Game {
       ch.accent,
       4600
     );
+    this.planWaveFronts();
     this.saveGame(`Cap.${ch.id} — ${ch.name}`);
     this.emitHud();
   }

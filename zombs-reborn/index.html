@@ -83,33 +83,27 @@
       </div>
     </div>
 
-    <!-- NUOVO HUD GIORNO / ONDATE -->
-    <div class="game-panel clock-box">
-      <div class="wave-top-row">
-        <div class="wave-badge">
-          <span class="wave-tag">ONDATA</span>
-          <strong id="wave-num">1</strong>
+<!-- QUADRANTE CELESTE MINIMAL (SOLE / LUNA) -->
+    <div id="celestial-hud" class="celestial-hud" data-sky="noon">
+      <div id="sky-dome" class="sky-dome">
+        <div class="sky-stars"></div>
+        <div id="sun-body" class="celestial-body sun">
+          <svg viewBox="0 0 32 32">
+            <circle cx="16" cy="16" r="10" fill="#fde047" stroke="#b45309" stroke-width="2" />
+            <circle cx="13" cy="13" r="3" fill="#fef9c3" opacity="0.85" />
+          </svg>
         </div>
-
-        <div class="phase-center">
-          <div class="phase-line">
-            <span id="phase-icon" class="phase-icon"></span>
-            <strong id="phase-label">PREPARAZIONE</strong>
-          </div>
-          <div class="clock-track">
-            <div id="clock-fill" class="clock-fill"></div>
-          </div>
+        <div id="moon-body" class="celestial-body moon">
+          <svg viewBox="0 0 32 32">
+            <path d="M21 19.5A8.5 8.5 0 0 1 11.5 9a8.5 8.5 0 1 0 9.5 10.5z" fill="#e2e8f0" stroke="#475569" stroke-width="2" stroke-linejoin="round" />
+          </svg>
         </div>
-
-        <div class="threat-badge" id="threat-badge">
-          <span class="wave-tag">MINACCIA</span>
-          <strong id="threat-val">x1.0</strong>
-        </div>
+        <div class="horizon-line"></div>
       </div>
 
-      <div class="wave-sub-row">
-        <span id="wave-status-pill" class="status-pill">PIAZZA IL GOLD STASH [1]</span>
-        <span id="boss-warn-pill" class="status-pill boss-warn hidden">NOTTE BOSS</span>
+      <div class="celestial-caption">
+        <strong id="wave-label">GIORNO 1</strong>
+        <span id="wave-sub" class="celestial-sub">PIAZZA STASH [1]</span>
       </div>
     </div>
 

@@ -13,10 +13,12 @@ import {
   RELICS,
   getBuildingStats,
   getUpgradeCost,
+  
 } from './data/config.js';
 import { Save } from './core/Save.js';
 import { Game } from './game/Game.js';
 import { UI_SVGS, BUILDING_SVGS, getGearSvg } from './ui/icons.js';
+import { showBanner } from './ui/Banner.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -96,6 +98,7 @@ const dom = {
 const DISPLAY_NAMES = { arrow: 'Balestra' };
 const sigs = { hotbar: '', inspector: '', loadout: '', shop: '', ability: '', skills: '', relic: '' };
 let game;
+let lastBannerSeq = 0;
 
 function getDisplayName(def) {
   return DISPLAY_NAMES[def.id] || def.name;
@@ -575,6 +578,8 @@ function updateWaveAndMenusHud(hud) {
 
 function onHudUpdate(hud) {
   if (!game) return;
+  document.body.dataset.phase = hud.boss ? 'boss' : hud.isNight ? 'night' : 'day';
+  if (hud.chapter?.accent) document.documentElement.style.setProperty('--chapter-accent', hud.chapter.accent);
   const nightLock = Boolean(hud.cycleStarted && hud.isNight);
 
   dom.wood.textContent = hud.resources.wood;
@@ -583,6 +588,7 @@ function onHudUpdate(hud) {
 
   dom.hpPlayerText.textContent = `${hud.playerHp}/${hud.playerMaxHp}`;
   dom.hpPlayerFill.style.width = `${(hud.playerHp / hud.playerMaxHp) * 100}%`;
+  dom.hpPlayerFill.classList.toggle('hp-critical', hud.playerMaxHp > 0 && hud.playerHp / hud.playerMaxHp < 0.3);
 
   if (hud.stashHp !== null) {
     dom.hpStashText.textContent = `${hud.stashHp}/${hud.stashMaxHp} (L${hud.stashLevel})`;
@@ -641,6 +647,10 @@ function onHudUpdate(hud) {
   renderSkillsAndRelics(hud);
   renderHotbar(hud);
   renderInspector(hud);
+  if (hud.banner && hud.banner.seq !== lastBannerSeq) {
+  lastBannerSeq = hud.banner.seq;
+  showBanner(hud.banner);
+}
 }
 
 // === AVVIO & EVENT DELEGATION ===

@@ -1,0 +1,215 @@
+/* === MODERN TACTICAL HUD POLISH === */
+:root {
+  --glass-bg: rgba(11, 17, 30, 0.78);
+  --glass-border: rgba(148, 163, 184, 0.22);
+  --glass-highlight: rgba(255, 255, 255, 0.06);
+}
+
+/* Crisp glass panels without altering layout geometry */
+#hotbar,
+#inspector-panel,
+#shop-modal,
+#skills-modal,
+#relic-modal,
+#boss-bar,
+.hud-card,
+.hud-panel,
+.top-bar,
+.minimap-wrap {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow:
+    0 12px 30px rgba(2, 6, 23, 0.55),
+    inset 0 1px 0 var(--glass-highlight);
+}
+
+/* Smooth animated bars */
+#hp-player-fill,
+#hp-stash-fill,
+#hero-xp-fill,
+#clock-fill,
+#boss-hp-fill {
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#hp-player-fill.hp-critical {
+  background: linear-gradient(90deg, #dc2626, #f87171) !important;
+  box-shadow: 0 0 14px rgba(239, 68, 68, 0.85);
+  animation: hpPulse 0.85s ease-in-out infinite;
+}
+
+@keyframes hpPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.35); }
+}
+
+/* Boss bar dramatic sheen */
+#boss-bar {
+  border: 1px solid rgba(192, 132, 252, 0.45);
+  background: linear-gradient(180deg, rgba(30, 12, 48, 0.9), rgba(15, 10, 28, 0.92));
+}
+
+#boss-hp-fill {
+  background: linear-gradient(90deg, #9333ea, #e879f9, #9333ea);
+  background-size: 200% 100%;
+  animation: bossSheen 2.6s linear infinite;
+  box-shadow: 0 0 12px rgba(217, 70, 239, 0.55);
+}
+
+@keyframes bossSheen {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+
+/* Hotbar tactile feel */
+#hotbar .slot-btn {
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  border-color: var(--glass-border);
+}
+
+#hotbar .slot-btn:not(:disabled):hover {
+  transform: translateY(-4px);
+  border-color: rgba(250, 204, 21, 0.65);
+  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+}
+
+#hotbar .slot-btn.active {
+  transform: translateY(-5px);
+  border-color: #facc15;
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.42), inset 0 0 12px rgba(250, 204, 21, 0.14);
+}
+
+#hotbar.night-locked {
+  opacity: 0.52;
+  filter: saturate(0.45);
+}
+
+/* Loadout & Abilities */
+.loadout-slot {
+  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.loadout-slot:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.loadout-slot.active {
+  border-color: #facc15;
+  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
+}
+
+.ability-btn.ready {
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+/* Shop, Skills & Relics cards */
+.shop-plaque,
+.skill-card,
+.relic-card {
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.shop-plaque:hover,
+.skill-card:hover {
+  border-color: rgba(148, 163, 184, 0.48);
+  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
+}
+
+.relic-card:hover {
+  transform: translateY(-5px) scale(1.015);
+  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.65);
+}
+
+.game-btn {
+  transition: transform 0.1s ease, filter 0.14s ease, box-shadow 0.14s ease;
+}
+
+.game-btn:not(:disabled):hover {
+  filter: brightness(1.1);
+}
+
+.game-btn:not(:disabled):active {
+  transform: translateY(1px) scale(0.98);
+}
+
+/* Minimap crisp frame */
+#minimap {
+  border-radius: 10px;
+  border: 2px solid rgba(148, 163, 184, 0.35);
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.65);
+}
+
+/* === CINEMATIC EVENT BANNER === */
+.event-banner {
+  --eb-accent: #facc15;
+  position: fixed;
+  top: 16%;
+  left: 50%;
+  transform: translate(-50%, -18px) scale(0.96);
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  width: min(560px, 90vw);
+}
+
+.event-banner.show {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+.eb-inner {
+  position: relative;
+  text-align: center;
+  padding: 16px 32px 18px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(9, 13, 24, 0) 0%,
+    rgba(9, 13, 24, 0.88) 18%,
+    rgba(9, 13, 24, 0.92) 82%,
+    rgba(9, 13, 24, 0) 100%
+  );
+  border-top: 1px solid color-mix(in srgb, var(--eb-accent) 45%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--eb-accent) 45%, transparent);
+}
+
+.eb-eyebrow {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+  text-transform: uppercase;
+  color: var(--eb-accent);
+  text-shadow: 0 0 12px color-mix(in srgb, var(--eb-accent) 60%, transparent);
+}
+
+.eb-line {
+  width: 96px;
+  height: 2px;
+  margin: 8px auto;
+  background: linear-gradient(90deg, transparent, var(--eb-accent), transparent);
+}
+
+.eb-title {
+  font-size: clamp(22px, 3.2vw, 32px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f8fafc;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.75),
+    0 0 22px color-mix(in srgb, var(--eb-accent) 45%, transparent);
+}
+
+.eb-sub {
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #cbd5e1;
+}
+
+.event-banner.banner-dawn { --eb-accent: #fde047; }
+.event-banner.banner-night { --eb-accent: #818cf8; }
+.event-banner.banner-boss { --eb-accent: #e879f9; }
+.event-banner.banner-chapter { --eb-accent: #4ade80; }

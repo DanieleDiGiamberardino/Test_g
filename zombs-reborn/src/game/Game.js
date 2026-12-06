@@ -21,7 +21,18 @@ import { Sound } from './Sound.js';
 import { Renderer } from './Renderer.js';
 import { RNG } from '../core/RNG.js';
 import { Save } from '../core/Save.js';
+import { SpatialGrid } from '../core/SpatialGrid.js';
 import { Progression } from '../systems/Progression.js';
+
+const MAX_PARTICLES = 260;
+const MAX_DECALS = 70;
+const MAX_ENTITY_PAD = 48; // Max radius padding for center-indexed spatial queries
+
+function swapPop(arr, i) {
+  const last = arr.length - 1;
+  if (i !== last) arr[i] = arr[last];
+  arr.pop();
+}
 
 export class Game {
   constructor(canvas, minimapCanvas, onHudUpdate) {
@@ -31,6 +42,9 @@ export class Game {
     this.sound = new Sound();
     this.renderer = new Renderer(canvas, minimapCanvas);
     this.prog = new Progression();
+
+    this.nodeGrid = new SpatialGrid(WORLD_SIZE, 192);
+    this.zombieGrid = new SpatialGrid(WORLD_SIZE, 192);
 
     window.addEventListener('resize', () => this.resize());
 
@@ -46,6 +60,8 @@ export class Game {
     this.shopOpen = false;
     this.skillsOpen = false;
     this.relicDraft = null;
+    this.bannerSeq = 0;
+    this.lastBanner = null;
 
     this.bindInputs();
     if (!this.loadGame()) this.resetGame(false);
@@ -298,6 +314,8 @@ export class Game {
       this.shopOpen = false;
       this.skillsOpen = false;
       this.relicDraft = null;
+      this.bannerSeq = 0;
+      this.lastBanner = null;
       this.kills = d.kills || 0;
       this.selectedBuild = null;
       this.selectedEntity = null;
@@ -344,6 +362,8 @@ export class Game {
 
       if (Array.isArray(d.nodes) && d.nodes.length > 0) {
         this.nodes = d.nodes.map((n) => ({ ...n, hitFlash: 0, wobble: 0 }));
+        this.nodeGrid.rebuild(this.nodes);
+        this.renderer.invalidateWorldCache();
       } else {
         this.nodes = [];
         this.generateWorld();
@@ -352,6 +372,8 @@ export class Game {
       let maxUid = 0;
       this.buildings = [];
       for (const sb of d.buildings || []) {
+        const b = {};
+        b.targetNode = this.findHarvestNode(b); b.harvestTimer = Math.random() * 0.6; b.harvestSwing = 0; this.buildings.push(b);
         const def = BUILDINGS[sb.id];
         if (!def) continue;
         const stats = getBuildingStats(def, sb.level || 1);
@@ -411,6 +433,8 @@ export class Game {
     this.slashes = [];
     this.particles = [];
     this.floatingTexts = [];
+    this.decals = [];
+    this.shake = 0;
   }
 
   resetGame(clearStorage = true) {
@@ -421,6 +445,8 @@ export class Game {
     this.shopOpen = false;
     this.skillsOpen = false;
     this.relicDraft = null;
+    this.bannerSeq = 0;
+    this.lastBanner = null;
     this.kills = 0;
     this.selectedBuild = null;
     this.selectedEntity = null;
@@ -487,11 +513,17 @@ export class Game {
       for (let tries = 0; tries < 25; tries++) {
         x = 120 + rng.next() * (WORLD_SIZE - 240);
         y = 120 + rng.next() * (WORLD_SIZE - 240);
-        if (Math.hypot(x - center, y - center) < 230) continue;
+        const cdx = x - center;
+        const cdy = y - center;
+        if (cdx * cdx + cdy * cdy < 230 * 230) continue;
 
         valid = true;
-        for (const n of this.nodes) {
-          if (Math.hypot(x - n.x, y - n.y) < radius + n.radius + 28) {
+        for (let j = 0; j < this.nodes.length; j++) {
+          const n = this.nodes[j];
+          const minD = radius + n.radius + 28;
+          const ndx = x - n.x;
+          const ndy = y - n.y;
+          if (ndx * ndx + ndy * ndy < minD * minD) {
             valid = false;
             break;
           }
@@ -511,6 +543,9 @@ export class Game {
         });
       }
     }
+
+    this.nodeGrid.rebuild(this.nodes);
+    this.renderer.invalidateWorldCache();
   }
 
   // --- INPUT ---
@@ -637,7 +672,10 @@ export class Game {
   }
 
   getStash() {
-    return this.buildings.find((b) => b.id === 'stash') || null;
+    for (let i = 0; i < this.buildings.length; i++) {
+      if (this.buildings[i].id === 'stash') return this.buildings[i];
+    }
+    return null;
   }
 
   getStashLevel() {
@@ -647,7 +685,7 @@ export class Game {
 
   countBuildings(id) {
     let c = 0;
-    for (const b of this.buildings) if (b.id === id) c++;
+    for (let i = 0; i < this.buildings.length; i++) if (this.buildings[i].id === id) c++;
     return c;
   }
 
@@ -750,7 +788,8 @@ export class Game {
     const stashLv = this.getStashLevel();
     const cap = Math.min(MAX_TIER, this.getCurrentChapter().maxTier);
     let c = 0;
-    for (const b of this.buildings) {
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
       if (typeIds.includes(b.id) && b.level < cap && (b.id === 'stash' || b.level < stashLv)) c++;
     }
     return c;
@@ -779,7 +818,9 @@ export class Game {
 
   getRepairAllCost() {
     let missing = 0;
-    for (const b of this.buildings) missing += Math.max(0, b.maxHp - b.hp);
+    for (let i = 0; i < this.buildings.length; i++) {
+      missing += Math.max(0, this.buildings[i].maxHp - this.buildings[i].hp);
+    }
     return missing > 0 ? Math.max(5, Math.ceil(missing * 0.08 * this.prog.getRepairCostMult())) : 0;
   }
 
@@ -791,7 +832,8 @@ export class Game {
     const cost = this.getRepairAllCost();
     if (cost <= 0 || this.resources.gold < cost) return;
     this.resources.gold -= cost;
-    for (const b of this.buildings) {
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
       if (b.hp < b.maxHp) {
         b.hp = b.maxHp;
         this.spawnParticles(b.cx, b.cy, '#4ade80', 5);
@@ -868,27 +910,35 @@ export class Game {
     if (gx < TILE_SIZE || gy < TILE_SIZE || gx + pxSize > WORLD_SIZE - TILE_SIZE || gy + pxSize > WORLD_SIZE - TILE_SIZE) {
       valid = false;
     }
-    if (Math.hypot(cx - this.player.x, cy - this.player.y) > 330) valid = false;
+    const pdx = cx - this.player.x;
+    const pdy = cy - this.player.y;
+    if (pdx * pdx + pdy * pdy > 330 * 330) valid = false;
+
     if (!def.isDoor && !def.isTrap && this.circleRectOverlap(this.player.x, this.player.y, this.player.radius + 2, gx, gy, pxSize, pxSize)) {
       valid = false;
     }
 
     let hasRequiredNode = !def.requiresNode;
-    for (const n of this.nodes) {
+    const queryR = Math.max(pxSize, def.harvestRange || 0) + MAX_ENTITY_PAD;
+    this.nodeGrid.forEachNear(cx, cy, queryR, (n) => {
       if (this.circleRectOverlap(n.x, n.y, n.radius * 0.62, gx, gy, pxSize, pxSize)) {
         valid = false;
-        break;
+      } else if (def.requiresNode && n.type === def.requiresNode) {
+        const dx = cx - n.x;
+        const dy = cy - n.y;
+        const maxD = def.harvestRange + n.radius;
+        if (dx * dx + dy * dy <= maxD * maxD) hasRequiredNode = true;
       }
-      if (def.requiresNode && n.type === def.requiresNode && Math.hypot(cx - n.x, cy - n.y) <= def.harvestRange + n.radius) {
-        hasRequiredNode = true;
-      }
-    }
+    });
     if (!hasRequiredNode) valid = false;
 
-    for (const b of this.buildings) {
-      if (gx < b.x + b.w && gx + pxSize > b.x && gy < b.y + b.h && gy + pxSize > b.y) {
-        valid = false;
-        break;
+    if (valid) {
+      for (let i = 0; i < this.buildings.length; i++) {
+        const b = this.buildings[i];
+        if (gx < b.x + b.w && gx + pxSize > b.x && gy < b.y + b.h && gy + pxSize > b.y) {
+          valid = false;
+          break;
+        }
       }
     }
 
@@ -896,12 +946,40 @@ export class Game {
   }
 
   tryPlaceBuilding() {
+
     if (this.isNightLocked()) return;
     const p = this.getPlacementPreview();
     if (!p || !p.valid) return;
 
     this.spend(p.def.cost);
     const stats = getBuildingStats(p.def, 1);
+    const b = {
+      uid: this.nextUid++,
+      id: p.def.id,
+      level: 1,
+      x: p.x,
+      y: p.y,
+      w: p.w,
+      h: p.h,
+      cx: p.cx,
+      cy: p.cy,
+      hp: stats.maxHp,
+      maxHp: stats.maxHp,
+      stats,
+      def: p.def,
+      invested: { ...p.def.cost },
+      targetMode: 'closest',
+      isOpen: false,
+      angle: 0,
+      fireCooldown: 0,
+      recoil: 0,
+      hitFlash: 0,
+      targetNode: null,
+      harvestTimer: 0.25,
+      harvestSwing: 0,
+    };
+    b.targetNode = this.findHarvestNode(b);
+    this.buildings.push(b);
 
     this.buildings.push({
       uid: this.nextUid++,
@@ -941,6 +1019,23 @@ export class Game {
     this.saveGame();
     this.emitHud();
   }
+  findHarvestNode(b) {
+    if (!b.def.requiresNode) return null;
+    let best = null;
+    let bestDistSq = Infinity;
+    this.nodeGrid.forEachNear(b.cx, b.cy, b.def.harvestRange + MAX_ENTITY_PAD, (n) => {
+      if (n.type !== b.def.requiresNode) return;
+      const dx = n.x - b.cx;
+      const dy = n.y - b.cy;
+      const maxD = b.def.harvestRange + n.radius;
+      const dSq = dx * dx + dy * dy;
+      if (dSq <= maxD * maxD && dSq < bestDistSq) {
+        bestDistSq = dSq;
+        best = n;
+      }
+    });
+    return best;
+  }
 
   // --- COMBATTIMENTO & DANNO UNIFICATO ---
   damagePlayer(rawDmg, deathMsg, particleColor = '#ef4444') {
@@ -948,6 +1043,7 @@ export class Game {
     this.player.hp = Math.max(0, this.player.hp - finalDmg);
     this.player.hitFlash = 1.0;
     this.sound.playPlayerHurt();
+    this.addShake(9);
     this.spawnParticles(this.player.x, this.player.y, particleColor, 6);
     if (this.player.hp <= 0) {
       this.triggerGameOver(deathMsg);
@@ -1021,11 +1117,12 @@ export class Game {
 
       const halfArc = 1.15;
       const dmg = Math.round(cfg.damage * dmgMult);
-      for (let i = this.zombies.length - 1; i >= 0; i--) {
-        const z = this.zombies[i];
+      this.zombieGrid.forEachNear(this.player.x, this.player.y, cfg.range + MAX_ENTITY_PAD, (z) => {
+        if (z.dead) return;
         const dx = z.x - this.player.x;
         const dy = z.y - this.player.y;
-        if (Math.hypot(dx, dy) <= cfg.range + z.radius) {
+        const maxD = cfg.range + z.radius;
+        if (dx * dx + dy * dy <= maxD * maxD) {
           let diff = Math.atan2(dy, dx) - this.player.angle;
           while (diff > Math.PI) diff -= Math.PI * 2;
           while (diff < -Math.PI) diff += Math.PI * 2;
@@ -1037,7 +1134,7 @@ export class Game {
             this.damageZombie(z, dmg);
           }
         }
-      }
+      });
       return;
     }
 
@@ -1051,20 +1148,26 @@ export class Game {
     const hitY = this.player.y + Math.sin(this.player.angle) * 36;
     const hitRadius = 30;
 
-    for (let i = this.zombies.length - 1; i >= 0; i--) {
-      const z = this.zombies[i];
-      if (Math.hypot(z.x - hitX, z.y - hitY) < z.radius + hitRadius) {
+    this.zombieGrid.forEachNear(hitX, hitY, hitRadius + MAX_ENTITY_PAD, (z) => {
+      if (z.dead) return;
+      const dx = z.x - hitX;
+      const dy = z.y - hitY;
+      const minD = z.radius + hitRadius;
+      if (dx * dx + dy * dy < minD * minD) {
         const kb = z.def.isBoss ? 4 : 18;
         const ang = Math.atan2(z.y - this.player.y, z.x - this.player.x);
         z.x += Math.cos(ang) * kb;
         z.y += Math.sin(ang) * kb;
         this.damageZombie(z, dmg);
       }
-    }
+    });
 
     if (!this.isNightLocked()) {
-      for (const n of this.nodes) {
-        if (Math.hypot(n.x - hitX, n.y - hitY) < n.radius + hitRadius - 4) {
+      this.nodeGrid.forEachNear(hitX, hitY, hitRadius + MAX_ENTITY_PAD, (n) => {
+        const dx = n.x - hitX;
+        const dy = n.y - hitY;
+        const minD = n.radius + hitRadius - 4;
+        if (dx * dx + dy * dy < minD * minD) {
           n.hitFlash = 1.0;
           n.wobble = 1.0;
           if (n.type === 'tree') {
@@ -1080,7 +1183,7 @@ export class Game {
           }
           this.emitHud();
         }
-      }
+      });
     }
   }
 
@@ -1093,6 +1196,8 @@ export class Game {
     }
 
     if (z.hp <= 0 && !z.dead) {
+      this.addDecal(z.x, z.y, z.def.isBoss ? 26 : 11 + Math.random() * 5, z.def.isBoss ? 'boss' : 'ichor');
+      if (z.def.isBoss) this.addShake(16);
       z.dead = true;
       this.kills += 1;
       const gold = Math.round(z.def.goldDrop * this.prog.getGoldDropMult() * this.getCurrentChapter().goldMult);
@@ -1120,10 +1225,15 @@ export class Game {
     z.dead = true;
     const rad = z.def.explodeRadius || 85;
     this.sound.playExplosion();
+    this.addShake(15);
+    this.addDecal(z.x, z.y, rad * 0.55, 'scorch');
     this.explosions.push({ x: z.x, y: z.y, radius: rad, color: '#ef4444', life: 0.34, maxLife: 0.34 });
     this.spawnParticles(z.x, z.y, '#fb923c', 22);
 
-    if (Math.hypot(this.player.x - z.x, this.player.y - z.y) <= rad + this.player.radius) {
+    const pdx = this.player.x - z.x;
+    const pdy = this.player.y - z.y;
+    const pMax = rad + this.player.radius;
+    if (pdx * pdx + pdy * pdy <= pMax * pMax) {
       if (this.damagePlayer(z.damage * 0.7, 'Un Kamikaze ti ha fatto saltare in aria!')) return;
     }
 
@@ -1153,6 +1263,7 @@ export class Game {
       hitFlash: 0,
       dead: false,
       def,
+      animSeed: Math.random() * Math.PI * 2,
     };
   }
 
@@ -1174,13 +1285,30 @@ export class Game {
     this.spawnCooldown = 0.6;
 
     const stash = this.getStash();
+    const diff = getWaveDifficulty(this.dayNumber);
+    const ch = this.getCurrentChapter();
     if (isBoss) {
       this.spawnBoss();
       this.sound.playBossSpawn();
-      if (stash) this.addFloatingText(stash.cx, stash.y - 24, `BOSS IN ARRIVO — ONDATA ${this.dayNumber}!`, '#c084fc');
+      this.addShake(12);
+      this.pushBanner(
+        'boss',
+        `CAPITOLO ${ch.id} • ONDATA ${this.dayNumber}`,
+        'BOSS IN ARRIVO',
+        `Difendi il Gold Stash • Minaccia x${diff.threat.toFixed(1)}`,
+        null,
+        3800
+      );
     } else {
       this.sound.playNightAlarm();
-      if (stash) this.addFloatingText(stash.cx, stash.y - 20, `ONDATA ${this.dayNumber}!`, '#818cf8');
+      this.pushBanner(
+        'night',
+        `CAPITOLO ${ch.id} • ONDATA ${this.dayNumber}`,
+        'CALA LA NOTTE',
+        `${diff.zombieCount} Zombie in arrivo • Minaccia x${diff.threat.toFixed(1)}`,
+        null,
+        2600
+      );
     }
     this.saveGame();
   }
@@ -1241,9 +1369,13 @@ export class Game {
       }
     }
 
+    // Build spatial grid once for O(1)-avg zombie separation
+    this.zombieGrid.rebuild(this.zombies);
+    const pAggroSq = 175 * 175;
+
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];
-      if (z.dead) { this.zombies.splice(i, 1); continue; }
+      if (z.dead) { swapPop(this.zombies, i); continue; }
 
       if (z.hitFlash > 0) z.hitFlash = Math.max(0, z.hitFlash - dt * 6);
       if (z.attackCooldown > 0) z.attackCooldown -= dt;
@@ -1258,20 +1390,23 @@ export class Game {
         if (Math.random() < dt * 8) this.spawnParticles(z.x, z.y, '#f97316', 2);
         if (z.hp <= 0) {
           this.spawnParticles(z.x, z.y, '#fb923c', 8);
-          this.zombies.splice(i, 1);
+          swapPop(this.zombies, i);
           continue;
         }
       }
 
-      const distToPlayer = Math.hypot(this.player.x - z.x, this.player.y - z.y);
-      const targetX = distToPlayer < 175 ? this.player.x : stash.cx;
-      const targetY = distToPlayer < 175 ? this.player.y : stash.cy;
-      const distToTarget = Math.hypot(targetX - z.x, targetY - z.y);
+      const dpx = this.player.x - z.x;
+      const dpy = this.player.y - z.y;
+      const aggroPlayer = dpx * dpx + dpy * dpy < pAggroSq;
+      const targetX = aggroPlayer ? this.player.x : stash.cx;
+      const targetY = aggroPlayer ? this.player.y : stash.cy;
+      const tdx = targetX - z.x;
+      const tdy = targetY - z.y;
 
-      z.angle = Math.atan2(targetY - z.y, targetX - z.x);
+      z.angle = Math.atan2(tdy, tdx);
       const effSpeed = z.speed * (1 - (z.slowFactor || 0));
 
-      if (z.def.spitRange && distToTarget <= z.def.spitRange) {
+      if (z.def.spitRange && tdx * tdx + tdy * tdy <= z.def.spitRange * z.def.spitRange) {
         if (z.spitCooldown <= 0) {
           z.spitCooldown = z.def.attackRate;
           this.sound.playSpit();
@@ -1290,47 +1425,54 @@ export class Game {
         z.y += Math.sin(z.angle) * effSpeed * dt;
       }
 
-      // Zombie separation
-      for (let j = i - 1; j >= 0; j--) {
-        const o = this.zombies[j];
+      // Spatial-grid zombie separation
+      this.zombieGrid.forEachNear(z.x, z.y, z.radius + MAX_ENTITY_PAD, (o) => {
+        if (o === z || o.dead) return;
         const dx = z.x - o.x;
         const dy = z.y - o.y;
-        const d = Math.hypot(dx, dy);
         const minD = z.radius + o.radius;
-        if (d < minD && d > 0.01) {
+        const dSq = dx * dx + dy * dy;
+        if (dSq < minD * minD && dSq > 0.0001) {
+          const d = Math.sqrt(dSq);
           const push = (minD - d) * 0.5;
-          z.x += (dx / d) * push;
-          z.y += (dy / d) * push;
-          o.x -= (dx / d) * push;
-          o.y -= (dy / d) * push;
+          const nx = dx / d;
+          const ny = dy / d;
+          z.x += nx * push;
+          z.y += ny * push;
+          o.x -= nx * push;
+          o.y -= ny * push;
         }
-      }
+      });
 
-      // Collide with trees/stones
-      for (const n of this.nodes) {
+      // Spatial-grid tree/stone collision
+      this.nodeGrid.forEachNear(z.x, z.y, z.radius + MAX_ENTITY_PAD, (n) => {
         const dx = z.x - n.x;
         const dy = z.y - n.y;
-        const dist = Math.hypot(dx, dy);
-        const minDist = z.radius + n.radius * 0.78;
-        if (dist < minDist && dist > 0.001) {
-          const push = minDist - dist;
-          z.x += (dx / dist) * push;
-          z.y += (dy / dist) * push;
+        const minD = z.radius + n.radius * 0.78;
+        const dSq = dx * dx + dy * dy;
+        if (dSq < minD * minD && dSq > 0.0001) {
+          const d = Math.sqrt(dSq);
+          const push = minD - d;
+          z.x += (dx / d) * push;
+          z.y += (dy / d) * push;
         }
-      }
+      });
 
       // Player collision & attack
-      const pDist = Math.hypot(z.x - this.player.x, z.y - this.player.y);
+      const px = z.x - this.player.x;
+      const py = z.y - this.player.y;
       const pMin = z.radius + this.player.radius;
-      if (pDist < pMin && pDist > 0.01) {
+      const pDistSq = px * px + py * py;
+      if (pDistSq < pMin * pMin && pDistSq > 0.0001) {
         if (z.def.explodeRadius) {
           this.detonateBomber(z);
           if (this.gameOver) return;
           continue;
         }
+        const pDist = Math.sqrt(pDistSq);
         const push = pMin - pDist;
-        z.x += ((z.x - this.player.x) / pDist) * push;
-        z.y += ((z.y - this.player.y) / pDist) * push;
+        z.x += (px / pDist) * push;
+        z.y += (py / pDist) * push;
         if (this.dashTimer <= 0 && z.attackCooldown <= 0) {
           z.attackCooldown = z.def.attackRate;
           if (this.damagePlayer(z.damage, 'Sei stato sopraffatto dall’orda di zombie!')) return;
@@ -1338,15 +1480,16 @@ export class Game {
       }
 
       // Building & Trap collision
+      const zRadSq = z.radius * z.radius;
       for (let bIdx = this.buildings.length - 1; bIdx >= 0; bIdx--) {
         const b = this.buildings[bIdx];
         const closestX = Math.max(b.x, Math.min(z.x, b.x + b.w));
         const closestY = Math.max(b.y, Math.min(z.y, b.y + b.h));
         const dx = z.x - closestX;
         const dy = z.y - closestY;
-        const dist = Math.hypot(dx, dy);
+        const distSq = dx * dx + dy * dy;
 
-        if (dist < z.radius) {
+        if (distSq < zRadSq) {
           if (b.def.isTrap) {
             this.damageZombie(z, b.stats.trapDps * dt, true);
             z.slowTimer = Math.max(z.slowTimer, 0.25);
@@ -1367,7 +1510,8 @@ export class Game {
             break;
           }
 
-          if (dist > 0.01) {
+          if (distSq > 0.0001) {
+            const dist = Math.sqrt(distSq);
             const push = z.radius - dist;
             z.x += (dx / dist) * push;
             z.y += (dy / dist) * push;
@@ -1389,7 +1533,10 @@ export class Game {
       ep.life -= dt;
 
       let hit = false;
-      if (Math.hypot(this.player.x - ep.x, this.player.y - ep.y) < this.player.radius + ep.radius) {
+      const pdx = this.player.x - ep.x;
+      const pdy = this.player.y - ep.y;
+      const pRad = this.player.radius + ep.radius;
+      if (pdx * pdx + pdy * pdy < pRad * pRad) {
         hit = true;
         if (this.damagePlayer(ep.damage, 'Sei stato sciolto dall’acido di uno Sputatore!', '#a3e635')) return;
       }
@@ -1406,43 +1553,71 @@ export class Game {
         }
       }
 
-      if (hit || ep.life <= 0) this.enemyProjectiles.splice(i, 1);
+      if (hit || ep.life <= 0) swapPop(this.enemyProjectiles, i);
     }
   }
 
   // --- TORRETTE ---
   pickTurretTarget(b) {
     const range = b.stats.turret.range;
+    const rangeSq = range * range;
     let best = null;
     let bestScore = -Infinity;
 
-    for (const z of this.zombies) {
-      if (z.dead) continue;
-      const d = Math.hypot(z.x - b.cx, z.y - b.cy);
-      if (d > range) continue;
+    this.zombieGrid.forEachNear(b.cx, b.cy, range + MAX_ENTITY_PAD, (z) => {
+      if (z.dead) return;
+      const dx = z.x - b.cx;
+      const dy = z.y - b.cy;
+      const dSq = dx * dx + dy * dy;
+      if (dSq > rangeSq) return;
 
-      let score = -d;
-      if (b.targetMode === 'strongest') score = z.hp * 10 - d * 0.01;
-      else if (b.targetMode === 'weakest') score = -z.hp * 10 - d * 0.01;
-      else if (b.targetMode === 'fastest') score = z.speed * 10 - d * 0.01;
-      if (b.id === 'frost' && z.slowTimer <= 0.2) score += 220;
+      let score = -dSq;
+      if (b.targetMode === 'strongest') score = z.hp * 10000 - dSq * 0.001;
+      else if (b.targetMode === 'weakest') score = -z.hp * 10000 - dSq * 0.001;
+      else if (b.targetMode === 'fastest') score = z.speed * 10000 - dSq * 0.001;
+      if (b.id === 'frost' && z.slowTimer <= 0.2) score += 220000;
 
       if (score > bestScore) {
         bestScore = score;
         best = z;
       }
-    }
+    });
     return best;
   }
 
   updateTurrets(dt) {
+    // Refresh grid after zombie movement so turrets/projectiles see exact positions
+    this.zombieGrid.rebuild(this.zombies);
+
     const tDmgMult = this.prog.getTurretDmgMult();
     const tSpdMult = this.prog.getTurretSpeedMult();
+    const doorSq = 68 * 68;
 
-    for (const b of this.buildings) {
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
       if (b.hitFlash > 0) b.hitFlash = Math.max(0, b.hitFlash - dt * 5);
       if (b.recoil > 0) b.recoil = Math.max(0, b.recoil - dt * 5);
-      if (b.def.isDoor) b.isOpen = Math.hypot(this.player.x - b.cx, this.player.y - b.cy) < 68;
+      if (b.def.isDoor) {
+        const dx = this.player.x - b.cx;
+        const dy = this.player.y - b.cy;
+        b.isOpen = dx * dx + dy * dy < doorSq;
+      }
+      if (b.harvestSwing > 0) b.harvestSwing = Math.max(0, b.harvestSwing - dt * 4.5);
+      if (b.targetNode) {
+        b.angle = Math.atan2(b.targetNode.y - b.cy, b.targetNode.x - b.cx);
+        if (this.isNight) {
+          b.harvestTimer -= dt;
+          if (b.harvestTimer <= 0) {
+            b.harvestTimer = Math.max(0.4, 0.92 - (b.level - 1) * 0.07);
+            b.harvestSwing = 1.0;
+            b.targetNode.wobble = 0.85;
+            b.targetNode.hitFlash = 0.7;
+            const hitX = b.targetNode.x - Math.cos(b.angle) * (b.targetNode.radius * 0.75);
+            const hitY = b.targetNode.y - Math.sin(b.angle) * (b.targetNode.radius * 0.75);
+            this.spawnParticles(hitX, hitY, b.id === 'lumber' ? '#b45309' : '#cbd5e1', 4);
+          }
+        }
+      }
       if (!b.stats.turret) continue;
 
       if (b.fireCooldown > 0) b.fireCooldown -= dt;
@@ -1481,49 +1656,62 @@ export class Game {
       pr.y += pr.vy * dt;
       pr.life -= dt;
 
-      let hit = false;
-      for (const z of this.zombies) {
-        if (z.dead) continue;
-        if (Math.hypot(z.x - pr.x, z.y - pr.y) < z.radius + pr.radius) {
-          hit = true;
-          if (pr.splash > 0) {
-            const isFrost = pr.slow > 0;
-            if (!isFrost) this.sound.playExplosion();
-            this.explosions.push({
-              x: pr.x,
-              y: pr.y,
-              radius: pr.splash,
-              color: isFrost ? '#38bdf8' : '#fb923c',
-              life: 0.28,
-              maxLife: 0.28,
-            });
-            this.spawnParticles(pr.x, pr.y, isFrost ? '#bae6fd' : '#fb923c', isFrost ? 10 : 14);
-            for (const oz of this.zombies) {
-              if (!oz.dead && Math.hypot(oz.x - pr.x, oz.y - pr.y) <= pr.splash + oz.radius) {
-                if (isFrost) {
-                  const bossResist = oz.def.isBoss ? 0.5 : 1;
-                  oz.slowTimer = Math.max(oz.slowTimer, pr.slowDuration * bossResist);
-                  oz.slowFactor = Math.max(oz.slowFactor, pr.slow * bossResist);
-                }
-                this.damageZombie(oz, pr.damage);
-              }
-            }
-          } else {
-            this.damageZombie(z, pr.damage);
+      let hitTarget = null;
+      this.zombieGrid.forEachNear(pr.x, pr.y, pr.radius + MAX_ENTITY_PAD, (z) => {
+        if (hitTarget || z.dead) return;
+        const dx = z.x - pr.x;
+        const dy = z.y - pr.y;
+        const minD = z.radius + pr.radius;
+        if (dx * dx + dy * dy < minD * minD) hitTarget = z;
+      });
+
+      if (hitTarget) {
+        if (pr.splash > 0) {
+          const isFrost = pr.slow > 0;
+          if (!isFrost) {
+            this.sound.playExplosion();
+            this.addShake(6);
+            this.addDecal(pr.x, pr.y, pr.splash * 0.32, 'scorch');
           }
-          break;
+          this.explosions.push({
+            x: pr.x,
+            y: pr.y,
+            radius: pr.splash,
+            color: isFrost ? '#38bdf8' : '#fb923c',
+            life: 0.28,
+            maxLife: 0.28,
+          });
+          this.spawnParticles(pr.x, pr.y, isFrost ? '#bae6fd' : '#fb923c', isFrost ? 10 : 14);
+          this.zombieGrid.forEachNear(pr.x, pr.y, pr.splash + MAX_ENTITY_PAD, (oz) => {
+            if (oz.dead) return;
+            const dx = oz.x - pr.x;
+            const dy = oz.y - pr.y;
+            const maxD = pr.splash + oz.radius;
+            if (dx * dx + dy * dy <= maxD * maxD) {
+              if (isFrost) {
+                const bossResist = oz.def.isBoss ? 0.5 : 1;
+                oz.slowTimer = Math.max(oz.slowTimer, pr.slowDuration * bossResist);
+                oz.slowFactor = Math.max(oz.slowFactor, pr.slow * bossResist);
+              }
+              this.damageZombie(oz, pr.damage);
+            }
+          });
+        } else {
+          this.damageZombie(hitTarget, pr.damage);
         }
+        swapPop(this.projectiles, i);
+      } else if (pr.life <= 0) {
+        swapPop(this.projectiles, i);
       }
-      if (hit || pr.life <= 0) this.projectiles.splice(i, 1);
     }
 
     for (let i = this.explosions.length - 1; i >= 0; i--) {
       this.explosions[i].life -= dt;
-      if (this.explosions[i].life <= 0) this.explosions.splice(i, 1);
+      if (this.explosions[i].life <= 0) swapPop(this.explosions, i);
     }
     for (let i = this.slashes.length - 1; i >= 0; i--) {
       this.slashes[i].life -= dt;
-      if (this.slashes[i].life <= 0) this.slashes.splice(i, 1);
+      if (this.slashes[i].life <= 0) swapPop(this.slashes, i);
     }
   }
 
@@ -1542,7 +1730,10 @@ export class Game {
   }
 
   spawnParticles(x, y, color, count) {
-    for (let i = 0; i < count; i++) {
+    const room = MAX_PARTICLES - this.particles.length;
+    if (room <= 0) return;
+    const n = count < room ? count : room;
+    for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const spd = 40 + Math.random() * 115;
       this.particles.push({
@@ -1561,6 +1752,26 @@ export class Game {
   addFloatingText(x, y, text, color) {
     this.floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
   }
+  pushBanner(kind, eyebrow, title, sub = '', accent = null, duration = 3200) {
+    this.lastBanner = {
+      seq: ++this.bannerSeq,
+      kind,
+      eyebrow,
+      title,
+      sub,
+      accent,
+      duration,
+    };
+    this.emitHud();
+  }
+  addShake(amount) {
+  this.shake = Math.min(20, Math.max(this.shake || 0, amount));
+  }
+
+  addDecal(x, y, radius, type = 'ichor') {
+    if (this.decals.length >= MAX_DECALS) this.decals.shift();
+    this.decals.push({ x, y, radius, type, life: 12 });
+  }
 
   circleRectOverlap(cx, cy, r, rx, ry, rw, rh) {
     const closestX = Math.max(rx, Math.min(cx, rx + rw));
@@ -1575,29 +1786,33 @@ export class Game {
     p.x = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.x));
     p.y = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.y));
 
-    for (const n of this.nodes) {
+    this.nodeGrid.forEachNear(p.x, p.y, p.radius + MAX_ENTITY_PAD, (n) => {
       const dx = p.x - n.x;
       const dy = p.y - n.y;
-      const dist = Math.hypot(dx, dy);
-      const minDist = p.radius + n.radius * 0.82;
-      if (dist < minDist && dist > 0.001) {
-        const push = minDist - dist;
-        p.x += (dx / dist) * push;
-        p.y += (dy / dist) * push;
+      const minD = p.radius + n.radius * 0.82;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < minD * minD && dSq > 0.0001) {
+        const d = Math.sqrt(dSq);
+        const push = minD - d;
+        p.x += (dx / d) * push;
+        p.y += (dy / d) * push;
       }
-    }
+    });
 
-    for (const b of this.buildings) {
+    const pRadSq = p.radius * p.radius;
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
       if (b.def.isDoor || b.def.isTrap) continue;
       const closestX = Math.max(b.x, Math.min(p.x, b.x + b.w));
       const closestY = Math.max(b.y, Math.min(p.y, b.y + b.h));
       const dx = p.x - closestX;
       const dy = p.y - closestY;
-      const dist = Math.hypot(dx, dy);
-      if (dist < p.radius && dist > 0.001) {
-        const push = p.radius - dist;
-        p.x += (dx / dist) * push;
-        p.y += (dy / dist) * push;
+      const dSq = dx * dx + dy * dy;
+      if (dSq < pRadSq && dSq > 0.0001) {
+        const d = Math.sqrt(dSq);
+        const push = p.radius - d;
+        p.x += (dx / d) * push;
+        p.y += (dy / d) * push;
       }
     }
   }
@@ -1617,6 +1832,7 @@ export class Game {
         const len = Math.hypot(mx, my);
         this.player.x += (mx / len) * this.player.speed * dt;
         this.player.y += (my / len) * this.player.speed * dt;
+        this.player.walkPhase = (this.player.walkPhase || 0) + dt * 13;
       }
 
       this.resolvePlayerCollisions();
@@ -1633,7 +1849,6 @@ export class Game {
       }
     }
 
-    // Day HP regen (doubled with Titan Heart)
     if (!this.isNight && this.player.hp < this.player.maxHp) {
       const regen = this.prog.hasRelic('titan_heart') ? 10 : 5;
       this.player.hp = Math.min(this.player.maxHp, this.player.hp + regen * dt);
@@ -1654,7 +1869,8 @@ export class Game {
       let woodRate = 0;
       let stoneRate = 0;
 
-      for (const b of this.buildings) {
+      for (let i = 0; i < this.buildings.length; i++) {
+        const b = this.buildings[i];
         if (b.stats.goldPerSec > 0) goldRate += b.stats.goldPerSec * ecoMult * midasMult * ch.goldMult;
         if (b.stats.woodPerSec > 0) woodRate += b.stats.woodPerSec * ecoMult * ch.resourceMult;
         if (b.stats.stonePerSec > 0) stoneRate += b.stats.stonePerSec * ecoMult * ch.resourceMult;
@@ -1698,6 +1914,14 @@ export class Game {
           } else {
             this.addFloatingText(this.player.x, this.player.y - 34, `ALBA — GIORNO ${this.dayNumber}`, '#fde047');
             this.saveGame();
+            this.pushBanner(
+              'dawn',
+              `GIORNO ${this.dayNumber}`,
+              'ALBA SULLA BASE',
+              'Costruisci, ripara e potenzia le difese',
+              null,
+              2800
+            );
           }
 
           if (clearedNight === 1 || clearedNight % 2 === 0 || clearedNight % WAVES_PER_CHAPTER === 0) {
@@ -1719,7 +1943,8 @@ export class Game {
       this.saveGame();
     }
 
-    for (const n of this.nodes) {
+    for (let i = 0; i < this.nodes.length; i++) {
+      const n = this.nodes[i];
       if (n.hitFlash > 0) n.hitFlash = Math.max(0, n.hitFlash - dt * 5);
       if (n.wobble > 0) n.wobble = Math.max(0, n.wobble - dt * 6);
     }
@@ -1731,14 +1956,19 @@ export class Game {
       pt.vx *= 0.92;
       pt.vy *= 0.92;
       pt.life -= dt;
-      if (pt.life <= 0) this.particles.splice(i, 1);
+      if (pt.life <= 0) swapPop(this.particles, i);
     }
 
     for (let i = this.floatingTexts.length - 1; i >= 0; i--) {
       const ft = this.floatingTexts[i];
       ft.y -= 36 * dt;
       ft.life -= dt;
-      if (ft.life <= 0) this.floatingTexts.splice(i, 1);
+      if (ft.life <= 0) swapPop(this.floatingTexts, i);
+    }
+    if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 36);
+    for (let i = this.decals.length - 1; i >= 0; i--) {
+      this.decals[i].life -= dt;
+      if (this.decals[i].life <= 0) swapPop(this.decals, i);
     }
 
     this.hudTick += dt;
@@ -1755,6 +1985,7 @@ export class Game {
     const activeBoss = this.zombies.find((z) => !z.dead && z.def.isBoss) || null;
 
     this.onHudUpdate({
+      banner: this.lastBanner,
       chapter: this.getCurrentChapter(),
       skillsOpen: this.skillsOpen,
       skillPoints: this.prog.skillPoints,
@@ -1884,6 +2115,7 @@ export class Game {
 
     this.shockwaveCd = cfg.cooldown * this.prog.getCooldownMult();
     this.sound.playShockwave();
+    this.addShake(10);
     this.shockwaves.push({
       x: this.player.x,
       y: this.player.y,
@@ -1893,22 +2125,22 @@ export class Game {
     });
 
     const dmg = Math.round((cfg.baseDamage + this.heroLevel * cfg.damagePerLevel) * this.getHeroDamageMult());
-    for (let i = this.zombies.length - 1; i >= 0; i--) {
-      const z = this.zombies[i];
-      if (z.dead) continue;
+    this.zombieGrid.forEachNear(this.player.x, this.player.y, cfg.radius + MAX_ENTITY_PAD, (z) => {
+      if (z.dead) return;
       const dx = z.x - this.player.x;
       const dy = z.y - this.player.y;
-      const d = Math.hypot(dx, dy);
-      if (d <= cfg.radius + z.radius) {
+      const maxD = cfg.radius + z.radius;
+      const dSq = dx * dx + dy * dy;
+      if (dSq <= maxD * maxD) {
         const push = z.def.isBoss ? cfg.knockback * 0.2 : cfg.knockback;
-        const ang = d > 0.01 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
+        const ang = dSq > 0.0001 ? Math.atan2(dy, dx) : Math.random() * Math.PI * 2;
         z.x += Math.cos(ang) * push;
         z.y += Math.sin(ang) * push;
         z.slowTimer = Math.max(z.slowTimer, 1.2);
         z.slowFactor = Math.max(z.slowFactor, 0.45);
         this.damageZombie(z, dmg);
       }
-    }
+    });
     this.spawnParticles(this.player.x, this.player.y, '#38bdf8', 20);
     this.emitHud();
   }
@@ -1928,7 +2160,7 @@ export class Game {
 
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       this.shockwaves[i].life -= dt;
-      if (this.shockwaves[i].life <= 0) this.shockwaves.splice(i, 1);
+      if (this.shockwaves[i].life <= 0) swapPop(this.shockwaves, i);
     }
   }
 
@@ -1970,7 +2202,8 @@ export class Game {
     let rStone = 0;
     let rGold = 0;
 
-    for (const b of this.buildings) {
+    for (let i = 0; i < this.buildings.length; i++) {
+      const b = this.buildings[i];
       rWood += Math.floor((b.invested.wood || 0) * 0.8);
       rStone += Math.floor((b.invested.stone || 0) * 0.8);
       rGold += Math.floor((b.invested.gold || 0) * 0.8);
@@ -2007,6 +2240,14 @@ export class Game {
     if (rWood + rStone + rGold > 0) {
       this.addFloatingText(this.player.x, this.player.y - 28, `RIMBORSO 80%: +${rWood}L +${rStone}P +${rGold}G`, '#fde047');
     }
+    this.pushBanner(
+      'chapter',
+      `CAPITOLO ${ch.id} SBLOCCATO`,
+      ch.name,
+      `Max Tier ${ch.maxTier} • Risorse x${ch.resourceMult} • Rimborso 80%: +${rWood}L +${rStone}P +${rGold}G`,
+      ch.accent,
+      4600
+    );
     this.saveGame(`Cap.${ch.id} — ${ch.name}`);
     this.emitHud();
   }

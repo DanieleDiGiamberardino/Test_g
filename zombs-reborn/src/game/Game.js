@@ -2042,6 +2042,14 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
           this.phaseTimer = DAY_DURATION;
           this.sound.playDawn();
 
+          // Ricompensa d'alba: premia chi sopravvive (doppia se nessuno zombie è rimasto vivo)
+          const leftover = this.zombies.length + this.zombiesToSpawn;
+          this.zombiesToSpawn = 0; // evita di mostrare/contare spawn mai avvenuti
+          const dawnGold = Math.round((12 + clearedNight * 6) * this.prog.getGoldDropMult() * (leftover === 0 ? 1 : 0.5));
+          this.resources.gold += dawnGold;
+          this.player.hp = this.player.maxHp;
+          this.addFloatingText(this.player.x, this.player.y - 56, `${leftover === 0 ? 'ONDATA ANNIENTATA' : 'SOPRAVVISSUTI'} +${dawnGold}G`, '#facc15');
+
           if (clearedNight % WAVES_PER_CHAPTER === 0) {
             this.advanceChapter();
           } else {

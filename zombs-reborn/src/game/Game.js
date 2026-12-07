@@ -1356,7 +1356,6 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
     this.zombiesToSpawn = getWaveDifficulty(this.dayNumber).zombieCount;
     this.spawnCooldown = 0.6;
 
-    const stash = this.getStash();
     const diff = getWaveDifficulty(this.dayNumber);
     const ch = this.getCurrentChapter();
     if (isBoss) {
@@ -1465,7 +1464,6 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
 
     // Build spatial grid once for O(1)-avg zombie separation
     this.zombieGrid.rebuild(this.zombies);
-    const pAggroSq = 175 * 175;
 
     for (let i = this.zombies.length - 1; i >= 0; i--) {
       const z = this.zombies[i];

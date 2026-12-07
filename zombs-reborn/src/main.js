@@ -1,4 +1,5 @@
 import './style.css';
+import './ui/hud-polish.css';
 import {
   BUILDINGS,
   MAX_TIER,

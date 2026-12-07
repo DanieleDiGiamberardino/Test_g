@@ -73,7 +73,7 @@ export class Save {
 
       localStorage.setItem(SAVE_KEY, serialized);
       return true;
-    } catch (e) {
+    } catch {
       // If quota is exceeded, drop backups and retry main slot once
       try {
         for (const k of BACKUP_KEYS) localStorage.removeItem(k);

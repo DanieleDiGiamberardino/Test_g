@@ -623,7 +623,10 @@ function onHudUpdate(hud) {
     dom.bossHpFill.style.width = `${Math.max(0, (hud.boss.hp / hud.boss.maxHp) * 100)}%`;
   }
 
-  dom.btnMute.innerHTML = hud.muted ? UI_SVGS.soundOff : UI_SVGS.soundOn;
+  if (dom.btnMute.dataset.muted !== String(hud.muted)) {
+    dom.btnMute.dataset.muted = String(hud.muted);
+    dom.btnMute.innerHTML = hud.muted ? UI_SVGS.soundOff : UI_SVGS.soundOn;
+  }
   dom.saveStatus.textContent = hud.saveStatus.toUpperCase();
   dom.bestWave.textContent = `REC ${hud.bestWave}`;
 

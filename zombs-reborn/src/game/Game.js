@@ -670,6 +670,13 @@ export class Game {
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('beforeunload', () => this.saveGame());
+    // Tab nascosta: salva e metti in pausa (evita di perdere ondate in background)
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) { this.lastTime = performance.now(); return; }
+      if (this.inMenu || this.gameOver) return;
+      this.saveGame();
+      if (!this.paused) this.togglePause(true);
+    });
   }
 
   // --- EDIFICI, COSTRUZIONE & GESTIONE ---

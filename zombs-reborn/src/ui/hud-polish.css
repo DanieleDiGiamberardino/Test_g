@@ -213,3 +213,20 @@
 .event-banner.banner-night { --eb-accent: #818cf8; }
 .event-banner.banner-boss { --eb-accent: #e879f9; }
 .event-banner.banner-chapter { --eb-accent: #4ade80; }
+
+/* Accessibilità: focus da tastiera visibile */
+.game-btn:focus-visible,
+.slot-btn:focus-visible,
+.loadout-slot:focus-visible {
+  outline: 2px solid var(--chapter-accent, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* Rispetta la preferenza "riduci animazioni" */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

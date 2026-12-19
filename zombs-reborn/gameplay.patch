@@ -1,0 +1,32 @@
+From a5822ba21df3fc7322bbd8ad2e01cf5372b3bb32 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 7 Dec 2026 13:04:15 +0000
+Subject: [PATCH] Gameplay: dawn survival reward + full heal, reset stale
+ zombiesToSpawn at dawn
+
+---
+ zombs-reborn/src/game/Game.js | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/zombs-reborn/src/game/Game.js b/zombs-reborn/src/game/Game.js
+index 3c021c7..09c01aa 100644
+--- a/zombs-reborn/src/game/Game.js
++++ b/zombs-reborn/src/game/Game.js
+@@ -2042,6 +2042,14 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
+           this.phaseTimer = DAY_DURATION;
+           this.sound.playDawn();
+ 
++          // Ricompensa d'alba: premia chi sopravvive (doppia se nessuno zombie è rimasto vivo)
++          const leftover = this.zombies.length + this.zombiesToSpawn;
++          this.zombiesToSpawn = 0; // evita di mostrare/contare spawn mai avvenuti
++          const dawnGold = Math.round((12 + clearedNight * 6) * this.prog.getGoldDropMult() * (leftover === 0 ? 1 : 0.5));
++          this.resources.gold += dawnGold;
++          this.player.hp = this.player.maxHp;
++          this.addFloatingText(this.player.x, this.player.y - 56, `${leftover === 0 ? 'ONDATA ANNIENTATA' : 'SOPRAVVISSUTI'} +${dawnGold}G`, '#facc15');
++
+           if (clearedNight % WAVES_PER_CHAPTER === 0) {
+             this.advanceChapter();
+           } else {
+-- 
+2.43.0
+

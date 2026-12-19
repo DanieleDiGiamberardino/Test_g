@@ -23,6 +23,7 @@ import { RNG } from '../core/RNG.js';
 import { Save } from '../core/Save.js';
 import { SpatialGrid } from '../core/SpatialGrid.js';
 import { Progression } from '../systems/Progression.js';
+import { LootSystem } from '../systems/LootSystem.js';
 
 const MAX_PARTICLES = 260;
 const MAX_DECALS = 70;
@@ -42,6 +43,10 @@ export class Game {
     this.sound = new Sound();
     this.renderer = new Renderer(canvas, minimapCanvas);
     this.prog = new Progression();
+    this.loot = new LootSystem();
+    this.lootBonuses = this.loot.getTotalBonuses();
+    this.autoDig = false;
+    this.autoDigTimer = 0;
 
     this.nodeGrid = new SpatialGrid(WORLD_SIZE, 192);
     this.zombieGrid = new SpatialGrid(WORLD_SIZE, 192);
@@ -88,22 +93,32 @@ export class Game {
   }
 
   // --- STATISTICHE, ARMERIA & ABILITA ---
-  getPlayerMaxHp() {
+getPlayerMaxHp() {
     const aLv = this.gear.armor;
     const armorHp = aLv > 0 ? SHOP_ITEMS.armor.levels[aLv - 1].bonusHp : 0;
-    return 100 + armorHp + ((this.heroLevel || 1) - 1) * 12 + this.prog.getBonusHp();
+    return 100 + armorHp + ((this.heroLevel || 1) - 1) * 12 + this.prog.getBonusHp() + (this.lootBonuses?.maxHp || 0);
   }
 
   getPlayerDamageReduction() {
     const aLv = this.gear.armor;
-    return aLv > 0 ? SHOP_ITEMS.armor.levels[aLv - 1].dmgReduce : 0;
+    const armorDr = aLv > 0 ? SHOP_ITEMS.armor.levels[aLv - 1].dmgReduce : 0;
+    return Math.min(0.75, armorDr + (this.lootBonuses?.damageReduction || 0));
   }
 
   getHeroDamageMult() {
     return (1 + (this.heroLevel - 1) * 0.06) * this.prog.getHeroDmgMult();
   }
 
-  refreshHeroStats() {
+  rollHeroDamage(baseDmg) {
+    const flatBonus = this.lootBonuses?.attackDamage || 0;
+    const critChance = this.lootBonuses?.critChance || 0;
+    const isCrit = Math.random() < critChance;
+    const dmg = Math.round((baseDmg + flatBonus) * this.getHeroDamageMult() * (isCrit ? 1.75 : 1));
+    return { dmg, isCrit };
+  }
+
+refreshHeroStats() {
+    this.lootBonuses = this.loot.getTotalBonuses();
     const oldMax = this.player.maxHp;
     this.player.maxHp = this.getPlayerMaxHp();
     if (this.player.maxHp > oldMax) {
@@ -111,7 +126,67 @@ export class Game {
     } else if (this.player.hp > this.player.maxHp) {
       this.player.hp = this.player.maxHp;
     }
-    this.player.speed = Math.round((255 + (this.heroLevel - 1) * 5) * this.prog.getMoveSpeedMult());
+    this.player.speed = Math.round(
+      (255 + (this.heroLevel - 1) * 5 + (this.lootBonuses?.moveSpeed || 0)) * this.prog.getMoveSpeedMult()
+    );
+  }
+
+// --- SISTEMA SCAVO & LOOT (DIG-DIG RUSH) ---
+  toggleAutoDig() {
+    this.autoDig = !this.autoDig;
+    this.autoDigTimer = 0.25;
+    this.sound.playPlace();
+    this.emitHud();
+  }
+
+  digLoot() {
+    if (this.gameOver || this.inMenu || this.paused || this.relicDraft) return null;
+    const item = this.loot.dig(this.heroLevel);
+    if (!item) return null;
+
+    this.sound.playMine();
+    this.spawnParticles(this.player.x, this.player.y, item.color, 14);
+    this.addFloatingText(this.player.x, this.player.y - 34, `${item.rarityName}: ${item.name}!`, item.color);
+    this.emitHud();
+    return item;
+  }
+
+  equipPendingLoot() {
+    const res = this.loot.equipPending();
+    if (!res) return null;
+
+    if (res.goldGained > 0) this.resources.gold += res.goldGained;
+    this.refreshHeroStats();
+
+    if (res.leveledUp) {
+      this.sound.playLevelUp();
+      this.addFloatingText(this.player.x, this.player.y - 46, `TRIVELLA LV.${this.loot.drillLevel}!`, '#facc15');
+    } else {
+      this.sound.playUpgrade();
+    }
+    this.spawnParticles(this.player.x, this.player.y, res.equipped.color, 16);
+    this.autoDigTimer = 0.45;
+    this.saveGame();
+    this.emitHud();
+    return res;
+  }
+
+  recyclePendingLoot() {
+    const res = this.loot.recyclePending();
+    if (!res) return null;
+
+    this.resources.gold += res.goldGained;
+    if (res.leveledUp) {
+      this.sound.playLevelUp();
+      this.addFloatingText(this.player.x, this.player.y - 46, `TRIVELLA LV.${this.loot.drillLevel}!`, '#facc15');
+    } else {
+      this.sound.playSell();
+    }
+    this.addFloatingText(this.player.x, this.player.y - 26, `+${res.goldGained}G  +${res.xpGained} XP Trivella`, '#fde047');
+    this.autoDigTimer = 0.45;
+    this.saveGame();
+    this.emitHud();
+    return res;
   }
 
   toggleShop(forceState = null) {
@@ -246,9 +321,10 @@ export class Game {
     if (this.gameOver || (!this.hasStash() && this.dayNumber <= 1)) return;
     try {
       const payload = {
-        v: 4,
+        v: 5,
         worldSeed: this.worldSeed,
         progression: this.prog.serialize(),
+        loot: this.loot.serialize(),
         heroLevel: this.heroLevel,
         heroXp: this.heroXp,
         kills: this.kills,
@@ -329,6 +405,8 @@ export class Game {
 
       this.initHeroProgress(d.heroLevel, d.heroXp);
       this.prog.load(d.progression, this.heroLevel);
+      this.loot.deserialize(d.loot);
+      this.lootBonuses = this.loot.getTotalBonuses();
 
       const maxHp = this.getPlayerMaxHp();
       this.player = {
@@ -463,7 +541,7 @@ export class Game {
     this.shake = 0;
   }
 
-  resetGame(clearStorage = true) {
+resetGame(clearStorage = true) {
     if (clearStorage) this.clearSave();
 
     this.gameOver = false;
@@ -484,6 +562,10 @@ export class Game {
 
     this.initHeroProgress(1, 0);
     this.prog.reset();
+    this.loot.reset();
+    this.lootBonuses = this.loot.getTotalBonuses();
+    this.autoDig = false;
+    this.autoDigTimer = 0;
 
     this.player = {
       x: WORLD_SIZE / 2,
@@ -497,6 +579,7 @@ export class Game {
       swingTimer: 0,
       swingCooldown: 0,
     };
+    this.refreshHeroStats();
     this.camera = { x: this.player.x, y: this.player.y };
 
     this.resources = { wood: 35, stone: 25, gold: 50 };
@@ -576,7 +659,7 @@ export class Game {
   }
 
   // --- INPUT ---
-  bindInputs() {
+bindInputs() {
     window.addEventListener('keydown', (e) => {
       this.sound.unlock();
       if (this.gameOver || this.inMenu) return;
@@ -615,6 +698,7 @@ export class Game {
       this.keys[k] = true;
 
       if (k === 'q') this.usePotion();
+      else if (k === 'f') this.digLoot();
       else if (k === 'r') this.repairAllBuildings();
       else if (k === 'm') { this.sound.toggleMute(); this.emitHud(); }
       else if (k === 'e' && this.selectedEntity) this.upgradeBuilding(this.selectedEntity);
@@ -670,7 +754,6 @@ export class Game {
 
     this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('beforeunload', () => this.saveGame());
-    // Tab nascosta: salva e metti in pausa (evita di perdere ondate in background)
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) { this.lastTime = performance.now(); return; }
       if (this.inMenu || this.gameOver) return;
@@ -1089,22 +1172,29 @@ export class Game {
     return false;
   }
 
-  performAttack() {
-    const dmgMult = this.getHeroDamageMult();
+performAttack() {
+
+  const atkSpdMult = 1 + (this.lootBonuses?.attackSpeed || 0);
 
     if (this.activeWeapon === 'bow' && this.gear.bow > 0) {
       const cfg = SHOP_ITEMS.bow.levels[this.gear.bow - 1];
+
+      const { dmg, isCrit } = this.rollHeroDamage(cfg.damage);
       this.player.swingTimer = 0.16;
-      this.player.swingCooldown = cfg.cooldown;
+
+      this.player.swingCooldown = cfg.cooldown / atkSpdMult;
       this.sound.playArrow();
       this.projectiles.push({
         x: this.player.x + Math.cos(this.player.angle) * 24,
         y: this.player.y + Math.sin(this.player.angle) * 24,
         vx: Math.cos(this.player.angle) * cfg.speed,
         vy: Math.sin(this.player.angle) * cfg.speed,
-        damage: Math.round(cfg.damage * dmgMult),
-        radius: 5,
-        color: cfg.color,
+        damage: dmg,
+        isCrit,
+        fromHero: true,
+        radius: isCrit ? 7 : 5,
+
+        color: isCrit ? '#facc15' : cfg.color,
         splash: 0,
         slow: 0,
         slowDuration: 0,
@@ -1116,7 +1206,7 @@ export class Game {
     if (this.activeWeapon === 'sword' && this.gear.sword > 0) {
       const cfg = SHOP_ITEMS.sword.levels[this.gear.sword - 1];
       this.player.swingTimer = 0.22;
-      this.player.swingCooldown = cfg.cooldown;
+      this.player.swingCooldown = cfg.cooldown / atkSpdMult;
       this.sound.playSwordSlash();
       this.slashes.push({
         x: this.player.x,
@@ -1129,7 +1219,6 @@ export class Game {
       });
 
       const halfArc = 1.15;
-      const dmg = Math.round(cfg.damage * dmgMult);
       this.zombieGrid.forEachNear(this.player.x, this.player.y, cfg.range + MAX_ENTITY_PAD, (z) => {
         if (z.dead) return;
         const dx = z.x - this.player.x;
@@ -1144,7 +1233,8 @@ export class Game {
             const ang = Math.atan2(dy, dx);
             z.x += Math.cos(ang) * kb;
             z.y += Math.sin(ang) * kb;
-            this.damageZombie(z, dmg);
+            const { dmg, isCrit } = this.rollHeroDamage(cfg.damage);
+            this.damageZombie(z, dmg, false, { isCrit, fromHero: true });
           }
         }
       });
@@ -1153,9 +1243,8 @@ export class Game {
 
     const pick = SHOP_ITEMS.pickaxe.levels[this.gear.pickaxe - 1];
     const yld = Math.round(pick.yield * this.prog.getHarvestMult() * this.getCurrentChapter().resourceMult);
-    const dmg = Math.round(pick.damage * dmgMult);
     this.player.swingTimer = 0.22;
-    this.player.swingCooldown = pick.cooldown;
+    this.player.swingCooldown = pick.cooldown / atkSpdMult;
 
     const hitX = this.player.x + Math.cos(this.player.angle) * 36;
     const hitY = this.player.y + Math.sin(this.player.angle) * 36;
@@ -1171,7 +1260,8 @@ export class Game {
         const ang = Math.atan2(z.y - this.player.y, z.x - this.player.x);
         z.x += Math.cos(ang) * kb;
         z.y += Math.sin(ang) * kb;
-        this.damageZombie(z, dmg);
+        const { dmg, isCrit } = this.rollHeroDamage(pick.damage);
+        this.damageZombie(z, dmg, false, { isCrit, fromHero: true });
       }
     });
 
@@ -1200,9 +1290,18 @@ export class Game {
     }
   }
 
-  damageZombie(z, dmg, silent = false) {
+damageZombie(z, dmg, silent = false, opts = {}) {
     z.hp -= dmg;
     z.hitFlash = 1.0;
+
+    if (opts.isCrit) {
+      this.addFloatingText(z.x, z.y - 22, `CRIT ${dmg}!`, '#fb923c');
+    }
+    if (opts.fromHero && this.lootBonuses?.lifesteal > 0 && this.player.hp < this.player.maxHp) {
+      const heal = Math.max(1, Math.round(dmg * this.lootBonuses.lifesteal));
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + heal);
+    }
+
     if (!silent) {
       this.sound.playHitZombie();
       this.spawnParticles(z.x, z.y, z.def.id === 'boss' ? '#c084fc' : '#84cc16', 4);
@@ -1217,6 +1316,14 @@ export class Game {
       const xp = Math.round((z.def.isBoss ? 120 : Math.max(8, z.def.goldDrop * 2)) * this.prog.getXpMult());
       this.resources.gold += gold;
       this.gainXp(xp);
+
+      if (z.def.isBoss) {
+        this.loot.addDigCharges(3);
+        this.addFloatingText(z.x, z.y - 32, '+3 SCAVI!', '#38bdf8');
+      } else if (Math.random() < 0.14) {
+        this.loot.addDigCharges(1);
+        this.addFloatingText(z.x, z.y - 28, '+1 SCAVO', '#38bdf8');
+      }
 
       if (this.prog.hasRelic('vampirism')) {
         this.player.hp = Math.min(this.player.maxHp, this.player.hp + (z.def.isBoss ? 8 : 4));
@@ -1721,7 +1828,7 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
     // Refresh grid after zombie movement so turrets/projectiles see exact positions
     this.zombieGrid.rebuild(this.zombies);
 
-    const tDmgMult = this.prog.getTurretDmgMult();
+    const tDmgMult = this.prog.getTurretDmgMult() * (1 + (this.lootBonuses?.turretDamageBonus || 0));
     const tSpdMult = this.prog.getTurretSpeedMult();
     const doorSq = 68 * 68;
 
@@ -1829,7 +1936,7 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
             }
           });
         } else {
-          this.damageZombie(hitTarget, pr.damage);
+          this.damageZombie(hitTarget, pr.damage, false, { isCrit: pr.isCrit, fromHero: pr.fromHero });
         }
         swapPop(this.projectiles, i);
       } else if (pr.life <= 0) {
@@ -1949,7 +2056,7 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
     }
   }
 
-  update(dt) {
+update(dt) {
     if (this.gameOver || this.inMenu || this.paused || this.relicDraft) return;
 
     if (!this.shopOpen && !this.skillsOpen) {
@@ -1981,10 +2088,22 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
       }
     }
 
-    if (!this.isNight && this.player.hp < this.player.maxHp) {
-      const regen = this.prog.hasRelic('titan_heart') ? 10 : 5;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + regen * dt);
+    if (this.player.hp < this.player.maxHp) {
+      const dayRegen = !this.isNight ? (this.prog.hasRelic('titan_heart') ? 10 : 5) : 0;
+      const totalRegen = dayRegen + (this.lootBonuses?.hpRegen || 0);
+      if (totalRegen > 0) {
+        this.player.hp = Math.min(this.player.maxHp, this.player.hp + totalRegen * dt);
+      }
     }
+
+    if (this.autoDig && this.loot.canDig()) {
+      this.autoDigTimer -= dt;
+      if (this.autoDigTimer <= 0) {
+        this.autoDigTimer = 0.7;
+        this.digLoot();
+      }
+    }
+
     if (this.player.hitFlash > 0) this.player.hitFlash = Math.max(0, this.player.hitFlash - dt * 5);
     if (this.player.swingCooldown > 0) this.player.swingCooldown -= dt;
     if (this.player.swingTimer > 0) this.player.swingTimer = Math.max(0, this.player.swingTimer - dt);
@@ -2042,13 +2161,20 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
           this.phaseTimer = DAY_DURATION;
           this.sound.playDawn();
 
-          // Ricompensa d'alba: premia chi sopravvive (doppia se nessuno zombie è rimasto vivo)
+          // Ricompensa d'alba: oro + cariche di scavo
           const leftover = this.zombies.length + this.zombiesToSpawn;
-          this.zombiesToSpawn = 0; // evita di mostrare/contare spawn mai avvenuti
+          this.zombiesToSpawn = 0;
           const dawnGold = Math.round((12 + clearedNight * 6) * this.prog.getGoldDropMult() * (leftover === 0 ? 1 : 0.5));
+          const dawnDigs = leftover === 0 ? 3 : 2;
           this.resources.gold += dawnGold;
+          this.loot.addDigCharges(dawnDigs);
           this.player.hp = this.player.maxHp;
-          this.addFloatingText(this.player.x, this.player.y - 56, `${leftover === 0 ? 'ONDATA ANNIENTATA' : 'SOPRAVVISSUTI'} +${dawnGold}G`, '#facc15');
+          this.addFloatingText(
+            this.player.x,
+            this.player.y - 56,
+            `${leftover === 0 ? 'ONDATA ANNIENTATA' : 'SOPRAVVISSUTI'} +${dawnGold}G  +${dawnDigs} SCAVI`,
+            '#facc15'
+          );
 
           if (clearedNight % WAVES_PER_CHAPTER === 0) {
             this.advanceChapter();
@@ -2059,7 +2185,7 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
               'dawn',
               `GIORNO ${this.dayNumber}`,
               'ALBA SULLA BASE',
-              'Costruisci, ripara e potenzia le difese',
+              'Costruisci, ripara, scava e potenzia le difese',
               null,
               2800
             );
@@ -2119,7 +2245,7 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
     }
   }
 
-  emitHud() {
+emitHud() {
     const isBoss = this.dayNumber % WAVES_PER_CHAPTER === 0;
     const duration = this.isNight ? NIGHT_DURATION + (isBoss ? 12 : 0) : DAY_DURATION;
     const stash = this.getStash();
@@ -2176,6 +2302,15 @@ createZombie(def, x, y, hp, damage, speed, maxHp = hp) {
       gameOver: this.gameOver,
       gameOverReason: this.gameOverReason,
       kills: this.kills,
+      loot: {
+        equipped: this.loot.equipped,
+        pendingDrop: this.loot.pendingDrop,
+        pendingCompare: this.loot.compareWithEquipped(this.loot.pendingDrop),
+        digCharges: this.loot.digCharges,
+        drill: this.loot.getDrillProgress(),
+        bonuses: this.lootBonuses,
+        autoDig: this.autoDig,
+      },
     });
   }
 

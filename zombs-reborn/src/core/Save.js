@@ -3,7 +3,17 @@ import { RNG } from './RNG.js';
 export const SAVE_KEY = 'zombs_reborn_save_v1';
 export const BEST_KEY = 'zombs_reborn_best_wave';
 const BACKUP_KEYS = ['zombs_reborn_bak_1', 'zombs_reborn_bak_2'];
-const CURRENT_VERSION = 4;
+const CURRENT_VERSION = 5;
+
+function createDefaultLootState() {
+  return {
+    equipped: { weapon: null, helmet: null, armor: null, core: null },
+    drillLevel: 1,
+    drillXp: 0,
+    digCharges: 5,
+    nextItemId: 1,
+  };
+}
 
 function computeChecksum(str) {
   let hash = 2166136261;
@@ -56,6 +66,16 @@ export class Save {
       d.worldSeed = d.worldSeed || RNG.createSeed();
       d.savedAt = d.savedAt || Date.now();
     }
+    if (v < 5) {
+      const def = createDefaultLootState();
+      d.loot = d.loot && typeof d.loot === 'object'
+        ? {
+            ...def,
+            ...d.loot,
+            equipped: { ...def.equipped, ...(d.loot.equipped || {}) },
+          }
+        : def;
+    }
 
     d.v = CURRENT_VERSION;
     return d;
@@ -74,7 +94,6 @@ export class Save {
       localStorage.setItem(SAVE_KEY, serialized);
       return true;
     } catch {
-      // If quota is exceeded, drop backups and retry main slot once
       try {
         for (const k of BACKUP_KEYS) localStorage.removeItem(k);
         localStorage.setItem(SAVE_KEY, serialized);
@@ -140,7 +159,7 @@ export class Save {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return `ZR4.${computeChecksum(raw)}.${utf8ToBase64(raw)}`;
+      return `ZR5.${computeChecksum(raw)}.${utf8ToBase64(raw)}`;
     } catch {
       return null;
     }
@@ -149,7 +168,7 @@ export class Save {
   static importCode(code) {
     try {
       const parts = String(code || '').trim().split('.');
-      if (parts.length !== 3 || parts[0] !== 'ZR4') return false;
+      if (parts.length !== 3 || (parts[0] !== 'ZR4' && parts[0] !== 'ZR5')) return false;
       const raw = base64ToUtf8(parts[2]);
       if (computeChecksum(raw) !== parts[1]) return false;
       const migrated = Save.migrate(JSON.parse(raw));

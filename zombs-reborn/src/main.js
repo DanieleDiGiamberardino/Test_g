@@ -14,8 +14,8 @@ import {
   RELICS,
   getBuildingStats,
   getUpgradeCost,
-  
 } from './data/config.js';
+import { EQUIP_SLOTS, SLOT_IDS, STAT_CONFIG } from './data/equipment.js';
 import { Save } from './core/Save.js';
 import { Game } from './game/Game.js';
 import { UI_SVGS, BUILDING_SVGS, getGearSvg } from './ui/icons.js';
@@ -50,6 +50,8 @@ const dom = {
 
   hotbar: $('hotbar'),
   inspector: $('inspector-panel'),
+  digPanel: $('dig-panel'),
+  digDropCard: $('dig-drop-card'),
   shopOverlay: $('shop-overlay'),
   shopModal: $('shop-modal'),
   skillsOverlay: $('skills-overlay'),
@@ -94,7 +96,7 @@ const dom = {
 };
 
 const DISPLAY_NAMES = { arrow: 'Balestra' };
-const sigs = { hotbar: '', inspector: '', loadout: '', shop: '', ability: '', skills: '', relic: '' };
+const sigs = { hotbar: '', inspector: '', loadout: '', shop: '', ability: '', skills: '', relic: '', loot: '' };
 let game;
 let lastBannerSeq = 0;
 
@@ -591,6 +593,107 @@ function updateWaveAndMenusHud(hud) {
   }
 }
 
+function formatLootStat(key, val) {
+  const cfg = STAT_CONFIG[key];
+  if (!cfg) return String(val);
+  if (cfg.isPercent) return `+${(val * 100).toFixed(1).replace(/\.0$/, '')}%`;
+  return `+${val}`;
+}
+
+function renderLoot(hud) {
+  const loot = hud.loot;
+  if (!loot || !dom.digPanel || !dom.digDropCard) return;
+
+  const eqSig = SLOT_IDS.map((s) => loot.equipped[s]?.id || '0').join(',');
+  const pendId = loot.pendingDrop?.id || 'none';
+  const sig = `${loot.digCharges}|${loot.drill.level}|${loot.drill.xp}|${eqSig}|${pendId}|${loot.autoDig ? 1 : 0}`;
+  if (sig === sigs.loot) return;
+  sigs.loot = sig;
+
+  const xpPct = loot.drill.isMax ? 100 : Math.min(100, Math.round((loot.drill.xp / loot.drill.xpToNext) * 100));
+  const xpText = loot.drill.isMax ? 'MAX' : `${loot.drill.xp}/${loot.drill.xpToNext} XP`;
+
+  const slotsHtml = SLOT_IDS.map((slotId) => {
+    const cfg = EQUIP_SLOTS[slotId];
+    const item = loot.equipped[slotId];
+    const title = item
+      ? `${item.name} (Lv.${item.level} • ${item.rarityName})\n` +
+        Object.entries(item.stats)
+          .map(([k, v]) => `${STAT_CONFIG[k]?.label || k}: ${formatLootStat(k, v)}`)
+          .join('\n')
+      : `${cfg.name}: Vuoto`;
+
+    return `
+      <div class="dig-slot ${item ? 'filled' : ''}" style="--rarity:${item ? item.color : '#475569'}" title="${title}">
+        <span class="dig-slot-tag">${cfg.name.slice(0, 3).toUpperCase()}</span>
+        <strong class="dig-slot-lv">${item ? `L${item.level}` : '—'}</strong>
+      </div>
+    `;
+  }).join('');
+
+  const canDig = loot.digCharges > 0 && !loot.pendingDrop;
+  dom.digPanel.innerHTML = `
+    <div class="dig-head">
+      <span class="box-title">TRIVELLA LV.${loot.drill.level}</span>
+      <span class="dig-power">⚡ ${loot.bonuses.totalPower}</span>
+    </div>
+    <div class="bar-wrap">
+      <div class="bar-meta"><span>DROP TIER</span><strong>${xpText}</strong></div>
+      <div class="bar-track xp-track">
+        <div class="bar-fill drill" style="width:${xpPct}%"></div>
+      </div>
+    </div>
+    <div class="dig-slots">${slotsHtml}</div>
+    <div class="dig-actions">
+      <button id="btn-dig" class="game-btn btn-gold dig-btn" ${canDig ? '' : 'disabled'}>
+        <span>SCAVA [F]</span>
+        <span class="dig-charges">${loot.digCharges}</span>
+      </button>
+      <button id="btn-autodig" class="game-btn btn-mini ${loot.autoDig ? 'active-auto' : ''}" title="Scava automaticamente quando hai cariche">
+        AUTO
+      </button>
+    </div>
+  `;
+
+  if (!loot.pendingDrop) {
+    dom.digDropCard.classList.add('hidden');
+    dom.digDropCard.innerHTML = '';
+    return;
+  }
+
+  const item = loot.pendingDrop;
+  const cmp = loot.pendingCompare;
+  const delta = cmp.powerDelta;
+  const deltaClass = delta > 0 ? 'up' : delta < 0 ? 'down' : 'eq';
+  const deltaLabel = !cmp.current ? 'NUOVO' : delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : '═ 0';
+
+  const statsHtml = Object.entries(item.stats)
+    .map(([k, v]) => {
+      const label = STAT_CONFIG[k]?.label || k;
+      const curVal = cmp.current?.stats?.[k] || 0;
+      const diffCls = v > curVal ? 'up' : v < curVal ? 'down' : '';
+      return `<div class="drop-stat ${diffCls}"><span>${label}</span><strong>${formatLootStat(k, v)}</strong></div>`;
+    })
+    .join('');
+
+  dom.digDropCard.classList.remove('hidden');
+  dom.digDropCard.style.setProperty('--rarity', item.color);
+  dom.digDropCard.innerHTML = `
+    <div class="drop-head">
+      <div>
+        <div class="drop-rarity" style="color:${item.color}">${item.rarityName.toUpperCase()} • ${EQUIP_SLOTS[item.slot].name.toUpperCase()} LV.${item.level}</div>
+        <div class="drop-name">${item.name}</div>
+      </div>
+      <div class="drop-delta ${deltaClass}">${deltaLabel}</div>
+    </div>
+    <div class="drop-stats">${statsHtml}</div>
+    <div class="drop-btns">
+      <button id="btn-loot-equip" class="game-btn btn-green">EQUIPAGGIA</button>
+      <button id="btn-loot-recycle" class="game-btn btn-slate">RICICLA (+${item.sellGold}G)</button>
+    </div>
+  `;
+}
+
 function onHudUpdate(hud) {
   if (!game) return;
   document.body.dataset.phase = hud.boss ? 'boss' : hud.isNight ? 'night' : 'day';
@@ -614,7 +717,6 @@ function onHudUpdate(hud) {
   }
 
   updateWaveAndMenusHud(hud);
-
 
   dom.bossBar.classList.toggle('hidden', !hud.boss);
   if (hud.boss) {
@@ -663,10 +765,11 @@ function onHudUpdate(hud) {
   renderSkillsAndRelics(hud);
   renderHotbar(hud);
   renderInspector(hud);
+  renderLoot(hud);
   if (hud.banner && hud.banner.seq !== lastBannerSeq) {
-  lastBannerSeq = hud.banner.seq;
-  showBanner(hud.banner);
-}
+    lastBannerSeq = hud.banner.seq;
+    showBanner(hud.banner);
+  }
 }
 
 // === AVVIO & EVENT DELEGATION ===
@@ -771,4 +874,24 @@ dom.inspector.addEventListener('mousedown', (e) => {
   else if (btn.id === 'insp-repair') game.repairSingleBuilding(b);
   else if (btn.id === 'insp-sell') game.sellBuilding(b);
   else if (btn.dataset.tmode) game.setTurretTargetMode(b, btn.dataset.tmode);
+});
+
+dom.digPanel.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  game.sound.unlock();
+  if (btn.id === 'btn-dig') game.digLoot();
+  else if (btn.id === 'btn-autodig') game.toggleAutoDig();
+});
+
+dom.digDropCard.addEventListener('mousedown', (e) => {
+  if (e.button !== 0) return;
+  e.stopPropagation();
+  const btn = e.target.closest('button');
+  if (!btn || btn.disabled) return;
+  game.sound.unlock();
+  if (btn.id === 'btn-loot-equip') game.equipPendingLoot();
+  else if (btn.id === 'btn-loot-recycle') game.recyclePendingLoot();
 });

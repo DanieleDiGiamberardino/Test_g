@@ -1,0 +1,60 @@
+#map-panel { width: 440px; }
+#map-panel ul { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
+#map-panel .quest-row { align-items: center; }
+#map-panel.zone-tab {
+  top: 10px;
+  z-index: 12;
+  width: auto;
+  max-height: calc(100vh - 20px);
+  transform: translateX(-50%);
+  --side: min(640px, calc(100vh - 150px), calc(100vw - 48px));
+}
+#map-panel.zone-tab header { margin-bottom: 6px; }
+#map-panel.zone-tab .role-tabs { margin-bottom: 8px; }
+
+.tmap { position: relative; width: var(--side); height: var(--side); overflow: hidden; border: 3px solid #78580b; border-radius: 10px; }
+.tmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#tactical-hero { z-index: 3; pointer-events: none; }
+.tmap-label {
+  position: absolute;
+  z-index: 2;
+  transform: translate(-50%, -50%);
+  padding: 1px 7px;
+  border: 1px solid #64748b;
+  border-radius: 6px;
+  background: rgba(8, 12, 22, 0.9);
+  color: #f8fafc;
+  font-size: 11px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.tmap-label.area { border-color: #f87171; }
+.tmap-label.boss { color: #e9d5ff; border-color: #c084fc; }
+.tmap-label.poi.safe { border-color: var(--accent); color: #bbf7d0; }
+.tmap-label.poi.portal { border-color: #f0abfc; color: #f5d0fe; }
+.tmap-label.poi.exit { border-color: #fdba74; color: #fed7aa; }
+.tmap-label.poi.npc { border-color: #38bdf8; color: #bae6fd; }
+.tmap-label.quest-primary { border: 2px solid var(--gold); color: var(--gold); box-shadow: 0 0 10px rgba(250, 204, 21, 0.7); }
+.tmap-label.quest-secondary { border-color: var(--gold); }
+.tmap-marker {
+  position: absolute;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  transform: translate(-50%, -50%);
+  padding: 2px;
+  border-radius: 50%;
+  background: rgba(8, 12, 22, 0.9);
+  color: #bae6fd;
+}
+.tmap-marker.safe { color: var(--accent); }
+.tmap-marker.portal { color: #f0abfc; }
+.tmap-marker.exit { color: #fdba74; }
+.tmap-marker.quest-primary { box-shadow: 0 0 0 2px var(--gold); animation: pulse 1.2s infinite; }
+.tmap-legend { margin-top: 5px; text-align: center; }
+.key-hero { color: #fff; }
+.key-quest { color: var(--gold); }
+
+.minimap-open { position: relative; display: block; padding: 0; border: 0; border-radius: 8px; background: none; }
+.minimap-open:hover { filter: brightness(1.15); }
+.minimap-expand { position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; padding: 3px; border-radius: 6px; background: rgba(8, 12, 22, 0.85); color: var(--gold); }

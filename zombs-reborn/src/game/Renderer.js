@@ -5,9 +5,11 @@ import { drawArena, drawHazards } from './render/DungeonRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
-import { drawDrops, drawCombatEffects, drawParticles, drawFloatingTexts, drawTelegraphs } from './render/EffectsRenderer.js';
+import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
+import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
 import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js';
 import { renderMinimap } from './render/MinimapRenderer.js';
+import { renderTacticalMap } from './render/TacticalMapRenderer.js';
 
 // Solo lettura dello stato: nessuna mutazione di gioco qui o in render/
 export class Renderer {
@@ -35,6 +37,7 @@ export class Renderer {
   invalidateWorldCache() {
     this.terrainDirty = true;
     this.minimapDirty = true;
+    this.mapBg = null;
   }
 
   resize() {
@@ -71,7 +74,7 @@ export class Renderer {
       drawNpcs(ctx, game, now);
     }
     for (const m of game.mobs) {
-      if (!m.dead && visible(m, m.radius + 40)) drawMob(ctx, m, now);
+      if (!m.dead && visible(m, m.radius + 40)) drawMob(ctx, m, now, game.hero);
     }
     if (!game.hero.dead) drawHero(ctx, game, now);
     for (const n of game.nodes) {
@@ -79,11 +82,14 @@ export class Renderer {
     }
     drawCombatEffects(ctx, game);
     drawParticles(ctx, game.particles);
+    drawFx(ctx, game);
+    drawDropBadges(ctx, game.drops, now);
     drawFloatingTexts(ctx, game.floatingTexts);
     ctx.restore();
 
     drawAmbientWeather(ctx, this.weatherMotes, game.chapter.id, w, h, now);
     drawVignette(ctx, w, h, game.hero.dead ? 1 : 0);
     renderMinimap(this, game, camX, camY, w, h);
+    renderTacticalMap(this, game, now);
   }
 }

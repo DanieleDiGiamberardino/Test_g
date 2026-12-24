@@ -11,6 +11,7 @@ import { collectBonuses, scaledStats } from './BonusSystem.js';
 import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
 import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
+import { spawnFx } from './VisualFx.js';
 import { saveGame } from './SaveSystem.js';
 import { applyXp } from './ParagonSystem.js';
 import { onHeroHit } from './DungeonModifiers.js';
@@ -72,10 +73,13 @@ export function refreshHeroStats(game) {
   hero.mana = Math.min(hero.mana, hero.stats.maxMana);
 }
 
-export function healHero(game, amount) {
+// `show: false` per la rigenerazione, che non produce numeri
+export function healHero(game, amount, { show = true } = {}) {
   const hero = game.hero;
   if (hero.dead) return;
+  const before = hero.hp;
   hero.hp = Math.min(hero.stats.maxHp, hero.hp + amount);
+  if (show) game.healPool = (game.healPool || 0) + hero.hp - before;
 }
 
 export function damageHero(game, raw, source = null) {
@@ -91,7 +95,7 @@ export function damageHero(game, raw, source = null) {
   hero.combatTimer = 4;
   game.sound.playPlayerHurt();
   addShake(game, 5);
-  if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${taken}`, '#f87171');
+  if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${taken}`, '#f87171', 1, 'hurt');
   reflectThorns(game, source, dmg);
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
@@ -141,7 +145,8 @@ export function gainXp(game, amount) {
   game.sound.playLevelUp();
   spawnParticles(game, hero.x, hero.y, '#38bdf8', 24);
   const unlocked = SKILLS.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
-  addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8');
+  addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8', 1.5, 'level');
+  spawnFx(game, 'levelup', hero.x, hero.y);
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
   checkQuestState(game);
   saveGame(game);
@@ -166,8 +171,8 @@ function updateTimers(game, dt) {
   updateShield(game, dt);
   updateTalentTimers(game, dt);
   updateSpin(game, dt);
-  if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt);
-  else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt);
+  if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt, { show: false });
+  else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt, { show: false });
 }
 
 function updateDash(game, dt) {

@@ -1,0 +1,61 @@
+#left-column {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 260px;
+  max-height: calc(100vh - 24px);
+}
+#left-column > * { flex: none; }
+
+#quest-tracker {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 9px 11px;
+  border: 2px solid var(--gold);
+  background: rgba(8, 12, 22, 0.96);
+  box-shadow: inset 0 0 0 2px #78580b, 0 6px 20px rgba(0, 0, 0, 0.55);
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
+}
+.qt-head { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
+.qt-title { flex: 1; display: flex; flex-direction: column; }
+.qt-title small { font-size: 10px; letter-spacing: 2px; color: var(--gold); }
+.qt-title strong { font-size: 15px; font-weight: 800; color: #fff; }
+.qt-arrow { width: 18px; height: 18px; color: var(--gold); transition: transform 0.15s; }
+.qt-head[aria-expanded="true"] .qt-arrow { transform: rotate(180deg); }
+.qt-progress { display: flex; align-items: center; gap: 8px; }
+.qt-progress .bar-track { flex: 1; height: 11px; border: 1px solid #78580b; }
+.qt-progress b { font-size: 14px; color: var(--gold); }
+.qt-travel { font-size: 12px; color: #fdba74; }
+
+.qt-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 340px);
+  min-height: 80px;
+  overflow: auto;
+  padding-top: 7px;
+  border-top: 1px solid #78580b;
+}
+.qt-body h4 { font-size: 10px; letter-spacing: 1.5px; color: var(--gold); }
+.qt-body ul { list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.qt-desc { font-size: 12px; color: #f8fafc; }
+.qt-objectives li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.qt-objectives li b { color: var(--gold); }
+.qt-objectives li.done { color: var(--accent); }
+.qt-places li { font-size: 12px; }
+.qt-places span { font-size: 11px; color: #fdba74; }
+.qt-places small { display: block; font-size: 11px; color: #cbd5e1; }
+.qt-rewards { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; }
+.qt-journal { padding: 5px 10px; font-size: 12px; }
+
+#toast-stack { display: flex; flex-direction: column; gap: 6px; }
+
+@media (max-width: 600px) {
+  #left-column { width: 200px; }
+}

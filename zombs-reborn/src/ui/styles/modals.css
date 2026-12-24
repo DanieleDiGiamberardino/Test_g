@@ -27,22 +27,6 @@
 .menu-keys b { color: var(--text); }
 .reward-row { display: flex; gap: 24px; font-size: 18px; }
 
-.relic-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
-.relic-card {
-  width: 180px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 12px;
-  border: 3px solid var(--rar);
-  border-radius: 14px;
-  background: #1e293b;
-}
-.relic-card:hover { filter: brightness(1.18); }
-.relic-card small { color: var(--rar); }
-.tag { margin: 0 3px; font-size: 10px; color: var(--tag); }
-
 .window {
   position: absolute;
   top: 50%;

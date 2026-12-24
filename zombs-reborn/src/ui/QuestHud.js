@@ -1,7 +1,8 @@
 import { $, setHtml, show, pct } from './dom.js';
 import { QUEST_CHAIN } from '../data/config.js';
-import { getActiveQuest, getQuestDetail, getQuestExit } from '../game/QuestSystem.js';
+import { getActiveQuest, getQuestDetail } from '../game/QuestSystem.js';
 import { bestiaryHtml } from './BestiaryTab.js';
+import { renderQuestTracker } from './QuestTracker.js';
 
 const TABS = [{ id: 'quest', label: 'Diario' }, { id: 'bestiary', label: 'Bestiario' }];
 let activeTab = 'quest';
@@ -15,17 +16,9 @@ const rewardText = (r) => `${r.xp} XP • ${r.gold} Oro • 1 oggetto`;
 export function renderQuestHud(game) {
   const q = getActiveQuest(game);
   const { index, progress } = game.quest;
-
-  show($('quest-tracker'), !game.dungeon);
   const detail = getQuestDetail(game);
-  const exit = getQuestExit(game);
-  setHtml($('quest-tracker'), `${q.id}|${progress}|${detail}|${exit?.id}`, () => `
-    <span class="box-title">QUEST</span>
-    <strong>${q.title}</strong>
-    <span class="quest-desc">${detail}</span>
-    ${exit ? `<span class="quest-desc">➜ ${exit.name}</span>` : ''}
-    <div class="bar-track"><div class="bar-fill quest" style="width:${pct(progress, q.count)}"></div></div>
-    <span class="quest-count">${progress}/${q.count}</span>`);
+
+  renderQuestTracker(game);
 
   show($('quest-panel'), game.panel === 'quest');
   if (game.panel !== 'quest') return;

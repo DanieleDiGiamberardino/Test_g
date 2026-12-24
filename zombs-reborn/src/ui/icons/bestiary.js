@@ -1,0 +1,13 @@
+import { svg, tint, accent, dot } from './base.js';
+
+// Un badge per voce del Bestiario (stesso id di data/bestiary.js)
+export const BEAST_SVGS = {
+  ratkin: svg(`<circle cx="8" cy="9" r="5" fill="currentColor" fill-opacity="0.5"/><circle cx="24" cy="9" r="5" fill="currentColor" fill-opacity="0.5"/>${tint('M7 13c2-4 16-4 18 0l-9 16z')}${dot(12, 17, 1.8)}${dot(20, 17, 1.8)}<path d="M16 25l-8-2M16 25l8-2"/>`),
+  wolf: svg(`${tint('M4 3l8 7h8l8-7-2 13-10 13L6 16z')}${accent('M12 16l3 2-4 1zM20 16l-3 2 4 1z')}<path d="M13 24h6l-3 4z"/>`),
+  ratkin_king: svg(`${accent('M7 12l-2-9 6 5 5-6 5 6 6-5-2 9z')}<circle cx="6" cy="17" r="4"/><circle cx="26" cy="17" r="4"/>${tint('M8 15h16l-8 15z')}${dot(12, 20, 1.6)}${dot(20, 20, 1.6)}`),
+  ruin_raider: svg(`${tint('M7 14a9 10 0 0 1 18 0v6l-9 9-9-9z')}${accent('M7 18h18v3l-9 8-9-8z')}<path d="M11 14h4M17 14h4M3 4l6 7M29 4l-6 7"/>`),
+  bone_guardian: svg(`${tint('M6 13a10 10 0 0 1 20 0c0 4-2 6-4 7v7H10v-7c-2-1-4-3-4-7z')}${dot(12, 14, 3)}${dot(20, 14, 3)}<path d="M13 27v-4M16 27v-4M19 27v-4M16 18l-1 2h2z"/>`),
+  shadow_cultist: svg(`${tint('M16 2c8 4 11 12 10 27H6C5 14 8 6 16 2z')}${accent('M16 9c4 2 6 7 5 13H11c-1-6 1-11 5-13z')}<path d="M12 16l3 1M20 16l-3 1"/>`),
+  ash_lord: svg(`${tint('M6 29V14l10-5 10 5v15l-6-5h-8z')}${accent('M16 2c4 4 3 6 0 10-3-4-4-6 0-10z')}<path d="M6 14L2 5l9 6M26 14l4-9-9 6M10 18l4 2M22 18l-4 2"/>`),
+  mythic_boss: svg(`<path d="M16 2l12 8-4 16-8 4-8-4-4-16z" fill="currentColor" fill-opacity="0.25"/>${accent('M16 8l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z')}`),
+};

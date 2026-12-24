@@ -58,7 +58,19 @@ function drawKing(ctx, r, m, color, accent, step) {
 
 const SHAPES = { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES };
 
-export function drawMob(ctx, m, now) {
+// Micro-spinta lontano dall'eroe e tremolio finché dura il flash: solo disegno
+function hitOffset(m, hero, now) {
+  const k = Math.max(0, m.hitFlash);
+  if (!k || !hero) return { x: 0, y: 0 };
+  const dx = m.x - hero.x;
+  const dy = m.y - hero.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const push = k * k * (m.def.isBoss ? 3 : 7);
+  const wobble = Math.sin(now * 70) * k * 1.8;
+  return { x: (dx / d) * push - (dy / d) * wobble, y: (dy / d) * push + (dx / d) * wobble };
+}
+
+export function drawMob(ctx, m, now, hero) {
   const { def, radius: r } = m;
   const step = m.state === 'idle' ? Math.sin(now * 2 + m.homeX) * 0.3 : Math.sin(now * 14 + m.homeX);
   const lunge = Math.sin(m.attackAnim * Math.PI) * r * 0.45;
@@ -69,8 +81,9 @@ export function drawMob(ctx, m, now) {
   ctx.ellipse(m.x + 4, m.y + 7, r * 1.1, r * 0.75, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  const hit = hitOffset(m, hero, now);
   ctx.save();
-  ctx.translate(m.x, m.y);
+  ctx.translate(m.x + hit.x, m.y + hit.y);
   ctx.rotate(m.angle);
   ctx.translate(lunge, 0);
   SHAPES[def.shape || def.id](ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);

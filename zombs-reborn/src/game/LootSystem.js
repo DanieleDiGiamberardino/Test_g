@@ -11,6 +11,8 @@ import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
 const MAGNET_RANGE = 120;
 const PICKUP_RANGE = 24;
 
+export const isJackpot = (item) => item.rarity === 'legendary' || Boolean(item.setId);
+
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function createItem(game, { slot = null, rarity = 'common', level = 1, setId = null }) {
@@ -66,7 +68,9 @@ export function dropItem(game, pos, item, { spread = 20, silent = false } = {}) 
     color: RARITIES[item.rarity].color,
     ...(precious ? { life: PRECIOUS_DROP_LIFE } : {}),
   }, spread);
-  if (precious && !silent) game.sound.playRareDrop();
+  if (silent) return;
+  if (isJackpot(item)) game.sound.playLegendaryDrop();
+  else if (precious) game.sound.playRareDrop();
 }
 
 // Prima i pezzi del set che il giocatore non possiede ancora

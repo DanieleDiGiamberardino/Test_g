@@ -4,6 +4,9 @@ import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/endgame.css';
 import './ui/styles/gear.css';
+import './ui/styles/tracker.css';
+import './ui/styles/map.css';
+import './ui/styles/cards.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
@@ -21,6 +24,7 @@ import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
 import { travelTo } from './game/ZoneSystem.js';
+import { toggleMap } from './game/MapModel.js';
 import { enterDungeon, abandonDungeon } from './game/DungeonSystem.js';
 import { selectDungeonTier } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
@@ -31,6 +35,7 @@ import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
 import { renderRoleModal, selectTab } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
+import { toggleQuestTracker } from './ui/QuestTracker.js';
 
 const canvas = $('game-canvas');
 const renderer = new Renderer(canvas, $('minimap'));
@@ -66,6 +71,7 @@ const ACTIONS = {
   battle: () => { game.panel = null; game.emitHud(); },
   role: () => game.setPanel('role'),
   quest: () => game.setPanel('quest'),
+  qtoggle: () => { toggleQuestTracker(); game.emitHud(); },
   auto: () => toggleAuto(game),
   cast: (id) => castSkill(game, id),
   rune: (arg) => selectVariant(game, ...arg.split(':')),
@@ -97,7 +103,8 @@ const ACTIONS = {
   rdiscard: (uid) => resolveReforge(game, Number(uid), false),
   qtab: (id) => { selectQuestTab(id); game.emitHud(); },
   dungeon: () => game.setPanel('dungeon'),
-  map: () => game.setPanel('map'),
+  map: () => toggleMap(game, 'zone'),
+  mtab: (tab) => { game.mapTab = tab; game.emitHud(); },
   travel: (id) => travelTo(game, id),
   dtier: (tier) => { selectDungeonTier(Number(tier)); game.emitHud(); },
   denter: (tier) => enterDungeon(game, Number(tier)),
@@ -115,6 +122,7 @@ $('hud').addEventListener('click', (e) => {
 bindInputs(game, canvas);
 window.addEventListener('resize', () => renderer.resize());
 $('btn-pause').innerHTML = UI_SVGS.pause;
+$('minimap-expand').innerHTML = UI_SVGS.expand;
 game.emitHud();
 
 let lastTime = performance.now();

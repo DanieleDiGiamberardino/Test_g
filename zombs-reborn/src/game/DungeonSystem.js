@@ -1,7 +1,7 @@
 import { DUNGEON, DUNGEON_ENEMIES, DUNGEON_REWARDS, ENEMY_LEVEL_GROWTH, MYTHIC_BOSS, ENEMY_TYPES, RARITIES } from '../data/config.js';
 import { getZone } from './ZoneSystem.js';
 import { createMob } from './SpawnSystem.js';
-import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
+import { createItem, dropItem, pickSetSlot, isJackpot } from './LootSystem.js';
 import { addItem } from './InventorySystem.js';
 import { gainXp, refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { getDungeonModifiers, updateModifiers } from './DungeonModifiers.js';
@@ -158,13 +158,16 @@ function win(game) {
   game.gold += gold;
   game.fragments += fragments;
   const items = rewardItems(game, tier);
+  let jackpot = false;
   for (const item of items) {
     // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
     if (!addItem(game, item)) dropItem(game, game.hero, item);
+    else if (isJackpot(item)) jackpot = true;
   }
+  if (jackpot) game.sound.playLegendaryDrop();
   const names = items.map((i) => `${i.name} (${RARITIES[i.rarity].name})`).join(', ');
   game.pushBanner('dawn', `DUNGEON TIER ${tier} COMPLETATO`, `TIER ${tier + 1} SBLOCCATO`, `+${gold} Oro • +${fragments} ◆ • +${xp} XP`, null, 4200);
-  game.pushToast('Bottino del dungeon', names);
+  game.pushToast(jackpot ? '★ BOTTINO LEGGENDARIO ★' : 'Bottino del dungeon', names);
   game.sound.playDawn();
   gainXp(game, xp);
   saveGame(game);

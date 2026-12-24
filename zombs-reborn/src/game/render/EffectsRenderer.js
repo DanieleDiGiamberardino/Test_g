@@ -24,26 +24,28 @@ export function drawTelegraphs(ctx, mobs) {
 }
 
 // Raggio di luce verticale per i drop non comuni o migliori
+const SET_COLOR = '#2dd4bf';
 const BEAMS = {
   uncommon: { height: 60, width: 7 },
   rare: { height: 85, width: 9 },
   epic: { height: 115, width: 12 },
-  legendary: { height: 150, width: 15 },
+  legendary: { height: 210, width: 18 },
 };
 
 function drawBeam(ctx, d, now) {
   const beam = BEAMS[d.item?.rarity];
   if (!beam) return;
+  const color = d.item.setId ? SET_COLOR : d.color;
   const pulse = 0.75 + Math.sin(now * 4 + d.x) * 0.25;
   const gradient = ctx.createLinearGradient(0, d.y - beam.height, 0, d.y + 6);
-  gradient.addColorStop(0, `${d.color}00`);
-  gradient.addColorStop(1, `${d.color}cc`);
+  gradient.addColorStop(0, `${color}00`);
+  gradient.addColorStop(1, `${color}cc`);
   ctx.globalAlpha = pulse;
   ctx.fillStyle = gradient;
   ctx.fillRect(d.x - beam.width / 2, d.y - beam.height, beam.width, beam.height + 6);
   ctx.fillRect(d.x - 1.5, d.y - beam.height * 1.15, 3, beam.height * 1.15);
   if (d.item.setId) {
-    ctx.strokeStyle = d.color;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.ellipse(d.x, d.y + 7, 16 * pulse, 8 * pulse, 0, 0, Math.PI * 2);
@@ -52,9 +54,61 @@ function drawBeam(ctx, d, now) {
   ctx.globalAlpha = 1;
 }
 
+// Leggendari e Set: raggi rotanti e doppio anello a terra, sotto l'oggetto
+function drawJackpot(ctx, d, now) {
+  if (!d.item || (d.item.rarity !== 'legendary' && !d.item.setId)) return;
+  const color = d.item.setId ? SET_COLOR : d.color;
+  ctx.save();
+  ctx.translate(d.x, d.y + 7);
+  ctx.scale(1, 0.5);
+  ctx.strokeStyle = color;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = now * 0.8 + (i * Math.PI) / 4;
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(a) * 20, Math.sin(a) * 20);
+    ctx.lineTo(Math.cos(a) * (38 + (i % 2) * 10), Math.sin(a) * (38 + (i % 2) * 10));
+    ctx.stroke();
+  }
+  const wave = (now * 0.9) % 1;
+  for (const [radius, alpha] of [[22, 0.9], [22 + wave * 30, 1 - wave]]) {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, radius, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Disegnate sopra a tutto, così il bottino migliore non si perde nella mischia
+export function drawDropBadges(ctx, drops, now) {
+  ctx.font = '800 11px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  for (const d of drops) {
+    if (!d.item || (d.item.rarity !== 'legendary' && !d.item.setId)) continue;
+    const text = d.item.setId ? '◆ SET ◆' : '★ LEGGENDARIO ★';
+    const color = d.item.setId ? SET_COLOR : d.color;
+    const w = ctx.measureText(text).width + 14;
+    const y = d.y - 34 + Math.sin(now * 3 + d.x) * 2;
+    ctx.fillStyle = 'rgba(8, 12, 22, 0.92)';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(d.x - w / 2, y - 12, w, 17, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = color;
+    ctx.fillText(text, d.x, y + 1);
+  }
+}
+
 export function drawDrops(ctx, drops, now) {
   for (const d of drops) {
     drawBeam(ctx, d, now);
+    drawJackpot(ctx, d, now);
     const bob = Math.sin(now * 5 + d.x) * 3;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
@@ -117,20 +171,6 @@ export function drawParticles(ctx, particles) {
     ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
     ctx.fillStyle = p.color;
     ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
-  }
-  ctx.globalAlpha = 1;
-}
-
-export function drawFloatingTexts(ctx, texts) {
-  ctx.font = '800 14px Rubik, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.lineWidth = 3.5;
-  ctx.strokeStyle = '#0f172a';
-  for (const t of texts) {
-    ctx.globalAlpha = Math.min(1, t.life / 0.35);
-    ctx.strokeText(t.text, t.x, t.y);
-    ctx.fillStyle = t.color;
-    ctx.fillText(t.text, t.x, t.y);
   }
   ctx.globalAlpha = 1;
 }

@@ -7,6 +7,7 @@ const LIGHTSHIRE = {
   nodeTypes: ['tree', 'stone'],
   treeCount: 130,
   treeRatio: 0.62,
+  safeName: 'Villaggio',
   village: { x: 1440, y: 2320, radius: 330 },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2465 },
   // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
@@ -52,6 +53,7 @@ const VALSCURA = {
   nodeTypes: ['column', 'rubble'],
   treeCount: 120,
   treeRatio: 0.45,
+  safeName: 'Accampamento',
   village: { x: 1440, y: 2500, radius: 250 },
   exits: [{ id: 'gate_lightshire', to: 'lightshire', name: 'Sentiero per Lightshire', x: 1440, y: 2790, arrive: { x: 1440, y: 2660 } }],
   trails: [],

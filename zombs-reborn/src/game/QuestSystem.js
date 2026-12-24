@@ -4,6 +4,7 @@ import { gainXp } from './HeroSystem.js';
 import { createItem, dropItem } from './LootSystem.js';
 import { addItem } from './InventorySystem.js';
 import { saveGame } from './SaveSystem.js';
+import { spawnFx } from './VisualFx.js';
 
 export function getActiveQuest(game) {
   return QUEST_CHAIN[game.quest.index] || getRepeatableQuest(game.quest.index - QUEST_CHAIN.length, game.quest.level);
@@ -68,6 +69,7 @@ function complete(game, q) {
   // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
   if (!addItem(game, reward)) dropItem(game, game.hero, reward, { spread: 0 });
   game.sound.playDawn();
+  spawnFx(game, 'quest', game.hero.x, game.hero.y);
   game.pushBanner('dawn', 'QUEST COMPLETATA', q.title.toUpperCase(), `+${xp} XP • +${gold} Oro • ${reward.name}`, null, 3400);
   gainXp(game, xp);
   checkQuestState(game);

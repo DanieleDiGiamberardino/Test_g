@@ -5,6 +5,7 @@ import { pickRelic, rerollRelicDraft } from './RelicSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { orderAt } from './InteractionSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
+import { toggleMap } from './MapModel.js';
 
 const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 
@@ -39,8 +40,9 @@ function handleKey(game, e) {
   else if (k === 'c') game.setPanel('role');
   else if (k === 'j') game.setPanel('quest');
   else if (k === 'g') game.setPanel('dungeon');
-  else if (k === 'n') game.setPanel('map');
-  else if (k === 'm') { game.sound.toggleMute(); game.emitHud(); }
+  else if (k === 'm') toggleMap(game, 'zone');
+  else if (k === 'n') toggleMap(game, 'travel');
+  else if (k === 'u') { game.sound.toggleMute(); game.emitHud(); }
   else {
     const skill = SKILLS.find((s) => s.key === k);
     if (skill) castSkill(game, skill.id);

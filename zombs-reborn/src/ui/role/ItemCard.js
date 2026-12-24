@@ -104,7 +104,7 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
     : '';
   const lore = ITEM_LORE[item.name] ? `<p class="lore">${ITEM_LORE[item.name]}</p>` : '';
   return `
-    <article class="item-card rar-${item.rarity}" style="--rar:${itemColor(item)}">
+    <article class="item-card rar-${item.rarity} ${item.setId ? 'set' : ''}" style="--rar:${itemColor(item)}">
       <header>
         <span class="card-ico">${SLOT_SVGS[item.slot]}</span>
         <div>

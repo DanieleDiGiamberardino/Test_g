@@ -1,7 +1,4 @@
 #role-panel { width: 720px; }
-#map-panel { width: 440px; }
-#map-panel ul { list-style: none; display: flex; flex-direction: column; gap: 7px; margin-bottom: 8px; }
-#map-panel .quest-row { align-items: center; }
 .equip-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); }
 .equip-cell .item-slot { width: 52px; }
 

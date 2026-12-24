@@ -15,34 +15,41 @@
   <canvas id="game-canvas"></canvas>
 
   <div id="hud">
-    <div id="hero-panel" class="panel">
-      <div class="portrait">
-        <svg viewBox="0 0 40 40">
-          <circle cx="20" cy="22" r="14" fill="#fbbf24" stroke="#1e293b" stroke-width="3" />
-          <path d="M6 20a14 14 0 0 1 28 0z" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
-          <circle cx="15" cy="25" r="2.2" fill="#0f172a" />
-          <circle cx="25" cy="25" r="2.2" fill="#0f172a" />
-        </svg>
-      </div>
-      <div class="hero-info">
-        <strong id="hero-name">Guerriero</strong>
-        <span class="cp">CP <b id="hero-cp">0</b></span>
-        <div class="bar-track"><div id="hero-xp-fill" class="bar-fill xp"></div></div>
-        <small id="hero-xp-text">0 XP</small>
-        <div class="currencies">
-          <span class="gold">● <b id="hero-gold">0</b></span>
-          <span class="fragments">◆ <b id="hero-fragments">0</b></span>
+    <div id="left-column">
+      <div id="hero-panel" class="panel">
+        <div class="portrait">
+          <svg viewBox="0 0 40 40">
+            <circle cx="20" cy="22" r="14" fill="#fbbf24" stroke="#1e293b" stroke-width="3" />
+            <path d="M6 20a14 14 0 0 1 28 0z" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
+            <circle cx="15" cy="25" r="2.2" fill="#0f172a" />
+            <circle cx="25" cy="25" r="2.2" fill="#0f172a" />
+          </svg>
+        </div>
+        <div class="hero-info">
+          <strong id="hero-name">Guerriero</strong>
+          <span class="cp">CP <b id="hero-cp">0</b></span>
+          <div class="bar-track"><div id="hero-xp-fill" class="bar-fill xp"></div></div>
+          <small id="hero-xp-text">0 XP</small>
+          <div class="currencies">
+            <span class="gold">● <b id="hero-gold">0</b></span>
+            <span class="fragments">◆ <b id="hero-fragments">0</b></span>
+          </div>
         </div>
       </div>
+      <div id="quest-tracker" class="panel"></div>
+      <div id="toast-stack"></div>
     </div>
 
     <div id="side-column">
       <div class="panel minimap-box">
-        <canvas id="minimap" width="168" height="168"></canvas>
+        <button class="minimap-open" data-action="map" title="Clicca per espandere [M]" aria-label="Apri la mappa tattica">
+          <canvas id="minimap" width="168" height="168"></canvas>
+          <span id="minimap-expand" class="minimap-expand"></span>
+        </button>
         <div class="minimap-footer">
           <span id="save-status"></span>
           <button id="btn-pause" class="icon-btn" data-action="pause" title="Pausa [P]" aria-label="Pausa"></button>
-          <button id="btn-mute" class="icon-btn" data-action="mute" title="Audio [M]" aria-label="Audio"></button>
+          <button id="btn-mute" class="icon-btn" data-action="mute" title="Audio [U]" aria-label="Audio"></button>
         </div>
       </div>
       <div id="relic-strip" class="panel hidden"></div>
@@ -54,7 +61,6 @@
     </div>
 
     <div id="death-note" class="hidden"></div>
-    <div id="quest-tracker" class="panel" data-action="quest"></div>
 
     <div id="bottom-dock">
       <div id="action-bar">
@@ -74,7 +80,6 @@
     <div id="dungeon-panel" class="panel window hidden"></div>
     <div id="map-panel" class="panel window hidden"></div>
     <div id="dungeon-hud" class="panel hidden"></div>
-    <div id="toast-stack"></div>
 
     <div id="item-overlay" class="overlay hidden">
       <div id="item-modal" class="panel modal"></div>
@@ -122,9 +127,11 @@
           <span><b>F</b> AFK</span>
           <span><b>C</b> Role</span>
           <span><b>J</b> Quest</span>
-          <span><b>N</b> Mappa</span>
+          <span><b>M</b> Mappa</span>
+          <span><b>N</b> Viaggio</span>
           <span><b>G</b> Dungeon</span>
           <span><b>P</b> Pausa</span>
+          <span><b>U</b> Audio</span>
         </div>
       </div>
     </div>

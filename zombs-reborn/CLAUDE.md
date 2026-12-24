@@ -11,7 +11,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
 
 ## Architettura dei moduli (`src/`)
 - `src/core/` — `RNG.js`, `Save.js` (localStorage con backup), `SpatialGrid.js`.
-- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js`, `reforge.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js`, `reforge.js`, `fx.js` (stili dei numeri ed effetti visivi).
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`
   - `HeroSystem.js`, `SkillSystem.js`, `SkillEffects.js` (abilità e varianti), `AutoPilot.js`, `CombatSystem.js`, `DamageSystem.js` (formule pure)
@@ -23,9 +23,11 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
   - `BonusSystem.js` (somma affissi/set/Risvegli/Stelle/Bestiario, usata da `computeHeroStats`), `CombatEffects.js`
   - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js`, `TalentEffects.js` (inneschi), `Migration3b.js`, `Migration4.js`
   - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`
-- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `renderUtils.js`.
+  - `QuestGuide.js` (dati del Quest Tracker), `MapModel.js` (Mappa Tattica, tasti M/N), `VisualFx.js` (effetti solo visivi in `game.fx`, con generatore proprio: non usare `Math.random` né `game.particles`, sposterebbero le simulazioni con seed)
+- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `FxRenderer.js` (effetti e numeri), `TacticalMapRenderer.js`, `renderUtils.js`.
 - `src/systems/` — `Progression.js` (reliquie e trasformazioni).
-- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `dom.js`, `icons.js`, `styles/`.
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `RelicCards.js`, `dom.js`, `icons.js` (barrel di `icons/`), `styles/`.
+  - Tasti mappa/audio: M Mappa Tattica, N Viaggio, U audio.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
 ## Regole di bilanciamento (numeri in `data/balance.js`)

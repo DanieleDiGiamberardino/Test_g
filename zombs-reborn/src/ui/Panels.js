@@ -1,5 +1,5 @@
 import { $, setHtml, setText, show } from './dom.js';
-import { RELICS, RELIC_RARITIES, RELIC_TAGS } from '../data/config.js';
+import { RELICS, RELIC_RARITIES } from '../data/config.js';
 import { showBanner } from './Banner.js';
 import { renderToasts } from './Toast.js';
 import { renderMapPanel } from './MapPanel.js';
@@ -7,6 +7,8 @@ import { renderDungeonPanel } from './DungeonPanel.js';
 import { renderDungeonHud } from './DungeonHud.js';
 import { renderItemCompare } from './ItemCompare.js';
 import { renderStatsPopup } from './StatsPopup.js';
+import { relicDraftHtml } from './RelicCards.js';
+import { RELIC_SVGS } from './icons.js';
 
 let lastBannerSeq = 0;
 
@@ -16,22 +18,7 @@ function renderRelicDraft(game) {
   if (!draft) return;
   const rerolls = game.prog.rerolls;
 
-  setHtml($('relic-modal'), `${draft.map((r) => r.id).join(',')}|${rerolls}`, () => {
-    const cards = draft.map((r, i) => {
-      const rar = RELIC_RARITIES[r.rarity];
-      const tags = r.tags.map((t) => `<span class="tag" style="--tag:${RELIC_TAGS[t].color}">${RELIC_TAGS[t].label}</span>`).join('');
-      return `
-        <button class="relic-card" style="--rar:${rar.color}" data-action="pick" data-arg="${r.id}">
-          <span class="keycap">${i + 1}</span>
-          <small>${rar.label}</small>
-          <strong>${r.name}</strong>
-          <p>${r.desc}</p>
-          <div>${tags}</div>
-        </button>`;
-    }).join('');
-    const reroll = rerolls > 0 ? `<button class="game-btn btn-gold" data-action="reroll">RILANCIA [R] (${rerolls})</button>` : '';
-    return `<h2>SCEGLI UN ARTEFATTO</h2><div class="relic-cards">${cards}</div>${reroll}`;
-  });
+  setHtml($('relic-modal'), `${draft.map((r) => r.id).join(',')}|${rerolls}`, () => relicDraftHtml(draft, rerolls));
 }
 
 function renderRelicStrip(game) {
@@ -42,7 +29,7 @@ function renderRelicStrip(game) {
   setHtml($('relic-strip'), `${relics.join(',')}|${pending}`, () => {
     const items = relics.map((id) => {
       const r = RELICS[id];
-      return `<span class="relic-chip" style="--rar:${RELIC_RARITIES[r.rarity].color}" title="${r.desc}">${r.name}</span>`;
+      return `<span class="relic-chip" style="--rar:${RELIC_RARITIES[r.rarity].color}" title="${r.desc}">${RELIC_SVGS[id]}${r.name}</span>`;
     }).join('');
     const trans = transforms.map((t) => `<span class="relic-chip trans" title="${t.desc}">★ ${t.name}</span>`).join('');
     const button = pending > 0 ? `<button class="game-btn btn-gold pulse" data-action="draft">ARTEFATTO DA SCEGLIERE (${pending})</button>` : '';

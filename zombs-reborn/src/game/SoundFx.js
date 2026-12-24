@@ -21,6 +21,15 @@ export const SoundFx = {
     this.tone({ type: 'triangle', freq: 146.83, dur: 0.55, vol: 0.14, attack: 0.02, filterFreq: 600 });
   },
 
+  // Leggendari e Set: rintocco basso e arpeggio alto
+  playLegendaryDrop() {
+    if (!this.canPlay('legendary', 500)) return;
+    this.tone({ type: 'triangle', freq: 98, dur: 0.9, vol: 0.2, attack: 0.01, filterFreq: 500 });
+    [523.25, 783.99, 1046.5, 1318.51, 1567.98].forEach((f, idx) => {
+      this.tone({ type: 'sine', freq: f, dur: 0.75, vol: 0.14, attack: 0.006, delay: 0.12 + idx * 0.09 });
+    });
+  },
+
   playUpgrade() {
     if (!this.canPlay('upgrade', 80)) return;
     [293.66, 349.23, 440, 587.33].forEach((f, idx) => {

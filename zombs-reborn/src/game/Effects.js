@@ -1,4 +1,6 @@
 import { MAX_PARTICLES, MAX_DECALS, swapPop } from './gameUtils.js';
+import { HEAL_TEXT_INTERVAL } from '../data/fx.js';
+import { updateFx } from './VisualFx.js';
 
 export function clearEffects(game) {
   game.particles = [];
@@ -8,6 +10,9 @@ export function clearEffects(game) {
   game.slashes = [];
   game.lightnings = [];
   game.shake = 0;
+  game.fx = [];
+  game.healPool = 0;
+  game.healTimer = 0;
 }
 
 export function spawnParticles(game, x, y, color, count) {
@@ -27,8 +32,17 @@ export function spawnParticles(game, x, y, color, count) {
   }
 }
 
-export function addFloatingText(game, x, y, text, color, life = 0.95) {
-  game.floatingTexts.push({ x, y, text, color, life, maxLife: life });
+export function addFloatingText(game, x, y, text, color, life = 0.95, kind = 'info') {
+  game.floatingTexts.push({ x, y, text, color, life, maxLife: life, kind });
+}
+
+// Le cure ravvicinate si sommano in un solo numero
+function flushHeal(game, dt) {
+  game.healTimer = (game.healTimer || 0) + dt;
+  if (game.healTimer < HEAL_TEXT_INTERVAL || !(game.healPool >= 1)) return;
+  addFloatingText(game, game.hero.x - 32, game.hero.y - 4, `+${Math.floor(game.healPool)}`, '#4ade80', 0.9, 'heal');
+  game.healPool = 0;
+  game.healTimer = 0;
 }
 
 export function addRing(game, x, y, radius, color, life = 0.3) {
@@ -45,6 +59,8 @@ export function addDecal(game, x, y, radius, type = 'blood') {
 }
 
 export function updateEffects(game, dt) {
+  updateFx(game, dt);
+  flushHeal(game, dt);
   const friction = Math.pow(0.92, dt * 60);
   for (let i = game.particles.length - 1; i >= 0; i--) {
     const p = game.particles[i];

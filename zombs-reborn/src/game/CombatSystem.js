@@ -11,6 +11,7 @@ import { rollHit, levelPenalty, defenseReduction } from './DamageSystem.js';
 import { targetModifiers, getLifesteal, onHit, onKill } from './TalentEffects.js';
 import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
+import { spawnFx } from './VisualFx.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -20,7 +21,7 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
   });
 }
 
-export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc' } = {}) {
+export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc', kind = 'normal' } = {}) {
   if (m.dead) return 0;
   const armor = m.def.defense ? 1 - defenseReduction(m.def.defense, game.hero.level) : 1;
   dmg = Math.max(1, Math.round(dmg * armor * levelPenalty(m.def.level, game.hero.level).dealt));
@@ -28,7 +29,8 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   m.hp -= dmg;
   m.hitFlash = 1;
   provokePack(game, m);
-  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fb923c' : color);
+  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
+  if (isCrit) spawnFx(game, 'crit', m.x, m.y);
   if (!silent) {
     game.sound.playHitMob();
     spawnParticles(game, m.x, m.y, '#dc2626', 4);
@@ -44,7 +46,7 @@ function dropGold(game, m) {
   const levelMult = GOLD_GROWTH ** (m.def.level - 1);
   const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * game.prog.getStats().goldDropMult * bonus);
   game.gold += gold;
-  addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15');
+  addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15', 0.95, 'gold');
 }
 
 function killMob(game, m, depth) {
@@ -54,6 +56,7 @@ function killMob(game, m, depth) {
   game.kills += 1;
   addDecal(game, m.x, m.y, def.isBoss ? 30 : 12 + Math.random() * 5);
   spawnParticles(game, m.x, m.y, def.color, def.isBoss ? 32 : 10);
+  spawnFx(game, 'kill', m.x, m.y, def.accent);
 
   // Nel dungeon niente oro, loot, quest o reliquie: le ricompense arrivano alla vittoria
   if (game.dungeon) onDungeonKill(game, m);

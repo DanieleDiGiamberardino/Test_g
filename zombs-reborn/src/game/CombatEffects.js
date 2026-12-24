@@ -28,7 +28,7 @@ export function updateStatusEffects(game, dt) {
       const { attack, bleedBonus, dungeonDamage } = game.hero.stats;
       const mult = m.bleed.stacks * (1 + bleedBonus) * (game.dungeon ? 1 + dungeonDamage : 1);
       const dmg = Math.max(1, Math.round(attack * BLEED.attackPctPerSec * BLEED.tick * mult));
-      damageMob(game, m, dmg, { silent: true, color: '#f87171' });
+      damageMob(game, m, dmg, { silent: true, color: '#d11f2f', kind: 'dot' });
     }
     if (m.bleed && m.bleed.time <= 0) m.bleed = null;
   }

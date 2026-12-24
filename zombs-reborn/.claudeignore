@@ -1,0 +1,10 @@
+node_modules/
+dist/
+package-lock.json
+public/audio/
+*.mp3
+*.wav
+*.ogg
+.git/
+.DS_Store
+*.log

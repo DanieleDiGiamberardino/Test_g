@@ -2,17 +2,18 @@ import { $, setHtml, show } from './dom.js';
 import { STAT_INFO, HERO, CRIT_MULT, DAMAGE_ROLL } from '../data/config.js';
 import { defenseReduction } from '../game/DamageSystem.js';
 import { percent } from './role/shared.js';
+import { formatNumber } from '../core/format.js';
 
 function values(s, level) {
-  const attack = (mult) => Math.round(s.attack * mult);
+  const attack = (mult) => formatNumber(s.attack * mult);
   const reduction = defenseReduction(s.defense, level);
   return {
-    hp: s.maxHp,
-    mana: s.maxMana,
+    hp: formatNumber(s.maxHp),
+    mana: formatNumber(s.maxMana),
     attack: `${attack(DAMAGE_ROLL.min)}–${attack(DAMAGE_ROLL.min + DAMAGE_ROLL.spread)}`,
-    defense: `${s.defense} (−${percent(reduction)})`,
+    defense: `${formatNumber(s.defense)} (−${percent(reduction)})`,
     speed: s.speed,
-    cp: s.cp,
+    cp: formatNumber(s.cp),
     crit: percent(s.crit),
     critDamage: percent(CRIT_MULT + s.critDamage),
     atkSpeed: `+${percent(HERO.attackCooldown / s.attackCooldown - 1)}`,
@@ -24,6 +25,8 @@ function values(s, level) {
     dropRate: `+${percent(s.dropRate)}`,
     goldPct: `+${percent(s.goldPct)}`,
     afkGoldPct: `+${percent(s.afkGoldPct)}`,
+    xpPct: `+${percent(s.xpPct)}`,
+    fragmentPct: `+${percent(s.fragmentPct)}`,
     manaRegen: `${s.manaRegen.toFixed(1)}/s`,
   };
 }

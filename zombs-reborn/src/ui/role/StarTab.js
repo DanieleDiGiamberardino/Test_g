@@ -1,10 +1,12 @@
-import { PARAGON_NODES, MAX_HERO_LEVEL, getParagonResetCost } from '../../data/config.js';
+import { PARAGON_NODES, PARAGON_UNLOCK_LEVEL, getParagonResetCost, getParagonXp } from '../../data/config.js';
+import { formatNumber } from '../../core/format.js';
+import { pct } from '../dom.js';
 import { getStarPoints, canLearnStar, canResetStars } from '../../game/ParagonSystem.js';
 
 export function starTabHtml(game) {
   const { level, ranks } = game.paragon;
-  if (game.hero.level < MAX_HERO_LEVEL) {
-    return `<p class="hint">Le Stelle si sbloccano al Lv.${MAX_HERO_LEVEL}: oltre, ogni livello Paragon dà 1 Punto Stella.</p>`;
+  if (game.hero.level < PARAGON_UNLOCK_LEVEL) {
+    return `<p class="hint">Le Stelle si sbloccano al Lv.${PARAGON_UNLOCK_LEVEL}: ogni livello Paragon dà 1 Punto Stella.</p>`;
   }
   const nodes = PARAGON_NODES.map((n) => {
     const rank = ranks[n.id] || 0;
@@ -21,5 +23,7 @@ export function starTabHtml(game) {
       <strong>Paragon ${level} • Punti Stella: ${getStarPoints(game)}</strong>
       <button class="game-btn btn-red" data-action="starreset" ${canResetStars(game) ? '' : 'disabled'}>RESET STELLE (${getParagonResetCost(level)}G)</button>
     </div>
+    <div class="bar-track"><div class="bar-fill xp" style="width:${pct(game.paragon.xp, getParagonXp(level))}"></div></div>
+    <p class="hint">Prossimo Punto Stella: ${formatNumber(game.paragon.xp)}/${formatNumber(getParagonXp(level))} • avanza in parallelo ai livelli.</p>
     <div class="talent-grid">${nodes}</div>`;
 }

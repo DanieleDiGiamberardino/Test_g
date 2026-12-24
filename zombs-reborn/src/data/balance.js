@@ -2,7 +2,13 @@ export const TILE_SIZE = 48;
 export const WORLD_TILES = 60;
 export const WORLD_SIZE = TILE_SIZE * WORLD_TILES; // 2880px
 
-export const MAX_HERO_LEVEL = 30;
+export const MAX_HERO_LEVEL = 80;
+// Le Stelle crescono in parallelo ai livelli da qui in poi
+export const PARAGON_UNLOCK_LEVEL = 30;
+export const PARAGON_SHARE = 0.25;
+// Oltre il Lv. 30 HP e Attacco di eroe e oggetti seguono la curva dei nemici
+export const ENDGAME = { from: 30, growth: 1.12 };
+export const endgameScale = (level) => ENDGAME.growth ** Math.max(0, level - ENDGAME.from);
 // XP per livello: crescita ripida fino a `softFrom`, poi più dolce
 export const XP_CURVE = { base: 90, growth: 1.42, softFrom: 10, softGrowth: 1.1 };
 

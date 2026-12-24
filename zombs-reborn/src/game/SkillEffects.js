@@ -26,7 +26,7 @@ function spinTick(game) {
   spawnParticles(game, hero.x, hero.y, '#bae6fd', 8);
   addShake(game, 4);
   game.sound.playShockwave();
-  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult);
+  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult, { skill: true });
   spin.left -= 1;
   spin.next += spin.interval;
 }
@@ -53,7 +53,7 @@ export const SKILL_EFFECTS = {
     const { cleaveBleed } = hero.stats;
     arcAttack(game, {
       range: def.range, arc: variant.arc ?? def.arc, mult: def.mult * power, color: '#fbbf24',
-      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0),
+      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0), skill: true,
     });
     return true;
   },
@@ -119,7 +119,7 @@ export const SKILL_EFFECTS = {
 // Fine della Carica: urto, poi gli effetti della variante
 export function chargeImpact(game, { mult, variant, power }) {
   const { x, y, stats } = game.hero;
-  const hit = { bonus: stats.chargeDamage, mark: stats.ashMark };
+  const hit = { bonus: stats.chargeDamage, mark: stats.ashMark, skill: true };
   areaAttack(game, x, y, CHARGE_IMPACT.radius, mult, hit);
   if (variant.stun) forEachMobInRadius(game, x, y, variant.stunRadius, (m) => applyStun(m, variant.stun));
   if (variant.explodeMult) {

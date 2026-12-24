@@ -94,7 +94,7 @@ test('cambio zona: arrivo al campo, stato delle zone mantenuto, bloccato nel Dun
   assert.ok(game.mobs.includes(lord) && lord.dead, 'il boss non ricompare viaggiando');
 
   game.hero.level = 25;
-  assert.ok(enterDungeon(game, 1));
+  assert.ok(enterDungeon(game, 'crypt'));
   assert.equal(travelTo(game, 'lightshire'), false);
 });
 
@@ -144,7 +144,7 @@ test('Set delle Ceneri: il boss lascia prima i pezzi mancanti', () => {
     }
   }
   assert.deepEqual([...owned].sort(), Object.keys(ITEM_SETS.ashen.pieces).sort());
-  assert.ok(config.DUNGEON_REWARDS.setIds.includes('ashen'));
+  assert.ok(config.EXPEDITIONS.every((e) => e.setId !== 'ashen'), 'le Ceneri restano al boss di zona');
 });
 
 function wear(game, count) {

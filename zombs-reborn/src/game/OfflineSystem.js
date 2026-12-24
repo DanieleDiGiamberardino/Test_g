@@ -22,7 +22,8 @@ export function applyOfflineRewards(game, lastSavedAt, now = Date.now()) {
   if (!rewards) return;
   const prev = game.offlineSummary;
   game.gold += rewards.gold;
-  gainXp(game, rewards.xp);
+  // Il riepilogo mostra l'XP davvero accreditata, bonus compresi
+  rewards.xp = gainXp(game, rewards.xp);
   // Se il riepilogo precedente è ancora aperto, somma
   game.offlineSummary = prev
     ? { ...rewards, seconds: prev.seconds + rewards.seconds, gold: prev.gold + rewards.gold, xp: prev.xp + rewards.xp }

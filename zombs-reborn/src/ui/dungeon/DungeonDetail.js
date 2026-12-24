@@ -1,0 +1,109 @@
+import {
+  DUNGEON_BOSSES, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
+  RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID,
+} from '../../data/config.js';
+import { drawMob } from '../../game/render/MobRenderer.js';
+import { SLOT_SVGS } from '../icons.js';
+import { STAT_LABELS, formatStat, percent } from '../role/shared.js';
+import { formatNumber } from '../../core/format.js';
+
+const ATTACK_NAMES = { slam: 'Schianto ad area', cone: 'Soffio a cono', cast: 'Cerchio sotto i tuoi piedi' };
+const slotName = (id) => ITEM_SLOTS.find((s) => s.id === id).name;
+
+// Forbice delle stat base di un pezzo di quel livello (stessa formula di createItem)
+function statRange(slot, level) {
+  return Object.entries(SLOT_STATS[slot]).map(([key, base]) => {
+    const mult = RARITIES.legendary.mult;
+    if (BASE_ROLL.fixedStats.includes(key)) return `${STAT_LABELS[key]} ${formatStat(key, key === 'speed' ? Math.round(base * mult) : base * mult)}`;
+    const full = base * mult * (1 + ITEM_LEVEL_SCALING * (level - 1)) * (key === 'hp' || key === 'attack' ? endgameScale(level) : 1);
+    return `${STAT_LABELS[key]} ${formatNumber(full * BASE_ROLL.min)}–${formatNumber(full * (BASE_ROLL.min + BASE_ROLL.spread))}`;
+  }).join(' • ');
+}
+
+function bestOwned(game, setId, slot) {
+  const levels = [...game.inventory, ...Object.values(game.equipped)]
+    .filter((i) => i?.setId === setId && i.slot === slot).map((i) => i.level);
+  return levels.length ? Math.max(...levels) : null;
+}
+
+function lootHtml(game, e, piece) {
+  const set = ITEM_SETS[e.setId];
+  const pieces = Object.entries(set.pieces).map(([slot, name]) => {
+    const owned = bestOwned(game, set.id, slot);
+    const have = owned === null ? 'Mancante' : `Posseduto Lv.${owned}`;
+    return `
+      <button class="set-piece ${piece === slot ? 'on' : ''} ${owned >= e.level ? 'owned' : ''}" data-action="dpiece" data-arg="${slot}"
+        title="${name} — ${slotName(slot)} Lv.${e.level}&#10;${statRange(slot, e.level)}&#10;${have}">
+        ${SLOT_SVGS[slot]}<small>${slotName(slot)}</small>
+      </button>`;
+  }).join('');
+  const preview = piece
+    ? `<div class="piece-preview">
+         <strong>${set.pieces[piece]}</strong>
+         <span>Leggendario • ${slotName(piece)} • Lv.${e.level} • ${RARITIES.legendary.affixes} affissi (almeno 1 esclusivo)</span>
+         <span>${statRange(piece, e.level)}</span>
+         ${ITEM_LORE[set.pieces[piece]] ? `<em>${ITEM_LORE[set.pieces[piece]]}</em>` : ''}
+       </div>`
+    : '';
+  const bonuses = set.bonuses.map((b) => `<li>(${b.count} pezzi) ${b.desc}</li>`).join('');
+  const affixes = Object.values(AFFIXES).filter((a) => a.dungeonOnly)
+    .map((a) => `<span>+${percent(a.min)}–${percent(a.max)} ${a.name}</span>`).join('');
+  return `
+    <section class="loot-box">
+      <h3>BOTTINO ESCLUSIVO — ${set.name}</h3>
+      <div class="set-preview">${pieces}</div>
+      ${preview}
+      <ul>${bonuses}</ul>
+      <div class="affix-chips">${affixes}</div>
+      <p class="hint">${DUNGEON_REWARDS.items} oggetti Rari o migliori, ognuno pezzo del Set al ${Math.round(e.setChance * 100)}% • ${formatNumber(e.gold)} Oro • ${formatNumber(e.fragments)} ◆ • ${formatNumber(getXpForLevel(e.level) * e.xpShare)} XP</p>
+    </section>`;
+}
+
+function partyHtml(game) {
+  const empty = Array.from({ length: PARTY.maxSize - 1 }, () => `
+    <div class="party-slot"><span>Slot libero</span><span title="Co-op online in arrivo"><button class="game-btn" disabled>Invita</button></span></div>`).join('');
+  return `
+    <section class="party-bar">
+      <div class="party-slot you"><span>Guerriero</span><b>Lv.${game.hero.level}</b></div>${empty}
+    </section>
+    <p class="hint">Puoi affrontare la spedizione anche da solo.</p>`;
+}
+
+export function detailHtml(game, e, { piece, state }) {
+  const boss = DUNGEON_BOSSES[e.id];
+  const attacks = Object.keys(ATTACK_NAMES).filter((k) => boss[k]).map((k) => ATTACK_NAMES[k]).join(' • ');
+  const mods = e.modifiers.map((id) => `<li><b>${DUNGEON_MODIFIERS[id].name}</b><span>${DUNGEON_MODIFIERS[id].desc}</span></li>`).join('');
+  const danger = game.hero.level < e.level ? `<b class="danger-badge">PERICOLO — Lv. consigliato ${e.level}</b>` : '';
+  const enter = game.dungeon
+    ? '<button class="game-btn btn-red" data-action="dquit">ABBANDONA</button>'
+    : `<button class="game-btn btn-green" data-action="denter" data-arg="${e.id}" ${state.key === 'locked' ? 'disabled' : ''}>${state.key === 'locked' ? `BLOCCATO: completa la precedente o raggiungi il Lv. ${e.level}` : 'ENTRA NEL DUNGEON'}</button>`;
+  return `
+    <div class="ddetail-body">
+      <div class="dhero" style="--theme:${e.theme.ring};background:${e.theme.floor}">
+        <div><h3>${e.name}</h3><span>Lv. ${e.level} • ${e.duration} secondi • ${state.label}</span></div>
+        ${danger}
+      </div>
+      <div class="boss-row">
+        <canvas class="boss-preview" width="120" height="110"></canvas>
+        <div><strong>${boss.name}</strong><span>${attacks}</span><ul class="modifier-list">${mods}</ul></div>
+      </div>
+      ${e.mode === 'team' ? partyHtml(game) : ''}
+      ${lootHtml(game, e, piece)}
+    </div>
+    <div class="ddetail-foot">
+      <button class="game-btn repeat-btn ${game.dungeonRepeat ? 'btn-gold' : ''}" data-action="drepeat" title="Dopo la vittoria rientra da solo in AFK">${game.dungeonRepeat ? '☑' : '☐'} Ripeti</button>
+      ${enter}
+    </div>`;
+}
+
+export function drawBossPreview(canvas, id) {
+  if (!canvas || canvas.dataset.boss === id) return;
+  canvas.dataset.boss = id;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const def = { ...DUNGEON_BOSSES[id], isBoss: false, level: EXPEDITION_BY_ID[id].level };
+  drawMob(ctx, {
+    def, radius: 30, x: canvas.width / 2, y: canvas.height / 2 + 9, angle: Math.PI / 2,
+    state: 'idle', homeX: 0, attackAnim: 0, hitFlash: 0, hp: 1, maxHp: 1,
+  }, 0, null);
+}

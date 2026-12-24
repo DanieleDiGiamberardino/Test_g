@@ -1,11 +1,12 @@
 import {
   ITEM_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
-  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE,
+  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
+import { formatNumber } from '../core/format.js';
 import { rollAffixes } from './AffixSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
-import { addItem, canAcceptItem, isProtected, shouldAutoSalvage } from './InventorySystem.js';
+import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
 import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
 
 const MAGNET_RANGE = 120;
@@ -15,7 +16,7 @@ export const isJackpot = (item) => item.rarity === 'legendary' || Boolean(item.s
 
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function createItem(game, { slot = null, rarity = 'common', level = 1, setId = null }) {
+export function createItem(game, { slot = null, rarity = 'common', level = 1, setId = null, fromDungeon = false }) {
   const set = setId ? ITEM_SETS[setId] : null;
   const slotId = slot || pickRandom(set ? Object.keys(set.pieces) : ITEM_SLOTS.map((s) => s.id));
   if (set) rarity = set.rarity;
@@ -23,7 +24,8 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
   const scale = rar.mult * (1 + ITEM_LEVEL_SCALING * (level - 1));
   const stats = {};
   for (const [key, base] of Object.entries(SLOT_STATS[slotId])) {
-    const value = base * scale * (BASE_ROLL.min + Math.random() * BASE_ROLL.spread);
+    const growth = key === 'hp' || key === 'attack' ? endgameScale(level) : 1;
+    const value = base * scale * growth * (BASE_ROLL.min + Math.random() * BASE_ROLL.spread);
     // Il critico è una frazione e la velocità non scala con il livello
     if (key === 'crit') stats[key] = Math.round(base * rar.mult * 1000) / 1000;
     else if (key === 'speed') stats[key] = Math.round(base * rar.mult);
@@ -36,8 +38,9 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
     level,
     name: set ? set.pieces[slotId] : ITEM_NAMES[slotId][RARITY_ORDER.indexOf(rarity)],
     stats,
-    affixes: rollAffixes(rar.affixes, rarity),
+    affixes: rollAffixes(rar.affixes, rarity, fromDungeon),
     locked: false,
+    ...(fromDungeon ? { fromDungeon: true } : {}),
     ...(set ? { setId } : {}),
   };
 }
@@ -74,10 +77,11 @@ export function dropItem(game, pos, item, { spread = 20, silent = false } = {}) 
 }
 
 // Prima i pezzi del set che il giocatore non possiede ancora
-export function pickSetSlot(game, setId) {
+export function pickSetSlot(game, setId, level = 0) {
   const slots = Object.keys(ITEM_SETS[setId].pieces);
   const owned = [...game.inventory, ...Object.values(game.equipped), ...game.drops.map((d) => d.item)];
-  const missing = slots.filter((slot) => !owned.some((i) => i?.setId === setId && i.slot === slot));
+  // Un pezzo di livello più basso conta come mancante: la spedizione più alta lo migliora
+  const missing = slots.filter((slot) => !owned.some((i) => i?.setId === setId && i.slot === slot && i.level >= level));
   return pickRandom(missing.length ? missing : slots);
 }
 
@@ -109,9 +113,9 @@ function collect(game, drop) {
     addFloatingText(game, hero.x, hero.y - 34, `+1 ${QUEST_ITEMS[drop.id].name}`, drop.color);
     onQuestItem(game, drop.id);
   } else if (shouldAutoSalvage(game, drop.item)) {
-    const { fragments } = RARITIES[drop.item.rarity];
+    const fragments = getSalvageValue(game, drop.item);
     game.fragments += fragments;
-    addFloatingText(game, hero.x, hero.y - 34, `Smontato +${fragments}◆`, '#c084fc');
+    addFloatingText(game, hero.x, hero.y - 34, `Smontato +${formatNumber(fragments)}◆`, '#c084fc');
   } else {
     addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color);
     addItem(game, drop.item);

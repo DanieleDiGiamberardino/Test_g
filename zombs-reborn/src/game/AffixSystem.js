@@ -1,15 +1,16 @@
 import {
-  AFFIXES, AFFIX_TIERS, SKILL_AFFIX, BASE_ROLL, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_LEVEL_SCALING,
+  AFFIXES, AFFIX_TIERS, SKILL_AFFIX, BASE_ROLL, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_LEVEL_SCALING, endgameScale,
 } from '../data/config.js';
 
 const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 // Chiavi tirabili su un oggetto di quella rarità, escluse quelle già presenti
-export function affixPool(rarity, takenKeys = []) {
+export function affixPool(rarity, takenKeys = [], dungeon = false) {
   const rank = RARITY_ORDER.indexOf(rarity);
   const skillsTaken = takenKeys.filter((k) => AFFIXES[k]?.skill).length;
   return Object.keys(AFFIXES).filter((key) => {
-    const { skill, minRarity } = AFFIXES[key];
+    const { skill, minRarity, dungeonOnly } = AFFIXES[key];
+    if (dungeonOnly && !dungeon) return false;
     if (takenKeys.includes(key)) return false;
     if (minRarity && rank < RARITY_ORDER.indexOf(minRarity)) return false;
     return !skill || skillsTaken < SKILL_AFFIX.maxPerItem;
@@ -23,10 +24,12 @@ export function rollAffix(key) {
   return { key, value: flat ? Math.round(value) : Math.round(value * 1000) / 1000 };
 }
 
-export function rollAffixes(count, rarity) {
+// Gli oggetti da dungeon hanno sempre almeno un affisso esclusivo
+export function rollAffixes(count, rarity, dungeon = false) {
   const affixes = [];
   while (affixes.length < count) {
-    const pool = affixPool(rarity, affixes.map((a) => a.key));
+    let pool = affixPool(rarity, affixes.map((a) => a.key), dungeon);
+    if (dungeon && !affixes.length) pool = pool.filter((key) => AFFIXES[key].dungeonOnly);
     if (!pool.length) break;
     affixes.push(rollAffix(pool[Math.floor(Math.random() * pool.length)]));
   }
@@ -51,8 +54,9 @@ function baseQualities(item) {
   const scale = RARITIES[item.rarity].mult * (1 + ITEM_LEVEL_SCALING * (item.level - 1));
   return Object.entries(SLOT_STATS[item.slot]).flatMap(([key, base]) => {
     if (BASE_ROLL.fixedStats.includes(key) || item.stats[key] === undefined) return [];
-    const lo = Math.round(base * scale * BASE_ROLL.min);
-    const hi = Math.round(base * scale * (BASE_ROLL.min + BASE_ROLL.spread));
+    const full = base * scale * (key === 'hp' || key === 'attack' ? endgameScale(item.level) : 1);
+    const lo = Math.round(full * BASE_ROLL.min);
+    const hi = Math.round(full * (BASE_ROLL.min + BASE_ROLL.spread));
     return hi > lo ? [clamp01((item.stats[key] - lo) / (hi - lo))] : [];
   });
 }

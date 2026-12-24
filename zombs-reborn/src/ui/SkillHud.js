@@ -1,6 +1,7 @@
 import { $, setHtml, setText } from './dom.js';
 import { SKILL_SVGS, UI_SVGS } from './icons.js';
 import { SKILLS } from '../data/config.js';
+import { formatNumber } from '../core/format.js';
 import { getSkillCost, getSkillCooldown, getSkillLevel, getVariant } from '../game/SkillSystem.js';
 
 export function renderSkillHud(game) {
@@ -8,7 +9,7 @@ export function renderSkillHud(game) {
   const { maxHp, maxMana } = hero.stats;
   $('orb-hp-fill').style.height = `${(Math.max(0, hero.hp) / maxHp) * 100}%`;
   $('orb-mana-fill').style.height = `${(hero.mana / maxMana) * 100}%`;
-  setText($('orb-hp-text'), `${Math.ceil(hero.hp)}/${maxHp}${hero.shield > 0 ? ` +${Math.ceil(hero.shield)}` : ''}`);
+  setText($('orb-hp-text'), `${formatNumber(Math.ceil(hero.hp))}/${formatNumber(maxHp)}${hero.shield > 0 ? ` +${formatNumber(Math.ceil(hero.shield))}` : ''}`);
   setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
 
   const costs = SKILLS.map((s) => getSkillCost(game, s.id));

@@ -3,6 +3,7 @@ import './ui/styles/hud.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/endgame.css';
+import './ui/styles/dungeon.css';
 import './ui/styles/gear.css';
 import './ui/styles/tracker.css';
 import './ui/styles/map.css';
@@ -25,8 +26,8 @@ import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
 import { travelTo } from './game/ZoneSystem.js';
 import { toggleMap } from './game/MapModel.js';
-import { enterDungeon, abandonDungeon } from './game/DungeonSystem.js';
-import { selectDungeonTier } from './ui/DungeonPanel.js';
+import { enterDungeon, abandonDungeon, toggleRepeat } from './game/DungeonSystem.js';
+import { selectDungeonMode, selectExpedition, selectSetPiece } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
 import { UI_SVGS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
@@ -106,8 +107,11 @@ const ACTIONS = {
   map: () => toggleMap(game, 'zone'),
   mtab: (tab) => { game.mapTab = tab; game.emitHud(); },
   travel: (id) => travelTo(game, id),
-  dtier: (tier) => { selectDungeonTier(Number(tier)); game.emitHud(); },
-  denter: (tier) => enterDungeon(game, Number(tier)),
+  dtab: (id) => { selectDungeonMode(id); game.emitHud(); },
+  dsel: (id) => { selectExpedition(id); game.emitHud(); },
+  dpiece: (slot) => { selectSetPiece(slot); game.emitHud(); },
+  drepeat: () => toggleRepeat(game),
+  denter: (id) => enterDungeon(game, id),
   dquit: () => abandonDungeon(game),
 };
 

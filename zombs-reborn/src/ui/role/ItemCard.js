@@ -1,9 +1,10 @@
 import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES } from '../../data/config.js';
-import { getSellValue, getItemPower } from '../../game/InventorySystem.js';
+import { getSellValue, getItemPower, getSalvageValue } from '../../game/InventorySystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
 import { UI_SVGS, SLOT_SVGS } from '../icons.js';
+import { formatNumber } from '../../core/format.js';
 import { STAT_LABELS, formatStat, formatAffix, affixText, itemColor, percent } from './shared.js';
 
 function delta(diff, shown) {
@@ -47,9 +48,9 @@ function affixSection(game, item, other, forge) {
     const tier = getAffixTier(a);
     const diff = other ? a.value - (theirs[a.key] || 0) : 0;
     return `
-      <li style="--tier:${tier.color}">
+      <li class="${AFFIXES[a.key].dungeonOnly ? 'dungeon-affix' : ''}" style="--tier:${tier.color}">
         <i class="diamond"></i>
-        <span title="${tier.name}">${affixText(a)} <small>${Math.round(getAffixQuality(a) * 100)}%</small></span>
+        <span title="${tier.name}">${affixText(a)} <small>${Math.round(getAffixQuality(a) * 100)}%</small>${AFFIXES[a.key].dungeonOnly ? ' <b class="dungeon-tag">Dungeon</b>' : ''}</span>
         ${delta(diff, formatAffix(a.key, Math.abs(diff)))}
         ${canForge ? reforgeButton(game, item, i) : ''}
       </li>`;
@@ -92,7 +93,7 @@ function actions(game, item, equipped) {
   return `
     <button class="game-btn btn-green" data-action="equip" data-arg="${item.uid}">EQUIPAGGIA</button>
     <button class="game-btn btn-gold" data-action="sell" data-arg="${item.uid}" ${off}>VENDI ${getSellValue(item)}G</button>
-    <button class="game-btn" data-action="salvage" data-arg="${item.uid}" ${off}>SMONTA ${RARITIES[item.rarity].fragments}◆</button>`;
+    <button class="game-btn" data-action="salvage" data-arg="${item.uid}" ${off}>SMONTA ${getSalvageValue(game, item)}◆</button>`;
 }
 
 // `interactive` = card con lucchetto, riforgia e azioni; `other` = pezzo con cui confrontare
@@ -109,7 +110,7 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
         <span class="card-ico">${SLOT_SVGS[item.slot]}</span>
         <div>
           <strong>${item.name}</strong>
-          <span class="hint">${RARITIES[item.rarity].name} • ${slot.name} • Lv.${item.level} • Potenza ${getItemPower(item)}${plus}</span>
+          <span class="hint">${RARITIES[item.rarity].name} • ${slot.name} • Lv.${item.level} • Potenza ${formatNumber(getItemPower(item))}${plus}</span>
         </div>
         ${lock}
       </header>

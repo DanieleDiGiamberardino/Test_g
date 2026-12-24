@@ -1,4 +1,4 @@
-import { WORLD_SIZE, DUNGEON } from '../../data/config.js';
+import { WORLD_SIZE, DUNGEON, EXPEDITION_BY_ID } from '../../data/config.js';
 import { getZone } from '../ZoneSystem.js';
 import { getQuestSpawn, getQuestExit } from '../QuestSystem.js';
 
@@ -44,7 +44,7 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     const a = DUNGEON.arena;
     ctx.fillStyle = '#0b1120';
     ctx.fillRect(0, 0, size, size);
-    dot(ctx, a.x * s, a.y * s, a.radius * s, '#3b2a5c');
+    dot(ctx, a.x * s, a.y * s, a.radius * s, EXPEDITION_BY_ID[game.dungeon.id].theme.floor);
   } else ctx.drawImage(renderer.minimapBg, 0, 0);
 
   // Cerchio giallo sull'obiettivo, o sul varco che porta alla sua zona

@@ -1,15 +1,18 @@
 import { AFFIXES, RARITIES, ITEM_SETS } from '../../data/config.js';
 import { getAffixTier } from '../../game/AffixSystem.js';
 import { SLOT_SVGS, UI_SVGS } from '../icons.js';
+import { formatNumber } from '../../core/format.js';
 
 export const STAT_LABELS = { attack: 'Attacco', defense: 'Difesa', hp: 'HP', mana: 'Mana', crit: 'Critico', speed: 'Velocità' };
 
 export const percent = (v) => `${(v * 100).toFixed(1)}%`;
-export const formatStat = (key, value) => (key === 'crit' ? percent(value) : Math.round(value));
+export const formatStat = (key, value) => (key === 'crit' ? percent(value) : formatNumber(value));
 export const formatAffix = (key, value) => (AFFIXES[key].flat ? Math.round(value) : percent(value));
 export const affixText = (a) => (AFFIXES[a.key].skill
   ? `+${a.value} ${AFFIXES[a.key].name}`
-  : `${AFFIXES[a.key].name} ${formatAffix(a.key, a.value)}`);
+  : AFFIXES[a.key].dungeonOnly
+    ? `+${formatAffix(a.key, a.value)} ${AFFIXES[a.key].name}`
+    : `${AFFIXES[a.key].name} ${formatAffix(a.key, a.value)}`);
 
 export function itemColor(item) {
   return RARITIES[item.rarity].color;

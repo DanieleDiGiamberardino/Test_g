@@ -2,6 +2,7 @@ import { BLEED, PULL } from '../data/config.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { resolveCollisions } from './WorldSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
+import { formatNumber } from '../core/format.js';
 
 // Le cariche si accumulano solo fino a `maxStacks` della fonte che le applica
 export function applyBleed(mob, maxStacks = 1) {
@@ -20,6 +21,7 @@ export function applyStun(mob, seconds) {
 export function updateStatusEffects(game, dt) {
   for (const m of game.mobs) {
     if (m.ash > 0) m.ash -= dt;
+    if (m.mark > 0) m.mark -= dt;
     if (m.dead || !m.bleed) continue;
     m.bleed.time -= dt;
     m.bleed.tick -= dt;
@@ -46,7 +48,7 @@ export function absorbWithShield(game, dmg) {
   if (hero.shield <= 0) return dmg;
   const absorbed = Math.min(hero.shield, dmg);
   hero.shield -= absorbed;
-  addFloatingText(game, hero.x + 16, hero.y - 30, `(${absorbed})`, '#7dd3fc');
+  addFloatingText(game, hero.x + 16, hero.y - 30, `(${formatNumber(absorbed)})`, '#7dd3fc');
   return dmg - absorbed;
 }
 

@@ -1,4 +1,6 @@
-import { MAX_HERO_LEVEL, PARAGON_NODES, getXpForLevel, getParagonXp, getParagonResetCost } from '../data/config.js';
+import {
+  MAX_HERO_LEVEL, PARAGON_UNLOCK_LEVEL, PARAGON_SHARE, PARAGON_NODES, getXpForLevel, getParagonXp, getParagonResetCost,
+} from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 
@@ -6,17 +8,33 @@ export function getXpNeeded(game) {
   return game.hero.level < MAX_HERO_LEVEL ? getXpForLevel(game.hero.level) : getParagonXp(game.paragon.level);
 }
 
-// Consuma l'XP accumulata: prima i livelli, poi i Paragon. Nessun effetto collaterale.
-export function applyXp(hero, paragon) {
+// Barra mostrata nell'HUD: livelli fino al massimo, poi Paragon
+export function getXpProgress(game) {
+  const xp = game.hero.level < MAX_HERO_LEVEL ? game.hero.xp : Math.floor(game.paragon.xp);
+  return { xp, needed: getXpNeeded(game) };
+}
+
+// Quota Paragon di un guadagno, rapportata al Lv. 30: senza, al salire della curva darebbe centinaia di Stelle
+export function paragonShare(level, amount) {
+  if (level < PARAGON_UNLOCK_LEVEL) return 0;
+  const share = level >= MAX_HERO_LEVEL ? 1 : PARAGON_SHARE;
+  return amount * share * getXpForLevel(PARAGON_UNLOCK_LEVEL) / getXpForLevel(Math.min(level, MAX_HERO_LEVEL));
+}
+
+// Accredita l'XP e consuma le due barre. Nessun altro effetto collaterale.
+export function applyXp(hero, paragon, gained = 0) {
   let levels = 0;
   let stars = 0;
+  paragon.xp += paragonShare(hero.level, gained);
+  hero.xp += gained;
   while (hero.level < MAX_HERO_LEVEL && hero.xp >= getXpForLevel(hero.level)) {
     hero.xp -= getXpForLevel(hero.level);
     hero.level += 1;
     levels += 1;
   }
-  while (hero.level >= MAX_HERO_LEVEL && hero.xp >= getParagonXp(paragon.level)) {
-    hero.xp -= getParagonXp(paragon.level);
+  if (hero.level >= MAX_HERO_LEVEL) hero.xp = 0;
+  while (paragon.xp >= getParagonXp(paragon.level)) {
+    paragon.xp -= getParagonXp(paragon.level);
     paragon.level += 1;
     stars += 1;
   }
@@ -68,5 +86,6 @@ export function sanitizeParagon(data) {
     const rank = Math.min(n.maxRank, Math.floor(Number(data?.ranks?.[n.id]) || 0));
     if (rank > 0) ranks[n.id] = rank;
   }
-  return { level, ranks: getSpent(ranks) > level ? {} : ranks };
+  const xp = Math.max(0, Number(data?.xp) || 0);
+  return { level, ranks: getSpent(ranks) > level ? {} : ranks, xp };
 }

@@ -1,3 +1,5 @@
+import { DUNGEON_SETS, DUNGEON_SET_LORE } from './dungeonSets.js';
+
 export const ITEM_SLOTS = [
   { id: 'weapon', name: 'Arma' },
   { id: 'helm', name: 'Elmo' },
@@ -52,6 +54,11 @@ export const AFFIXES = {
   bossDamage: { name: 'Danno ai Boss', min: 0.05, max: 0.14, power: 150 },
   thorns:     { name: 'Spine (riflesso danni)', min: 0.05, max: 0.12, power: 150 },
   manaOnKill: { name: 'Mana per Uccisione', min: 1, max: 4, power: 5, flat: true },
+  // Esclusivi degli oggetti da Dungeon
+  xpPct:       { name: 'XP', min: 0.03, max: 0.08, power: 100, dungeonOnly: true },
+  goldPct:     { name: 'Oro', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
+  fragmentPct: { name: 'Frammenti', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
+  dropRate:    { name: 'Drop e Fortuna', min: 0.03, max: 0.08, power: 120, dungeonOnly: true },
   // Affissi di classe: +N livelli skill, solo dalla rarità `minRarity` in su
   skillCleave:    { name: 'Fendente', min: 1, max: 2, power: 100, flat: true, skill: 'cleave', minRarity: 'epic' },
   skillCharge:    { name: 'Carica', min: 1, max: 2, power: 100, flat: true, skill: 'charge', minRarity: 'epic' },
@@ -78,6 +85,7 @@ export const AFFIX_TIERS = [
 export const BASE_ROLL = { min: 0.9, spread: 0.2, fixedStats: ['crit', 'speed'] };
 
 export const ITEM_LORE = {
+  ...DUNGEON_SET_LORE,
   'Mietitrice di Stelle': 'Forgiata dal ferro caduto dal cielo sopra Lightshire. Di notte la lama ronza piano.',
   'Elmo del Primo Re': 'Il primo sovrano lo indossò il giorno in cui tracciò i confini delle campagne.',
   'Corazza dell’Aurora': 'Si dice che scaldi chi la porta finché il sole non torna a sorgere.',
@@ -95,6 +103,7 @@ export const ITEM_LORE = {
 };
 
 export const ITEM_SETS = {
+  ...DUNGEON_SETS,
   ratkin_king: {
     id: 'ratkin_king',
     name: 'Set del Re dei Ratkin',

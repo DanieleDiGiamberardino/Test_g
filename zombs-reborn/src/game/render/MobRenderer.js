@@ -116,6 +116,14 @@ export function drawMob(ctx, m, now, hero) {
     ctx.arc(m.x - bw / 2 - 7, by + 2 + Math.sin(now * 9) * 1.5, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
+  // Marchiato dal Set del Conquistatore
+  if (m.mark > 0) {
+    ctx.strokeStyle = '#34d399';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, r + 5, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   if (m.stun > 0) {
     ctx.fillStyle = '#facc15';
     for (let i = 0; i < 3; i++) {

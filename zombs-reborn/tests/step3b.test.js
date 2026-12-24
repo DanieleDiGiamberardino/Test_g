@@ -59,38 +59,34 @@ test('economia: Enhance ×1,22 e oro ×1,10 per livello del nemico', () => {
   assert.equal(game.gold - gold, Math.round(110 * 1.1 ** 6));
 });
 
-test('dungeon: nemici di Lv. 30 con scala 1,22 / 1,15 per tier', () => {
-  const t1 = scaleEnemy(config.MYTHIC_BOSS, 1);
-  const t2 = scaleEnemy(config.MYTHIC_BOSS, 2);
-  assert.equal(t1.level, 30);
-  assert.ok(Math.abs(t2.hp / t1.hp - 1.22) < 0.001);
-  assert.ok(Math.abs(t2.damage / t1.damage - 1.15) < 0.01);
+test('dungeon: la Cripta usa nemici di Lv. 30 sulla curva ×1,12', () => {
+  const { crypt } = config.EXPEDITION_BY_ID;
+  const boss = scaleEnemy(config.MYTHIC_BOSS, crypt);
+  assert.equal(boss.level, 30);
+  assert.equal(boss.hp, Math.round(config.DUNGEON_ENEMIES.mythic_boss.hp * 1.12 ** 29));
 });
 
 // Run completa in AFK. L'eroe sotto il 25 entra per forzatura: qui si prova il contenuto, non il cancello
-function dungeonRun({ level, rarity, enhance, tier, modifier, seed }) {
+function dungeonRun({ level, rarity, enhance, modifier, seed }) {
   seedRandom(seed);
   const game = newGame(level);
   for (const { id } of config.ITEM_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity, level });
   for (const id of Object.keys(game.enhance)) game.enhance[id] = enhance;
   game.hero.level = Math.max(level, config.DUNGEON.unlockLevel);
-  game.bestTier = tier - 1;
-  assert.ok(enterDungeon(game, tier));
+  assert.ok(enterDungeon(game, 'crypt'));
   game.hero.level = level;
   refill(game);
   game.dungeon.modifiers = [modifier];
   toggleAuto(game, true);
   run(game, 100, () => !game.dungeon);
-  return game.bestTier === tier;
+  return Boolean(game.dungeonClears.crypt);
 }
 
-test('Lv. 30 equipaggiato batte il Boss Mitico Tier 1, Lv. 15 no (né il Tier 3)', () => {
+test('Lv. 30 equipaggiato batte la Cripta, Lv. 15 no', () => {
   for (const modifier of Object.keys(config.DUNGEON_MODIFIERS)) {
-    const strong = { level: 30, rarity: 'epic', enhance: 8, tier: 1, modifier, seed: 11 };
-    const weak = { level: 15, rarity: 'epic', enhance: 8, modifier, seed: 11 };
+    const strong = { level: 30, rarity: 'epic', enhance: 8, modifier, seed: 11 };
     assert.ok(dungeonRun(strong), `Lv.30 ${modifier}`);
-    assert.equal(dungeonRun({ ...weak, tier: 1 }), false, `Lv.15 T1 ${modifier}`);
-    assert.equal(dungeonRun({ ...weak, tier: 3 }), false, `Lv.15 T3 ${modifier}`);
+    assert.equal(dungeonRun({ ...strong, level: 15 }), false, `Lv.15 ${modifier}`);
   }
 });
 

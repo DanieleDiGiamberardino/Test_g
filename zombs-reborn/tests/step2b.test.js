@@ -17,7 +17,6 @@ const { learnStar, resetStars, getStarPoints, getXpNeeded } = await import('../s
 const { registerKill } = await import('../src/game/BestiarySystem.js');
 const { startReforge, resolveReforge, getReforgeCost } = await import('../src/game/ReforgeSystem.js');
 const { enterDungeon, abandonDungeon, scaleEnemy } = await import('../src/game/DungeonSystem.js');
-const { getDungeonModifiers } = await import('../src/game/DungeonModifiers.js');
 const { damageMob } = await import('../src/game/CombatSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
 const { orderAt } = await import('../src/game/InteractionSystem.js');
@@ -45,7 +44,7 @@ function run(game, seconds, until = () => false) {
 
 // Eroe di fine gioco: Lv. 30 con set del Re e potenziamenti
 function maxHero(game) {
-  gainXp(game, 200000);
+  game.hero.level = 30;
   for (const slot of ['helm', 'armor', 'pants', 'boots']) game.equipped[slot] = createItem(game, { slot, setId: 'ratkin_king', level: 30 });
   game.equipped.weapon = createItem(game, { slot: 'weapon', rarity: 'legendary', level: 30 });
   for (const slot of Object.keys(game.enhance)) game.enhance[slot] = 10;
@@ -66,22 +65,26 @@ test('curva XP: invariata fino a 10, poi ×1,10', () => {
   assert.equal(config.getXpForLevel(10), Math.round(90 * 1.42 ** 9));
   assert.equal(config.getXpForLevel(11), Math.round(90 * 1.42 ** 9 * 1.1));
   let total = 0;
-  for (let l = 1; l < config.MAX_HERO_LEVEL; l++) total += config.getXpForLevel(l);
+  for (let l = 1; l < 30; l++) total += config.getXpForLevel(l);
   assert.ok(total > 100000 && total < 150000, `totale=${total}`);
 });
 
-test('Lv. 30: l’XP in eccesso diventa Paragon e le Stelle alzano le stat', () => {
+test('al livello massimo l’XP diventa Paragon e le Stelle alzano le stat', () => {
   const game = newGame();
-  gainXp(game, 200000);
-  assert.equal(game.hero.level, 30);
+  game.hero.level = config.MAX_HERO_LEVEL;
+  refreshHeroStats(game);
+  gainXp(game, 5e7);
+  assert.equal(game.hero.level, config.MAX_HERO_LEVEL);
   assert.ok(game.paragon.level > 0);
   assert.equal(getXpNeeded(game), config.getParagonXp(game.paragon.level));
-  assert.ok(game.hero.xp < getXpNeeded(game));
+  assert.ok(game.paragon.xp < getXpNeeded(game));
 
   const level = game.paragon.level;
-  gainXp(game, config.getParagonXp(level));
+  game.paragon.xp = 0;
+  const ratio = config.getXpForLevel(config.MAX_HERO_LEVEL) / config.getXpForLevel(30);
+  gainXp(game, config.getParagonXp(level) * ratio * 1.001);
   assert.equal(game.paragon.level, level + 1);
-  assert.equal(game.hero.level, 30);
+  assert.equal(game.hero.level, config.MAX_HERO_LEVEL);
 
   const before = computeHeroStats(game);
   assert.ok(learnStar(game, 'star_attack'));
@@ -171,18 +174,19 @@ test('Dungeon: vittoria, premi e mondo ripristinato', () => {
   game.quest = { index: 0, progress: 0 };
   const world = { mobs: game.mobs, nodes: game.nodes, packs: game.packs };
   const { gold, fragments, bossKills, pendingDrafts } = game;
-  assert.equal(enterDungeon(game, 2), false, 'tier bloccato');
-  assert.ok(enterDungeon(game, 1));
+  const { crypt } = config.EXPEDITION_BY_ID;
+  assert.equal(enterDungeon(game, 'den'), false, 'spedizione bloccata');
+  assert.ok(enterDungeon(game, 'crypt'));
   assert.notEqual(game.mobs, world.mobs);
   assert.equal(game.nodes.length, 0);
   toggleAuto(game, true);
   run(game, 95, () => !game.dungeon);
   assert.equal(game.dungeon, null);
-  assert.equal(game.bestTier, 1);
+  assert.deepEqual(game.dungeonClears, { crypt: 1 });
   assert.equal(game.mobs, world.mobs);
   assert.equal(game.nodes, world.nodes);
-  assert.equal(game.gold, gold + config.DUNGEON_REWARDS.gold(1));
-  assert.ok(game.fragments >= fragments + config.DUNGEON_REWARDS.fragments(1));
+  assert.equal(game.gold, gold + crypt.gold);
+  assert.ok(game.fragments >= fragments + crypt.fragments);
   assert.ok(game.inventory.length >= 2);
   assert.ok(game.inventory.every((i) => ['rare', 'epic', 'legendary'].includes(i.rarity)));
   assert.equal(game.bestiary.mythic_boss, 1);
@@ -201,7 +205,7 @@ test('Dungeon: sconfitta, timeout e abbandono senza penalità', () => {
   refreshHeroStats(game);
   const check = () => {
     assert.equal(game.dungeon, null);
-    assert.equal(game.bestTier, 0);
+    assert.deepEqual(game.dungeonClears, {});
     assert.equal(game.gold, 500);
     assert.equal(game.inventory.length, inventory);
     assert.equal(game.hero.dead, false);
@@ -211,34 +215,28 @@ test('Dungeon: sconfitta, timeout e abbandono senza penalità', () => {
     assert.ok(game.mobs.length > 20);
   };
 
-  enterDungeon(game, 1);
+  enterDungeon(game, 'crypt');
   damageHero(game, 1e6);
   run(game, 0.1);
   check();
 
-  enterDungeon(game, 1);
+  enterDungeon(game, 'crypt');
   game.dungeon.time = 0.04;
   run(game, 0.1);
   check();
 
-  enterDungeon(game, 1);
+  enterDungeon(game, 'crypt');
   abandonDungeon(game);
   check();
 });
 
-test('Dungeon: scala, modificatori e salvataggio a metà run', () => {
+test('Dungeon: cancello di livello e salvataggio a metà run', () => {
   const game = newGame();
-  const wolf = config.ENEMY_TYPES.wolf;
-  assert.equal(enterDungeon(game, 1), false, 'sotto il Lv. 25 il portale è chiuso');
+  assert.equal(enterDungeon(game, 'crypt'), false, 'sotto il Lv. 25 il portale è chiuso');
   game.hero.level = config.DUNGEON.unlockLevel;
-  assert.ok(scaleEnemy(wolf, 5).hp > scaleEnemy(wolf, 1).hp * 2);
-  assert.ok(scaleEnemy(wolf, 5).damage > scaleEnemy(wolf, 1).damage);
-  assert.equal(getDungeonModifiers(game.worldSeed, 4).length, 1);
-  assert.equal(new Set(getDungeonModifiers(game.worldSeed, 5)).size, 2);
-  assert.deepEqual(getDungeonModifiers(game.worldSeed, 7), getDungeonModifiers(game.worldSeed, 7));
 
   Object.assign(game.hero, { x: config.ZONE.village.x + 40, y: config.ZONE.village.y });
-  enterDungeon(game, 1);
+  enterDungeon(game, 'crypt');
   saveGame(game);
   const saved = JSON.parse(store.get('idle_rpg_save_v1'));
   assert.equal(saved.hero.x, config.ZONE.village.x + 40);
@@ -250,7 +248,7 @@ test('Dungeon: scala, modificatori e salvataggio a metà run', () => {
 test('Dungeon: ogni modificatore ha effetto', () => {
   const game = newGame();
   maxHero(game);
-  enterDungeon(game, 1);
+  enterDungeon(game, 'crypt');
   game.dungeon.modifiers = ['explosive', 'frenzy', 'boss_regen', 'poison'];
   const [first, second] = game.mobs;
   second.hp = second.maxHp * 0.2;
@@ -261,7 +259,7 @@ test('Dungeon: ogni modificatore ha effetto', () => {
   run(game, 0.1);
   assert.ok(second.frenzied);
   assert.ok(second.def.speed > config.ENEMY_TYPES.ratkin.speed);
-  assert.equal(second.def.level, config.DUNGEON.level);
+  assert.equal(second.def.level, config.EXPEDITION_BY_ID.crypt.level);
   const hp = game.hero.hp;
   Object.assign(game.hero, { x: first.x, y: first.y });
   game.mobs.forEach((m) => { m.stun = 99; });
@@ -295,9 +293,9 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   assert.deepEqual(game.talents, {}, 'vecchi talenti azzerati');
   assert.deepEqual(game.autoSalvage, old.autoSalvage);
   assert.deepEqual(game.quest, old.quest);
-  assert.deepEqual(game.paragon, { level: 0, ranks: {} });
+  assert.deepEqual(game.paragon, { level: 0, ranks: {}, xp: 0 });
   assert.deepEqual(game.bestiary, { ratkin_king: old.bossKills });
-  assert.equal(game.bestTier, 0);
+  assert.deepEqual(game.dungeonClears, {});
   assert.equal(JSON.parse(store.get('idle_rpg_save_v1_pre2b')).hero.level, old.hero.level);
 });
 
@@ -306,17 +304,14 @@ test('migrazione: eroe oltre il 30 e Fase 1', () => {
   old.hero = { ...old.hero, level: 33, xp: 100 };
   old.talents = { bas_hp: 5, bas_def: 5, fury_speed: 5, fury_crit: 5, war_mana: 5, war_cdr: 5, bas_leech: 2 };
   const game = loadRaw(old);
-  assert.equal(game.hero.level, 30);
-  let excess = 100;
-  for (let l = 30; l < 33; l++) excess += config.getXpForLevel(l);
-  let total = game.hero.xp;
-  for (let l = 0; l < game.paragon.level; l++) total += config.getParagonXp(l);
-  assert.equal(total, excess);
+  // Col cap a 80 un eroe oltre il 30 conserva il suo livello
+  assert.equal(game.hero.level, 33);
+  assert.equal(game.hero.xp, 100);
   assert.deepEqual(game.talents, {}, 'punti restituiti');
 
   const fase1 = loadRaw(fixture('save-fase1'));
   assert.equal(fase1.hasSave, true);
-  assert.deepEqual(fase1.paragon, { level: 0, ranks: {} });
+  assert.deepEqual(fase1.paragon, { level: 0, ranks: {}, xp: 0 });
   assert.ok(store.has('idle_rpg_save_v1_pre2a') && store.has('idle_rpg_save_v1_pre2b'));
 });
 

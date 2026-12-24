@@ -1,4 +1,4 @@
-import { WORLD_SIZE } from '../data/config.js';
+import { WORLD_SIZE, EXPEDITION_BY_ID } from '../data/config.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
@@ -61,7 +61,7 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(-camX, -camY);
-    if (game.dungeon) drawArena(ctx, now);
+    if (game.dungeon) drawArena(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, now);
     else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));

@@ -3,6 +3,7 @@ import {
 } from '../../data/config.js';
 import { isUpgrade, getSellableCommons, getSellValue } from '../../game/InventorySystem.js';
 import { slotButton } from './shared.js';
+import { formatNumber } from '../../core/format.js';
 
 // Disposizione del paperdoll: tre slot per lato
 const LEFT_SLOTS = ['helm', 'armor', 'pants'];
@@ -46,7 +47,7 @@ export function inventoryTabHtml(game) {
       <div class="doll-center">
         <button class="game-btn" data-action="stats">STATS</button>
         <canvas class="hero-preview" width="170" height="170"></canvas>
-        <span class="cp">CP <b>${game.hero.stats.cp}</b></span>
+        <span class="cp">CP <b>${formatNumber(game.hero.stats.cp)}</b></span>
       </div>
       ${dollColumn(game, RIGHT_SLOTS)}
     </div>

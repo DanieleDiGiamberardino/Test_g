@@ -1,27 +1,29 @@
 import { DUNGEON } from '../../data/config.js';
 
-export function drawArena(ctx, now) {
+export function drawArena(ctx, theme, now) {
   const a = DUNGEON.arena;
-  ctx.fillStyle = '#2a2140';
+  ctx.fillStyle = theme.floor;
   ctx.beginPath();
   ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
   ctx.fill();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = 'rgba(192, 132, 252, 0.18)';
+  ctx.strokeStyle = theme.ring;
+  ctx.globalAlpha = 0.2;
   for (let r = 140; r < a.radius; r += 140) {
     ctx.beginPath();
     ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
   ctx.lineWidth = 14;
-  ctx.strokeStyle = '#7e22ce';
+  ctx.strokeStyle = theme.border;
+  ctx.beginPath();
+  ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([26, 22]);
   ctx.lineDashOffset = -now * 30;
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#f0abfc';
-  ctx.beginPath();
-  ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
+  ctx.strokeStyle = theme.accent;
   ctx.stroke();
   ctx.setLineDash([]);
 }

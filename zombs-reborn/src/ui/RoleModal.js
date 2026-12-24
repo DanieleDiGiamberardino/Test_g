@@ -1,5 +1,5 @@
 import { $, setHtml, show } from './dom.js';
-import { MAX_HERO_LEVEL } from '../data/config.js';
+import { PARAGON_UNLOCK_LEVEL } from '../data/config.js';
 import { UI_SVGS } from './icons.js';
 import { getPendingRows } from '../game/TalentSystem.js';
 import { inventoryTabHtml } from './role/InventoryTab.js';
@@ -9,16 +9,18 @@ import { skillTabHtml } from './role/SkillTab.js';
 import { starTabHtml } from './role/StarTab.js';
 import { getStarPoints } from '../game/ParagonSystem.js';
 import { drawHeroPreview } from './HeroPreview.js';
+import { formatNumber } from '../core/format.js';
 
 const TABS = [
   { id: 'gear', label: 'Equip', render: inventoryTabHtml },
   { id: 'skills', label: 'Skill', render: skillTabHtml },
   { id: 'enhance', label: 'Enhance', render: enhanceTabHtml },
   { id: 'talents', label: 'Talenti', render: talentTabHtml },
-  { id: 'stars', label: 'Stelle', render: starTabHtml, unlockLevel: MAX_HERO_LEVEL },
+  { id: 'stars', label: 'Stelle', render: starTabHtml, unlockLevel: PARAGON_UNLOCK_LEVEL },
 ];
 
 let activeTab = 'gear';
+let renderedTab = null;
 
 export function selectTab(id) {
   if (TABS.some((t) => t.id === id)) activeTab = id;
@@ -29,7 +31,9 @@ function signature(game) {
   return JSON.stringify([
     activeTab, game.overlay?.uid, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
-    game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon,
+    game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
+    // La barra Paragon cambia a ogni uccisione: ridisegna solo dove si vede
+    activeTab === 'stars' && Math.floor(game.paragon.xp),
   ]);
 }
 
@@ -41,6 +45,8 @@ export function renderRoleModal(game) {
   // Una nuova partita può trovare selezionato un tab ora bloccato
   if (isLocked(TABS.find((t) => t.id === activeTab))) activeTab = 'gear';
 
+  // Scorre solo il corpo: il ridisegno conserva la posizione, il cambio tab riparte dall'alto
+  const scroll = renderedTab === activeTab ? el.querySelector('.role-body')?.scrollTop || 0 : 0;
   setHtml(el, signature(game), () => {
     const badges = { talents: getPendingRows(game), stars: getStarPoints(game) };
     const tabs = TABS.map((t) => (isLocked(t)
@@ -50,9 +56,12 @@ export function renderRoleModal(game) {
       </button>`)).join('');
     const tab = TABS.find((t) => t.id === activeTab);
     return `
-      <header><h2>SCHEDA PERSONAGGIO</h2><span>${game.gold} Oro • ${game.fragments} ◆</span><button class="close-btn" data-action="battle">✕</button></header>
+      <header><h2>SCHEDA PERSONAGGIO</h2><span>${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆</span><button class="close-btn" data-action="battle">✕</button></header>
       <nav class="role-tabs">${tabs}</nav>
-      ${tab.render(game)}`;
+      <div class="role-body">${tab.render(game)}</div>`;
   });
+  renderedTab = activeTab;
+  const body = el.querySelector('.role-body');
+  if (body && body.scrollTop !== scroll) body.scrollTop = scroll;
   if (activeTab === 'gear') drawHeroPreview(el.querySelector('.hero-preview'), game);
 }

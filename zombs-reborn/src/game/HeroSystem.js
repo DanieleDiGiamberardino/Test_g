@@ -1,5 +1,5 @@
 import {
-  HERO, SKILLS, SKILL_BY_ID, AFFIXES, STAT_CAPS, DUNGEON,
+  HERO, SKILLS, SKILL_BY_ID, AFFIXES, STAT_CAPS, endgameScale, SET_TUNING,
 } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
 import { getZone } from './ZoneSystem.js';
@@ -15,12 +15,15 @@ import { spawnFx } from './VisualFx.js';
 import { saveGame } from './SaveSystem.js';
 import { applyXp } from './ParagonSystem.js';
 import { onHeroHit } from './DungeonModifiers.js';
+import { updateSetTimers } from './SetEffects.js';
 import { defenseReduction, levelPenalty } from './DamageSystem.js';
+import { formatNumber } from '../core/format.js';
 
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
   dash: null, spin: null, shield: 0, shieldTime: 0, shieldCd: 0, lastStand: 0, reflexCd: 0,
   empowered: false, sweep: false, swings: 0, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
+  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0,
 });
 
 export function computeHeroStats(game) {
@@ -31,7 +34,10 @@ export function computeHeroStats(game) {
   const cry = (game.hero.buffTimer > 0 && SKILL_BY_ID.warcry.variants.find((v) => v.id === game.hero.buffVariant)) || {};
   const spinSpeed = game.hero.spin?.speedPct || 0;
   const total = {};
-  for (const k of Object.keys(HERO.base)) total[k] = HERO.base[k] + HERO.perLevel[k] * lv;
+  const growth = endgameScale(game.hero.level);
+  for (const k of Object.keys(HERO.base)) {
+    total[k] = (HERO.base[k] + HERO.perLevel[k] * lv) * (k === 'hp' || k === 'attack' ? growth : 1);
+  }
   total.speed = 0;
   for (const [slot, item] of Object.entries(game.equipped)) {
     if (!item) continue;
@@ -39,10 +45,12 @@ export function computeHeroStats(game) {
   }
 
   const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
-  const maxHp = Math.round((total.hp + rs.bonusHp) * (1 + b.hpPct) * game.prog.getMods().hpMult);
+  const maxHp = Math.round((total.hp + rs.bonusHp * growth) * (1 + b.hpPct) * game.prog.getMods().hpMult);
   // Bucket Bonus%: artefatti, attackPct e Grido si sommano
   const basePct = rs.heroDmgBonus + b.attackPct;
-  const damagePct = basePct + buff - 1;
+  const { hunter, eclipse } = SET_TUNING;
+  const stacks = game.hero.hunterStacks || 0;
+  const damagePct = basePct + buff - 1 + stacks * hunter.attack + (game.hero.eclipseTime > 0 ? eclipse.attack : 0);
   const attack = Math.round(total.attack * (1 + damagePct));
   const defense = Math.round(total.defense * (1 + b.defensePct));
   const maxMana = Math.round(total.mana * (1 + b.maxManaPct));
@@ -56,8 +64,8 @@ export function computeHeroStats(game) {
     maxHp, maxMana, attack, defense, crit, cp, damagePct,
     baseAttack: total.attack,
     speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct + (cry.speedPct || 0) + spinSpeed)),
-    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0))),
-    cooldownMult: rs.cooldownMult * (1 - b.cdr),
+    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0) + stacks * hunter.atkSpeed)),
+    cooldownMult: rs.cooldownMult * (1 - b.cdr) * (1 - b.setCdr),
     manaRegen: HERO.manaRegen + b.manaRegen,
     thorns: b.thorns + (cry.thorns || 0),
     critDamage: b.critDamage + (game.hero.buffTimer > 0 ? b.cryCritDamage : 0),
@@ -86,7 +94,7 @@ export function damageHero(game, raw, source = null) {
   const hero = game.hero;
   if (hero.dead) return;
   // Veleno ed esplosioni non hanno una fonte: nel dungeon contano al suo livello
-  const level = source?.def.level ?? (game.dungeon ? DUNGEON.level : hero.level);
+  const level = source?.def.level ?? (game.dungeon ? game.dungeon.level : hero.level);
   const reduction = defenseReduction(hero.stats.defense, level);
   const dmg = Math.max(1, Math.round(raw * levelPenalty(level, hero.level).taken * (1 - reduction)));
   const taken = absorbWithShield(game, dmg);
@@ -95,7 +103,7 @@ export function damageHero(game, raw, source = null) {
   hero.combatTimer = 4;
   game.sound.playPlayerHurt();
   addShake(game, 5);
-  if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${taken}`, '#f87171', 1, 'hurt');
+  if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${formatNumber(taken)}`, '#f87171', 1, 'hurt');
   reflectThorns(game, source, dmg);
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
@@ -130,14 +138,14 @@ function respawn(game) {
 
 export function gainXp(game, amount) {
   const hero = game.hero;
-  hero.xp += Math.round(amount);
-  const { levels, stars } = applyXp(hero, game.paragon);
+  const gained = Math.round(amount * (1 + (hero.stats?.xpPct || 0)));
+  const { levels, stars } = applyXp(hero, game.paragon, gained);
   if (stars > 0) {
     game.sound.playLevelUp();
     game.pushToast(`PARAGON ${game.paragon.level}`, `+${stars} Punto Stella`);
     saveGame(game);
   }
-  if (levels === 0) return;
+  if (levels === 0) return gained;
 
   refreshHeroStats(game);
   hero.hp = hero.stats.maxHp;
@@ -150,6 +158,7 @@ export function gainXp(game, amount) {
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
   checkQuestState(game);
   saveGame(game);
+  return gained;
 }
 
 function updateTimers(game, dt) {
@@ -170,6 +179,7 @@ function updateTimers(game, dt) {
   hero.mana = Math.min(s.maxMana, hero.mana + s.manaRegen * dt);
   updateShield(game, dt);
   updateTalentTimers(game, dt);
+  updateSetTimers(game, dt);
   updateSpin(game, dt);
   if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt, { show: false });
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt, { show: false });

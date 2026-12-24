@@ -1,5 +1,5 @@
 import {
-  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
+  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
@@ -16,6 +16,7 @@ import { dropItem } from './LootSystem.js';
 import { sanitizeSkillVariants } from './SkillSystem.js';
 import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
+import { needsMigration6, backup6, migrate6 } from './Migration6.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
@@ -51,7 +52,7 @@ export function saveGame(game) {
     talents: game.talents,
     paragon: game.paragon,
     bestiary: game.bestiary,
-    dungeon: { bestTier: game.bestTier },
+    dungeon: { cleared: game.dungeonClears, repeat: game.dungeonRepeat },
     autoSalvage: game.autoSalvage,
     presets: game.presets,
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
@@ -92,6 +93,7 @@ export function loadGame(game) {
   if (d.presets === undefined) Save.preserve(PRE_3_KEY, d);
   if (needsMigration3b(d)) backup3b(d);
   if (needsMigration4(d)) backup4(d);
+  if (needsMigration6(d)) backup6(d);
   try {
     initState(game, d.worldSeed);
     game.gold = num(d.gold, 0);
@@ -120,9 +122,15 @@ export function loadGame(game) {
     game.paragon = sanitizeParagon(d.paragon);
     // Eroi oltre il livello massimo: l'XP in eccesso diventa Paragon
     for (; h.level > MAX_HERO_LEVEL; h.level--) h.xp += getXpForLevel(h.level - 1);
+    if (needsMigration6(d)) migrate6(game, d);
+    else {
+      for (const [id, n] of Object.entries(d.dungeon.cleared)) {
+        if (EXPEDITION_BY_ID[id] && num(n, 0) > 0) game.dungeonClears[id] = Math.floor(n);
+      }
+      game.dungeonRepeat = Boolean(d.dungeon.repeat);
+    }
     applyXp(h, game.paragon);
     game.bestiary = sanitizeBestiary(d.bestiary, game.bossKills);
-    game.bestTier = Math.floor(num(d.dungeon?.bestTier, 0));
     game.enhance = sanitizeEnhance(d.enhance);
     game.talents = sanitizeTalents(d.talents, h.level);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);

@@ -1,15 +1,25 @@
 import { $, setHtml, setText, show } from './dom.js';
-import { DUNGEON, DUNGEON_MODIFIERS } from '../data/config.js';
+import { DUNGEON_MODIFIERS, EXPEDITION_BY_ID } from '../data/config.js';
 
 export function renderDungeonHud(game) {
   const el = $('dungeon-hud');
   const d = game.dungeon;
-  show(el, Boolean(d) && !game.inMenu);
-  if (!d) return;
+  const { rerun } = game;
+  show(el, Boolean(d || rerun) && !game.inMenu);
+  if (!d) {
+    if (!rerun) return;
+    setHtml(el, `rerun|${rerun.id}`, () => `
+      <span class="box-title">RIPETI: ${EXPEDITION_BY_ID[rerun.id].name}</span>
+      <strong class="dungeon-time"></strong>
+      <small>Muoviti per annullare</small>`);
+    setText(el.querySelector('.dungeon-time'), `${Math.ceil(rerun.timer)}s`);
+    return;
+  }
 
-  const stage = d.boss ? 'Boss Mitico' : `Gruppo ${d.wave}/${DUNGEON.waves.length}`;
-  setHtml(el, `${d.tier}|${stage}|${d.modifiers.join()}|${Boolean(d.poison)}`, () => `
-    <span class="box-title">DUNGEON TIER ${d.tier}</span>
+  const { name, waves } = EXPEDITION_BY_ID[d.id];
+  const stage = d.boss ? 'Boss' : `Gruppo ${d.wave}/${waves.length}`;
+  setHtml(el, `${d.id}|${stage}|${d.modifiers.join()}|${Boolean(d.poison)}`, () => `
+    <span class="box-title">${name}</span>
     <strong class="dungeon-time"></strong>
     <span>${stage}</span>
     <small>${d.modifiers.map((id) => DUNGEON_MODIFIERS[id].name).join(' • ')}</small>

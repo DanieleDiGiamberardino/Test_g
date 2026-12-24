@@ -5,7 +5,7 @@ import {
 const BONUS_KEYS = [
   'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'thorns', 'manaOnKill',
   'hpPct', 'defensePct', 'maxManaPct', 'speedPct', 'manaRegen',
-  'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage',
+  'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage', 'xpPct', 'fragmentPct',
   ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
 ];
 
@@ -38,7 +38,7 @@ export function getStars(entry, kills) {
 // Somma affissi, set, Risvegli, Stelle e Bestiario in un unico oggetto
 export function collectBonuses(game) {
   const total = Object.fromEntries(BONUS_KEYS.map((k) => [k, 0]));
-  const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1, chargeDamage: 0, ashMark: false, cryRefund: 0, cryCritDamage: 0 };
+  const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1, chargeDamage: 0, ashMark: false, cryRefund: 0, cryCritDamage: 0, xpOrb: 0, setCdr: 0, hunter: false, skillMark: false, eclipse: false, voidBurst: false };
 
   for (const item of Object.values(game.equipped)) {
     for (const { key, value } of item?.affixes || []) {
@@ -47,7 +47,9 @@ export function collectBonuses(game) {
   }
   for (const [setId, count] of Object.entries(getSetCounts(game.equipped))) {
     for (const bonus of ITEM_SETS[setId]?.bonuses || []) {
-      if (count >= bonus.count) Object.assign(effects, bonus.effects);
+      if (count < bonus.count) continue;
+      Object.assign(effects, bonus.effects);
+      for (const [k, v] of Object.entries(bonus.stats || {})) total[k] += v;
     }
   }
   for (const [slot, level] of Object.entries(game.enhance)) {

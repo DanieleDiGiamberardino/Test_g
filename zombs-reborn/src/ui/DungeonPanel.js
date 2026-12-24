@@ -1,12 +1,62 @@
 import { $, setHtml, show } from './dom.js';
-import { DUNGEON, DUNGEON_MODIFIERS, DUNGEON_REWARDS } from '../data/config.js';
-import { getDungeonModifiers } from '../game/DungeonModifiers.js';
-import { canEnterDungeon } from '../game/DungeonSystem.js';
+import { DUNGEON, EXPEDITIONS, EXPEDITION_BY_ID, EXPEDITION_MODES, ITEM_SETS } from '../data/config.js';
+import { isUnlocked, isCleared, canEnterDungeon } from '../game/DungeonSystem.js';
+import { detailHtml, drawBossPreview } from './dungeon/DungeonDetail.js';
 
-let chosen = null; // null = il tier più alto disponibile
+// Scelte di sola interfaccia: si azzerano alla chiusura, tranne la scheda
+let mode = 'solo';
+let selected = null;
+let piece = null;
 
-export function selectDungeonTier(tier) {
-  chosen = tier;
+export function selectDungeonMode(id) {
+  mode = id;
+  selected = null;
+  piece = null;
+}
+
+export function selectExpedition(id) {
+  selected = id;
+  piece = null;
+}
+
+export function selectSetPiece(slot) {
+  piece = piece === slot ? null : slot;
+}
+
+// Si apre sulla spedizione più avanzata già disponibile
+function defaultSelection(game) {
+  const list = EXPEDITIONS.filter((e) => e.mode === mode);
+  return (list.findLast((e) => isUnlocked(game, e.id)) || list[0]).id;
+}
+
+export function expeditionState(game, id) {
+  if (!isUnlocked(game, id)) return { key: 'locked', label: 'Bloccato' };
+  return isCleared(game, id) ? { key: 'done', label: 'Completato ✓' } : { key: 'open', label: 'Disponibile' };
+}
+
+function rowHtml(game, e) {
+  const state = expeditionState(game, e.id);
+  return `
+    <button class="drow ${e.id === selected ? 'on' : ''} ${state.key}" style="--theme:${e.theme.ring}" data-action="dsel" data-arg="${e.id}">
+      <span class="dico" style="background:${e.theme.floor}">${e.theme.icon}</span>
+      <span class="dname"><strong>${e.name}</strong><small>Lv. ${e.level} • <em>${state.label}</em></small></span>
+      <span class="dset">${ITEM_SETS[e.setId].name.replace(/^Set (del |dell’)/, '')}</span>
+    </button>`;
+}
+
+function panelHtml(game) {
+  const tabs = EXPEDITION_MODES.map((m) => `
+    <button class="role-tab ${m.id === mode ? 'active' : ''}" data-action="dtab" data-arg="${m.id}">${m.name}</button>`).join('');
+  const locked = game.hero.level < DUNGEON.unlockLevel
+    ? `<p class="danger-badge">Le spedizioni si aprono al Lv. ${DUNGEON.unlockLevel}</p>` : '';
+  return `
+    <header><h2>SPEDIZIONI</h2><button class="close-btn" data-action="battle">✕</button></header>
+    <nav class="role-tabs">${tabs}</nav>
+    ${locked}
+    <div class="dungeon-columns">
+      <div class="dlist">${EXPEDITIONS.filter((e) => e.mode === mode).map((e) => rowHtml(game, e)).join('')}</div>
+      <div class="ddetail">${detailHtml(game, EXPEDITION_BY_ID[selected], { piece, state: expeditionState(game, selected) })}</div>
+    </div>`;
 }
 
 export function renderDungeonPanel(game) {
@@ -14,36 +64,24 @@ export function renderDungeonPanel(game) {
   const open = game.panel === 'dungeon';
   show(el, open);
   if (!open) {
-    chosen = null;
+    selected = null;
+    piece = null;
     return;
   }
-  const max = game.bestTier + 1;
-  const tier = Math.max(1, Math.min(chosen ?? max, max));
-  const can = canEnterDungeon(game, tier);
-  const { level } = game.hero;
-  const locked = level < DUNGEON.unlockLevel;
+  selected ??= defaultSelection(game);
 
-  setHtml(el, `${tier}|${max}|${can}|${level}|${game.worldSeed}|${Boolean(game.dungeon)}`, () => {
-    const mods = getDungeonModifiers(game.worldSeed, tier)
-      .map((id) => `<li><b>${DUNGEON_MODIFIERS[id].name}</b><span>${DUNGEON_MODIFIERS[id].desc}</span></li>`).join('');
-    const enter = game.dungeon
-      ? '<button class="game-btn btn-red" data-action="dquit">ABBANDONA</button>'
-      : `<button class="game-btn btn-green" data-action="denter" data-arg="${tier}" ${can ? '' : 'disabled'}>${locked ? `SI SBLOCCA AL LV. ${DUNGEON.unlockLevel}` : 'ENTRA'}</button>`;
-    const danger = level < DUNGEON.dangerBelow
-      ? `<p class="danger-badge">PERICOLO — Lv. consigliato ${DUNGEON.dangerBelow}+</p>`
-      : '';
-    return `
-      <header><h2>DUNGEON MITICI</h2><button class="close-btn" data-action="battle">✕</button></header>
-      <div class="tier-picker">
-        <button class="game-btn" data-action="dtier" data-arg="${tier - 1}" ${tier > 1 ? '' : 'disabled'}>◀</button>
-        <strong>TIER ${tier}</strong>
-        <button class="game-btn" data-action="dtier" data-arg="${tier + 1}" ${tier < max ? '' : 'disabled'}>▶</button>
-      </div>
-      ${danger}
-      <p class="hint">Nemici Lv. ${DUNGEON.level} • ${DUNGEON.duration} secondi: elimina i gruppi e il Boss Mitico.</p>
-      <ul class="modifier-list">${mods}</ul>
-      <p class="hint">Premi: ${DUNGEON_REWARDS.gold(tier)} Oro • ${DUNGEON_REWARDS.fragments(tier)} ◆ • ${DUNGEON_REWARDS.xp(tier)} XP • ${DUNGEON_REWARDS.items} oggetti Rari o migliori (pezzo di Set ${Math.round(DUNGEON_REWARDS.setChance(tier) * 100)}%)</p>
-      <p class="hint">Sconfitta o tempo scaduto: torni al villaggio senza perdere nulla.</p>
-      ${enter}`;
-  });
+  const owned = [...game.inventory, ...Object.values(game.equipped)]
+    .filter((i) => i?.setId).map((i) => `${i.setId}:${i.slot}:${i.level}`).join();
+  const sig = JSON.stringify([
+    mode, selected, piece, game.hero.level, game.dungeonClears, game.dungeonRepeat,
+    Boolean(game.dungeon), canEnterDungeon(game, selected), owned,
+  ]);
+  // Il ridisegno non deve riportare le colonne in cima
+  const scrolls = ['.dlist', '.ddetail-body'].map((s) => [s, el.querySelector(s)?.scrollTop || 0]);
+  setHtml(el, sig, () => panelHtml(game));
+  for (const [s, top] of scrolls) {
+    const node = el.querySelector(s);
+    if (node && node.scrollTop !== top) node.scrollTop = top;
+  }
+  drawBossPreview(el.querySelector('.boss-preview'), selected);
 }

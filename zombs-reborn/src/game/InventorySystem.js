@@ -9,6 +9,10 @@ export function getSellValue(item) {
   return Math.round(RARITIES[item.rarity].sell * (1 + ITEM_LEVEL_SCALING * (item.level - 1)));
 }
 
+// Il bonus Frammenti vale su smontaggio e premi
+export const withFragmentBonus = (game, amount) => Math.round(amount * (1 + (game.hero.stats?.fragmentPct || 0)));
+export const getSalvageValue = (game, item) => withFragmentBonus(game, RARITIES[item.rarity].fragments);
+
 export function getItemPower(item) {
   const s = item.stats;
   const affixes = (item.affixes || []).reduce((sum, a) => sum + a.value * (AFFIXES[a.key]?.power || 0), 0);
@@ -136,7 +140,7 @@ export function sellItem(game, uid) {
 export function salvageItem(game, uid) {
   const item = takeItem(game, uid);
   if (!item) return;
-  game.fragments += RARITIES[item.rarity].fragments;
+  game.fragments += getSalvageValue(game, item);
   game.sound.playSell();
   changed(game);
 }

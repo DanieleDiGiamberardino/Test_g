@@ -1,15 +1,6 @@
-import { DUNGEON, DUNGEON_MODIFIERS } from '../data/config.js';
-import { RNG } from '../core/RNG.js';
+import { DUNGEON_MODIFIERS } from '../data/config.js';
 import { damageHero } from './HeroSystem.js';
 import { addRing, addShake } from './Effects.js';
-
-// Stessi modificatori per seed e tier: si vedono prima di entrare
-export function getDungeonModifiers(worldSeed, tier) {
-  const rng = new RNG(worldSeed).fork(`dungeon_${tier}`);
-  const pool = Object.keys(DUNGEON_MODIFIERS);
-  const count = tier >= DUNGEON.secondModifierTier ? 2 : 1;
-  return Array.from({ length: count }, () => pool.splice(Math.floor(rng.next() * pool.length), 1)[0]);
-}
 
 const has = (game, id) => Boolean(game.dungeon?.modifiers.includes(id));
 

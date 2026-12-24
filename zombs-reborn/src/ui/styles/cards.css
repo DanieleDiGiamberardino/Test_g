@@ -72,3 +72,5 @@
 .item-slot.selected { box-shadow: 0 0 0 2px var(--text); }
 
 .window, .modal, .qt-body { scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+
+.dungeon-tag { padding: 0 4px; border: 1px solid #c084fc; border-radius: 4px; color: #e9d5ff; font-size: 8px; text-transform: uppercase; }

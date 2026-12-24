@@ -15,7 +15,7 @@ import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 import { checkQuestState } from './QuestSystem.js';
-import { updateDungeon, abandonDungeon } from './DungeonSystem.js';
+import { updateDungeon, updateRerun, abandonDungeon } from './DungeonSystem.js';
 
 // Orchestratore della simulazione: nessun accesso a DOM o canvas
 export class Game {
@@ -125,7 +125,10 @@ export class Game {
     updateStatusEffects(this, dt);
     updateDrops(this, dt);
     if (this.dungeon) updateDungeon(this, dt);
-    else updateSpawns(this, dt);
+    else {
+      updateSpawns(this, dt);
+      updateRerun(this, dt);
+    }
     updateEffects(this, dt);
 
     const follow = Math.min(1, dt * 10);

@@ -1,4 +1,4 @@
-import { GOLD_GROWTH, ASH_MARK } from '../data/config.js';
+import { GOLD_GROWTH, ASH_MARK, SET_TUNING } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
@@ -12,6 +12,8 @@ import { targetModifiers, getLifesteal, onHit, onKill } from './TalentEffects.js
 import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
 import { spawnFx } from './VisualFx.js';
+import { onSetHit, onSetKill } from './SetEffects.js';
+import { formatNumber } from '../core/format.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -24,12 +26,13 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
 export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc', kind = 'normal' } = {}) {
   if (m.dead) return 0;
   const armor = m.def.defense ? 1 - defenseReduction(m.def.defense, game.hero.level) : 1;
-  dmg = Math.max(1, Math.round(dmg * armor * levelPenalty(m.def.level, game.hero.level).dealt));
+  const marked = m.mark > 0 ? 1 + SET_TUNING.mark.bonus : 1;
+  dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt));
   const dealt = Math.min(dmg, m.hp);
   m.hp -= dmg;
   m.hitFlash = 1;
   provokePack(game, m);
-  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
+  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${formatNumber(dmg)}!` : formatNumber(dmg), isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
   if (isCrit) spawnFx(game, 'crit', m.x, m.y);
   if (!silent) {
     game.sound.playHitMob();
@@ -46,7 +49,7 @@ function dropGold(game, m) {
   const levelMult = GOLD_GROWTH ** (m.def.level - 1);
   const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * game.prog.getStats().goldDropMult * bonus);
   game.gold += gold;
-  addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15', 0.95, 'gold');
+  addFloatingText(game, m.x, m.y + 6, `+${formatNumber(gold)}G`, '#facc15', 0.95, 'gold');
 }
 
 function killMob(game, m, depth) {
@@ -68,6 +71,7 @@ function killMob(game, m, depth) {
   registerKill(game, def.id);
   onKill(game, m, depth);
   gainXp(game, def.xp);
+  onSetKill(game, m);
   if (!game.dungeon) {
     dropLoot(game, m);
     onMobKilled(game, def.id);
@@ -108,7 +112,7 @@ function teslaChain(game, source, baseDmg, jumps) {
 }
 
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
-export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false } = {}) {
+export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m);
@@ -122,6 +126,7 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   const lifesteal = getLifesteal(game);
   if (lifesteal > 0) healHero(game, dealt * lifesteal);
   onHit(game, m, { isCrit, dealt, bleeding });
+  onSetHit(game, m, { isCrit, skill });
 }
 
 // Colpo ad arco davanti all'eroe. Ritorna il numero di nemici colpiti.

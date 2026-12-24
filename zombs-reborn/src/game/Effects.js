@@ -1,6 +1,7 @@
 import { MAX_PARTICLES, MAX_DECALS, swapPop } from './gameUtils.js';
 import { HEAL_TEXT_INTERVAL } from '../data/fx.js';
 import { updateFx } from './VisualFx.js';
+import { formatNumber } from '../core/format.js';
 
 export function clearEffects(game) {
   game.particles = [];
@@ -40,7 +41,7 @@ export function addFloatingText(game, x, y, text, color, life = 0.95, kind = 'in
 function flushHeal(game, dt) {
   game.healTimer = (game.healTimer || 0) + dt;
   if (game.healTimer < HEAL_TEXT_INTERVAL || !(game.healPool >= 1)) return;
-  addFloatingText(game, game.hero.x - 32, game.hero.y - 4, `+${Math.floor(game.healPool)}`, '#4ade80', 0.9, 'heal');
+  addFloatingText(game, game.hero.x - 32, game.hero.y - 4, `+${formatNumber(Math.floor(game.healPool))}`, '#4ade80', 0.9, 'heal');
   game.healPool = 0;
   game.healTimer = 0;
 }

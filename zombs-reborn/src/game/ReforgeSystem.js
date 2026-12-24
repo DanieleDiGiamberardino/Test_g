@@ -35,7 +35,7 @@ export function startReforge(game, uid, index) {
   game.gold -= cost.gold;
   game.fragments -= cost.fragments;
   const taken = item.affixes.filter((_, i) => i !== index).map((a) => a.key);
-  const pool = affixPool(item.rarity, taken);
+  const pool = affixPool(item.rarity, taken, item.fromDungeon);
   const pending = rollAffix(pool[Math.floor(Math.random() * pool.length)]);
   item.reforge = { index, count: (item.reforge?.count || 0) + 1, pending };
   game.sound.playUpgrade();

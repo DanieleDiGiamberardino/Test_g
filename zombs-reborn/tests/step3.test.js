@@ -222,9 +222,9 @@ test('migrazione 2B → 3 senza perdite, con backup una sola volta', () => {
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
   assert.deepEqual(game.presets, [null, null, null]);
-  assert.deepEqual(game.paragon, old.paragon);
+  assert.deepEqual(game.paragon, { ...old.paragon, xp: old.hero.xp });
   assert.equal(game.gold, old.gold + computeSkillRefund(old.skillLevels).gold);
-  assert.equal(game.bestTier, 3);
+  assert.deepEqual(game.dungeonClears, { crypt: 1, den: 1, forge: 1 });
   for (const item of game.inventory) {
     for (const affix of item.affixes) assert.ok(getAffixTier(affix).color);
     assert.ok(getItemQuality(item) >= 0 && getItemQuality(item) <= 1);

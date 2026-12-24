@@ -1,6 +1,7 @@
 import { SKILL_BY_ID, SKILL_POWER_PER_LEVEL } from '../data/config.js';
 import { SKILL_EFFECTS } from './SkillEffects.js';
 import { onSkillCast } from './TalentEffects.js';
+import { onSetSkill } from './SetEffects.js';
 import { saveGame } from './SaveSystem.js';
 
 export { getWhirlwindRadius } from './SkillEffects.js';
@@ -68,6 +69,7 @@ export function castSkill(game, id) {
     return false;
   }
   onSkillCast(game, id);
+  onSetSkill(game);
   game.hero.combatTimer = 4;
   game.emitHud();
   return true;

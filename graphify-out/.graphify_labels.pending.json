@@ -1,11 +1,9 @@
 {
   "0": "Panels.js",
-  "1": "SkillSystem.js",
-  "2": "ItemCard.js",
-  "3": "balance.js",
+  "2": "icons.js",
+  "3": "config.js",
   "4": "RoleModal.js",
-  "5": "InventorySystem.js",
-  "6": "BonusSystem.js",
+  "5": "LootSystem.js",
   "7": "HeroSystem.js",
   "8": "main.js",
   "9": "SaveSystem.js",
@@ -13,13 +11,9 @@
   "11": "config.js",
   "12": "step3b.test.js",
   "13": "package.json",
-  "14": "RNG",
   "15": "Sound",
   "16": "QuestSystem.js",
   "17": "DungeonSystem.js",
-  "18": "LootSystem.js",
   "19": "MobRenderer.js",
-  "20": "README.md",
-  "21": "ReforgeSystem.js",
-  "22": "Progetto — Idle Action-RPG top-down (ex zombs-reborn)"
+  "20": "README.md"
 }

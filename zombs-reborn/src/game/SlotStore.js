@@ -76,6 +76,9 @@ export function listSlots() {
       level: data.hero.level,
       zone: (ZONES[data.currentZone] || ZONES.lightshire).name,
       cp: heroes[slot]?.cp ?? null,
+      difficulty: data.difficulty || 'normal',
+      // Quel che serve a sapere quali difficoltà sono sbloccate
+      profile: { level: data.hero.level, bestiary: data.bestiary || {}, dungeonClears: data.dungeon?.cleared || {} },
       equipped: data.equipped || {},
     };
   });

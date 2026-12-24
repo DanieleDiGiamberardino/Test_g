@@ -10,6 +10,8 @@ import { updateHero } from './HeroSystem.js';
 import { openRelicDraft } from './RelicSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
 import { updateMobs } from './MobAI.js';
+import { updateBlasts } from './MobAttacks.js';
+import { canOpenStash } from './StashSystem.js';
 import { updateSpawns } from './SpawnSystem.js';
 import { updateDrops } from './LootSystem.js';
 import { updateEffects } from './Effects.js';
@@ -177,6 +179,7 @@ export class Game {
     updateAutoPilot(this, dt);
     updateHero(this, dt);
     updateMobs(this, dt);
+    updateBlasts(this, dt);
     updateProjectiles(this, dt);
     updateAreas(this, dt);
     updateStatusEffects(this, dt);
@@ -187,6 +190,8 @@ export class Game {
       updateRerun(this, dt);
     }
     updateEffects(this, dt);
+    // Il Baule si richiude uscendo dall'area sicura
+    if (this.panel === 'stash' && !canOpenStash(this)) this.panel = null;
 
     const follow = Math.min(1, dt * 10);
     this.camera.x += (this.hero.x - this.camera.x) * follow;

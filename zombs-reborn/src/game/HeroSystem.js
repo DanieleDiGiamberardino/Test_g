@@ -109,6 +109,8 @@ export function damageHero(game, raw, source = null) {
   addShake(game, 5);
   if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${formatNumber(taken)}`, '#f87171', 1, 'hurt');
   reflectThorns(game, source, dmg);
+  // Élite Vampirico: ogni colpo a segno lo cura
+  if (source?.def.healPct && !source.dead && taken > 0) source.hp = Math.min(source.maxHp, source.hp + source.maxHp * source.def.healPct);
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
   else tryLastStand(game);

@@ -135,8 +135,10 @@ export const ITEM_SETS = {
   },
 };
 
-// Rarità selezionabili per l'Auto-Smonta; Set, Epici e Leggendari sono sempre protetti
-export const AUTO_SALVAGE_RARITIES = ['common', 'uncommon'];
+// Rarità selezionabili per l'Auto-Smonta; Set, Leggendari e oggetti bloccati non si smontano mai
+export const AUTO_SALVAGE_RARITIES = ['common', 'uncommon', 'rare', 'epic'];
+export const NEVER_SALVAGE_RARITIES = ['legendary'];
+// Non vendute in automatico a zaino pieno e conservate a terra
 export const PROTECTED_RARITIES = ['epic', 'legendary'];
 export const DROP_LIFE = 90;
 export const PRECIOUS_DROP_LIFE = 240;

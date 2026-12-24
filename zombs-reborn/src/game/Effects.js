@@ -12,6 +12,7 @@ export function clearEffects(game) {
   game.lightnings = [];
   game.projectiles = [];
   game.areas = [];
+  game.blasts = [];
   game.shake = 0;
   game.fx = [];
   game.healPool = 0;

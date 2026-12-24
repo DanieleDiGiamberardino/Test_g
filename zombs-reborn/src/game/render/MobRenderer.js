@@ -1,5 +1,5 @@
 import { RUIN_SHAPES } from './RuinMobShapes.js';
-import { COMBO_STATES } from '../../data/config.js';
+import { COMBO_STATES, ELITE, ELITE_AFFIXES } from '../../data/config.js';
 
 function ellipse(ctx, x, y, rx, ry, fill) {
   ctx.fillStyle = fill;
@@ -100,12 +100,47 @@ function drawStates(ctx, m, by) {
   });
 }
 
+// Anello a terra del capobranco Élite
+function drawEliteRing(ctx, m, now) {
+  ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
+  ctx.strokeStyle = ELITE.color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(m.x, m.y + 3, m.radius + 9 + Math.sin(now * 4) * 2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+// Corona, nome e affissi: si disegnano dopo tutti i nemici, per restare leggibili nel branco
+export function drawEliteTag(ctx, m) {
+  const by = m.y - m.radius - 16;
+  ctx.font = '700 11px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  const affixes = m.def.elite.map((id) => ELITE_AFFIXES[id]);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#0f172a';
+  const text = (value, y, color) => {
+    ctx.strokeText(value, m.x, y);
+    ctx.fillStyle = color;
+    ctx.fillText(value, m.x, y);
+  };
+  text(`[Élite] Lv.${m.def.level}`, by - 17, ELITE.color);
+  text(affixes.map((a) => a.name).join(' • '), by - 5, affixes[0].color);
+  ctx.fillStyle = ELITE.color;
+  ctx.beginPath();
+  for (const [x, y] of [[-10, 0], [-10, -11], [-5, -5], [0, -13], [5, -5], [10, -11], [10, 0]]) ctx.lineTo(m.x + x, by - 31 + y);
+  ctx.closePath();
+  ctx.stroke();
+  ctx.fill();
+}
+
 export function drawMob(ctx, m, now, hero) {
   const { def, radius: r } = m;
   const step = m.state === 'idle' ? Math.sin(now * 2 + m.homeX) * 0.3 : Math.sin(now * 14 + m.homeX);
   const lunge = Math.sin(m.attackAnim * Math.PI) * r * 0.45;
   const flash = m.hitFlash > 0.35;
 
+  if (def.elite) drawEliteRing(ctx, m, now);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
   ctx.beginPath();
   ctx.ellipse(m.x + 4, m.y + 7, r * 1.1, r * 0.75, 0, 0, Math.PI * 2);
@@ -127,7 +162,7 @@ export function drawMob(ctx, m, now, hero) {
 
   const bw = Math.max(30, r * 2);
   const by = m.y - r - 16;
-  if (m.hp < m.maxHp || def.isBoss) {
+  if (m.hp < m.maxHp || def.isBoss || def.elite) {
     ctx.fillStyle = '#090d14';
     ctx.fillRect(m.x - bw / 2 - 1, by - 1, bw + 2, 6);
     ctx.fillStyle = def.isBoss ? '#c084fc' : '#ef4444';
@@ -161,9 +196,10 @@ export function drawMob(ctx, m, now, hero) {
       ctx.fillRect(m.x + Math.cos(a) * r - 2, m.y - r + Math.sin(a) * 4 - 2, 4, 4);
     }
   }
-  drawStates(ctx, m, by);
+  // Gli Élite hanno più righe di testo: gli stati di Combo salgono sopra
+  drawStates(ctx, m, def.elite ? by - 40 : by);
   ctx.font = '700 11px Rubik, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';
-  ctx.fillText(def.isBoss ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
+  if (!def.elite) ctx.fillText(def.isBoss ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
 }

@@ -73,8 +73,25 @@ export function drawPortals(ctx, game, now) {
   for (const exit of zone.exits) drawGate(ctx, exit, now, 'rgba(124, 45, 18, 0.75)', '#fdba74');
 }
 
+function drawStash(ctx, p) {
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.fillRect(p.x - 17, p.y - 6, 40, 24);
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#1e293b';
+  ctx.fillStyle = '#92400e';
+  roundedRectPath(ctx, p.x - 20, p.y - 14, 40, 28, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#b45309';
+  ctx.fillRect(p.x - 18, p.y - 12, 36, 9);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(p.x - 4, p.y - 5, 8, 9);
+  label(ctx, p.name, p.x, p.y - 22, '#fde68a');
+}
+
 export function drawNpcs(ctx, game, now) {
   const zone = getZone(game);
+  drawStash(ctx, zone.stash);
   for (const npc of zone.npcs) {
     ctx.fillStyle = npc.color;
     ctx.strokeStyle = '#1e293b';

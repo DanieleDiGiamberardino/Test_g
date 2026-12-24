@@ -1,6 +1,7 @@
 import { resetSignatures } from '../dom.js';
 import { selectTab } from '../RoleModal.js';
 import { lobby } from './lobbyState.js';
+import { setDifficulty } from '../../game/DifficultySystem.js';
 
 // Voci `data-action` della Pre-Home, unite a quelle di main.js
 export function lobbyActions(game) {
@@ -12,12 +13,18 @@ export function lobbyActions(game) {
   const enter = (start) => {
     resetSignatures();
     selectTab('gear');
-    if (start()) Object.assign(lobby, { view: 'list', confirm: null, name: '' });
+    if (start()) Object.assign(lobby, { view: 'list', confirm: null, name: '', difficulty: {} });
     refresh();
   };
   return {
     lsel: (slot) => { Object.assign(lobby, { selected: Number(slot), confirm: null }); refresh(); },
-    lplay: () => enter(() => game.selectHero(lobby.selected)),
+    ldiff: (id) => { lobby.difficulty[lobby.selected] = id; refresh(); },
+    lplay: () => enter(() => {
+      const wanted = lobby.difficulty[lobby.selected];
+      if (!game.selectHero(lobby.selected)) return false;
+      if (wanted) setDifficulty(game, wanted, { force: true });
+      return true;
+    }),
     lnew: (slot) => { Object.assign(lobby, { view: 'create', createSlot: Number(slot), confirm: null, name: '' }); refresh(); },
     lback: () => { lobby.view = 'list'; refresh(); },
     lclass: (id) => { lobby.classId = id; refresh(); },

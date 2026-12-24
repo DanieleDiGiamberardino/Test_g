@@ -15,6 +15,8 @@ import { spawnFx } from './VisualFx.js';
 import { onSetHit, onSetKill } from './SetEffects.js';
 import { onComboHit } from './ComboSystem.js';
 import { formatNumber } from '../core/format.js';
+import { addBlast } from './MobAttacks.js';
+import { withFragmentBonus } from './InventorySystem.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -66,7 +68,15 @@ function killMob(game, m, depth) {
 
   // Nel dungeon niente oro, loot, quest o reliquie: le ricompense arrivano alla vittoria
   if (game.dungeon) onDungeonKill(game, m);
-  else dropGold(game, m);
+  else {
+    dropGold(game, m);
+    if (def.fragments) {
+      const fragments = withFragmentBonus(game, def.fragments);
+      game.fragments += fragments;
+      addFloatingText(game, m.x, m.y - 18, `+${formatNumber(fragments)}◆`, '#c084fc');
+    }
+    if (def.blast) addBlast(game, m);
+  }
 
   if (mods.vampHeal > 0) healHero(game, mods.vampHeal);
   const { manaOnKill, maxMana } = game.hero.stats;

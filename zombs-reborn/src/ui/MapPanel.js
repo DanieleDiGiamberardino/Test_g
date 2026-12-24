@@ -1,5 +1,8 @@
 import { $, setHtml, show } from './dom.js';
-import { ZONES } from '../data/config.js';
+import { ZONES, ENEMY_TYPES } from '../data/config.js';
+import { getDifficulty, profileOf } from '../game/DifficultySystem.js';
+import { formatLevels } from '../game/MapModel.js';
+import { difficultyHtml } from './DifficultySelector.js';
 import { canTravel } from '../game/ZoneSystem.js';
 import { getTacticalMap } from '../game/MapModel.js';
 import { layoutLabels, labelSize, LAYOUT_SIZE } from './mapLayout.js';
@@ -9,6 +12,13 @@ const TABS = [{ id: 'zone', label: 'Zona [M]' }, { id: 'travel', label: 'Viaggio
 const POI_ICONS = { safe: 'camp', portal: 'dungeon', exit: 'gate', npc: 'role' };
 const MARKER = 18;
 
+// Oltre Normale il consigliato non vale: contano i livelli veri dei nemici
+function zoneLevels(game, zone) {
+  if (!getDifficulty(game).floor) return `Livello consigliato ${zone.recommended}`;
+  const spawns = zone.spawns.filter((s) => !ENEMY_TYPES[s.type].isBoss);
+  return `Nemici Lv. ${formatLevels(spawns, ENEMY_TYPES[spawns[0].type], game)}`;
+}
+
 function zoneRow(game, zone) {
   const here = zone.id === game.currentZone;
   const open = canTravel(game, zone.id);
@@ -16,7 +26,7 @@ function zoneRow(game, zone) {
   const off = here || !open || game.dungeon || game.hero.dead ? 'disabled' : '';
   return `
     <li class="quest-row ${here ? 'active' : ''}">
-      <div><strong>${zone.name}</strong><span>Livello consigliato ${zone.recommended}</span></div>
+      <div><strong>${zone.name}</strong><span>${zoneLevels(game, zone)}</span></div>
       <button class="game-btn btn-green" data-action="travel" data-arg="${zone.id}" ${off}>${label}</button>
       ${open ? '' : `<small>${zone.unlock.hint}</small>`}
     </li>`;
@@ -62,7 +72,7 @@ export function renderMapPanel(game) {
   const zones = Object.values(ZONES);
   const model = tab === 'zone' ? getTacticalMap(game) : null;
   const marks = model && [...model.areas, ...model.pois].map((a) => a.quest);
-  const sig = `${tab}|${game.currentZone}|${marks}|${zones.map((z) => canTravel(game, z.id))}|${Boolean(game.dungeon)}|${game.hero.dead}`;
+  const sig = `${tab}|${game.currentZone}|${marks}|${zones.map((z) => canTravel(game, z.id))}|${Boolean(game.dungeon)}|${game.hero.dead}|${game.difficulty}|${game.hero.level}|${Object.keys(game.dungeonClears)}|${game.bestiary.ash_lord > 0}`;
   setHtml(el, sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === tab ? 'active' : ''}" data-action="mtab" data-arg="${t.id}">${t.label}</button>`).join('');
     const title = tab === 'zone' && model ? model.zoneName.toUpperCase() : 'MAPPA';
@@ -71,6 +81,7 @@ export function renderMapPanel(game) {
     return `
       <header><h2>${title}</h2><button class="close-btn" data-action="battle">✕</button></header>
       <nav class="role-tabs">${tabs}</nav>
+      ${difficultyHtml(profileOf(game), getDifficulty(game).id, 'diff', { blocked: Boolean(game.dungeon) || game.hero.dead })}
       ${body}`;
   });
 }

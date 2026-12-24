@@ -55,7 +55,7 @@ export function inventoryTabHtml(game) {
     <div class="bag-head">
       <h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>
       <div class="salvage-bar">
-        <span title="Set, Epici, Leggendari e oggetti bloccati sono sempre protetti">Auto-Smonta:</span>${salvageFilters(game)}
+        <span title="Set, Leggendari e oggetti bloccati sono sempre protetti">Auto-Smonta:</span>${salvageFilters(game)}
         <button class="game-btn btn-gold" data-action="sellcommons" ${commons.length ? '' : 'disabled'}>Vendi Comuni${commons.length ? ` (${value}G)` : ''}</button>
       </div>
     </div>

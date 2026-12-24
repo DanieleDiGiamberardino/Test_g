@@ -8,10 +8,9 @@ function telegraphPath(ctx, t, radius) {
   } else ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
 }
 
-export function drawTelegraphs(ctx, mobs) {
-  for (const m of mobs) {
-    const t = m.telegraph;
-    if (m.dead || !t) continue;
+// `blasts` = esplosioni degli Élite, che restano dopo la morte
+export function drawTelegraphs(ctx, mobs, blasts = []) {
+  for (const t of [...mobs.filter((m) => !m.dead && m.telegraph).map((m) => m.telegraph), ...blasts]) {
     ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
     ctx.lineWidth = 3;

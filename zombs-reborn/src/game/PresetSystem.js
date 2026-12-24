@@ -2,6 +2,7 @@ import { GEAR_PRESETS, ITEM_SLOTS, INVENTORY_SIZE } from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
+import { meetsLevel } from './StashSystem.js';
 
 export const createPresets = () => GEAR_PRESETS.map(() => null);
 
@@ -34,7 +35,7 @@ export function applyPreset(game, index) {
     const current = game.equipped[id];
     if (uid === null || current?.uid === uid) continue;
     const at = game.inventory.findIndex((i) => i.uid === uid && i.slot === id);
-    if (at === -1) { missing += 1; continue; }
+    if (at === -1 || !meetsLevel(game, game.inventory[at])) { missing += 1; continue; }
     const item = game.inventory[at];
     if (current) game.inventory[at] = current;
     else game.inventory.splice(at, 1);
@@ -47,7 +48,7 @@ export function applyPreset(game, index) {
     game.inventory.push(current);
     game.equipped[id] = null;
   }
-  if (missing) addFloatingText(game, game.hero.x, game.hero.y - 46, `Pezzi mancanti: ${missing}`, '#f87171', 1.8);
+  if (missing) addFloatingText(game, game.hero.x, game.hero.y - 46, `Pezzi mancanti o di livello troppo alto: ${missing}`, '#f87171', 1.8);
   refreshHeroStats(game);
   game.sound.playUpgrade();
   saveGame(game);

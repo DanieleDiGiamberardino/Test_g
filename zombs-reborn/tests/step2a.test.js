@@ -179,13 +179,13 @@ test('scudo sotto il 35% e spine', () => {
 test('auto-smonta solo i filtri attivi, mai i protetti', () => {
   const game = newGame();
   toggleAutoSalvage(game, 'common');
-  toggleAutoSalvage(game, 'epic');
-  assert.equal(game.autoSalvage.epic, undefined);
+  toggleAutoSalvage(game, 'legendary');
+  assert.equal(game.autoSalvage.legendary, undefined);
   dropItem(game, game.hero, createItem(game, { rarity: 'common' }), { spread: 0 });
-  dropItem(game, game.hero, createItem(game, { rarity: 'epic' }), { spread: 0 });
+  dropItem(game, game.hero, createItem(game, { rarity: 'legendary' }), { spread: 0 });
   updateDrops(game, 0.05);
   assert.equal(game.inventory.length, 1);
-  assert.equal(game.inventory[0].rarity, 'epic');
+  assert.equal(game.inventory[0].rarity, 'legendary');
   assert.equal(game.fragments, config.RARITIES.common.fragments);
 });
 
@@ -224,7 +224,7 @@ test('migrazione di un salvataggio di Fase 1', () => {
   assert.deepEqual(game.prog.relics, old.progression.relics);
   assert.equal(game.enhance.weapon, 0);
   assert.deepEqual(game.talents, {});
-  assert.deepEqual(game.autoSalvage, { common: false, uncommon: false });
+  assert.deepEqual(game.autoSalvage, { common: false, uncommon: false, rare: false, epic: false });
   assert.ok(store.has('idle_rpg_save_v1_pre2a'));
 });
 

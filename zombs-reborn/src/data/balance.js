@@ -36,6 +36,9 @@ export const PULL = { radiusMult: 1.6, distance: 70 };
 export const CHARGE_IMPACT = { radius: 60 };
 
 export const INVENTORY_SIZE = 40;
+// Baule condiviso tra gli eroi: un pezzo ritirato si indossa da `livello oggetto − margine`
+export const STASH_SIZE = 32;
+export const STASH_LEVEL_MARGIN = 5;
 export const AUTOSAVE_SECONDS = 10;
 
 export const OFFLINE = {

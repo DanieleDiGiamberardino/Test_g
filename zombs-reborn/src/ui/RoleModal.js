@@ -9,6 +9,7 @@ import { skillTabHtml } from './role/SkillTab.js';
 import { starTabHtml } from './role/StarTab.js';
 import { getStarPoints } from '../game/ParagonSystem.js';
 import { drawHeroPreview } from './HeroPreview.js';
+import { canOpenStash } from '../game/StashSystem.js';
 import { formatNumber } from '../core/format.js';
 
 const TABS = [
@@ -29,7 +30,7 @@ export function selectTab(id) {
 function signature(game) {
   const s = game.hero.stats;
   return JSON.stringify([
-    activeTab, game.overlay?.uid, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
+    activeTab, game.overlay?.uid, canOpenStash(game), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
     game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
     // La barra Paragon cambia a ogni uccisione: ridisegna solo dove si vede
@@ -56,7 +57,7 @@ export function renderRoleModal(game) {
       </button>`)).join('');
     const tab = TABS.find((t) => t.id === activeTab);
     return `
-      <header><h2>SCHEDA PERSONAGGIO</h2><span>${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆</span><button class="close-btn" data-action="battle">✕</button></header>
+      <header><h2>SCHEDA PERSONAGGIO</h2><span>${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆</span><button class="game-btn stash-open" data-action="stash" ${canOpenStash(game) ? '' : 'disabled title="Si apre nell’area sicura"'}>BAULE</button><button class="close-btn" data-action="battle">✕</button></header>
       <nav class="role-tabs">${tabs}</nav>
       <div class="role-body">${tab.render(game)}</div>`;
   });

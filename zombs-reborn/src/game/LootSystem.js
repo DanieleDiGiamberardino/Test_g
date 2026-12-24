@@ -1,6 +1,6 @@
 import {
   ITEM_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
-  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale, getClass,
+  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale, getClass, AFFIXES,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
 import { formatNumber } from '../core/format.js';
@@ -33,6 +33,9 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
   }
   const cls = getClass(game.hero?.classId);
   const names = (slotId === 'weapon' && cls.weaponNames) || ITEM_NAMES[slotId];
+  const affixes = rollAffixes(rar.affixes, rarity, fromDungeon);
+  // La classe che l'ha trovato serve al badge del Baule sugli affissi +Skill
+  const hasSkill = affixes.some((a) => AFFIXES[a.key].skill);
   return {
     uid: game.nextUid++,
     slot: slotId,
@@ -40,7 +43,8 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
     level,
     name: set ? set.pieces[slotId] : names[RARITY_ORDER.indexOf(rarity)],
     stats,
-    affixes: rollAffixes(rar.affixes, rarity, fromDungeon),
+    affixes,
+    ...(hasSkill ? { originClass: cls.id } : {}),
     locked: false,
     ...(fromDungeon ? { fromDungeon: true } : {}),
     ...(set ? { setId } : {}),
@@ -48,9 +52,9 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
 }
 
 // Il Magic Find aumenta il peso delle rarità da Raro in su
-export function rollRarity(minRarity = 'common', magicFind = 0) {
+export function rollRarity(minRarity = 'common', magicFind = 0, mults = null) {
   const pool = RARITY_ORDER.slice(RARITY_ORDER.indexOf(minRarity));
-  const weight = (id) => RARITIES[id].weight * (RARITY_ORDER.indexOf(id) >= 2 ? 1 + magicFind : 1);
+  const weight = (id) => RARITIES[id].weight * (RARITY_ORDER.indexOf(id) >= 2 ? 1 + magicFind : 1) * (mults?.[id] || 1);
   let roll = Math.random() * pool.reduce((s, id) => s + weight(id), 0);
   for (const id of pool) {
     roll -= weight(id);
@@ -93,13 +97,13 @@ export function dropLoot(game, mob) {
     pushDrop(game, mob, { kind: 'quest', id: def.questDrop.id, color: QUEST_ITEMS[def.questDrop.id].color });
   }
   const { dropRate } = game.hero.stats;
-  if (def.setDrop && Math.random() < def.setDrop.chance * (1 + dropRate)) {
+  if (def.setDrop && Math.random() < def.setDrop.chance * (def.setMult || 1) * (1 + dropRate)) {
     const { setId } = def.setDrop;
     dropItem(game, mob, createItem(game, { slot: pickSetSlot(game, setId), level: def.level, setId }));
   }
   if (Math.random() >= def.dropChance * (1 + dropRate)) return;
   for (let i = 0; i < (def.dropCount || 1); i++) {
-    dropItem(game, mob, createItem(game, { rarity: rollRarity(def.minRarity, dropRate), level: def.level }));
+    dropItem(game, mob, createItem(game, { rarity: rollRarity(def.minRarity, dropRate, def.rarityMult), level: def.level }));
   }
 }
 

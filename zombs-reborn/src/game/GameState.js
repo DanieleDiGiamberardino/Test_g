@@ -26,6 +26,8 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.skillCd = Object.fromEntries(cls.skills.map((s) => [s.id, 0]));
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
+  game.difficulty = 'normal';
+  game.bossHold = {};
   game.enhance = createEnhanceState();
   game.talents = {};
   game.paragon = { level: 0, ranks: {}, xp: 0 };
@@ -38,7 +40,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.zoneState = {};
   game.chapter = getChapter(ZONES.lightshire.chapterId);
   game.toasts = [];
-  game.autoSalvage = { common: false, uncommon: false };
+  game.autoSalvage = { common: false, uncommon: false, rare: false, epic: false };
   game.presets = createPresets();
   game.overlay = null;
   game.auto = createAutoState();

@@ -1,12 +1,12 @@
 import {
   DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_REWARDS, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
-  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, RARITIES,
+  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, RARITIES, INVENTORY_SIZE,
 } from '../data/config.js';
 import { formatNumber } from '../core/format.js';
 import { getZone } from './ZoneSystem.js';
 import { createMob } from './SpawnSystem.js';
 import { createItem, dropItem, pickSetSlot, isJackpot } from './LootSystem.js';
-import { addItem, withFragmentBonus } from './InventorySystem.js';
+import { addItem, withFragmentBonus, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
 import { gainXp, refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { updateModifiers } from './DungeonModifiers.js';
 import { getXpForLevel } from '../data/hero.js';
@@ -166,10 +166,18 @@ function rewardItems(game, { level, setId, setChance }) {
       ? { slot: pickSetSlot(game, setId, level), setId }
       : { rarity: rollRewardRarity(level, dropRate) };
     items.push(createItem(game, { ...data, level, fromDungeon: true }));
+    if (shouldAutoSalvage(game, items[i])) game.fragments += getSalvageValue(game, items[i]);
     // Il pezzo appena ottenuto non deve uscire di nuovo nello stesso bottino
-    if (!addItem(game, items[i])) dropItem(game, game.hero, items[i]);
+    else if (!addItem(game, items[i])) dropItem(game, game.hero, items[i]);
   }
   return items;
+}
+
+// Con lo zaino pieno il Ripeti si ferma, per non perdere bottino: la spunta resta
+function pauseIfFull(game) {
+  if (game.inventory.length < INVENTORY_SIZE) return false;
+  game.pushToast('Ripeti in pausa', `Zaino pieno (${INVENTORY_SIZE}/${INVENTORY_SIZE}): libera spazio e rientra.`);
+  return true;
 }
 
 function win(game) {
@@ -191,9 +199,9 @@ function win(game) {
   game.pushBanner('dawn', `${expedition.name.toUpperCase()} COMPLETATA`, first && next ? `${next.name.toUpperCase()} SBLOCCATA` : 'VITTORIA',
     `+${formatNumber(gold)} Oro • +${formatNumber(fragments)} ◆ • +${formatNumber(xp)} XP`, null, first ? 4200 : 2200);
   game.pushToast(items.some(isJackpot) ? '★ BOTTINO LEGGENDARIO ★' : 'Bottino della spedizione',
-    items.map((i) => `${i.name} (${RARITIES[i.rarity].name})`).join(', '));
+    items.map((i) => `${i.name} (${RARITIES[i.rarity].name}${shouldAutoSalvage(game, i) ? ', smontato' : ''})`).join(', '));
   game.sound.playDawn();
-  if (game.dungeonRepeat) game.rerun = { id, partySize, zone: game.currentZone, timer: DUNGEON.repeatDelay };
+  if (game.dungeonRepeat && !pauseIfFull(game)) game.rerun = { id, partySize, zone: game.currentZone, timer: DUNGEON.repeatDelay };
   saveGame(game);
   game.emitHud();
 }
@@ -218,6 +226,7 @@ export function updateRerun(game, dt) {
   rerun.timer -= dt;
   if (rerun.timer > 0) return;
   game.rerun = null;
+  if (pauseIfFull(game)) return;
   if (enterDungeon(game, rerun.id, { partySize: rerun.partySize })) game.auto.enabled = true;
 }
 

@@ -29,7 +29,7 @@ function places(game, q) {
     return [{
       zone: zone.name,
       areas: spawns.map((s) => s.name).join(', '),
-      levels: formatLevels(spawns, ENEMY_TYPES[type]),
+      levels: formatLevels(spawns, ENEMY_TYPES[type], game),
     }];
   }));
 }

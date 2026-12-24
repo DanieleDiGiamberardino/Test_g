@@ -1,5 +1,6 @@
 import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES, getClass } from '../../data/config.js';
 import { getSellValue, getItemPower, getSalvageValue } from '../../game/InventorySystem.js';
+import { meetsLevel, requiredLevel } from '../../game/StashSystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
@@ -91,14 +92,24 @@ function setBlock(game, item, equipped) {
   return `<div class="set-box"><strong>${set.name} — ${count}/${total}${preview}</strong><ul class="set-pieces">${pieces}</ul><ul>${bonuses}</ul></div>`;
 }
 
+// Pezzi passati tra eroi: origine degli affissi +Skill e livello richiesto
+function notes(game, item) {
+  const { classId } = game.hero;
+  const origin = item.originClass && item.originClass !== classId ? getClass(item.originClass).name : null;
+  const skills = origin ? item.affixes.filter((a) => AFFIXES[a.key].skill)
+    .map((a) => `<p class="item-note">Skill ${origin} → qui: ${affixName(a.key, classId)}</p>`).join('') : '';
+  return meetsLevel(game, item) ? skills : `${skills}<p class="item-note warn">Richiede Lv. ${requiredLevel(item)}</p>`;
+}
+
 function actions(game, item, equipped) {
   if (equipped) {
     const full = game.inventory.length >= INVENTORY_SIZE;
     return `<button class="game-btn" data-action="unequip" data-arg="${item.slot}" ${full ? 'disabled title="Zaino pieno"' : ''}>RIMUOVI</button>`;
   }
   const off = item.locked ? 'disabled title="Oggetto bloccato"' : '';
+  const low = meetsLevel(game, item) ? '' : `disabled title="Richiede Lv. ${requiredLevel(item)}"`;
   return `
-    <button class="game-btn btn-green" data-action="equip" data-arg="${item.uid}">EQUIPAGGIA</button>
+    <button class="game-btn btn-green" data-action="equip" data-arg="${item.uid}" ${low}>EQUIPAGGIA</button>
     <button class="game-btn btn-gold" data-action="sell" data-arg="${item.uid}" ${off}>VENDI ${getSellValue(item)}G</button>
     <button class="game-btn" data-action="salvage" data-arg="${item.uid}" ${off}>SMONTA ${getSalvageValue(game, item)}◆</button>`;
 }
@@ -123,6 +134,7 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
       </header>
       ${equipped ? '<b class="badge">Equipaggiato</b>' : ''}
       ${qualityBar(item)}
+      ${notes(game, item)}
       <ul class="stat-list">${statRows(game, item, other)}</ul>
       ${affixSection(game, item, other, interactive)}
       ${setBlock(game, item, equipped)}

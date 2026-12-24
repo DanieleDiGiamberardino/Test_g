@@ -10,6 +10,7 @@ const LIGHTSHIRE = {
   safeName: 'Villaggio',
   village: { x: 1440, y: 2320, radius: 330 },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2465 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1548, y: 2322 },
   // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
   exits: [{ id: 'gate_valscura', to: 'valscura', name: 'Varco di Valscura', x: 1440, y: 130, arrive: { x: 1440, y: 230 } }],
   // Sentieri aggiunti dopo: liberano gli ostacoli senza cambiare la disposizione del resto
@@ -34,10 +35,10 @@ const LIGHTSHIRE = {
       lines: ['Occhio al Bosco dei Lupi.', 'Dentro le mura sei al sicuro.', 'Ho visto brillare qualcosa nella Tana del Re.'] },
   ],
   spawns: [
-    { id: 'ratkin_warren', name: 'Tane dei Ratkin', type: 'ratkin', x: 720, y: 1760, radius: 270, packs: 3, packSize: 3, respawn: 9 },
-    { id: 'ratkin_fields', name: 'Campi Infestati', type: 'ratkin', x: 2170, y: 2010, radius: 220, packs: 2, packSize: 3, respawn: 10 },
-    { id: 'wolf_woods', name: 'Bosco dei Lupi', type: 'wolf', x: 2130, y: 1130, radius: 310, packs: 4, packSize: 2, respawn: 11 },
-    { id: 'king_lair', name: 'Tana del Re', type: 'ratkin_king', x: 1440, y: 540, radius: 120, packs: 1, packSize: 1, respawn: 45 },
+    { id: 'ratkin_warren', tier: 0, name: 'Tane dei Ratkin', type: 'ratkin', x: 720, y: 1760, radius: 270, packs: 3, packSize: 3, respawn: 9 },
+    { id: 'ratkin_fields', tier: 0, name: 'Campi Infestati', type: 'ratkin', x: 2170, y: 2010, radius: 220, packs: 2, packSize: 3, respawn: 10 },
+    { id: 'wolf_woods', tier: 1, name: 'Bosco dei Lupi', type: 'wolf', x: 2130, y: 1130, radius: 310, packs: 4, packSize: 2, respawn: 11 },
+    { id: 'king_lair', tier: 2, name: 'Tana del Re', type: 'ratkin_king', x: 1440, y: 540, radius: 120, packs: 1, packSize: 1, respawn: 45 },
   ],
 };
 
@@ -55,6 +56,7 @@ const VALSCURA = {
   treeRatio: 0.45,
   safeName: 'Accampamento',
   village: { x: 1440, y: 2500, radius: 250 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1505, y: 2615 },
   exits: [{ id: 'gate_lightshire', to: 'lightshire', name: 'Sentiero per Lightshire', x: 1440, y: 2790, arrive: { x: 1440, y: 2660 } }],
   trails: [],
   roads: [
@@ -74,11 +76,11 @@ const VALSCURA = {
       lines: ['Più sali, più sono cattivi.', 'Il fuoco dell’accampamento cura in fretta.', 'Dicono che il Signore delle Ceneri non dorma mai.'] },
   ],
   spawns: [
-    { id: 'raider_east', name: 'Bivacco dei Predoni', type: 'ruin_raider', x: 2000, y: 1990, radius: 260, packs: 3, packSize: 4, respawn: 10, levels: [10, 13] },
-    { id: 'raider_west', name: 'Cortile Crollato', type: 'ruin_raider', x: 740, y: 1850, radius: 240, packs: 2, packSize: 4, respawn: 10, levels: [10, 13] },
-    { id: 'guard_west', name: 'Ossario', type: 'bone_guardian', x: 800, y: 1330, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [15, 18] },
-    { id: 'cult_east', name: 'Santuario d’Ombra', type: 'shadow_cultist', x: 2150, y: 1030, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [20, 23] },
-    { id: 'lord_lair', name: 'Trono di Cenere', type: 'ash_lord', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 60, levels: [24, 24] },
+    { id: 'raider_east', tier: 0, name: 'Bivacco dei Predoni', type: 'ruin_raider', x: 2000, y: 1990, radius: 260, packs: 3, packSize: 4, respawn: 10, levels: [10, 13] },
+    { id: 'raider_west', tier: 0, name: 'Cortile Crollato', type: 'ruin_raider', x: 740, y: 1850, radius: 240, packs: 2, packSize: 4, respawn: 10, levels: [10, 13] },
+    { id: 'guard_west', tier: 1, name: 'Ossario', type: 'bone_guardian', x: 800, y: 1330, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [15, 18] },
+    { id: 'cult_east', tier: 2, name: 'Santuario d’Ombra', type: 'shadow_cultist', x: 2150, y: 1030, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [20, 23] },
+    { id: 'lord_lair', tier: 2, name: 'Trono di Cenere', type: 'ash_lord', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 60, levels: [24, 24] },
   ],
 };
 

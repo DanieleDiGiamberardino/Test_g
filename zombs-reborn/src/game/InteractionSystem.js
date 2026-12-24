@@ -22,6 +22,7 @@ function findTarget(game, x, y) {
   if (drop) return { kind: 'drop', target: drop };
   if (game.dungeon) return null;
   const zone = getZone(game);
+  if (near(zone.stash, PORTAL_PICK_RADIUS)) return { kind: 'stash', target: zone.stash };
   if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
   const exit = zone.exits.find((e) => near(e, PORTAL_PICK_RADIUS));
   if (exit) return { kind: 'exit', target: exit };
@@ -80,6 +81,9 @@ export function updateOrder(game) {
     hero.moveTarget = null;
     if (kind === 'portal') {
       game.panel = 'dungeon';
+      game.emitHud();
+    } else if (kind === 'stash') {
+      game.panel = 'stash';
       game.emitHud();
     } else if (kind === 'exit') useExit(game, target);
     else interact(game, target);

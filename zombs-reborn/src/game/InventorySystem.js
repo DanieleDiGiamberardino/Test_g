@@ -1,9 +1,11 @@
 import {
   INVENTORY_SIZE, RARITIES, RARITY_ORDER, ITEM_LEVEL_SCALING, AFFIXES, PROTECTED_RARITIES, AUTO_SALVAGE_RARITIES,
+  NEVER_SALVAGE_RARITIES,
 } from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
+import { meetsLevel } from './StashSystem.js';
 
 export function getSellValue(item) {
   return Math.round(RARITIES[item.rarity].sell * (1 + ITEM_LEVEL_SCALING * (item.level - 1)));
@@ -29,7 +31,8 @@ export function isProtected(item) {
 const isKept = (item) => isProtected(item) || Boolean(item.locked);
 
 export function shouldAutoSalvage(game, item) {
-  return !isKept(item) && Boolean(game.autoSalvage[item.rarity]);
+  if (item.setId || item.locked || NEVER_SALVAGE_RARITIES.includes(item.rarity)) return false;
+  return Boolean(game.autoSalvage[item.rarity]);
 }
 
 export function findOwnedItem(game, uid) {
@@ -106,6 +109,7 @@ export function equipItem(game, uid) {
   const idx = game.inventory.findIndex((i) => i.uid === uid);
   if (idx === -1) return;
   const item = game.inventory[idx];
+  if (!meetsLevel(game, item)) return;
   const previous = game.equipped[item.slot];
   if (previous) game.inventory[idx] = previous;
   else game.inventory.splice(idx, 1);

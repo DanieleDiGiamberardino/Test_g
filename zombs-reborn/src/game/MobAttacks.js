@@ -23,6 +23,25 @@ export function isInTelegraph(t, ent) {
   return Math.abs(angleDiff(Math.atan2(ent.y - t.y, ent.x - t.x), t.angle)) <= t.arc / 2;
 }
 
+// Esplosione alla morte (Élite): stesso preavviso a cerchio, ma sopravvive al nemico
+export function addBlast(game, m) {
+  const { radius, windup, mult } = m.def.blast;
+  game.blasts.push({ shape: 'circle', x: m.x, y: m.y, radius, time: windup, windup, damage: m.def.damage * mult, source: m });
+}
+
+export function updateBlasts(game, dt) {
+  for (let i = game.blasts.length - 1; i >= 0; i--) {
+    const blast = game.blasts[i];
+    blast.time -= dt;
+    if (blast.time > 0) continue;
+    game.blasts.splice(i, 1);
+    addRing(game, blast.x, blast.y, blast.radius, '#f97316', 0.35);
+    addShake(game, 8);
+    game.sound.playExplosion();
+    if (isInTelegraph(blast, game.hero)) damageHero(game, blast.damage, blast.source);
+  }
+}
+
 function resolve(game, m) {
   const t = m.telegraph;
   m.telegraph = null;

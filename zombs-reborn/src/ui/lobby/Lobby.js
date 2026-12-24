@@ -5,6 +5,8 @@ import { formatNumber } from '../../core/format.js';
 import { drawClassPreview } from '../HeroPreview.js';
 import { lobby, escapeHtml } from './lobbyState.js';
 import { createHtml } from './HeroCreate.js';
+import { difficultyHtml } from '../DifficultySelector.js';
+import { isDifficultyUnlocked } from '../../game/DifficultySystem.js';
 
 let slots = [];
 
@@ -49,6 +51,15 @@ function heroCard(h) {
     </li>`;
 }
 
+// La difficoltà dell'eroe selezionato: la scelta fatta qui, o quella salvata se ancora valida
+function difficultyRow() {
+  const hero = slots.find((h) => h.slot === lobby.selected && h.profile);
+  if (!hero) return '';
+  const wanted = lobby.difficulty[hero.slot] ?? hero.difficulty;
+  const active = isDifficultyUnlocked(hero.profile, wanted) ? wanted : 'normal';
+  return difficultyHtml(hero.profile, active, 'ldiff');
+}
+
 function listHtml() {
   const canPlay = slots.some((h) => h.slot === lobby.selected && !h.empty && !h.corrupted);
   return `
@@ -58,6 +69,7 @@ function listHtml() {
       <button class="mode" disabled>Duo / Trio Online <small>In arrivo</small></button>
     </div>
     <ul class="hero-cards">${slots.map((h) => (h.empty ? emptyCard(h.slot) : heroCard(h))).join('')}</ul>
+    ${difficultyRow()}
     <button class="game-btn btn-green play-btn" data-action="lplay" ${canPlay ? '' : 'disabled'}>GIOCA</button>
     <div class="menu-keys">
       <span><b>WASD</b> Muovi</span><span><b>Clic</b> Attacca / Raccogli / Parla</span><span><b>1-4</b> Abilità</span>
@@ -81,7 +93,7 @@ export function renderLobby(game) {
   ensureSelection();
   const summary = slots.map(({ equipped, ...rest }) => rest);
   // Il nome digitato non entra nella firma: ridisegnare a ogni tasto perderebbe il cursore
-  const sig = JSON.stringify([lobby.view, lobby.selected, lobby.confirm, lobby.createSlot, lobby.classId, summary]);
+  const sig = JSON.stringify([lobby.view, lobby.selected, lobby.confirm, lobby.createSlot, lobby.classId, lobby.difficulty, summary]);
   setHtml($('lobby'), sig, () => (lobby.view === 'create' ? createHtml() : listHtml()));
 }
 

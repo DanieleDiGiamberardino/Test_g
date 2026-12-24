@@ -3,7 +3,7 @@ import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
-import { drawMob } from './render/MobRenderer.js';
+import { drawMob, drawEliteTag } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
@@ -66,7 +66,7 @@ export class Renderer {
     else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
-    drawTelegraphs(ctx, game.mobs);
+    drawTelegraphs(ctx, game.mobs, game.blasts);
     if (game.dungeon) drawHazards(ctx, game.dungeon.hazards);
     drawAreas(ctx, game, now);
     drawMoveMarker(ctx, game.hero, now);
@@ -77,6 +77,9 @@ export class Renderer {
     }
     for (const m of game.mobs) {
       if (!m.dead && visible(m, m.radius + 40)) drawMob(ctx, m, now, game.hero);
+    }
+    for (const m of game.mobs) {
+      if (m.def.elite && !m.dead && visible(m, m.radius + 60)) drawEliteTag(ctx, m);
     }
     if (!game.hero.dead) drawHero(ctx, game, now);
     for (const n of game.nodes) {

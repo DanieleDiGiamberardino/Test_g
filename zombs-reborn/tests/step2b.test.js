@@ -291,7 +291,7 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.enhance, old.enhance);
   assert.deepEqual(game.talents, {}, 'vecchi talenti azzerati');
-  assert.deepEqual(game.autoSalvage, old.autoSalvage);
+  assert.deepEqual(game.autoSalvage, { ...old.autoSalvage, rare: false, epic: false });
   assert.deepEqual(game.quest, old.quest);
   assert.deepEqual(game.paragon, { level: 0, ranks: {}, xp: 0 });
   assert.deepEqual(game.bestiary, { ratkin_king: old.bossKills });

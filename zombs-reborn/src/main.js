@@ -9,6 +9,7 @@ import './ui/styles/tracker.css';
 import './ui/styles/map.css';
 import './ui/styles/cards.css';
 import './ui/styles/lobby.css';
+import './ui/styles/stash.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
@@ -26,6 +27,9 @@ import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
 import { travelTo } from './game/ZoneSystem.js';
+import { setDifficulty } from './game/DifficultySystem.js';
+import { depositItem, withdrawItem, canOpenStash } from './game/StashSystem.js';
+import { selectStashItem } from './ui/StashPanel.js';
 import { toggleMap } from './game/MapModel.js';
 import { enterDungeon, abandonDungeon, toggleRepeat } from './game/DungeonSystem.js';
 import { selectDungeonMode, selectExpedition, selectSetPiece } from './ui/DungeonPanel.js';
@@ -107,6 +111,11 @@ const ACTIONS = {
   map: () => toggleMap(game, 'zone'),
   mtab: (tab) => { game.mapTab = tab; game.emitHud(); },
   travel: (id) => travelTo(game, id),
+  diff: (id) => setDifficulty(game, id),
+  stash: () => { if (canOpenStash(game)) game.setPanel('stash'); },
+  stsel: (arg) => { selectStashItem(arg); game.emitHud(); },
+  stput: (uid) => depositItem(game, Number(uid)),
+  sttake: (id) => withdrawItem(game, id),
   dtab: (id) => { selectDungeonMode(id); game.emitHud(); },
   dsel: (id) => { selectExpedition(id); game.emitHud(); },
   dpiece: (slot) => { selectSetPiece(slot); game.emitHud(); },

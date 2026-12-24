@@ -1,11 +1,14 @@
 import { ENEMY_TYPES, WORLD_SIZE } from '../data/config.js';
 import { getZone } from './ZoneSystem.js';
+import { getDifficulty, getSpawnLevel } from './DifficultySystem.js';
 import { getActiveQuest, getQuestExit, getQuestMobType } from './QuestSystem.js';
 
 // Fascia di livello di uno o più spawn dello stesso tipo
-export function formatLevels(spawns, def) {
-  const lo = Math.min(...spawns.map((s) => s.levels?.[0] ?? def.level));
-  const hi = Math.max(...spawns.map((s) => s.levels?.[1] ?? def.level));
+export function formatLevels(spawns, def, game = null) {
+  // Oltre Normale il livello segue l'eroe
+  const scaled = game && getDifficulty(game).floor ? spawns.map((s) => getSpawnLevel(game, s)) : null;
+  const lo = Math.min(...(scaled || spawns.map((s) => s.levels?.[0] ?? def.level)));
+  const hi = Math.max(...(scaled || spawns.map((s) => s.levels?.[1] ?? def.level)));
   return lo === hi ? `${lo}` : `${lo}–${hi}`;
 }
 
@@ -37,7 +40,7 @@ export function getTacticalMap(game) {
       id: s.id,
       name: s.name,
       type: s.type,
-      label: `${def.shortName} Lv. ${formatLevels([s], def)}`,
+      label: `${def.shortName} Lv. ${formatLevels([s], def, game)}`,
       boss: Boolean(def.isBoss),
       x: s.x,
       y: s.y,

@@ -58,7 +58,8 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     ctx.stroke();
   }
   if (!game.dungeon) {
-    const { npcs, portal, exits } = getZone(game);
+    const { npcs, portal, exits, stash } = getZone(game);
+    dot(ctx, stash.x * s, stash.y * s, 2.8, '#b45309');
     for (const npc of npcs) dot(ctx, npc.x * s, npc.y * s, 2.4, '#38bdf8');
     if (portal) dot(ctx, portal.x * s, portal.y * s, 3.2, '#f0abfc');
     for (const e of exits) dot(ctx, e.x * s, e.y * s, 3.2, '#fdba74');

@@ -1,5 +1,5 @@
 import {
-  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID, getClass,
+  ITEM_SLOTS, WORLD_SIZE, ZONES, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID, getClass,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
@@ -8,7 +8,11 @@ import { sanitizeEnhance } from './EnhanceSystem.js';
 import { sanitizeTalents } from './TalentSystem.js';
 import { applyXp, sanitizeParagon } from './ParagonSystem.js';
 import { sanitizeBestiary } from './BestiarySystem.js';
-import { sanitizeReforge } from './ReforgeSystem.js';
+import { isValidItem, normalizeItem } from './ItemData.js';
+import { isDifficultyUnlocked, profileOf } from './DifficultySystem.js';
+import { needsMigration7b, backup7b } from './Migration7b.js';
+import { reconcileWithStash } from './StashSystem.js';
+import { initSpawns } from './SpawnSystem.js';
 import { sanitizePresets } from './PresetSystem.js';
 import { loadZone } from './ZoneSystem.js';
 import { needsMigration4, backup4, migrate4 } from './Migration4.js';
@@ -24,8 +28,9 @@ const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
 const PRE_3_KEY = 'idle_rpg_save_v1_pre3';
 
+// Ritorna true se la partita è stata scritta
 export function saveGame(game) {
-  if (!game.started) return;
+  if (!game.started) return false;
   const h = game.hero;
   // Durante un dungeon si salva la posizione (e il loot) di Lightshire
   const outside = game.dungeon?.world;
@@ -36,6 +41,7 @@ export function saveGame(game) {
     classId: h.classId,
     name: game.heroName,
     currentZone: game.currentZone,
+    difficulty: game.difficulty,
     hero: {
       level: h.level,
       xp: h.xp,
@@ -67,25 +73,13 @@ export function saveGame(game) {
     draftCount: game.draftCount,
     auto: game.auto.enabled,
   });
-  if (!ok) return;
+  if (!ok) return false;
   writeSummary(Save.slot, game);
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
+  return true;
 }
 
-const isValidItem = (i) => Boolean(i && i.stats && RARITIES[i.rarity] && ITEM_SLOTS.some((s) => s.id === i.slot));
-// I salvataggi precedenti non hanno affissi: restano senza, niente nuovo tiro
-const normalizeItem = (item) => {
-  const { setId, reforge, ...rest } = item;
-  const clean = {
-    ...rest,
-    locked: Boolean(item.locked),
-    affixes: (Array.isArray(item.affixes) ? item.affixes : []).filter((a) => AFFIXES[a?.key] && Number.isFinite(a.value)),
-    ...(ITEM_SETS[setId] ? { setId } : {}),
-  };
-  const state = sanitizeReforge(reforge, clean);
-  return state ? { ...clean, reforge: state } : clean;
-};
 const num = (v, fallback, min = 0) => (Number.isFinite(v) ? Math.max(min, v) : fallback);
 
 // Ritorna il salvataggio caricato, o null se non c'è (o è illeggibile)
@@ -99,6 +93,7 @@ export function loadGame(game) {
   if (needsMigration3b(d)) backup3b(d);
   if (needsMigration4(d)) backup4(d);
   if (needsMigration6(d)) backup6(d);
+  if (needsMigration7b(d)) backup7b(d);
   try {
     initState(game, d.worldSeed, d.classId);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
@@ -142,15 +137,17 @@ export function loadGame(game) {
     game.talents = sanitizeTalents(d.talents, h.level, h.classId);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
     game.presets = sanitizePresets(d.presets);
+    reconcileWithStash(game);
     h.stats = null;
     refreshHeroStats(game);
     h.hp = Math.min(h.stats.maxHp, num(d.hero.hp, h.stats.maxHp, 1));
     h.mana = Math.min(h.stats.maxMana, num(d.hero.mana, h.stats.maxMana));
     game.camera = { x: h.x, y: h.y };
+    if (isDifficultyUnlocked(profileOf(game), d.difficulty)) game.difficulty = d.difficulty;
     if (ZONES[d.currentZone] && d.currentZone !== game.currentZone) {
       game.currentZone = d.currentZone;
       loadZone(game);
-    }
+    } else if (game.difficulty !== 'normal') initSpawns(game);
     if (needsMigration4(d)) migrate4(game);
     for (const item of (d.groundLoot || []).filter(isValidItem)) dropItem(game, h, normalizeItem(item), { spread: 40, silent: true });
     if (needsMigration3b(d)) migrate3b(game, d);

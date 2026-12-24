@@ -3,6 +3,8 @@ import { createAttackTimers } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
 import { swapPop } from './gameUtils.js';
 import { spawnParticles } from './Effects.js';
+import { getDifficulty, getSpawnLevel, scaleMob } from './DifficultySystem.js';
+import { rollElite } from './EliteSystem.js';
 
 export function scaleToLevel(base, level) {
   const power = ENEMY_LEVEL_GROWTH ** (level - 1);
@@ -41,12 +43,16 @@ export function createMob(def, pack, x, y) {
 
 function spawnPack(game, pack) {
   const { spawn } = pack;
+  const difficulty = getDifficulty(game);
   for (let i = 0; i < spawn.packSize; i++) {
     let def = ENEMY_TYPES[spawn.type];
-    if (spawn.levels) {
+    if (difficulty.floor) def = scaleMob(def, getSpawnLevel(game, spawn), difficulty);
+    else if (spawn.levels) {
       const [lo, hi] = spawn.levels;
       def = scaleToLevel(def, lo + Math.floor(Math.random() * (hi - lo + 1)));
     }
+    // Il primo del branco è il candidato capobranco
+    if (i === 0) def = rollElite(def, difficulty);
     const spread = def.isBoss ? 0 : 45;
     const mob = createMob(def, pack, pack.x + (Math.random() - 0.5) * spread * 2, pack.y + (Math.random() - 0.5) * spread * 2);
     pack.alive += 1;
@@ -63,7 +69,10 @@ export function initSpawns(game) {
       const r = spawn.packs > 1 ? spawn.radius * 0.65 : 0;
       const pack = { spawn, x: spawn.x + Math.cos(a) * r, y: spawn.y + Math.sin(a) * r, alive: 0, timer: 0 };
       game.packs.push(pack);
-      spawnPack(game, pack);
+      // Un Boss appena sconfitto resta in attesa anche se la zona si rigenera
+      const hold = (game.bossHold[spawn.id] || 0) - game.time;
+      if (hold > 0) pack.timer = hold;
+      else spawnPack(game, pack);
     }
   }
   game.mobGrid.rebuild(game.mobs);
@@ -75,6 +84,7 @@ export function updateSpawns(game, dt) {
     if (!m.dead) continue;
     m.pack.alive -= 1;
     if (m.pack.alive === 0) m.pack.timer = m.pack.spawn.respawn;
+    if (m.def.isBoss) game.bossHold[m.pack.spawn.id] = game.time + m.pack.spawn.respawn;
     swapPop(game.mobs, i);
   }
 

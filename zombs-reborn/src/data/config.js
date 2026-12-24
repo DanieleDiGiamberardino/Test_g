@@ -18,3 +18,5 @@ export * from './dungeons.js';
 export * from './dungeonBosses.js';
 export * from './reforge.js';
 export * from './statInfo.js';
+export * from './difficulties.js';
+export * from './elites.js';

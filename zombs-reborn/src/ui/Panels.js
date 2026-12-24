@@ -1,4 +1,6 @@
 import { $, setHtml, setText, show } from './dom.js';
+import { renderStashPanel } from './StashPanel.js';
+import { getDifficulty } from '../game/DifficultySystem.js';
 import { RELICS, RELIC_RARITIES } from '../data/config.js';
 import { showBanner } from './Banner.js';
 import { renderLobby } from './lobby/Lobby.js';
@@ -53,7 +55,18 @@ function renderOffline(game) {
   setText($('offline-xp'), `+${r.xp}`);
 }
 
+// Su Normale il badge non serve
+function renderDifficultyBadge(game) {
+  const el = $('difficulty-badge');
+  const { id, name, color } = getDifficulty(game);
+  show(el, id !== 'normal' && !game.dungeon);
+  setText(el, name);
+  el.style.setProperty('--diff', color);
+}
+
 export function renderPanels(game) {
+  renderStashPanel(game);
+  renderDifficultyBadge(game);
   renderLobby(game);
   show($('pause-overlay'), game.paused);
   renderRelicDraft(game);

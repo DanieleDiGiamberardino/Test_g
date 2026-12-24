@@ -1,0 +1,95 @@
+function ellipse(ctx, x, y, rx, ry, fill) {
+  ctx.fillStyle = fill;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawRatkin(ctx, r, m, color, accent, step) {
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(-r * 0.8, 0);
+  ctx.quadraticCurveTo(-r * 1.6, step * r * 0.7, -r * 2, -step * r * 0.3);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 3;
+  ellipse(ctx, -r * 0.1, 0, r, r * 0.78, color);
+  for (const side of [-1, 1]) ellipse(ctx, r * 0.45, side * r * 0.66, r * 0.36, r * 0.36, accent);
+  ellipse(ctx, r * 0.75, 0, r * 0.58, r * 0.46, color);
+  ellipse(ctx, r * 1.3, 0, r * 0.14, r * 0.14, accent);
+}
+
+function drawWolf(ctx, r, m, color, accent, step) {
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 3;
+  for (const side of [-1, 1]) {
+    ellipse(ctx, -r * 0.6 + step * 6 * side, side * r * 0.68, r * 0.28, r * 0.2, '#334155');
+    ellipse(ctx, r * 0.45 - step * 6 * side, side * r * 0.68, r * 0.28, r * 0.2, '#334155');
+  }
+  ellipse(ctx, -r * 1.3, step * 4, r * 0.55, r * 0.22, color);
+  ellipse(ctx, -r * 0.15, 0, r * 1.15, r * 0.66, color);
+  ellipse(ctx, r * 0.95, 0, r * 0.6, r * 0.52, color);
+  for (const side of [-1, 1]) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(r * 0.75, side * r * 0.45);
+    ctx.lineTo(r * 0.55, side * r * 0.95);
+    ctx.lineTo(r * 1.1, side * r * 0.4);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ellipse(ctx, r * 1.5, 0, r * 0.3, r * 0.22, accent);
+}
+
+function drawKing(ctx, r, m, color, accent, step) {
+  drawRatkin(ctx, r, m, color, '#f472b6', step);
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  for (const [x, y] of [[0.3, -0.5], [0.95, -0.55], [0.6, -0.2], [1.05, 0], [0.6, 0.2], [0.95, 0.55], [0.3, 0.5]]) ctx.lineTo(x * r, y * r);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+const SHAPES = { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing };
+
+export function drawMob(ctx, m, now) {
+  const { def, radius: r } = m;
+  const step = m.state === 'idle' ? Math.sin(now * 2 + m.homeX) * 0.3 : Math.sin(now * 14 + m.homeX);
+  const lunge = Math.sin(m.attackAnim * Math.PI) * r * 0.45;
+  const flash = m.hitFlash > 0.35;
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.beginPath();
+  ctx.ellipse(m.x + 4, m.y + 7, r * 1.1, r * 0.75, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.translate(m.x, m.y);
+  ctx.rotate(m.angle);
+  ctx.translate(lunge, 0);
+  SHAPES[def.id](ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
+  ctx.fillStyle = '#ef4444';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.arc(r * 0.95, side * r * 0.22, Math.max(2, r * 0.09), 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  const bw = Math.max(30, r * 2);
+  const by = m.y - r - 16;
+  if (m.hp < m.maxHp || def.isBoss) {
+    ctx.fillStyle = '#090d14';
+    ctx.fillRect(m.x - bw / 2 - 1, by - 1, bw + 2, 6);
+    ctx.fillStyle = def.isBoss ? '#c084fc' : '#ef4444';
+    ctx.fillRect(m.x - bw / 2, by, bw * Math.max(0, m.hp / m.maxHp), 4);
+  }
+  ctx.font = '700 11px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';
+  ctx.fillText(def.isBoss ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
+}

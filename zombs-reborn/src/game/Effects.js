@@ -1,0 +1,71 @@
+import { MAX_PARTICLES, MAX_DECALS, swapPop } from './gameUtils.js';
+
+export function clearEffects(game) {
+  game.particles = [];
+  game.floatingTexts = [];
+  game.decals = [];
+  game.rings = [];
+  game.slashes = [];
+  game.lightnings = [];
+  game.shake = 0;
+}
+
+export function spawnParticles(game, x, y, color, count) {
+  const n = Math.min(count, MAX_PARTICLES - game.particles.length);
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const spd = 40 + Math.random() * 115;
+    game.particles.push({
+      x, y,
+      vx: Math.cos(a) * spd,
+      vy: Math.sin(a) * spd,
+      size: 3 + Math.random() * 4,
+      color,
+      life: 0.32 + Math.random() * 0.25,
+      maxLife: 0.58,
+    });
+  }
+}
+
+export function addFloatingText(game, x, y, text, color) {
+  game.floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
+}
+
+export function addRing(game, x, y, radius, color, life = 0.3) {
+  game.rings.push({ x, y, radius, color, life, maxLife: life });
+}
+
+export function addShake(game, amount) {
+  game.shake = Math.min(20, Math.max(game.shake || 0, amount));
+}
+
+export function addDecal(game, x, y, radius, type = 'blood') {
+  if (game.decals.length >= MAX_DECALS) game.decals.shift();
+  game.decals.push({ x, y, radius, type, life: 12 });
+}
+
+export function updateEffects(game, dt) {
+  const friction = Math.pow(0.92, dt * 60);
+  for (let i = game.particles.length - 1; i >= 0; i--) {
+    const p = game.particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vx *= friction;
+    p.vy *= friction;
+    p.life -= dt;
+    if (p.life <= 0) swapPop(game.particles, i);
+  }
+  for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+    const ft = game.floatingTexts[i];
+    ft.y -= 36 * dt;
+    ft.life -= dt;
+    if (ft.life <= 0) swapPop(game.floatingTexts, i);
+  }
+  for (const list of [game.decals, game.rings, game.slashes, game.lightnings]) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      list[i].life -= dt;
+      if (list[i].life <= 0) swapPop(list, i);
+    }
+  }
+  if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 36);
+}

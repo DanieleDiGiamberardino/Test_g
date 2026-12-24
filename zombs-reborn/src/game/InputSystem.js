@@ -1,0 +1,87 @@
+import { SKILLS } from '../data/config.js';
+import { castSkill } from './SkillSystem.js';
+import { toggleAuto, holdAuto } from './AutoPilot.js';
+import { pickRelic, rerollRelicDraft } from './HeroSystem.js';
+import { saveGame } from './SaveSystem.js';
+import { applyOfflineRewards } from './OfflineSystem.js';
+
+const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+
+function handleKey(game, e) {
+  const k = e.key.toLowerCase();
+  if (game.inMenu) return;
+
+  if (game.relicDraft) {
+    const pick = game.relicDraft[Number(k) - 1];
+    if (pick) pickRelic(game, pick.id);
+    else if (k === 'r') rerollRelicDraft(game);
+    return;
+  }
+  if (k === 'escape') {
+    if (game.offlineSummary) game.closeOffline();
+    else if (game.panel) game.setPanel(game.panel);
+    else game.togglePause();
+    return;
+  }
+  if (k === 'p') { game.togglePause(); return; }
+  if (game.paused) return;
+
+  if (MOVE_KEYS.includes(k)) {
+    e.preventDefault();
+    game.keys[k] = true;
+    holdAuto(game);
+    return;
+  }
+  if (e.repeat) return;
+  if (k === 'f') toggleAuto(game);
+  else if (k === 'c') game.setPanel('role');
+  else if (k === 'j') game.setPanel('quest');
+  else if (k === 'm') { game.sound.toggleMute(); game.emitHud(); }
+  else {
+    const skill = SKILLS.find((s) => s.key === k);
+    if (skill) castSkill(game, skill.id);
+  }
+}
+
+// Clic sul mondo: nemico = attacca, terreno = muovi
+function handleWorldClick(game, canvas, e) {
+  if (game.isBlocked() || game.hero.dead) return;
+  const x = e.clientX + game.camera.x - canvas.width / 2;
+  const y = e.clientY + game.camera.y - canvas.height / 2;
+  const mob = game.mobs.find((m) => !m.dead && Math.hypot(m.x - x, m.y - y) <= m.radius + 10);
+  holdAuto(game);
+  game.hero.attackTarget = mob || null;
+  game.hero.moveTarget = mob ? null : { x, y };
+}
+
+export function bindInputs(game, canvas) {
+  window.addEventListener('keydown', (e) => {
+    game.sound.unlock();
+    handleKey(game, e);
+  });
+  window.addEventListener('keyup', (e) => { game.keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('blur', () => { game.keys = {}; });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    game.sound.unlock();
+    if (e.button === 0) handleWorldClick(game, canvas, e);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.buttons === 1 && game.hero.moveTarget) handleWorldClick(game, canvas, e);
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // Scheda nascosta: la simulazione si ferma, al ritorno valgono le ricompense offline
+  let hiddenAt = null;
+  window.addEventListener('beforeunload', () => { if (hiddenAt === null) saveGame(game); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      game.keys = {};
+      saveGame(game);
+      hiddenAt = Date.now();
+      return;
+    }
+    if (game.started && hiddenAt !== null) applyOfflineRewards(game, hiddenAt);
+    hiddenAt = null;
+  });
+}

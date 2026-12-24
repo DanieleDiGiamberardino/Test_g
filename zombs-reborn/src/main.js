@@ -1,139 +1,92 @@
-import './style.css';
-import './ui/hud-polish.css';
-import { Save } from './core/Save.js';
+import './ui/styles/base.css';
+import './ui/styles/hud.css';
+import './ui/styles/modals.css';
+import './ui/styles/role.css';
 import { Game } from './game/Game.js';
-import { $, dom, getDisplayName } from './ui/dom.js';
-import { createHudUpdater } from './ui/StatusHud.js';
-import { hasInspectedRelic, clearInspectedRelic, toggleInspectedRelic } from './ui/RelicHud.js';
+import { Renderer } from './game/Renderer.js';
+import { Sound } from './game/Sound.js';
+import { bindInputs } from './game/InputSystem.js';
+import { toggleAuto } from './game/AutoPilot.js';
+import { castSkill, upgradeSkill } from './game/SkillSystem.js';
+import { equipItem, unequipItem, sellItem, salvageItem } from './game/InventorySystem.js';
+import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/HeroSystem.js';
+import { saveGame } from './game/SaveSystem.js';
+import { $ } from './ui/dom.js';
+import { UI_SVGS } from './ui/icons.js';
+import { renderHeroHud } from './ui/HeroHud.js';
+import { renderSkillHud } from './ui/SkillHud.js';
+import { renderQuestHud } from './ui/QuestHud.js';
+import { renderRoleModal, selectItem } from './ui/RoleModal.js';
+import { renderMenuBar } from './ui/MenuBar.js';
+import { renderPanels } from './ui/Panels.js';
 
-let game;
-const onHudUpdate = createHudUpdater(() => game);
+const canvas = $('game-canvas');
+const renderer = new Renderer(canvas, $('minimap'));
+let ready = false;
 
-game = new Game($('game-canvas'), $('minimap'), onHudUpdate);
+function updateHud(game) {
+  if (!ready) return;
+  renderHeroHud(game);
+  renderSkillHud(game);
+  renderQuestHud(game);
+  renderRoleModal(game);
+  renderMenuBar(game);
+  renderPanels(game);
+}
+
+const game = new Game({
+  sound: new Sound(),
+  onHudUpdate: updateHud,
+  onWorldChange: () => renderer.invalidateWorldCache(),
+});
+ready = true;
+
+const ACTIONS = {
+  continue: () => game.startFromMenu(true),
+  new: () => {
+    if (!game.hasSave || confirm('Iniziare una nuova partita cancellando il salvataggio?')) game.startFromMenu(false);
+  },
+  resume: () => game.togglePause(false),
+  pause: () => game.togglePause(),
+  save: () => { saveGame(game); game.emitHud(); },
+  menu: () => game.returnToMenu(),
+  mute: () => { game.sound.toggleMute(); game.emitHud(); },
+  battle: () => { game.panel = null; game.emitHud(); },
+  role: () => game.setPanel('role'),
+  quest: () => game.setPanel('quest'),
+  auto: () => toggleAuto(game),
+  cast: (id) => castSkill(game, id),
+  upgrade: (id) => upgradeSkill(game, id),
+  select: (uid) => { selectItem(Number(uid)); game.emitHud(); },
+  equip: (uid) => equipItem(game, Number(uid)),
+  unequip: (slot) => unequipItem(game, slot),
+  sell: (uid) => sellItem(game, Number(uid)),
+  salvage: (uid) => salvageItem(game, Number(uid)),
+  draft: () => openRelicDraft(game),
+  pick: (id) => pickRelic(game, id),
+  reroll: () => rerollRelicDraft(game),
+  offline: () => game.closeOffline(),
+};
+
+$('hud').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-action]');
+  if (!btn || btn.disabled) return;
+  game.sound.unlock();
+  ACTIONS[btn.dataset.action]?.(btn.dataset.arg);
+  btn.blur();
+});
+
+bindInputs(game, canvas);
+window.addEventListener('resize', () => renderer.resize());
+$('btn-pause').innerHTML = UI_SVGS.pause;
 game.emitHud();
 
-dom.btnShop.addEventListener('click', () => { game.sound.unlock(); game.toggleShop(); });
-dom.btnMute.addEventListener('click', () => { game.sound.unlock(); game.sound.toggleMute(); game.emitHud(); });
-dom.btnNewGame.addEventListener('click', () => {
-  if (confirm('Vuoi iniziare una nuova partita e cancellare la base salvata?')) game.resetGame(true);
-});
-
-dom.btnRepair.addEventListener('click', () => game.repairAllBuildings());
-dom.btnUpWalls.addEventListener('click', () => game.upgradeAllOfTypes(['wall', 'door', 'trap'], 'Mura/Trappole'));
-dom.btnUpMines.addEventListener('click', () => game.upgradeAllOfTypes(['mine', 'lumber', 'quarry'], 'Miniere/Farm'));
-dom.btnUpTurrets.addEventListener('click', () => game.upgradeAllOfTypes(['arrow', 'cannon', 'frost'], 'Torrette'));
-dom.btnSkip.addEventListener('click', () => game.skipToNight());
-dom.btnRestart.addEventListener('click', () => game.resetGame(true));
-
-dom.btnPause.addEventListener('click', () => game.togglePause());
-dom.btnMenuContinue.addEventListener('click', () => game.startFromMenu(true));
-dom.btnMenuNew.addEventListener('click', () => {
-  if (!Save.hasSave() || confirm('Iniziare una nuova partita sovrascrivendo il salvataggio?')) game.startFromMenu(false);
-});
-dom.btnPauseResume.addEventListener('click', () => game.togglePause(false));
-dom.btnPauseSave.addEventListener('click', () => { game.saveGame('Salvato ora'); game.emitHud(); });
-dom.btnPauseMenu.addEventListener('click', () => game.returnToMenu());
-
-dom.hotbar.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-build]');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  const id = btn.dataset.build;
-  game.selectBuild(game.selectedBuild === id ? null : id);
-});
-
-dom.loadout.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.dataset.weapon) game.equipWeapon(btn.dataset.weapon);
-  else if (btn.dataset.potion) game.usePotion();
-});
-
-dom.abilityBar.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.dataset.ability === 'dash') game.triggerDash();
-  else if (btn.dataset.ability === 'shockwave') game.triggerShockwave();
-});
-
-dom.shopOverlay.addEventListener('mousedown', (e) => { if (e.target === dom.shopOverlay) game.toggleShop(false); });
-dom.shopModal.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.id === 'shop-close') game.toggleShop(false);
-  else if (btn.dataset.shopGear) game.buyOrUpgradeGear(btn.dataset.shopGear);
-  else if (btn.dataset.shopPotion) game.buyPotion();
-});
-
-dom.relicModal.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.dataset.pickRelic) game.pickRelic(btn.dataset.pickRelic);
-  else if (btn.dataset.rerollRelic && typeof game.rerollRelicDraft === 'function') game.rerollRelicDraft();
-});
-
-dom.inspector.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  const b = game.selectedEntity;
-  if (!b) return;
-  game.sound.unlock();
-  if (btn.id === 'insp-close') game.selectEntity(null);
-  else if (btn.id === 'insp-upgrade') game.upgradeBuilding(b);
-  else if (btn.id === 'insp-up-all') game.upgradeAllOfTypes([b.id], getDisplayName(b.def));
-  else if (btn.id === 'insp-repair') game.repairSingleBuilding(b);
-  else if (btn.id === 'insp-sell') game.sellBuilding(b);
-  else if (btn.dataset.tmode) game.setTurretTargetMode(b, btn.dataset.tmode);
-});
-
-dom.relicHud.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  if (btn.dataset.closeRelicPop) {
-    clearInspectedRelic();
-    game.emitHud();
-  } else if (btn.dataset.inspectRelic) {
-    toggleInspectedRelic(btn.dataset.inspectRelic);
-    game.sound.unlock();
-    game.sound.playPlace();
-    game.emitHud();
-  }
-});
-
-window.addEventListener('mousedown', (e) => {
-  if (hasInspectedRelic() && !dom.relicHud.contains(e.target)) {
-    clearInspectedRelic();
-    if (game) game.emitHud();
-  }
-});
-
-window.addEventListener('keydown', (e) => {
-  if (!game || !game.relicDraft) return;
-  const k = e.key.toLowerCase();
-  if (k === '1' || k === '2' || k === '3') {
-    const pick = game.relicDraft[Number(k) - 1];
-    if (pick) {
-      game.sound.unlock();
-      game.pickRelic(pick.id);
-    }
-  } else if (k === 'r' && typeof game.rerollRelicDraft === 'function') {
-    game.sound.unlock();
-    game.rerollRelicDraft();
-  }
-});
+let lastTime = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+  lastTime = now;
+  game.update(dt);
+  renderer.render(game);
+}
+requestAnimationFrame(loop);

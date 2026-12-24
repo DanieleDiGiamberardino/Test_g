@@ -8,10 +8,12 @@ export function swapPop(arr, i) {
   arr.pop();
 }
 
-export function circleRectOverlap(cx, cy, r, rx, ry, rw, rh) {
-  const closestX = Math.max(rx, Math.min(cx, rx + rw));
-  const closestY = Math.max(ry, Math.min(cy, ry + rh));
-  const dx = cx - closestX;
-  const dy = cy - closestY;
-  return dx * dx + dy * dy < r * r;
+export function distSq(a, b) {
+  const dx = a.x - b.x;
+  const dy = a.y - b.y;
+  return dx * dx + dy * dy;
+}
+
+export function angleDiff(a, b) {
+  return Math.atan2(Math.sin(a - b), Math.cos(a - b));
 }

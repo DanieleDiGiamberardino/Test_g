@@ -1,30 +1,41 @@
-# Progetto — Idle RPG / Auto-Battler (base zombs-reborn)
+# Progetto — Idle Action-RPG top-down (ex zombs-reborn)
 
 ## Stack & Comandi
 - **Stack**: Vanilla JavaScript (ES Modules), Vite, HTML5 Canvas 2D, UI DOM/CSS.
 - **Dev server**: `npm run dev`
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
 
-## Architettura dei moduli (`src/`)
-- `src/core/` — Utilità indipendenti: `RNG.js`, `Save.js` (localStorage + MetaSave), `SpatialGrid.js` (collisioni/ricerche spaziali).
-- `src/data/` — Configurazione data-driven: `config.js` (entry point), `balance.js`, `chapters.js`, `enemies.js`, `hero.js`, `relics.js`, `shop.js`, `buildings.js`.
-- `src/game/` — Simulazione e stato di gioco:
-  - `Game.js`: orchestratore e main loop (`update` / `emitHud`).
-  - `CombatSystem.js`, `HeroSystem.js`, `WaveSystem.js`, `WorldSystem.js`, `SaveSystem.js`, `BuildingSystem.js`, `gameUtils.js`, `Sound.js`.
-- `src/game/render/` — Rendering Canvas 2D modulare orchestrato da `src/game/Renderer.js`:
-  - `TerrainRenderer.js`, `EntityRenderer.js`, `BuildingRenderer.js`, `AtmosphereRenderer.js`, `renderUtils.js`.
-- `src/systems/` — `Progression.js` (reliquie, sinergie, trasformazioni), `ZombieAI.js`.
-- `src/ui/` — HUD DOM orchestrato da `src/main.js` e `StatusHud.js`:
-  - `dom.js`, `ShopHud.js`, `RelicHud.js`, `BuildingHud.js`, `Banner.js`, `icons.js`, `hud-polish.css`.
+## Il gioco
+Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zona "Lightshire"), controllo manuale (WASD / clic) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE", reliquie dopo i boss, ricompense offline (cap 8h).
 
-## Direzione di sviluppo (Migrazione a Idle RPG / Auto-Battler)
-Il progetto sta evolvendo da base-defense a **Idle RPG / auto-battler** (stile *Mythic Expedition* / *Mini Legion*).
-- **Moduli legacy base-defense** (da rimuovere o sostituire progressivamente): `BuildingSystem.js`, `BuildingRenderer.js`, `BuildingHud.js`, `src/data/buildings.js`, `ZombieAI.js`.
-- **Moduli core da riutilizzare ed estendere**: `Save.js`, `RNG.js`, `SpatialGrid.js`, `Progression.js`, `chapters.js`, `relics.js`, `CombatSystem.js`, `WaveSystem.js`.
+## Architettura dei moduli (`src/`)
+- `src/core/` — `RNG.js`, `Save.js` (localStorage con backup), `SpatialGrid.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js`, `quests.js`, `relics.js`.
+- `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
+  - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`
+  - `HeroSystem.js`, `SkillSystem.js`, `AutoPilot.js`, `CombatSystem.js`
+  - `MobAI.js`, `SpawnSystem.js`, `WorldSystem.js`
+  - `LootSystem.js`, `InventorySystem.js`, `QuestSystem.js`
+  - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`
+- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `renderUtils.js`.
+- `src/systems/` — `Progression.js` (reliquie e trasformazioni).
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `dom.js`, `icons.js`, `styles/`.
+  - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
 ## Convenzioni rigorose
-1. **File snelli**: mantieni ogni modulo sotto ~350-400 righe. Non re-accorpare logica dentro `Game.js`, `Renderer.js` o `main.js`.
-2. **Data-driven**: statistiche di eroi, nemici, stage, skill e loot vanno in `src/data/`, mai hardcoded nella logica.
-3. **Simulazione separata dal rendering**: nessuna chiamata `ctx` dentro `src/game/*.js` (escluso `render/`), nessuna mutazione di stato di gioco dentro `Renderer.js` o `src/game/render/`.
-4. **Performance UI**: in `src/ui/` aggiorna `innerHTML` solo quando cambia la firma di stato (`sig`), mai a ogni tick.
+1. **File snelli**: mantieni ogni modulo sotto ~350 righe. Non re-accorpare logica dentro `Game.js`, `Renderer.js` o `main.js`.
+2. **Data-driven**: statistiche di eroe, nemici, zone, skill, quest e loot vanno in `src/data/`, mai hardcoded nella logica.
+3. **Simulazione separata dal rendering**: nessuna chiamata `ctx` dentro `src/game/*.js` (escluso `Renderer.js` e `render/`), nessuna mutazione di stato di gioco dentro `Renderer.js` o `src/game/render/`.
+4. **Performance UI**: in `src/ui/` aggiorna `innerHTML` solo tramite `setHtml(el, sig, …)` quando cambia la firma di stato, mai a ogni tick.
 5. **Lingua**: testi visibili al giocatore in italiano; nomi di variabili, file e funzioni in inglese.
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

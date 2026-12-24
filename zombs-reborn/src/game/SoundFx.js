@@ -1,0 +1,175 @@
+// Effetti sonori, aggiunti al prototipo di Sound
+export const SoundFx = {
+  playPlace() {
+    if (!this.canPlay('place', 45)) return;
+    this.tone({
+      type: 'sine',
+      freq: this.jitter(135, 0.08),
+      endFreq: 48,
+      dur: 0.11,
+      vol: 0.3,
+      attack: 0.004,
+    });
+    this.noise({ dur: 0.055, vol: 0.14, filterType: 'lowpass', freq: 560, brown: true });
+  },
+
+  playUpgrade() {
+    if (!this.canPlay('upgrade', 80)) return;
+    [293.66, 349.23, 440, 587.33].forEach((f, idx) => {
+      this.tone({
+        type: 'sine',
+        freq: f,
+        dur: 0.28,
+        vol: 0.15,
+        attack: 0.012,
+        delay: idx * 0.06,
+      });
+    });
+  },
+
+  playBuy() {
+    if (!this.canPlay('buy', 65)) return;
+    this.tone({ type: 'sine', freq: 880, dur: 0.14, vol: 0.14, attack: 0.006 });
+    this.tone({ type: 'sine', freq: 1174.66, dur: 0.18, vol: 0.15, delay: 0.055, attack: 0.006 });
+  },
+
+  playSell() {
+    if (!this.canPlay('sell', 65)) return;
+    this.tone({ type: 'sine', freq: 587.33, dur: 0.11, vol: 0.12 });
+    this.tone({ type: 'sine', freq: 440, dur: 0.15, vol: 0.12, delay: 0.06 });
+  },
+
+  playExplosion() {
+    if (!this.canPlay('explosion', 90)) return;
+    // Cinematic deep impact without harsh high-end static
+    this.tone({
+      type: 'sine',
+      freq: this.jitter(88, 0.08),
+      endFreq: 24,
+      dur: 0.42,
+      vol: 0.42,
+      attack: 0.006,
+    });
+    this.noise({
+      dur: 0.46,
+      vol: 0.34,
+      attack: 0.008,
+      filterType: 'lowpass',
+      freq: 680,
+      endFreq: 95,
+      brown: true,
+    });
+  },
+
+  playSwordSlash() {
+    if (!this.canPlay('slash', 95)) return;
+    // Smooth low air whoosh + subtle steel whisper
+    this.noise({
+      dur: 0.15,
+      vol: 0.2,
+      attack: 0.014,
+      filterType: 'bandpass',
+      freq: this.jitter(980, 0.1),
+      endFreq: 310,
+      q: 1.2,
+      brown: true,
+    });
+    this.tone({
+      type: 'sine',
+      freq: this.jitter(220, 0.1),
+      endFreq: 95,
+      dur: 0.1,
+      vol: 0.11,
+    });
+  },
+
+  playHitMob() {
+    if (!this.canPlay('hit', 60)) return;
+    // Muted organic body thud
+    this.tone({
+      type: 'sine',
+      freq: this.jitter(115, 0.14),
+      endFreq: 46,
+      dur: 0.075,
+      vol: 0.17,
+      attack: 0.004,
+    });
+    this.noise({
+      dur: 0.05,
+      vol: 0.1,
+      filterType: 'lowpass',
+      freq: 520,
+      brown: true,
+    });
+  },
+
+  playPlayerHurt() {
+    if (!this.canPlay('hurt', 130)) return;
+    this.tone({ type: 'triangle', freq: 145, endFreq: 56, dur: 0.2, vol: 0.26, filterFreq: 420 });
+    this.noise({ dur: 0.13, vol: 0.18, filterType: 'lowpass', freq: 620, brown: true });
+  },
+
+  playHeal() {
+    if (!this.canPlay('heal', 140)) return;
+    [440, 523.25, 659.25, 880].forEach((f, idx) => {
+      this.tone({ type: 'sine', freq: f, dur: 0.24, vol: 0.13, attack: 0.015, delay: idx * 0.055 });
+    });
+  },
+
+  playDash() {
+    if (!this.canPlay('dash', 100)) return;
+    this.noise({
+      dur: 0.16,
+      vol: 0.18,
+      attack: 0.015,
+      filterType: 'bandpass',
+      freq: 520,
+      endFreq: 1450,
+      q: 1.0,
+      brown: true,
+    });
+    this.tone({ type: 'sine', freq: 190, endFreq: 340, dur: 0.12, vol: 0.09 });
+  },
+
+  playShockwave() {
+    if (!this.canPlay('shock', 180)) return;
+    this.tone({ type: 'sine', freq: 120, endFreq: 26, dur: 0.44, vol: 0.38, attack: 0.008 });
+    this.tone({ type: 'triangle', freq: 293.66, endFreq: 73.42, dur: 0.36, vol: 0.16, filterFreq: 900 });
+    this.noise({ dur: 0.34, vol: 0.22, filterType: 'lowpass', freq: 820, endFreq: 140, brown: true });
+  },
+
+  playRoar() {
+    if (!this.canPlay('roar', 450)) return;
+    this.tone({ type: 'sawtooth', freq: 110, endFreq: 48, dur: 0.65, vol: 0.18, attack: 0.06, filterFreq: 360 });
+    this.noise({ dur: 0.58, vol: 0.2, filterType: 'lowpass', freq: 380, endFreq: 120, brown: true });
+  },
+
+  playDawn() {
+    if (!this.canPlay('dawn', 450)) return;
+    // Warm D-minor/major-9th calm sunrise chord
+    [293.66, 349.23, 440, 587.33].forEach((f, idx) => {
+      this.tone({
+        type: 'sine',
+        freq: f,
+        dur: 0.75,
+        vol: 0.12,
+        attack: 0.06,
+        delay: idx * 0.11,
+      });
+    });
+  },
+
+  playLevelUp() {
+    if (!this.canPlay('levelup', 250)) return;
+    [293.66, 440, 587.33, 698.46].forEach((f, idx) => {
+      this.tone({
+        type: 'sine',
+        freq: f,
+        dur: 0.42,
+        vol: 0.14,
+        attack: 0.02,
+        delay: idx * 0.08,
+      });
+    });
+  },
+};

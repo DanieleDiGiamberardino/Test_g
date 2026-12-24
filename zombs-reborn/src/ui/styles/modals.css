@@ -1,0 +1,77 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: rgba(2, 6, 23, 0.72);
+  pointer-events: auto;
+}
+#menu-overlay { z-index: 30; }
+
+.modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 30px;
+  max-width: 94vw;
+  max-height: 92vh;
+  overflow: auto;
+  text-align: center;
+}
+.modal h1 { font-size: 40px; font-weight: 900; color: var(--gold); letter-spacing: 3px; }
+.modal p { font-size: 13px; color: #cbd5e1; }
+.modal > .game-btn { min-width: 220px; }
+.menu-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; font-size: 11px; color: var(--muted); }
+.menu-keys b { color: var(--text); }
+.reward-row { display: flex; gap: 24px; font-size: 18px; }
+
+.relic-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.relic-card {
+  width: 180px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border: 3px solid var(--rar);
+  border-radius: 14px;
+  background: #1e293b;
+}
+.relic-card:hover { filter: brightness(1.18); }
+.relic-card small { color: var(--rar); }
+.tag { margin: 0 3px; font-size: 10px; color: var(--tag); }
+
+.window {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 10;
+  transform: translate(-50%, -54%);
+  max-width: 96vw;
+  max-height: calc(100vh - 190px);
+  overflow: auto;
+  padding: 14px 16px;
+}
+.window header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
+.window h2 { font-size: 17px; letter-spacing: 1px; }
+.close-btn { width: 28px; height: 28px; border: 2px solid var(--line); border-radius: 8px; background: #1e293b; }
+
+#quest-panel { width: 440px; }
+#quest-panel ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
+.quest-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 10px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.quest-row div { display: flex; flex-direction: column; }
+.quest-row span, .quest-row small { font-size: 11px; color: #cbd5e1; }
+.quest-row small { grid-column: 1 / -1; color: var(--muted); }
+.quest-row.active { border-color: var(--gold); }
+.quest-row.done { opacity: 0.55; }
+.quest-row.locked { opacity: 0.4; }

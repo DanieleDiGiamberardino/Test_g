@@ -1,253 +1,97 @@
-import { WORLD_SIZE, DAY_DURATION } from '../data/config.js';
+import { WORLD_SIZE, ZONE } from '../data/config.js';
 import { RNG } from '../core/RNG.js';
-import { MAX_ENTITY_PAD, circleRectOverlap } from './gameUtils.js';
+import { MAX_ENTITY_PAD } from './gameUtils.js';
 
-export function getBaseSafeRadius(game) {
-  const stash = game.getStash();
-  if (!stash) return 0;
-
-  let maxReach = 240;
-  for (let i = 0; i < game.buildings.length; i++) {
-    const b = game.buildings[i];
-    if (b.id === 'stash' || b.def.isTrap) continue;
-    const d = Math.hypot(b.cx - stash.cx, b.cy - stash.cy);
-    if (d <= 560) {
-      const extra = b.stats.lightRadius > 0 ? b.stats.lightRadius * 0.45 : Math.max(b.w, b.h) * 0.5 + 95;
-      maxReach = Math.max(maxReach, d + extra);
-    }
-  }
-  return Math.min(680, Math.round(maxReach));
+function distToSegment(px, py, [ax, ay], [bx, by]) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(px - ax - dx * t, py - ay - dy * t);
 }
 
-export function isPlayerSafeInsideBase(game) {
-  const stash = game.getStash();
-  if (!stash) return true;
-  const safeR = getBaseSafeRadius(game);
-  const dx = game.player.x - stash.cx;
-  const dy = game.player.y - stash.cy;
-  return dx * dx + dy * dy <= safeR * safeR;
+// Alberi e rocce non nascono su villaggio, strade e aree di spawn
+function isReserved(x, y, radius) {
+  const v = ZONE.village;
+  if (Math.hypot(x - v.x, y - v.y) < v.radius + radius + 30) return true;
+  for (const road of ZONE.roads) {
+    for (let i = 1; i < road.length; i++) {
+      if (distToSegment(x, y, road[i - 1], road[i]) < radius + 60) return true;
+    }
+  }
+  return ZONE.spawns.some((s) => Math.hypot(x - s.x, y - s.y) < s.radius * 0.8 + radius);
 }
 
 export function generateWorld(game) {
   const rng = new RNG(game.worldSeed).fork('world');
-  const center = WORLD_SIZE / 2;
-  const treeRatio = game.getCurrentChapter().treeRatio;
   game.nodes = [];
 
-  for (let i = 0; i < 135; i++) {
-    const type = rng.next() < treeRatio ? 'tree' : 'stone';
+  for (let i = 0; i < ZONE.treeCount; i++) {
+    const type = rng.next() < ZONE.treeRatio ? 'tree' : 'stone';
     const radius = type === 'tree' ? 32 + rng.next() * 10 : 28 + rng.next() * 10;
-    const maxAmount = type === 'tree' ? 140 : 160;
 
-    let x = 0;
-    let y = 0;
-    let valid = false;
     for (let tries = 0; tries < 28; tries++) {
-      x = 120 + rng.next() * (WORLD_SIZE - 240);
-      y = 120 + rng.next() * (WORLD_SIZE - 240);
-      const cdx = x - center;
-      const cdy = y - center;
-      if (cdx * cdx + cdy * cdy < 230 * 230) continue;
-
-      valid = true;
-      for (let j = 0; j < game.nodes.length; j++) {
-        const n = game.nodes[j];
-        const minD = radius + n.radius + 70;
-        const ndx = x - n.x;
-        const ndy = y - n.y;
-        if (ndx * ndx + ndy * ndy < minD * minD) {
-          valid = false;
-          break;
-        }
-      }
-      if (valid) break;
-    }
-
-    if (valid) {
-      game.nodes.push({
-        type,
-        x,
-        y,
-        radius,
-        amount: maxAmount,
-        maxAmount,
-        hitFlash: 0,
-        wobble: 0,
-        seed: rng.next() * Math.PI * 2,
-      });
-    }
-  }
-
-  game.nodeGrid.rebuild(game.nodes);
-  game.renderer.invalidateWorldCache();
-}
-
-export function harvestNode(game, n, rawAmount) {
-  if (!n || (n.amount ?? 1) <= 0) return 0;
-  const taken = Math.min(n.amount, rawAmount);
-  n.amount -= taken;
-  if (n.amount <= 0) {
-    const idx = game.nodes.indexOf(n);
-    if (idx !== -1) game.nodes.splice(idx, 1);
-    game.nodeGrid.rebuild(game.nodes);
-    game.zombieAI.markDirty();
-    game.renderer.invalidateWorldCache();
-    game.spawnParticles(n.x, n.y, n.type === 'tree' ? '#4d7c0f' : '#94a3b8', 14);
-    for (let i = 0; i < game.buildings.length; i++) {
-      if (game.buildings[i].targetNode === n) {
-        game.buildings[i].targetNode = game.findHarvestNode(game.buildings[i]);
-      }
-    }
-  }
-  return taken;
-}
-
-export function respawnNodes(game, count = 4) {
-  if (game.nodes.length >= 135) return;
-  const stash = game.getStash();
-  const cx = stash ? stash.cx : WORLD_SIZE / 2;
-  const cy = stash ? stash.cy : WORLD_SIZE / 2;
-  const safeR = stash ? getBaseSafeRadius(game) + 90 : 280;
-  const treeRatio = game.getCurrentChapter().treeRatio;
-  let added = 0;
-
-  for (let k = 0; k < count && game.nodes.length < 135; k++) {
-    const type = Math.random() < treeRatio ? 'tree' : 'stone';
-    const radius = type === 'tree' ? 32 + Math.random() * 10 : 28 + Math.random() * 10;
-    const maxAmount = type === 'tree' ? 140 : 160;
-
-    for (let tries = 0; tries < 24; tries++) {
-      const x = 120 + Math.random() * (WORLD_SIZE - 240);
-      const y = 120 + Math.random() * (WORLD_SIZE - 240);
-      if ((x - cx) ** 2 + (y - cy) ** 2 < safeR * safeR) continue;
-
-      let valid = true;
-      for (let j = 0; j < game.nodes.length; j++) {
-        const n = game.nodes[j];
-        const minD = radius + n.radius + 70;
-        if ((x - n.x) ** 2 + (y - n.y) ** 2 < minD * minD) { valid = false; break; }
-      }
-      if (!valid) continue;
-
-      for (let j = 0; j < game.buildings.length; j++) {
-        const b = game.buildings[j];
-        if (circleRectOverlap(x, y, radius + 30, b.x, b.y, b.w, b.h)) { valid = false; break; }
-      }
-      if (!valid) continue;
-
-      game.nodes.push({
-        type, x, y, radius,
-        amount: maxAmount, maxAmount,
-        hitFlash: 0, wobble: 0,
-        seed: Math.random() * Math.PI * 2,
-      });
-      added++;
+      const x = 100 + rng.next() * (WORLD_SIZE - 200);
+      const y = 100 + rng.next() * (WORLD_SIZE - 200);
+      if (isReserved(x, y, radius)) continue;
+      if (game.nodes.some((n) => Math.hypot(x - n.x, y - n.y) < radius + n.radius + 70)) continue;
+      game.nodes.push({ type, x, y, radius, seed: rng.next() * Math.PI * 2 });
       break;
     }
   }
 
-  if (added > 0) {
-    game.nodeGrid.rebuild(game.nodes);
-    game.zombieAI.markDirty();
-    game.renderer.invalidateWorldCache();
-    for (let i = 0; i < game.buildings.length; i++) {
-      const b = game.buildings[i];
-      if (b.def.requiresNode && !b.targetNode) b.targetNode = game.findHarvestNode(b);
-    }
-  }
+  game.nodeGrid.rebuild(game.nodes);
 }
 
-export function resolvePlayerCollisions(game) {
-  const p = game.player;
-  p.x = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.x));
-  p.y = Math.max(p.radius, Math.min(WORLD_SIZE - p.radius, p.y));
+export function isInVillage(x, y, pad = 0) {
+  const v = ZONE.village;
+  const r = v.radius + pad;
+  return (x - v.x) ** 2 + (y - v.y) ** 2 < r * r;
+}
 
-  game.nodeGrid.forEachNear(p.x, p.y, p.radius + MAX_ENTITY_PAD, (n) => {
-    const dx = p.x - n.x;
-    const dy = p.y - n.y;
-    const minD = p.radius + n.radius * 0.82;
+export function resolveCollisions(game, ent) {
+  ent.x = Math.max(ent.radius, Math.min(WORLD_SIZE - ent.radius, ent.x));
+  ent.y = Math.max(ent.radius, Math.min(WORLD_SIZE - ent.radius, ent.y));
+
+  game.nodeGrid.forEachNear(ent.x, ent.y, ent.radius + MAX_ENTITY_PAD, (n) => {
+    const dx = ent.x - n.x;
+    const dy = ent.y - n.y;
+    const minD = ent.radius + n.radius * 0.75;
     const dSq = dx * dx + dy * dy;
     if (dSq < minD * minD && dSq > 0.0001) {
       const d = Math.sqrt(dSq);
-      const push = minD - d;
-      p.x += (dx / d) * push;
-      p.y += (dy / d) * push;
+      ent.x += (dx / d) * (minD - d);
+      ent.y += (dy / d) * (minD - d);
     }
   });
-
-  const pRadSq = p.radius * p.radius;
-  for (let i = 0; i < game.buildings.length; i++) {
-    const b = game.buildings[i];
-    if (b.def.isDoor || b.def.isTrap) continue;
-    const closestX = Math.max(b.x, Math.min(p.x, b.x + b.w));
-    const closestY = Math.max(b.y, Math.min(p.y, b.y + b.h));
-    const dx = p.x - closestX;
-    const dy = p.y - closestY;
-    const dSq = dx * dx + dy * dy;
-    if (dSq < pRadSq && dSq > 0.0001) {
-      const d = Math.sqrt(dSq);
-      const push = p.radius - d;
-      p.x += (dx / d) * push;
-      p.y += (dy / d) * push;
-    }
-  }
 }
 
-export function advanceChapter(game) {
-  const ch = game.getCurrentChapter();
-  let rWood = 0;
-  let rStone = 0;
-  let rGold = 0;
+// Avanza verso (tx, ty). Se l'entità è bloccata da un ostacolo scarta di lato.
+export function steerToward(game, ent, tx, ty, speed, dt) {
+  const angle = Math.atan2(ty - ent.y, tx - ent.x);
+  ent.angle = angle;
 
-  for (let i = 0; i < game.buildings.length; i++) {
-    const b = game.buildings[i];
-    rWood += Math.floor((b.invested.wood || 0) * 0.8);
-    rStone += Math.floor((b.invested.stone || 0) * 0.8);
-    rGold += Math.floor((b.invested.gold || 0) * 0.8);
+  ent.stuckTimer = (ent.stuckTimer ?? 0.4) - dt;
+  if (ent.stuckTimer <= 0) {
+    const moved = Math.hypot(ent.x - (ent.lastX ?? -999), ent.y - (ent.lastY ?? -999));
+    // Confronta solo se l'entità si stava muovendo anche nel controllo precedente
+    if (moved < speed * 0.4 * 0.35 && game.time - (ent.steerAt ?? 0) < 0.6) {
+      ent.flankSign = -(ent.flankSign || 1);
+      ent.unstuckTimer = 0.55;
+    }
+    ent.stuckTimer = 0.4;
+    ent.lastX = ent.x;
+    ent.lastY = ent.y;
+    ent.steerAt = game.time;
   }
 
-  game.resources.wood += rWood;
-  game.resources.stone += rStone;
-  game.resources.gold += rGold;
-
-  game.buildings = [];
-  game.zombies = [];
-  game.zombiesToSpawn = 0;
-  game.selectedBuild = null;
-  game.selectedEntity = null;
-  game.clearTransientEffects();
-
-  game.cycleStarted = true;
-  game.minedNodeInfo = null;
-  game.isNight = false;
-  game.nightAlpha = 0;
-  game.phaseTimer = DAY_DURATION;
-
-  game.player.x = WORLD_SIZE / 2;
-  game.player.y = WORLD_SIZE / 2;
-  game.player.hp = game.player.maxHp;
-  game.camera.x = game.player.x;
-  game.camera.y = game.player.y;
-
-  game.worldSeed = new RNG(game.worldSeed).fork(`chapter_${ch.id}`).seed;
-  game.renderer.setTheme(ch.theme);
-  generateWorld(game);
-  game.zombieAI.markDirty();
-
-  game.sound.playLevelUp();
-  game.addFloatingText(game.player.x, game.player.y - 54, `CAPITOLO ${ch.id}: ${ch.name.toUpperCase()}!`, ch.accent);
-  if (rWood + rStone + rGold > 0) {
-    game.addFloatingText(game.player.x, game.player.y - 28, `RIMBORSO 80%: +${rWood}L +${rStone}P +${rGold}G`, '#fde047');
+  let moveAngle = angle;
+  if (ent.unstuckTimer > 0) {
+    ent.unstuckTimer -= dt;
+    moveAngle = angle + (ent.flankSign || 1) * 1.3;
   }
-  game.pushBanner(
-    'chapter',
-    `CAPITOLO ${ch.id} SBLOCCATO`,
-    ch.name,
-    `Max Tier ${ch.maxTier} • Risorse x${ch.resourceMult} • Rimborso 80%: +${rWood}L +${rStone}P +${rGold}G`,
-    ch.accent,
-    4600
-  );
-  game.planWaveFronts();
-  game.saveGame(`Cap.${ch.id} — ${ch.name}`);
-  game.emitHud();
+  const step = Math.min(speed * dt, Math.hypot(tx - ent.x, ty - ent.y));
+  ent.x += Math.cos(moveAngle) * step;
+  ent.y += Math.sin(moveAngle) * step;
+  ent.walkPhase = (ent.walkPhase || 0) + dt * 13;
+  resolveCollisions(game, ent);
 }

@@ -1,0 +1,165 @@
+#hero-panel {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 10px;
+  padding: 10px;
+  width: 260px;
+}
+.portrait {
+  width: 62px;
+  height: 62px;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  background: #1e3a8a;
+  padding: 3px;
+  flex: none;
+}
+.hero-info { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.hero-info small { font-size: 10px; color: var(--muted); }
+.cp { color: #fb923c; font-weight: 800; }
+.cp b { font-size: 18px; }
+.currencies { display: flex; gap: 14px; }
+
+#side-column {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.minimap-box { padding: 6px; }
+#minimap { display: block; border-radius: 8px; }
+.minimap-footer { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+#save-status { flex: 1; font-size: 9px; color: var(--muted); }
+
+#relic-strip { width: 186px; padding: 7px; display: flex; flex-direction: column; gap: 4px; }
+.relic-chip {
+  padding: 3px 7px;
+  border-left: 4px solid var(--rar, var(--gold));
+  border-radius: 4px;
+  background: #1e293b;
+  font-size: 11px;
+}
+.relic-chip.trans { color: var(--gold); }
+.pulse { animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { filter: brightness(1.4); } }
+
+#boss-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, 40vw);
+  padding: 7px 12px 10px;
+}
+.boss-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+
+#death-note {
+  position: absolute;
+  top: 42%;
+  width: 100%;
+  text-align: center;
+  font-size: 26px;
+  font-weight: 900;
+  color: #fca5a5;
+  text-shadow: 0 3px 8px #000;
+}
+
+#quest-tracker {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  width: 230px;
+  padding: 9px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.quest-desc { font-size: 11px; color: #cbd5e1; }
+.quest-count { font-size: 12px; color: var(--gold); text-align: right; }
+
+#bottom-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+#action-bar { display: flex; align-items: flex-end; gap: 10px; }
+#skill-bar { display: flex; gap: 6px; }
+
+.orb {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  overflow: hidden;
+  border: 4px solid var(--line);
+  border-radius: 50%;
+  background: #020617;
+}
+.orb-fill { position: absolute; bottom: 0; width: 100%; transition: height 0.15s; }
+.orb.hp .orb-fill { background: linear-gradient(#ef4444, #7f1d1d); }
+.orb.mana .orb-fill { background: linear-gradient(#3b82f6, #1e3a8a); }
+.orb span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  text-shadow: 0 1px 3px #000;
+}
+
+.skill-btn {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  padding: 9px;
+  border: 3px solid var(--line);
+  border-radius: 12px;
+  background: #1e293b;
+}
+.skill-btn.locked { opacity: 0.4; }
+.skill-btn.no-mana { color: #60a5fa; border-color: #1e3a8a; }
+.skill-btn .keycap { position: absolute; top: 2px; left: 2px; }
+.skill-cost { position: absolute; right: 3px; bottom: 1px; font-size: 10px; }
+.skill-cd { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: rgba(2, 6, 23, 0.72); }
+.skill-cd-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 900; }
+.auto-btn.on { border-color: var(--accent); background: #14532d; color: #bbf7d0; }
+
+#menu-bar { display: flex; gap: 4px; padding: 4px; }
+.menu-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 18px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 800;
+}
+.menu-tab svg { width: 18px; height: 18px; }
+.menu-tab.active { background: #334155; color: var(--gold); }
+
+@media (max-width: 1040px) {
+  #quest-tracker { bottom: 160px; }
+}
+
+@media (max-width: 600px) {
+  .orb { width: 54px; height: 54px; }
+  .skill-btn { width: 44px; height: 44px; padding: 7px; }
+  #hero-panel { width: 200px; }
+  .portrait { display: none; }
+  #minimap { width: 110px; height: 110px; }
+  #relic-strip { width: 122px; }
+}

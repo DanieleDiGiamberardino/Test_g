@@ -2,8 +2,9 @@ import { RNG } from './RNG.js';
 
 export const SAVE_KEY = 'zombs_reborn_save_v1';
 export const BEST_KEY = 'zombs_reborn_best_wave';
+export const META_KEY = 'zombs_reborn_meta_v1';
 const BACKUP_KEYS = ['zombs_reborn_bak_1', 'zombs_reborn_bak_2'];
-const CURRENT_VERSION = 5;
+const CURRENT_VERSION = 6;
 
 function createDefaultLootState() {
   return {
@@ -12,6 +13,31 @@ function createDefaultLootState() {
     drillXp: 0,
     digCharges: 5,
     nextItemId: 1,
+  };
+}
+
+function createDefaultRunMeta() {
+  return {
+    archetypeId: 'survivor',
+    activeItem: null,
+    activeCharges: 0,
+    curses: [],
+    worldEvents: [],
+    rerollsLeft: 0,
+  };
+}
+
+function createDefaultMetaProfile() {
+  return {
+    v: 1,
+    runsPlayed: 0,
+    runsWon: 0,
+    totalKills: 0,
+    bestWave: 1,
+    unlockedArchetypes: ['survivor'],
+    unlockedRelics: [],
+    discoveredRelics: [],
+    completedSeeds: [],
   };
 }
 
@@ -76,6 +102,10 @@ export class Save {
           }
         : def;
     }
+    if (v < 6) {
+      const defRun = createDefaultRunMeta();
+      d.run = d.run && typeof d.run === 'object' ? { ...defRun, ...d.run } : defRun;
+    }
 
     d.v = CURRENT_VERSION;
     return d;
@@ -139,7 +169,9 @@ export class Save {
 
   static getBestWave() {
     try {
-      return Math.max(1, Number(localStorage.getItem(BEST_KEY) || 1));
+      const legacy = Math.max(1, Number(localStorage.getItem(BEST_KEY) || 1));
+      const metaBest = MetaSave.load().bestWave || 1;
+      return Math.max(legacy, metaBest);
     } catch {
       return 1;
     }
@@ -149,6 +181,9 @@ export class Save {
     const next = Math.max(Save.getBestWave(), Math.floor(wave));
     try {
       localStorage.setItem(BEST_KEY, String(next));
+      MetaSave.update((m) => {
+        m.bestWave = Math.max(m.bestWave || 1, next);
+      });
     } catch {
       // Ignore storage restrictions
     }
@@ -159,7 +194,7 @@ export class Save {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return null;
-      return `ZR5.${computeChecksum(raw)}.${utf8ToBase64(raw)}`;
+      return `ZR6.${computeChecksum(raw)}.${utf8ToBase64(raw)}`;
     } catch {
       return null;
     }
@@ -168,7 +203,7 @@ export class Save {
   static importCode(code) {
     try {
       const parts = String(code || '').trim().split('.');
-      if (parts.length !== 3 || (parts[0] !== 'ZR4' && parts[0] !== 'ZR5')) return false;
+      if (parts.length !== 3 || !['ZR4', 'ZR5', 'ZR6'].includes(parts[0])) return false;
       const raw = base64ToUtf8(parts[2]);
       if (computeChecksum(raw) !== parts[1]) return false;
       const migrated = Save.migrate(JSON.parse(raw));
@@ -177,5 +212,69 @@ export class Save {
     } catch {
       return false;
     }
+  }
+}
+
+export class MetaSave {
+  static load() {
+    const def = createDefaultMetaProfile();
+    try {
+      const raw = localStorage.getItem(META_KEY);
+      if (!raw) return def;
+      const parsed = JSON.parse(raw);
+      return {
+        ...def,
+        ...parsed,
+        unlockedArchetypes: Array.isArray(parsed.unlockedArchetypes)
+          ? [...new Set(['survivor', ...parsed.unlockedArchetypes])]
+          : def.unlockedArchetypes,
+        unlockedRelics: Array.isArray(parsed.unlockedRelics) ? parsed.unlockedRelics : [],
+        discoveredRelics: Array.isArray(parsed.discoveredRelics) ? parsed.discoveredRelics : [],
+        completedSeeds: Array.isArray(parsed.completedSeeds) ? parsed.completedSeeds : [],
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  static save(profile) {
+    try {
+      localStorage.setItem(META_KEY, JSON.stringify(profile));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  static update(mutator) {
+    const profile = MetaSave.load();
+    mutator(profile);
+    MetaSave.save(profile);
+    return profile;
+  }
+
+  static unlockRelic(relicId) {
+    return MetaSave.update((m) => {
+      if (!m.unlockedRelics.includes(relicId)) m.unlockedRelics.push(relicId);
+    });
+  }
+
+  static discoverRelic(relicId) {
+    return MetaSave.update((m) => {
+      if (!m.discoveredRelics.includes(relicId)) m.discoveredRelics.push(relicId);
+    });
+  }
+
+  static recordRunEnd({ wave = 1, kills = 0, won = false, seed = null } = {}) {
+    return MetaSave.update((m) => {
+      m.runsPlayed += 1;
+      if (won) m.runsWon += 1;
+      m.totalKills += Math.max(0, kills);
+      m.bestWave = Math.max(m.bestWave || 1, Math.floor(wave));
+      if (won && seed !== null) {
+        const code = RNG.formatSeed(seed);
+        if (!m.completedSeeds.includes(code)) m.completedSeeds.push(code);
+      }
+    });
   }
 }

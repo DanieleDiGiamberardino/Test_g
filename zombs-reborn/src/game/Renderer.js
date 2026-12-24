@@ -214,8 +214,7 @@ export class Renderer {
     this.minimapLastNight = game.isNight;
   }
 
-  render(game) {
-
+render(game) {
     const ctx = this.ctx;
     const w = this.canvas.width;
     const h = this.canvas.height;
@@ -294,6 +293,7 @@ export class Renderer {
 
     // Ambient chapter weather particles
     this.drawAmbientWeather(ctx, game.getCurrentChapter().id, w, h, now);
+
     // Warm sunset / dawn light wash synced with the celestial dial
     if (!game.isNight && game.cycleStarted) {
       let warm = 0;
@@ -307,13 +307,57 @@ export class Renderer {
         ctx.fillRect(0, 0, w, h);
       }
     }
+
     // Night lighting + colored additive glows
     if (game.nightAlpha > 0.01) {
       this.renderNightLighting(game, camX, camY, now);
     }
 
+    // Perimetro sicuro dinamico (sempre leggibile anche al buio)
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    this.drawSafePerimeter(ctx, game, now);
+    ctx.restore();
+
     this.drawVignette(ctx, w, h, game.nightAlpha);
     this.renderMinimap(game, camX, camY, w, h);
+  }
+
+  drawSafePerimeter(ctx, game, now) {
+    const stash = game.getStash();
+    if (!stash) return;
+
+    const safeR = game.getBaseSafeRadius();
+    const dist = Math.hypot(game.player.x - stash.cx, game.player.y - stash.cy);
+    const outside = !game.isPlayerSafeInsideBase();
+    const nearEdge = dist > safeR - 95;
+
+    let stroke = 'rgba(226, 232, 240, 0.18)';
+    let width = 1.5;
+    if (game.isNight) {
+      if (outside) {
+        const pulse = 0.55 + Math.sin(now * 9) * 0.3;
+        stroke = `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
+        width = 2.6;
+      } else if (nearEdge) {
+        stroke = 'rgba(251, 191, 36, 0.62)';
+        width = 2.2;
+      } else {
+        stroke = 'rgba(148, 163, 184, 0.32)';
+        width = 1.8;
+      }
+    }
+
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = -(now * 16) % 18;
+    ctx.lineWidth = width;
+    ctx.strokeStyle = stroke;
+
+    ctx.beginPath();
+    ctx.arc(stash.cx, stash.cy, safeR, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
   }
 
   inViewCircle(x, y, pad, camX, camY, w, h) {
@@ -609,143 +653,243 @@ export class Renderer {
   }
 
   drawZombie(ctx, z, now) {
-    const phase = now * (z.speed * 0.085) + (z.animSeed || 0);
+    const id = z.def.id;
+    const r = z.radius;
+    const phase = now * (z.speed * 0.095) + (z.animSeed || 0);
     const sway = Math.sin(phase);
-    const bob = Math.abs(sway) * 1.4;
+    const step = Math.cos(phase);
+    const lunge = Math.sin((z.attackAnim || 0) * Math.PI) * (r * 0.42);
+    const spitRecoil = Math.sin((z.spitAnim || 0) * Math.PI) * (r * 0.28);
+    const hitSquash = z.hitFlash > 0.2 ? 0.88 : 1;
 
-    // Ground contact shadow
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    // Ombra direzionale morbida a terra
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
-    ctx.ellipse(z.x + 3, z.y + 6, z.radius * 0.95, z.radius * 0.72, 0, 0, Math.PI * 2);
+    ctx.ellipse(z.x + 4, z.y + 7, r * 1.12, r * 0.78, z.angle, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.save();
     ctx.translate(z.x, z.y);
-    ctx.rotate(z.angle + sway * 0.08);
+    ctx.rotate(z.angle + sway * (id === 'runner' ? 0.14 : 0.08));
+    ctx.scale(hitSquash, 2 - hitSquash);
 
-    let bodyCol = z.def.color;
-    if (z.def.id === 'bomber') {
-      bodyCol = Math.sin(now * 14) > 0.1 ? '#ef4444' : '#b91c1c';
+    const flash = z.hitFlash > 0.25;
+    let skinCol = flash ? '#ffffff' : z.def.color;
+    let coatCol = flash ? '#f8fafc' : '#1e293b';
+    let clawCol = flash ? '#ffffff' : z.def.handColor;
+
+    if (id === 'walker') coatCol = flash ? '#f8fafc' : '#2c363f';
+    else if (id === 'runner') coatCol = flash ? '#f8fafc' : '#3f1d2e';
+    else if (id === 'spitter') coatCol = flash ? '#f8fafc' : '#2e1045';
+    else if (id === 'brute') coatCol = flash ? '#f8fafc' : '#1f2937';
+    else if (id === 'bomber') {
+      const pulseFast = z.fused ? now * 26 : now * 12;
+      skinCol = flash ? '#ffffff' : Math.sin(pulseFast) > 0 ? '#ef4444' : '#991b1b';
+      coatCol = flash ? '#f8fafc' : '#3b0d0c';
+    } else if (z.def.isBoss) {
+      coatCol = flash ? '#f8fafc' : '#240046';
     }
-    if (z.hitFlash > 0.25) bodyCol = '#ffffff';
-    const handCol = z.hitFlash > 0.25 ? '#ffffff' : z.def.handColor;
 
-    // Boss pulsing dark aura
+    // Aura necrotica rotante del Boss
     if (z.def.isBoss) {
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.65)';
-      ctx.lineWidth = 5;
+      ctx.save();
+      ctx.rotate(now * 1.4);
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
+      ctx.lineWidth = 3.5;
+      ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      ctx.arc(0, 0, z.radius + 8 + Math.sin(now * 5) * 2.5, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 10 + Math.sin(now * 5) * 2.5, 0, Math.PI * 2);
       ctx.stroke();
+      ctx.restore();
     }
 
-    // Animated reaching hands
-    ctx.fillStyle = handCol;
-    ctx.strokeStyle = '#0f172a';
-    ctx.lineWidth = z.def.isBoss ? 4 : 2.8;
-    const reach = z.def.id === 'runner' ? 0.98 : 0.85;
-    for (const side of [-1, 1]) {
-      const armOffset = sway * side * 3.5;
-      ctx.beginPath();
-      ctx.arc(z.radius * reach + armOffset, side * z.radius * 0.62, z.radius * 0.32, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Class-specific shoulders / torso silhouette
-    if (z.def.id === 'brute' || z.def.isBoss) {
-      ctx.fillStyle = z.def.isBoss ? '#3b0764' : '#334155';
-      ctx.beginPath();
-      ctx.ellipse(-2, 0, z.radius * 0.82, z.radius * 1.18, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Main body/head
-    ctx.fillStyle = bodyCol;
+    // Piedi animati che spuntano leggermente sotto il corpo
+    ctx.fillStyle = '#0f172a';
     ctx.beginPath();
-    ctx.arc(bob * 0.5, 0, z.radius, 0, Math.PI * 2);
+    ctx.ellipse(-r * 0.25 + step * 5, -r * 0.42, r * 0.3, r * 0.18, 0, 0, Math.PI * 2);
+    ctx.ellipse(-r * 0.25 - step * 5, r * 0.42, r * 0.3, r * 0.18, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Braccia articolate + artigli che si protendono in avanti
+    const armBase = id === 'runner' ? r * 1.15 : id === 'brute' ? r * 0.95 : r * 0.9;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      const swing = sway * side * (id === 'runner' ? 6 : 3.5);
+      const sx = -r * 0.12;
+      const sy = side * r * 0.78;
+      const ex = armBase + swing + lunge - spitRecoil;
+      const ey = side * r * (id === 'brute' ? 0.85 : 0.56);
+
+      // Avambraccio
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = id === 'brute' || z.def.isBoss ? 11 : 7.5;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      ctx.strokeStyle = clawCol;
+      ctx.lineWidth = id === 'brute' || z.def.isBoss ? 6.5 : 4;
+      ctx.beginPath();
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Artigli / Pugni
+      if (id === 'brute' || z.def.isBoss) {
+        ctx.fillStyle = z.def.isBoss ? '#c084fc' : '#64748b';
+        ctx.strokeStyle = '#090d14';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.arc(ex + 2, ey, r * 0.28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = id === 'spitter' ? '#a3e635' : '#e2e8f0';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(ex + 1, ey - 2);
+        ctx.lineTo(ex + 6, ey - 3.5);
+        ctx.moveTo(ex + 1, ey + 2);
+        ctx.lineTo(ex + 6, ey + 3.5);
+        ctx.stroke();
+      }
+    }
+
+    // Torace / Spalle (silhouette asimmetrica da mostro)
+    ctx.fillStyle = coatCol;
+    ctx.strokeStyle = '#090d14';
+    ctx.lineWidth = z.def.isBoss ? 3.8 : 2.6;
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.16 - spitRecoil * 0.4, 0, r * 0.72, r * (id === 'brute' ? 1.18 : 1.02), 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Class-specific details
-    if (z.def.id === 'bomber') {
+    // Dettagli dorsali per classe
+    if (id === 'brute') {
+      // Spallacci metallici chiodati
+      ctx.fillStyle = '#475569';
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.ellipse(-r * 0.1, side * r * 0.85, r * 0.42, r * 0.34, side * 0.3, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (id === 'spitter') {
+      // 3 sacche bioluminescenti pulsanti sul dorso (si gonfiano prima di sputare!)
+      const charge = z.spitCooldown > 0 ? Math.max(0.65, 1 - z.spitCooldown / (z.def.attackRate || 2)) : 1.15;
+      const sacPulse = 1 + Math.sin(now * 10 + (z.animSeed || 0)) * 0.14;
+      const sacs = [
+        [-r * 0.38, -r * 0.56, r * 0.34 * charge * sacPulse],
+        [-r * 0.38,  r * 0.56, r * 0.34 * charge * sacPulse],
+        [-r * 0.62,  0,        r * 0.28 * charge * sacPulse],
+      ];
+      for (const [bx, by, br] of sacs) {
+        ctx.fillStyle = '#bef264';
+        ctx.strokeStyle = '#1a2e05';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(bx - spitRecoil * 0.5, by, br, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ecfccb';
+        ctx.beginPath();
+        ctx.arc(bx - spitRecoil * 0.5 + 1.5, by - 1.5, br * 0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (id === 'bomber') {
+      // Sacca esplosiva venata di magma
+      const glow = 0.65 + Math.sin(now * (z.fused ? 28 : 12)) * 0.35;
+      ctx.fillStyle = `rgba(251, 146, 60, ${glow.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(-r * 0.3, 0, r * 0.62, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = '#fef08a';
       ctx.beginPath();
-      ctx.arc(-2, 0, 6.5 + Math.sin(now * 18) * 1.8, 0, Math.PI * 2);
+      ctx.arc(-r * 0.3, 0, r * 0.32 * glow, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#fb923c';
-      ctx.beginPath();
-      ctx.arc(-2, 0, 3.2, 0, Math.PI * 2);
-      ctx.fill();
-    } else if (z.def.id === 'spitter') {
-      // Toxic acid sacs on shoulders
-      ctx.fillStyle = '#a3e635';
-      ctx.strokeStyle = '#365314';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(-6, -8, 5.5, 0, Math.PI * 2);
-      ctx.arc(-6, 8, 5.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    } else if (z.def.isBoss) {
-      // Crown + horns
-      ctx.fillStyle = '#facc15';
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.moveTo(-12, -15);
-      ctx.lineTo(10, -8);
-      ctx.lineTo(2, 0);
-      ctx.lineTo(10, 8);
-      ctx.lineTo(-12, 15);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
     }
 
-    // Glowing eyes facing movement direction
+    // Testa / Cranio (spostata leggermente in avanti rispetto alle spalle)
+    const headX = r * 0.2 + lunge * 0.45 - spitRecoil * 0.6;
+    const headR = id === 'brute' ? r * 0.68 : id === 'runner' ? r * 0.74 : r * 0.8;
+    ctx.fillStyle = skinCol;
+    ctx.strokeStyle = '#090d14';
+    ctx.lineWidth = z.def.isBoss ? 3.5 : 2.6;
+    ctx.beginPath();
+    ctx.arc(headX, 0, headR, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Bocca aperta durante sputo o affondo
+    if (z.spitAnim > 0.1 || z.attackAnim > 0.15) {
+      ctx.fillStyle = id === 'spitter' ? '#a3e635' : '#450a0a';
+      ctx.beginPath();
+      ctx.arc(headX + headR * 0.72, 0, headR * 0.34, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Corna e corona del Boss
+    if (z.def.isBoss) {
+      ctx.fillStyle = '#facc15';
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = 2.4;
+      for (const side of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(headX - 4, side * headR * 0.7);
+        ctx.quadraticCurveTo(headX + 10, side * (headR + 12), headX + 20, side * (headR + 4));
+        ctx.lineTo(headX + 6, side * headR * 0.45);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    // Occhi feroci leggermente inclinati + piccolo bagliore
     const eyeCol =
       z.def.isBoss ? '#f472b6'
-      : z.def.id === 'spitter' ? '#bef264'
-      : z.def.id === 'runner' || z.def.id === 'bomber' ? '#fde047'
-      : '#fca5a5';
+      : id === 'spitter' ? '#d9f99d'
+      : id === 'runner' || id === 'bomber' ? '#fde047'
+      : '#f87171';
     ctx.fillStyle = eyeCol;
-    const eyeX = z.radius * 0.46;
-    const eyeY = z.radius * 0.3;
-    const eyeR = z.def.isBoss ? 3.5 : 2.1;
+    const eyeX = headX + headR * 0.44;
+    const eyeY = headR * 0.36;
+    const eyeR = z.def.isBoss ? 3.6 : 2.3;
     ctx.beginPath();
-    ctx.arc(eyeX, -eyeY, eyeR, 0, Math.PI * 2);
-    ctx.arc(eyeX, eyeY, eyeR, 0, Math.PI * 2);
+    ctx.ellipse(eyeX, -eyeY, eyeR * 1.25, eyeR * 0.85, -0.35, 0, Math.PI * 2);
+    ctx.ellipse(eyeX,  eyeY, eyeR * 1.25, eyeR * 0.85,  0.35, 0, Math.PI * 2);
     ctx.fill();
 
+    // Indicatori di stato (Rally / Gelo)
     if (z.rallyTimer > 0) {
-      ctx.strokeStyle = 'rgba(217, 70, 239, 0.75)';
+      ctx.strokeStyle = 'rgba(217, 70, 239, 0.85)';
       ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.arc(0, 0, z.radius + 4, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
       ctx.stroke();
     }
-
-    // Frost ring
     if (z.slowTimer > 0) {
       ctx.strokeStyle = '#7dd3fc';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(0, 0, z.radius + 3, 0, Math.PI * 2);
+      ctx.arc(0, 0, r + 3.5, 0, Math.PI * 2);
       ctx.stroke();
     }
 
     ctx.restore();
 
+    // Barra HP compatta con bordo scuro
     if (z.hp < z.maxHp && !z.def.isBoss) {
-      const bw = z.radius * 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.7)';
-      ctx.fillRect(z.x - bw / 2, z.y - z.radius - 10, bw, 5);
+      const bw = Math.max(26, r * 2.1);
+      const bx = z.x - bw / 2;
+      const by = z.y - r - 13;
+      ctx.fillStyle = '#090d14';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
       ctx.fillStyle = z.slowTimer > 0 ? '#38bdf8' : '#ef4444';
-      ctx.fillRect(z.x - bw / 2, z.y - z.radius - 10, bw * Math.max(0, z.hp / z.maxHp), 5);
+      ctx.fillRect(bx, by, bw * Math.max(0, z.hp / z.maxHp), 4);
     }
   }
+
 
   drawNode(ctx, n) {
     const t = this.theme;
@@ -805,6 +949,16 @@ export class Renderer {
       ctx.fill();
     }
     ctx.restore();
+    if (n.maxAmount && n.amount < n.maxAmount) {
+      const bw = Math.max(28, n.radius * 1.35);
+      const bx = n.x - bw / 2;
+      const by = n.y - n.radius - 11;
+      const pct = Math.max(0, n.amount / n.maxAmount);
+      ctx.fillStyle = '#090807';
+      ctx.fillRect(bx - 1, by - 1, bw + 2, 6);
+      ctx.fillStyle = n.type === 'tree' ? '#d98c36' : '#cbd5e1';
+      ctx.fillRect(bx, by, bw * pct, 4);
+    }
   }
 
 roundedRectPath(ctx, x, y, w, h, r) {
@@ -1779,5 +1933,55 @@ roundedRectPath(ctx, x, y, w, h, r) {
     mctx.arc(game.player.x * scale, game.player.y * scale, 3.2, 0, Math.PI * 2);
     mctx.fill();
     mctx.stroke();
+  }
+  drawSafePerimeter(ctx, game) {
+    const stash = game.getStash();
+    if (!stash) return;
+
+    const safeR = game.getBaseSafeRadius();
+    const dist = Math.hypot(game.player.x - stash.cx, game.player.y - stash.cy);
+    const outside = !game.isPlayerSafeInsideBase();
+    const nearEdge = dist > safeR - 95;
+
+    // Di giorno è un riferimento leggero; di notte o vicino al bordo diventa ben leggibile
+    let stroke = 'rgba(226, 232, 240, 0.16)';
+    let width = 1.5;
+    if (game.isNight) {
+      if (outside) {
+        const pulse = 0.55 + Math.sin(performance.now() * 0.01) * 0.3;
+        stroke = `rgba(192, 132, 252, ${pulse.toFixed(2)})`;
+        width = 2.6;
+      } else if (nearEdge) {
+        stroke = 'rgba(251, 191, 36, 0.58)';
+        width = 2.2;
+      } else {
+        stroke = 'rgba(148, 163, 184, 0.28)';
+        width = 1.8;
+      }
+    }
+
+    ctx.save();
+    ctx.setLineDash([10, 8]);
+    ctx.lineDashOffset = -(performance.now() * 0.015) % 18;
+    ctx.lineWidth = width;
+    ctx.strokeStyle = stroke;
+
+    // Perimetro dinamico principale della base
+    ctx.beginPath();
+    ctx.arc(stash.cx, stash.cy, safeR, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Eventuali torce piazzate oltre il perimetro principale
+    for (let i = 0; i < game.buildings.length; i++) {
+      const b = game.buildings[i];
+      if (!b.stats.lightRadius) continue;
+      const bd = Math.hypot(b.cx - stash.cx, b.cy - stash.cy);
+      if (bd + b.stats.lightRadius <= safeR + 12) continue;
+      ctx.beginPath();
+      ctx.arc(b.cx, b.cy, b.stats.lightRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
   }
 }

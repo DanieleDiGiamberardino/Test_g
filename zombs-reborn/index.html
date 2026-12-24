@@ -76,11 +76,6 @@
           <span>ARMERIA</span>
           <span class="keycap">B</span>
         </button>
-        <button id="btn-skills" class="game-btn btn-slate shop-btn">
-          <span>ABILITA</span>
-          <span id="skill-pts-badge" class="pts-badge hidden">0</span>
-          <span class="keycap">C</span>
-        </button>
       </div>
     </div>
 
@@ -103,6 +98,8 @@
       </div>
 
       <div class="celestial-caption">
+        <div id="chapter-roadmap" class="chapter-roadmap"></div>
+        <div id="node-durability-banner" class="node-durability hidden"></div>
         <strong id="wave-label">GIORNO 1</strong>
         <span id="wave-sub" class="celestial-sub">PIAZZA STASH [1]</span>
       </div>
@@ -150,13 +147,8 @@
         <button id="btn-skip" class="game-btn btn-night hidden">INIZIA NOTTE</button>
       </div>
     </div>
-
-    <!-- PANNELLO TRIVELLA & LOOT (DIG-DIG RUSH) -->
-    <div id="dig-panel" class="game-panel dig-box"></div>
-
-    <!-- POPUP CONFRONTO DROP SOPRA LA HOTBAR -->
-    <div id="dig-drop-card" class="game-panel dig-drop-card hidden"></div>
-
+    <!-- BARRA RELIQUIE, TAG & TRASFORMAZIONI -->
+    <div id="relic-hud" class="game-panel relic-hud hidden"></div>
     <!-- MINIMAPPA LIVE -->
     <div class="game-panel minimap-box">
       <canvas id="minimap" width="156" height="156"></canvas>
@@ -181,7 +173,7 @@
     <div id="menu-overlay" class="overlay">
       <div class="menu-card">
         <div class="menu-logo">ZOMBS <span>REBORN</span></div>
-        <p class="menu-sub">Sopravvivi all'orda, scava equipaggiamento e scala gli 8 Tier.</p>
+        <p class="menu-sub">Costruisci la fortezza, combina Reliquie e sopravvivi all'orda.</p>
         <div class="menu-meta">
           <span>DIFFICOLTA: <strong>MEDIA-ALTA</strong></span>
           <span id="menu-best-wave">RECORD: ONDATA 1</span>
@@ -193,18 +185,12 @@
         <div class="menu-keys">
           <span><b>WASD</b> Muovi</span>
           <span><b>1-9</b> Costruisci</span>
-          <span><b>F</b> Scava</span>
           <span><b>B</b> Armeria</span>
           <span><b>TAB</b> Arma</span>
           <span><b>SHIFT</b> Scatto</span>
           <span><b>P</b> Pausa</span>
         </div>
       </div>
-    </div>
-
-    <!-- MODALE ALBERO ABILITA [C] -->
-    <div id="skills-overlay" class="overlay hidden">
-      <div id="skills-modal" class="shop-modal skills-modal"></div>
     </div>
 
     <!-- MODALE SCELTA RELIQUIA ALL'ALBA -->

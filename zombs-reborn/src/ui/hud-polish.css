@@ -1,393 +1,793 @@
-/* === MODERN TACTICAL HUD POLISH === */
+/* ==========================================================================
+   ZOMBS // REBORN — FORGED GAME UI OVERHAUL (NO WEB-APP LOOK)
+   ========================================================================== */
+
 :root {
-  --glass-bg: rgba(11, 17, 30, 0.78);
-  --glass-border: rgba(148, 163, 184, 0.22);
-  --glass-highlight: rgba(255, 255, 255, 0.06);
+  --forged-bg: linear-gradient(180deg, #24211d 0%, #171513 55%, #110f0d 100%);
+  --forged-recess: linear-gradient(180deg, #0d0c0a 0%, #161412 100%);
+  --rivet-dot: radial-gradient(circle, #6b6257 0%, #2a2520 55%, #090807 75%, transparent 78%);
+  --brass-glow: rgba(234, 179, 8, 0.28);
 }
 
-/* Crisp glass panels without altering layout geometry */
-#hotbar,
-#inspector-panel,
-#shop-modal,
-#skills-modal,
-#relic-modal,
-#boss-bar,
-.hud-card,
-.hud-panel,
-.top-bar,
-.minimap-wrap {
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+body[data-phase='night'] {
+  --brass-glow: rgba(129, 140, 248, 0.28);
+}
+
+body[data-phase='boss'] {
+  --brass-glow: rgba(192, 132, 252, 0.36);
+}
+
+/* === PIASTRE FORGIATE CON RIVETTI AGLI ANGOLI === */
+.game-panel,
+.hotbar,
+.shop-modal,
+.menu-card,
+.modal-box {
+  background:
+    var(--rivet-dot) 7px 7px / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 7px) 7px / 6px 6px no-repeat,
+    var(--rivet-dot) 7px calc(100% - 7px) / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 7px) calc(100% - 7px) / 6px 6px no-repeat,
+    var(--forged-bg);
+  border: 2px solid #070605;
+  border-top: 2px solid var(--phase-trim);
+  border-radius: 3px;
   box-shadow:
-    0 12px 30px rgba(2, 6, 23, 0.55),
-    inset 0 1px 0 var(--glass-highlight);
+    inset 0 1px 0 rgba(255, 244, 214, 0.16),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.55),
+    0 6px 0 #070605,
+    0 12px 24px rgba(0, 0, 0, 0.52);
 }
 
-/* Smooth animated bars */
-#hp-player-fill,
-#hp-stash-fill,
-#hero-xp-fill,
-#clock-fill,
-#boss-hp-fill {
-  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-#hp-player-fill.hp-critical {
-  background: linear-gradient(90deg, #dc2626, #f87171) !important;
-  box-shadow: 0 0 14px rgba(239, 68, 68, 0.85);
-  animation: hpPulse 0.85s ease-in-out infinite;
-}
-
-@keyframes hpPulse {
-  0%, 100% { filter: brightness(1); }
-  50% { filter: brightness(1.35); }
-}
-
-/* Boss bar dramatic sheen */
-#boss-bar {
-  border: 1px solid rgba(192, 132, 252, 0.45);
-  background: linear-gradient(180deg, rgba(30, 12, 48, 0.9), rgba(15, 10, 28, 0.92));
-}
-
-#boss-hp-fill {
-  background: linear-gradient(90deg, #9333ea, #e879f9, #9333ea);
-  background-size: 200% 100%;
-  animation: bossSheen 2.6s linear infinite;
-  box-shadow: 0 0 12px rgba(217, 70, 239, 0.55);
-}
-
-@keyframes bossSheen {
-  0% { background-position: 0% 50%; }
-  100% { background-position: 200% 50%; }
-}
-
-/* Hotbar tactile feel */
-#hotbar .slot-btn {
-  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
-  border-color: var(--glass-border);
-}
-
-#hotbar .slot-btn:not(:disabled):hover {
-  transform: translateY(-4px);
-  border-color: rgba(250, 204, 21, 0.65);
-  box-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
-}
-
-#hotbar .slot-btn.active {
-  transform: translateY(-5px);
-  border-color: #facc15;
-  box-shadow: 0 0 16px rgba(250, 204, 21, 0.42), inset 0 0 12px rgba(250, 204, 21, 0.14);
-}
-
-#hotbar.night-locked {
-  opacity: 0.52;
-  filter: saturate(0.45);
-}
-
-/* Loadout & Abilities */
-.loadout-slot {
-  transition: transform 0.12s ease, border-color 0.14s ease, box-shadow 0.14s ease;
-}
-
-.loadout-slot:not(:disabled):hover {
-  transform: translateY(-2px);
-}
-
-.loadout-slot.active {
-  border-color: #facc15;
-  box-shadow: 0 0 12px rgba(250, 204, 21, 0.4);
-}
-
-.ability-btn.ready {
-  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
-}
-
-/* Shop, Skills & Relics cards */
-.shop-plaque,
-.skill-card,
-.relic-card {
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
-}
-
-.shop-plaque:hover,
-.skill-card:hover {
-  border-color: rgba(148, 163, 184, 0.48);
-  box-shadow: 0 8px 20px rgba(2, 6, 23, 0.45);
-}
-
-.relic-card:hover {
-  transform: translateY(-5px) scale(1.015);
-  box-shadow: 0 14px 32px rgba(2, 6, 23, 0.65);
-}
-
+/* === BOTTONI TATTILI IN METALLO === */
 .game-btn {
-  transition: transform 0.1s ease, filter 0.14s ease, box-shadow 0.14s ease;
+  border-radius: 3px;
+  border: 2px solid #070605;
+  background: linear-gradient(180deg, #3c3732 0%, #282420 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.22),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 3px 0 #070605;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.8);
 }
 
 .game-btn:not(:disabled):hover {
-  filter: brightness(1.1);
+  filter: brightness(1.14);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.3),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.45),
+    0 3px 0 #070605,
+    0 0 10px var(--brass-glow);
 }
 
 .game-btn:not(:disabled):active {
-  transform: translateY(1px) scale(0.98);
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.65),
+    0 1px 0 #070605;
 }
 
-/* Minimap crisp frame */
-#minimap {
-  border-radius: 10px;
-  border: 2px solid rgba(148, 163, 184, 0.35);
-  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.65);
+.btn-green {
+  background: linear-gradient(180deg, #3c994e 0%, #256431 100%);
 }
 
-/* === CINEMATIC EVENT BANNER === */
-.event-banner {
-  --eb-accent: #facc15;
-  position: fixed;
-  top: 16%;
-  left: 50%;
-  transform: translate(-50%, -18px) scale(0.96);
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.35s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
-  width: min(560px, 90vw);
+.btn-gold {
+  background: linear-gradient(180deg, #d8961c 0%, #99610b 100%);
 }
 
-.event-banner.show {
-  opacity: 1;
-  transform: translate(-50%, 0) scale(1);
+.btn-red {
+  background: linear-gradient(180deg, #c43a3a 0%, #831d1d 100%);
 }
 
-.eb-inner {
-  position: relative;
-  text-align: center;
-  padding: 16px 32px 18px;
-  border-radius: 14px;
-  background: linear-gradient(
-    90deg,
-    rgba(9, 13, 24, 0) 0%,
-    rgba(9, 13, 24, 0.88) 18%,
-    rgba(9, 13, 24, 0.92) 82%,
-    rgba(9, 13, 24, 0) 100%
-  );
-  border-top: 1px solid color-mix(in srgb, var(--eb-accent) 45%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--eb-accent) 45%, transparent);
+.btn-night {
+  background: linear-gradient(180deg, #5955ad 0%, #34306e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 231, 255, 0.25),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.48),
+    0 3px 0 #070605,
+    0 0 14px rgba(99, 102, 241, 0.28);
 }
 
-.eb-eyebrow {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.26em;
-  text-transform: uppercase;
-  color: var(--eb-accent);
-  text-shadow: 0 0 12px color-mix(in srgb, var(--eb-accent) 60%, transparent);
+.keycap {
+  background: linear-gradient(180deg, #272420 0%, #141210 100%);
+  border: 1px solid #595147;
+  box-shadow: 0 1px 0 #070605;
+  border-radius: 2px;
+  color: #f0e6d2;
 }
 
-.eb-line {
-  width: 96px;
-  height: 2px;
-  margin: 8px auto;
-  background: linear-gradient(90deg, transparent, var(--eb-accent), transparent);
+/* === RISORSE & BARRE DI VITA INCASSATE === */
+.resources-box {
+  padding: 13px 11px 11px;
 }
 
-.eb-title {
-  font-size: clamp(22px, 3.2vw, 32px);
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #f8fafc;
-  text-shadow:
-    0 2px 10px rgba(0, 0, 0, 0.75),
-    0 0 22px color-mix(in srgb, var(--eb-accent) 45%, transparent);
+.res-pill {
+  background: var(--forged-recess);
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.7),
+    0 1px 0 rgba(255, 255, 255, 0.06);
+  border-radius: 3px;
 }
 
-.eb-sub {
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: #cbd5e1;
+.bar-meta {
+  text-shadow: 0 1px 1px #000;
 }
 
-.event-banner.banner-dawn { --eb-accent: #fde047; }
-.event-banner.banner-night { --eb-accent: #818cf8; }
-.event-banner.banner-boss { --eb-accent: #e879f9; }
-.event-banner.banner-chapter { --eb-accent: #4ade80; }
-
-/* Accessibilità: focus da tastiera visibile */
-.game-btn:focus-visible,
-.slot-btn:focus-visible,
-.loadout-slot:focus-visible {
-  outline: 2px solid var(--chapter-accent, #38bdf8);
-  outline-offset: 2px;
+.bar-track {
+  height: 13px;
+  border-radius: 2px;
+  background: #0b0a09;
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(255, 255, 255, 0.07);
 }
 
-/* Rispetta la preferenza "riduci animazioni" */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-/* === PANNELLO TRIVELLA & LOOT (DIG-DIG RUSH) === */
-.dig-box {
-  top: 204px;
-  right: 12px;
-  width: 226px;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+.xp-track {
+  height: 8px;
 }
 
-.dig-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.bar-fill.player {
+  background: linear-gradient(180deg, #55c46b 0%, #2f8540 58%, #215e2d 100%);
 }
 
-.dig-power {
-  font-size: 11px;
-  font-weight: 800;
-  color: #facc15;
+.bar-fill.stash {
+  background: linear-gradient(180deg, #facc15 0%, #c78610 60%, #8a5607 100%);
 }
 
-.bar-fill.drill {
-  background: linear-gradient(90deg, #f59e0b, #fde047);
+.bar-fill.xp {
+  background: linear-gradient(180deg, #5ec2f0 0%, #287da8 100%);
 }
 
-.dig-slots {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
+.bar-fill.boss {
+  background: linear-gradient(180deg, #d946ef 0%, #86198f 100%);
+}
+
+/* === SLOT ARMI & HOTBAR COSTRUZIONE INCAVATI === */
+.loadout-slot,
+.slot-btn {
+  background: var(--forged-recess);
+  border: 2px solid #070605;
+  border-radius: 3px;
+  box-shadow:
+    inset 0 2px 5px rgba(0, 0, 0, 0.75),
+    inset 0 0 0 1px #332e29,
+    0 2px 0 #070605;
+}
+
+.loadout-slot:not(:disabled):hover,
+.slot-btn:not(:disabled):hover {
+  background: linear-gradient(180deg, #27231e 0%, #1a1714 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 214, 0.14),
+    inset 0 0 0 1px #63584b,
+    0 3px 0 #070605;
+}
+
+.loadout-slot.active,
+.slot-btn.active {
+  background: linear-gradient(180deg, #3c2f14 0%, #21190a 100%);
+  border-color: #facc15;
+  box-shadow:
+    inset 0 0 10px rgba(250, 204, 21, 0.25),
+    0 0 12px rgba(250, 204, 21, 0.32),
+    0 3px 0 #070605;
+}
+
+.hotbar {
+  padding: 8px 10px 7px;
   gap: 5px;
 }
 
-.dig-slot {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 5px 2px;
-  border-radius: 4px;
-  background: rgba(15, 23, 42, 0.75);
-  border: 1.5px solid var(--rarity, #475569);
-  cursor: help;
+/* === QUADRANTE CELESTE (CORNICE IN OTTONE) === */
+.sky-dome {
+  border: 3px solid #070605;
+  box-shadow:
+    inset 0 0 0 2px #594a36,
+    inset 0 4px 10px rgba(0, 0, 0, 0.45),
+    0 5px 0 #070605;
 }
 
-.dig-slot.filled {
-  box-shadow: inset 0 0 10px color-mix(in srgb, var(--rarity) 25%, transparent);
+.celestial-caption {
+  background: linear-gradient(180deg, #24201c 0%, #141210 100%);
+  border: 2px solid #070605;
+  border-bottom: 2px solid var(--phase-trim);
+  box-shadow: 0 4px 0 #070605;
+  padding: 4px 12px;
+  letter-spacing: 0.08em;
 }
 
-.dig-slot-tag {
-  font-size: 8.5px;
-  font-weight: 800;
-  color: #94a3b8;
-  letter-spacing: 0.05em;
+/* === MINIMAPPA CON CORNICE TATTICA === */
+.minimap-box {
+  padding: 9px 8px 7px;
 }
 
-.dig-slot-lv {
-  font-size: 11px;
-  color: var(--rarity, #e2e8f0);
+#minimap {
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+    0 0 0 1px #3a342c;
 }
 
-.dig-actions {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
+/* === ISPETTORE EDIFICIO & ARMERIA === */
+.inspector-box,
+.info-box {
+  padding: 13px 11px 11px;
 }
 
-.dig-btn {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 7px 10px;
+.stat-card,
+.item-pedestal,
+.insp-icon-box,
+.shop-gold-pouch,
+.stat-pill {
+  background: var(--forged-recess);
+  border: 2px solid #070605;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.72);
 }
 
-.dig-charges {
-  background: rgba(0, 0, 0, 0.35);
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-size: 11px;
+.shop-plaque {
+  background: linear-gradient(180deg, #25221e 0%, #191714 100%);
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.1),
+    0 3px 0 #070605;
 }
 
-#btn-autodig.active-auto {
-  background: #22c55e;
-  color: #052e16;
-  border-color: #86efac;
+/* === EVENT BANNER FORGIATO === */
+.eb-inner {
+  background:
+    var(--rivet-dot) 8px 8px / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 8px) 8px / 6px 6px no-repeat,
+    var(--rivet-dot) 8px calc(100% - 8px) / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 8px) calc(100% - 8px) / 6px 6px no-repeat,
+    linear-gradient(180deg, #221e1a 0%, #110f0d 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.15),
+    0 8px 0 #070605,
+    0 16px 32px rgba(0, 0, 0, 0.75);
 }
 
-.dig-drop-card {
+/* === HUD ARTEFATTI A SOCKET + POPOVER CLICCABILE === */
+.relic-hud {
   position: fixed;
-  bottom: 106px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 330px;
-  padding: 12px;
+  left: 12px;
+  bottom: 204px;
+  width: 224px;
+  padding: 12px 11px 10px;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  border: 2px solid var(--rarity, #94a3b8);
-  box-shadow: 0 14px 36px rgba(2, 6, 23, 0.75), 0 0 18px color-mix(in srgb, var(--rarity) 30%, transparent);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  z-index: 40;
+  gap: 7px;
+  pointer-events: auto;
+  overflow: visible;
+  z-index: 18;
 }
 
-.drop-head {
+.relic-hud-head {
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
   gap: 8px;
 }
 
-.drop-rarity {
+.relic-reroll-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #fde047;
+  background: #141210;
+  border: 1.5px solid #a16207;
+  border-radius: 3px;
+  padding: 2px 7px;
+  box-shadow: 0 2px 0 #070605;
+}
+
+.relic-trans-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.relic-trans-pill {
   font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fef3c7;
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.42), rgba(120, 53, 15, 0.25));
+  border: 1.5px solid #f59e0b;
+  border-radius: 3px;
+  padding: 4px 7px;
+  box-shadow: 0 2px 0 #070605, 0 0 10px rgba(245, 158, 11, 0.22);
+}
+
+.relic-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.relic-tag-pill {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.35px;
+  color: var(--tag-col);
+  background: #100e0c;
+  border: 1px solid color-mix(in srgb, var(--tag-col) 52%, #292524);
+  border-radius: 2px;
+  padding: 2px 6px;
+}
+
+.relic-tag-pill.complete {
+  background: color-mix(in srgb, var(--tag-col) 22%, #141210);
+  border-color: var(--tag-col);
+}
+
+.relic-sockets {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  max-height: 112px;
+  overflow-y: auto;
+  padding-top: 2px;
+}
+
+.relic-socket {
+  aspect-ratio: 1 / 1;
+  border-radius: 3px;
+  background: radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--r-col) 24%, #1a1714), #0b0a09 82%);
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 0 0 1.5px color-mix(in srgb, var(--r-col) 65%, #292524),
+    0 2px 0 #070605;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+.relic-socket:hover,
+.relic-socket.selected {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 0 0 2px var(--r-col),
+    0 0 12px color-mix(in srgb, var(--r-col) 52%, transparent),
+    0 3px 0 #070605;
+}
+
+.relic-emblem-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.relic-popover {
+  position: absolute;
+  left: calc(100% + 10px);
+  bottom: 0;
+  width: 270px;
+  padding: 13px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #231f1b 0%, #12100e 100%);
+  border: 2px solid #070605;
+  border-top: 3px solid var(--r-col);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06),
+    0 6px 0 #070605,
+    0 14px 32px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  z-index: 30;
+}
+
+.relic-pop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.relic-pop-icon {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  padding: 5px;
+  background: radial-gradient(circle, color-mix(in srgb, var(--r-col) 24%, #171412), #0a0908);
+  border: 2px solid #070605;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--r-col) 65%, transparent);
+}
+
+.relic-pop-meta {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.relic-pop-rar {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+  text-transform: uppercase;
+}
+
+.relic-pop-meta strong {
+  font-size: 14px;
+  color: #f5f1e8;
+}
+
+.relic-pop-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #d6cfc2;
+}
+
+.relic-num {
+  color: #fde047;
+  font-weight: 900;
+}
+
+/* === ALTARE SCELTA RELIQUIE (ARTEFATTI FISICI, ZERO BOX MODALE) === */
+#relic-overlay {
+  background: radial-gradient(circle at 50% 42%, rgba(28, 22, 16, 0.78), rgba(7, 6, 5, 0.94));
+  backdrop-filter: blur(4px);
+}
+
+.relic-modal {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 16px !important;
+  width: min(920px, 94vw) !important;
+  max-width: none !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 22px;
+}
+
+.altar-header {
+  text-align: center;
+}
+
+.altar-eyebrow {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 3.2px;
+  color: #eab308;
+  text-shadow: 0 2px 0 #070605;
+  margin-bottom: 4px;
+}
+
+.altar-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 900;
+  letter-spacing: 1.8px;
+  color: #f5f1e8;
+  text-shadow: 0 4px 0 #070605, 0 8px 24px rgba(0, 0, 0, 0.85);
+}
+
+.altar-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  width: 100%;
+}
+
+@keyframes altarCardIn {
+  from { opacity: 0; transform: translateY(22px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.altar-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 26px 20px 18px;
+  border-radius: 4px;
+  background:
+    var(--rivet-dot) 9px 9px / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 9px) 9px / 6px 6px no-repeat,
+    var(--rivet-dot) 9px calc(100% - 9px) / 6px 6px no-repeat,
+    var(--rivet-dot) calc(100% - 9px) calc(100% - 9px) / 6px 6px no-repeat,
+    linear-gradient(175deg, color-mix(in srgb, var(--rar) 16%, #24201c), #12100e 72%);
+  border: 3px solid #070605;
+  border-top: 4px solid var(--rar);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.14),
+    inset 0 0 0 1px color-mix(in srgb, var(--rar) 38%, #2e2924),
+    0 8px 0 #070605,
+    0 18px 36px rgba(0, 0, 0, 0.72);
+  color: #f5f1e8;
+  cursor: pointer;
+  font-family: inherit;
+  animation: altarCardIn 0.28s cubic-bezier(0.2, 0.9, 0.2, 1) backwards;
+  animation-delay: calc(var(--i) * 70ms);
+  transition: transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.altar-card:hover {
+  transform: translateY(-9px) scale(1.02);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.22),
+    inset 0 0 0 2px var(--rar),
+    0 12px 0 #070605,
+    0 0 28px color-mix(in srgb, var(--rar) 42%, transparent);
+}
+
+.altar-card.is-transform {
+  box-shadow:
+    inset 0 0 0 2px #f59e0b,
+    0 8px 0 #070605,
+    0 0 28px rgba(245, 158, 11, 0.45);
+}
+
+.altar-key {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  background: #0e0d0b;
+  border: 1.5px solid #4d453d;
+  box-shadow: 0 2px 0 #070605;
+  color: #f0e6d2;
+  font-size: 12px;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.altar-trans-flag {
+  position: absolute;
+  top: -13px;
+  right: 14px;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #facc15, #d97706);
+  border: 2px solid #070605;
+  color: #140f08;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  box-shadow: 0 3px 0 #070605;
+}
+
+.altar-crest {
+  position: relative;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 14px;
+  padding: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rar) 22%, #171412), #0b0a09 75%);
+  border: 2px solid color-mix(in srgb, var(--rar) 65%, #292524);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.8), 0 3px 0 #070605;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.altar-halo {
+  position: absolute;
+  inset: -10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rar) 34%, transparent), transparent 68%);
+  pointer-events: none;
+}
+
+.altar-rarity {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--rar);
+  margin-bottom: 4px;
+}
+
+.altar-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: #f5f1e8;
+  text-shadow: 0 2px 0 #070605;
+}
+
+.altar-divider {
+  width: 56px;
+  height: 2px;
+  margin: 12px 0;
+  background: linear-gradient(90deg, transparent, var(--rar), transparent);
+}
+
+.altar-desc {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d6cfc2;
+  flex: 1;
+}
+
+.altar-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.altar-tag {
+  font-size: 10px;
+  font-weight: 900;
+  color: var(--tag-col);
+  background: #0d0c0a;
+  border: 1.5px solid color-mix(in srgb, var(--tag-col) 55%, #292524);
+  border-radius: 2px;
+  padding: 3px 8px;
+}
+
+.altar-tag.synergy-hit {
+  background: color-mix(in srgb, var(--tag-col) 28%, #141210);
+  border-color: var(--tag-col);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--tag-col) 45%, transparent);
+}
+
+.altar-cta {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: rgba(214, 207, 194, 0.52);
+  transition: color 0.15s ease;
+}
+
+.altar-card:hover .altar-cta {
+  color: var(--rar);
+}
+
+.altar-footer {
+  display: flex;
+  justify-content: center;
+}
+
+.altar-reroll-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #2e2618 0%, #1a150d 100%);
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(250, 204, 21, 0.55),
+    0 4px 0 #070605;
+  color: #fde047;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  cursor: pointer;
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+
+.altar-reroll-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.15);
+}
+
+/* === ROADMAP CAPITOLO (SOTTO IL QUADRANTE CELESTE) === */
+.chapter-roadmap {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #1f1c18 0%, #12100e 100%);
+  border: 2px solid #070605;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 232, 0.1),
+    0 3px 0 #070605;
+}
+
+.rm-node {
+  width: 20px;
+  height: 20px;
+  border-radius: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 900;
+  color: #78716c;
+  background: #0d0c0a;
+  border: 1.5px solid #3a342d;
+}
+
+.rm-node.done {
+  background: #244a2b;
+  border-color: #4ade80;
+  color: #dcfce7;
+}
+
+.rm-node.current.day {
+  background: #92600d;
+  border-color: #facc15;
+  color: #fef9c3;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+}
+
+.rm-node.current.night {
+  background: #3730a3;
+  border-color: #818cf8;
+  color: #e0e7ff;
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.6);
+}
+
+.rm-node.is-boss {
+  font-size: 11.5px;
+  border-color: #6b21a8;
+  color: #c084fc;
+}
+
+.rm-node.current.boss {
+  background: #6b21a8;
+  border-color: #f0abfc;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(192, 132, 252, 0.8);
+}
+
+.rm-link {
+  width: 14px;
+  height: 2px;
+  background: #332e29;
+}
+
+.rm-link.done {
+  background: #4ade80;
+}
+
+/* === BANNER DURATA RISORSA IN RACCOLTA === */
+.node-durability {
+  width: 176px;
+  padding: 5px 8px 6px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #221e1a 0%, #12100e 100%);
+  border: 2px solid #070605;
+  box-shadow: 0 3px 0 #070605;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nd-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9.5px;
   font-weight: 900;
   letter-spacing: 0.08em;
 }
 
-.drop-name {
-  font-size: 15px;
-  font-weight: 900;
-  color: #f8fafc;
+.nd-label.tree { color: #f0b667; }
+.nd-label.stone { color: #cbd5e1; }
+.nd-val { color: #f5f1e8; }
+
+.nd-track {
+  height: 6px;
+  background: #090807;
+  border: 1px solid #2e2924;
+  border-radius: 2px;
+  overflow: hidden;
 }
 
-.drop-delta {
-  font-size: 12px;
-  font-weight: 900;
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: rgba(15, 23, 42, 0.85);
+.nd-fill {
+  height: 100%;
+  transition: width 0.12s linear;
 }
 
-.drop-delta.up { color: #4ade80; border: 1px solid rgba(74, 222, 128, 0.4); }
-.drop-delta.down { color: #f87171; border: 1px solid rgba(248, 113, 113, 0.4); }
-.drop-delta.eq { color: #cbd5e1; }
-
-.drop-stats {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 7px 9px;
-  border-radius: 4px;
-  background: rgba(15, 23, 42, 0.65);
-}
-
-.drop-stat {
-  display: flex;
-  justify-content: space-between;
-  font-size: 12px;
-  color: #cbd5e1;
-}
-
-.drop-stat.up strong { color: #4ade80; }
-.drop-stat.down strong { color: #f87171; }
-
-.drop-btns {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px;
-}
+.nd-fill.tree { background: linear-gradient(90deg, #b45309, #f59e0b); }
+.nd-fill.stone { background: linear-gradient(90deg, #64748b, #e2e8f0); }

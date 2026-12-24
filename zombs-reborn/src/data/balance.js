@@ -27,21 +27,23 @@ export const TARGET_MODES = [
   { id: 'fastest',   label: 'Più veloce' },
 ];
 
-const MAX_ZOMBIES_PER_WAVE = 130;
+const MAX_ZOMBIES_PER_WAVE = 135;
 
-// Sawtooth-ramp curve: eases slightly on night 1 of each new chapter (rebuild breather),
-// then ramps cleanly toward each Chapter Boss to match Tier 1..8 turret/wall scaling.
+// Curva geometrica a dente di sega:
+// - HP ~ 1.15^(w-1) con respiro -14% alla prima notte di ogni nuovo capitolo
+// - Danno più dolce (lineare + quadratico leggero) per un Time-To-Breach leggibile
 export function getWaveDifficulty(dayNumber = 1) {
   const w = Math.max(1, Math.floor(dayNumber));
   const chapterIdx = Math.floor((w - 1) / WAVES_PER_CHAPTER);
   const waveInChapter = ((w - 1) % WAVES_PER_CHAPTER) + 1; // 1..5
+  const chapterBreather = chapterIdx > 0 && waveInChapter === 1 ? 0.86 : 1;
 
-  const hpMult = Number((Math.pow(1.62, chapterIdx) * (1 + (waveInChapter - 1) * 0.24)).toFixed(2));
-  const dmgMult = Number((Math.pow(1.42, chapterIdx) * (1 + (waveInChapter - 1) * 0.16)).toFixed(2));
-  const speedMult = Number(Math.min(1.32, 1 + chapterIdx * 0.07 + (waveInChapter - 1) * 0.02).toFixed(2));
-  const zombieCount = Math.min(MAX_ZOMBIES_PER_WAVE, Math.round(10 + chapterIdx * 14 + waveInChapter * 4.5));
-  const spawnInterval = Math.max(0.24, Number((1.12 - chapterIdx * 0.16 - (waveInChapter - 1) * 0.05).toFixed(2)));
-  const threat = Number(((hpMult + dmgMult) / 2).toFixed(1));
+  const hpMult = Number((Math.pow(1.15, w - 1) * chapterBreather).toFixed(2));
+  const dmgMult = Number(((1 + (w - 1) * 0.14 + (w - 1) * (w - 1) * 0.008) * chapterBreather).toFixed(2));
+  const speedMult = Number(Math.min(1.3, 1 + chapterIdx * 0.06 + (waveInChapter - 1) * 0.018).toFixed(2));
+  const zombieCount = Math.min(MAX_ZOMBIES_PER_WAVE, Math.round(10 + chapterIdx * 13 + waveInChapter * 4));
+  const spawnInterval = Math.max(0.24, Number((1.15 - chapterIdx * 0.15 - (waveInChapter - 1) * 0.05).toFixed(2)));
+  const threat = Number(((hpMult * 0.6 + dmgMult * 0.4)).toFixed(1));
 
   return { hpMult, dmgMult, speedMult, zombieCount, spawnInterval, threat };
 }

@@ -8,14 +8,10 @@ import {
   SHOP_ITEMS,
   POTION_CONFIG,
   HERO_ABILITIES,
-  SKILL_BRANCHES,
-  SKILLS,
-  RELIC_RARITIES,
-  RELICS,
   getBuildingStats,
   getUpgradeCost,
 } from './data/config.js';
-import { EQUIP_SLOTS, SLOT_IDS, STAT_CONFIG } from './data/equipment.js';
+import { RELICS, RELIC_RARITIES, RELIC_TAGS } from './data/relics.js';
 import { Save } from './core/Save.js';
 import { Game } from './game/Game.js';
 import { UI_SVGS, BUILDING_SVGS, getGearSvg } from './ui/icons.js';
@@ -36,6 +32,7 @@ const dom = {
   heroXpText: $('hero-xp-text'),
   heroXpFill: $('hero-xp-fill'),
   abilityBar: $('ability-bar'),
+  relicHud: $('relic-hud'),
 
   celestialHud: $('celestial-hud'),
   sunBody: $('sun-body'),
@@ -50,13 +47,8 @@ const dom = {
 
   hotbar: $('hotbar'),
   inspector: $('inspector-panel'),
-  digPanel: $('dig-panel'),
-  digDropCard: $('dig-drop-card'),
   shopOverlay: $('shop-overlay'),
   shopModal: $('shop-modal'),
-  skillsOverlay: $('skills-overlay'),
-  skillsModal: $('skills-modal'),
-  skillPtsBadge: $('skill-pts-badge'),
   relicOverlay: $('relic-overlay'),
   relicModal: $('relic-modal'),
 
@@ -78,7 +70,6 @@ const dom = {
   btnPauseMenu: $('btn-pause-menu'),
 
   btnShop: $('btn-shop'),
-  btnSkills: $('btn-skills'),
   btnMute: $('btn-mute'),
   btnNewGame: $('btn-newgame'),
   btnRepair: $('btn-repair'),
@@ -93,12 +84,36 @@ const dom = {
   statBest: $('stat-best'),
   statKills: $('stat-kills'),
   btnRestart: $('btn-restart'),
+
+  chapterRoadmap: $('chapter-roadmap'),
+  nodeDurability: $('node-durability-banner'),
 };
 
 const DISPLAY_NAMES = { arrow: 'Balestra' };
-const sigs = { hotbar: '', inspector: '', loadout: '', shop: '', ability: '', skills: '', relic: '', loot: '' };
+const sigs = { hotbar: '', inspector: '', loadout: '', shop: '', ability: '', relic: '', relicHud: '',roadmap: '', minedNode: '' };
 let game;
 let lastBannerSeq = 0;
+
+let inspectedRelicId = null;
+
+function getRelicEmblemSvg(relic, color) {
+  const tag = relic?.tags?.[0] || 'arcane';
+  const icons = {
+    blood: `<path d="M16 4 C16 4 7 14 7 20 a9 9 0 0 0 18 0 C25 14 16 4 16 4 Z" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2.2"/><path d="M12.5 19.5 a3.5 3.5 0 0 0 3.5 3.5" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/>`,
+    forge: `<polygon points="16,3 27,9.5 27,22.5 16,29 5,22.5 5,9.5" fill="${color}" fill-opacity="0.18" stroke="${color}" stroke-width="2.2"/><path d="M10 17 h12 l-2 5 h-8 z M12 12 h8 v5 h-8 z" fill="${color}"/>`,
+    powder: `<polygon points="16,3 19.5,11.5 28.5,12 21.5,18 24,27 16,22 8,27 10.5,18 3.5,12 12.5,11.5" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2"/>`,
+    arcane: `<circle cx="16" cy="16" r="11" fill="${color}" fill-opacity="0.16" stroke="${color}" stroke-width="2"/><polygon points="16,7 22,16 16,25 10,16" fill="none" stroke="${color}" stroke-width="2"/><circle cx="16" cy="16" r="2.8" fill="#fff"/>`,
+    greed: `<polygon points="16,4 27,16 16,28 5,16" fill="${color}" fill-opacity="0.22" stroke="${color}" stroke-width="2.2"/><circle cx="16" cy="16" r="4" fill="${color}"/>`,
+  };
+  return `<svg viewBox="0 0 32 32" class="relic-emblem-svg">${icons[tag] || icons.arcane}</svg>`;
+}
+
+function highlightRelicDesc(text) {
+  return String(text || '').replace(
+    /([+-]?\d+(?:[.,]\d+)?%?(?:\s?(?:HP|XP|Oro|G|Re-roll))?)/gi,
+    '<strong class="relic-num">$1</strong>'
+  );
+}
 
 function getDisplayName(def) {
   return DISPLAY_NAMES[def.id] || def.name;
@@ -176,12 +191,13 @@ function buildGearChips(item, lv) {
 
   if (item.id === 'pickaxe') {
     chips.push(`<span class="stat-chip">+${cur.yield} RIS</span>`);
-    if (next) chips.push(`<span class="stat-chip next">→ +${next.yield} RIS</span>`);
-    chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
+    chips.push(`<span class="stat-chip">RIPARA +${cur.repairHp}</span>`);
+    if (next) chips.push(`<span class="stat-chip next">→ +${next.repairHp}</span>`);
   } else if (item.id === 'sword') {
     if (cur) chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
     if (next) chips.push(`<span class="stat-chip next">→ ${next.damage} DMG</span>`);
-    chips.push(`<span class="stat-chip">ARCO ${(cur || next).range}</span>`);
+    chips.push(`<span class="stat-chip">PORTATA ${(cur || next).range}</span>`);
+    chips.push(`<span class="stat-chip">PERF ${(cur || next).pierce}</span>`);
   } else if (item.id === 'bow') {
     if (cur) chips.push(`<span class="stat-chip">${cur.damage} DMG</span>`);
     if (next) chips.push(`<span class="stat-chip next">→ ${next.damage} DMG</span>`);
@@ -271,103 +287,216 @@ function renderShop(hud) {
     <div class="shop-body">${cardsHtml}${potionCardHtml}</div>`;
 }
 
-function renderSkillsAndRelics(hud) {
-  dom.skillPtsBadge.textContent = hud.skillPoints;
-  dom.skillPtsBadge.classList.toggle('hidden', hud.skillPoints <= 0);
-
-  if (!hud.skillsOpen) {
-    dom.skillsOverlay.classList.add('hidden');
-    sigs.skills = '';
-  } else {
-    dom.skillsOverlay.classList.remove('hidden');
-    const sig = `${hud.skillPoints}|${JSON.stringify(hud.skills)}|${hud.relics.join(',')}`;
-    if (sig !== sigs.skills) {
-      sigs.skills = sig;
-      const colsHtml = SKILL_BRANCHES.map((br) => {
-        const cards = Object.values(SKILLS)
-          .filter((s) => s.branch === br.id)
-          .map((s) => {
-            const rank = hud.skills[s.id] || 0;
-            const maxed = rank >= s.maxRank;
-            const canUp = hud.skillPoints > 0 && !maxed;
-            const pips = Array.from({ length: s.maxRank }, (_, i) =>
-              `<span class="plaque-pip" style="${i < rank ? `background:${br.color}` : ''}"></span>`
-            ).join('');
-            return `
-              <div class="skill-card">
-                <div class="skill-top">
-                  <span>${s.name}</span>
-                  <span style="color:${br.color}">${rank}/${s.maxRank}</span>
-                </div>
-                <div class="plaque-pips">${pips}</div>
-                <div class="skill-desc">${s.desc}</div>
-                <button class="game-btn ${canUp ? 'btn-green' : 'btn-slate'} btn-mini" data-skill="${s.id}" ${canUp ? '' : 'disabled'}>
-                  ${maxed ? 'MAX' : '+1 GRADO'}
-                </button>
-              </div>`;
-          })
-          .join('');
-        return `<div class="skill-col"><div class="skill-col-head" style="color:${br.color}">${br.name}</div>${cards}</div>`;
-      }).join('');
-
-      const relicsHtml = `
-        <div class="owned-relics-strip">
-          <span class="wave-tag">RELIQUIE (${hud.relics.length}/${Object.keys(RELICS).length}):</span>
-          ${
-            hud.relics.length
-              ? hud.relics
-                  .map((id) => {
-                    const r = RELICS[id];
-                    const col = RELIC_RARITIES[r.rarity].color;
-                    return `<span class="relic-chip" style="border-color:${col};color:${col}" title="${r.desc}">${r.name}</span>`;
-                  })
-                  .join('')
-              : `<span class="skill-desc">Nessuna ancora — supera la Notte 1 (e poi ogni 2 notti / Boss) per sceglierne una all'alba.</span>`
-          }
-        </div>`;
-
-      dom.skillsModal.innerHTML = `
-        <div class="shop-head">
-          <div class="shop-title-wrap"><h2>ALBERO ABILITA EROE</h2></div>
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="shop-gold-pouch" style="color:#38bdf8">PUNTI: ${hud.skillPoints}</span>
-            <button id="skills-close" class="insp-close">✕</button>
-          </div>
-        </div>
-        <div class="skills-columns">${colsHtml}</div>
-        ${relicsHtml}`;
-    }
-  }
-
+function renderRelicDraft(hud) {
   if (!hud.relicDraft) {
     dom.relicOverlay.classList.add('hidden');
     sigs.relic = '';
-  } else {
-    dom.relicOverlay.classList.remove('hidden');
-    const rSig = hud.relicDraft.map((r) => r.id).join(',');
-    if (rSig !== sigs.relic) {
-      sigs.relic = rSig;
-      const cards = hud.relicDraft
-        .map((r) => {
-          const rar = RELIC_RARITIES[r.rarity];
-          return `
-            <div class="relic-card" style="border-color:${rar.color}">
-              <div>
-                <div class="relic-rarity" style="color:${rar.color}">${rar.label}</div>
-                <div class="relic-name">${r.name}</div>
-              </div>
-              <div class="relic-desc">${r.desc}</div>
-              <button class="game-btn btn-gold" data-pick-relic="${r.id}">SCEGLI</button>
-            </div>`;
+    return;
+  }
+
+  dom.relicOverlay.classList.remove('hidden');
+  const rerolls = hud.rerolls || 0;
+  const owned = hud.relics || [];
+  const rSig = `${hud.relicDraft.map((r) => r.id).join(',')}|${rerolls}|${owned.length}`;
+  if (rSig === sigs.relic) return;
+  sigs.relic = rSig;
+
+  // Conta i tag già posseduti per mostrare l'avanzamento verso le Trasformazioni
+  const tagCounts = {};
+  for (const id of owned) {
+    const def = RELICS[id];
+    if (!def?.tags) continue;
+    for (const t of def.tags) tagCounts[t] = (tagCounts[t] || 0) + 1;
+  }
+
+  const cards = hud.relicDraft
+    .map((r, idx) => {
+      const rar = RELIC_RARITIES[r.rarity];
+      let completesTransform = false;
+      const tagsHtml = (r.tags || [])
+        .map((tId) => {
+          const t = RELIC_TAGS[tId];
+          if (!t) return '';
+          const cur = tagCounts[tId] || 0;
+          const next = cur + 1;
+          if (cur < 3 && next >= 3) completesTransform = true;
+          return `<span class="altar-tag ${next >= 3 ? 'synergy-hit' : ''}" style="--tag-col:${t.color}">${t.label} <b>${cur}→${Math.min(next, 3)}/3</b></span>`;
         })
         .join('');
-      dom.relicModal.innerHTML = `
-        <div class="shop-head">
-          <div class="shop-title-wrap"><h2>RICOMPENSA ALBA — SCEGLI UNA RELIQUIA</h2></div>
-        </div>
-        <div class="relic-grid">${cards}</div>`;
-    }
+
+      return `
+        <button type="button" class="altar-card ${completesTransform ? 'is-transform' : ''}" style="--rar:${rar.color};--i:${idx}" data-pick-relic="${r.id}">
+          <span class="altar-key">${idx + 1}</span>
+          ${completesTransform ? '<span class="altar-trans-flag">★ TRASFORMAZIONE</span>' : ''}
+          <div class="altar-crest">
+            <div class="altar-halo"></div>
+            ${getRelicEmblemSvg(r, rar.color)}
+          </div>
+          <div class="altar-rarity">${rar.label}</div>
+          <div class="altar-name">${r.name}</div>
+          <div class="altar-divider"></div>
+          <p class="altar-desc">${highlightRelicDesc(r.desc)}</p>
+          ${tagsHtml ? `<div class="altar-tags">${tagsHtml}</div>` : ''}
+          <span class="altar-cta">CLICCA O PREMI [${idx + 1}]</span>
+        </button>`;
+    })
+    .join('');
+
+  const rerollBar = rerolls > 0
+    ? `<div class="altar-footer">
+         <button type="button" class="altar-reroll-btn" data-reroll-relic="1">
+           <span>🎲 RILANCIA OFFERTE</span>
+           <span class="keycap">R</span>
+           <strong>${rerolls}</strong>
+         </button>
+       </div>`
+    : '';
+
+  dom.relicModal.innerHTML = `
+    <div class="altar-header">
+      <div class="altar-eyebrow">ALBA SULLA FORTEZZA</div>
+      <h2 class="altar-title">SCEGLI UN ARTEFATTO</h2>
+    </div>
+    <div class="altar-cards">${cards}</div>
+    ${rerollBar}`;
+}
+
+function renderRelicHud(hud) {
+  const relics = hud.relics || [];
+  const transforms = hud.transformations || [];
+  const rerolls = hud.rerolls || 0;
+
+  if (relics.length === 0 && rerolls === 0) {
+    dom.relicHud.classList.add('hidden');
+    inspectedRelicId = null;
+    sigs.relicHud = '';
+    return;
   }
+
+  if (inspectedRelicId && !relics.includes(inspectedRelicId)) {
+    inspectedRelicId = null;
+  }
+
+  dom.relicHud.classList.remove('hidden');
+  const sig = `${relics.join(',')}|${transforms.map((t) => t.id).join(',')}|${rerolls}|${inspectedRelicId || ''}`;
+  if (sig === sigs.relicHud) return;
+  sigs.relicHud = sig;
+
+  const tagCounts = {};
+  for (const id of relics) {
+    const def = RELICS[id];
+    if (!def?.tags) continue;
+    for (const tag of def.tags) tagCounts[tag] = (tagCounts[tag] || 0) + 1;
+  }
+
+  const tagsHtml = Object.entries(tagCounts)
+    .sort((a, b) => b[1] - a[1])
+    .map(([tagId, count]) => {
+      const t = RELIC_TAGS[tagId];
+      if (!t) return '';
+      return `<span class="relic-tag-pill ${count >= 3 ? 'complete' : ''}" style="--tag-col:${t.color}">${t.label} <b>${Math.min(count, 3)}/3</b></span>`;
+    })
+    .join('');
+
+  const transHtml = transforms
+    .map((tr) => `<div class="relic-trans-pill">★ ${tr.name.toUpperCase()}</div>`)
+    .join('');
+
+  const socketsHtml = relics
+    .map((id) => {
+      const r = RELICS[id];
+      if (!r) return '';
+      const rar = RELIC_RARITIES[r.rarity];
+      const active = inspectedRelicId === id ? 'selected' : '';
+      return `
+        <button type="button" class="relic-socket ${active}" style="--r-col:${rar.color}" data-inspect-relic="${id}" aria-label="${r.name}">
+          ${getRelicEmblemSvg(r, rar.color)}
+        </button>`;
+    })
+    .join('');
+
+  let popoverHtml = '';
+  if (inspectedRelicId && RELICS[inspectedRelicId]) {
+    const r = RELICS[inspectedRelicId];
+    const rar = RELIC_RARITIES[r.rarity];
+    const pTags = (r.tags || [])
+      .map((tId) => {
+        const t = RELIC_TAGS[tId];
+        return t ? `<span class="relic-tag-pill" style="--tag-col:${t.color}">${t.label} ${Math.min(tagCounts[tId] || 0, 3)}/3</span>` : '';
+      })
+      .join('');
+    popoverHtml = `
+      <div class="relic-popover" style="--r-col:${rar.color}">
+        <div class="relic-pop-head">
+          <div class="relic-pop-icon">${getRelicEmblemSvg(r, rar.color)}</div>
+          <div class="relic-pop-meta">
+            <span class="relic-pop-rar" style="color:${rar.color}">${rar.label}</span>
+            <strong>${r.name}</strong>
+          </div>
+          <button type="button" class="insp-close" data-close-relic-pop="1">✕</button>
+        </div>
+        <p class="relic-pop-desc">${highlightRelicDesc(r.desc)}</p>
+        ${pTags ? `<div class="relic-tag-row">${pTags}</div>` : ''}
+      </div>`;
+  }
+
+  dom.relicHud.innerHTML = `
+    ${popoverHtml}
+    <div class="relic-hud-head">
+      <span class="box-title">ARTEFATTI (${relics.length})</span>
+      ${rerolls > 0 ? `<span class="relic-reroll-pill">🎲 ${rerolls}</span>` : ''}
+    </div>
+    ${transHtml ? `<div class="relic-trans-list">${transHtml}</div>` : ''}
+    ${tagsHtml ? `<div class="relic-tag-row">${tagsHtml}</div>` : ''}
+    <div class="relic-sockets">${socketsHtml}</div>`;
+}
+
+
+function renderChapterRoadmap(hud) {
+  const total = hud.wavesPerChapter || 5;
+  const step = ((hud.dayNumber - 1) % total) + 1;
+  const state = hud.isBossWave ? 'boss' : hud.isNight ? 'night' : 'day';
+  const sig = `${hud.chapter?.id}|${step}|${state}`;
+  if (sig === sigs.roadmap) return;
+  sigs.roadmap = sig;
+
+  let html = '';
+  for (let i = 1; i <= total; i++) {
+    const isBossNode = i === total;
+    const cls = i < step ? 'done' : i === step ? `current ${state}` : 'upcoming';
+    if (i > 1) {
+      html += `<span class="rm-link ${i <= step ? 'done' : ''}"></span>`;
+    }
+    html += `<span class="rm-node ${cls} ${isBossNode ? 'is-boss' : ''}" title="${isBossNode ? 'Boss del Capitolo' : `Notte ${i} di ${total}`}">${isBossNode ? '☠' : i}</span>`;
+  }
+  dom.chapterRoadmap.innerHTML = html;
+}
+
+function renderMinedNodeBanner(hud) {
+  const mn = hud.minedNode;
+  if (!mn) {
+    dom.nodeDurability.classList.add('hidden');
+    sigs.minedNode = '';
+    return;
+  }
+
+  dom.nodeDurability.classList.remove('hidden');
+  const sig = `${mn.type}|${mn.amount}|${mn.maxAmount}`;
+  if (sig === sigs.minedNode) return;
+  sigs.minedNode = sig;
+
+  const pct = Math.max(0, Math.min(100, (mn.amount / mn.maxAmount) * 100));
+  const label = mn.type === 'tree' ? 'ALBERO' : 'ROCCIA';
+  const stateText = mn.amount <= 0 ? 'ESAURITO' : `${mn.amount}/${mn.maxAmount}`;
+
+  dom.nodeDurability.innerHTML = `
+    <div class="nd-row">
+      <span class="nd-label ${mn.type}">${label}</span>
+      <strong class="nd-val">${stateText}</strong>
+    </div>
+    <div class="nd-track">
+      <div class="nd-fill ${mn.type}" style="width:${pct.toFixed(1)}%"></div>
+    </div>`;
 }
 
 function renderBuildBanner(buildId) {
@@ -538,7 +667,6 @@ function renderInspector(hud) {
 }
 
 function positionBodyOnArc(el, progress, visible) {
-  // Arc from just below left horizon (p=0) through zenith (p=0.5) to below right horizon (p=1)
   const p = Math.max(0, Math.min(1, progress));
   const ang = Math.PI + 0.22 - p * (Math.PI + 0.44);
   const cx = 86;
@@ -593,108 +721,9 @@ function updateWaveAndMenusHud(hud) {
   }
 }
 
-function formatLootStat(key, val) {
-  const cfg = STAT_CONFIG[key];
-  if (!cfg) return String(val);
-  if (cfg.isPercent) return `+${(val * 100).toFixed(1).replace(/\.0$/, '')}%`;
-  return `+${val}`;
-}
-
-function renderLoot(hud) {
-  const loot = hud.loot;
-  if (!loot || !dom.digPanel || !dom.digDropCard) return;
-
-  const eqSig = SLOT_IDS.map((s) => loot.equipped[s]?.id || '0').join(',');
-  const pendId = loot.pendingDrop?.id || 'none';
-  const sig = `${loot.digCharges}|${loot.drill.level}|${loot.drill.xp}|${eqSig}|${pendId}|${loot.autoDig ? 1 : 0}`;
-  if (sig === sigs.loot) return;
-  sigs.loot = sig;
-
-  const xpPct = loot.drill.isMax ? 100 : Math.min(100, Math.round((loot.drill.xp / loot.drill.xpToNext) * 100));
-  const xpText = loot.drill.isMax ? 'MAX' : `${loot.drill.xp}/${loot.drill.xpToNext} XP`;
-
-  const slotsHtml = SLOT_IDS.map((slotId) => {
-    const cfg = EQUIP_SLOTS[slotId];
-    const item = loot.equipped[slotId];
-    const title = item
-      ? `${item.name} (Lv.${item.level} • ${item.rarityName})\n` +
-        Object.entries(item.stats)
-          .map(([k, v]) => `${STAT_CONFIG[k]?.label || k}: ${formatLootStat(k, v)}`)
-          .join('\n')
-      : `${cfg.name}: Vuoto`;
-
-    return `
-      <div class="dig-slot ${item ? 'filled' : ''}" style="--rarity:${item ? item.color : '#475569'}" title="${title}">
-        <span class="dig-slot-tag">${cfg.name.slice(0, 3).toUpperCase()}</span>
-        <strong class="dig-slot-lv">${item ? `L${item.level}` : '—'}</strong>
-      </div>
-    `;
-  }).join('');
-
-  const canDig = loot.digCharges > 0 && !loot.pendingDrop;
-  dom.digPanel.innerHTML = `
-    <div class="dig-head">
-      <span class="box-title">TRIVELLA LV.${loot.drill.level}</span>
-      <span class="dig-power">⚡ ${loot.bonuses.totalPower}</span>
-    </div>
-    <div class="bar-wrap">
-      <div class="bar-meta"><span>DROP TIER</span><strong>${xpText}</strong></div>
-      <div class="bar-track xp-track">
-        <div class="bar-fill drill" style="width:${xpPct}%"></div>
-      </div>
-    </div>
-    <div class="dig-slots">${slotsHtml}</div>
-    <div class="dig-actions">
-      <button id="btn-dig" class="game-btn btn-gold dig-btn" ${canDig ? '' : 'disabled'}>
-        <span>SCAVA [F]</span>
-        <span class="dig-charges">${loot.digCharges}</span>
-      </button>
-      <button id="btn-autodig" class="game-btn btn-mini ${loot.autoDig ? 'active-auto' : ''}" title="Scava automaticamente quando hai cariche">
-        AUTO
-      </button>
-    </div>
-  `;
-
-  if (!loot.pendingDrop) {
-    dom.digDropCard.classList.add('hidden');
-    dom.digDropCard.innerHTML = '';
-    return;
-  }
-
-  const item = loot.pendingDrop;
-  const cmp = loot.pendingCompare;
-  const delta = cmp.powerDelta;
-  const deltaClass = delta > 0 ? 'up' : delta < 0 ? 'down' : 'eq';
-  const deltaLabel = !cmp.current ? 'NUOVO' : delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : '═ 0';
-
-  const statsHtml = Object.entries(item.stats)
-    .map(([k, v]) => {
-      const label = STAT_CONFIG[k]?.label || k;
-      const curVal = cmp.current?.stats?.[k] || 0;
-      const diffCls = v > curVal ? 'up' : v < curVal ? 'down' : '';
-      return `<div class="drop-stat ${diffCls}"><span>${label}</span><strong>${formatLootStat(k, v)}</strong></div>`;
-    })
-    .join('');
-
-  dom.digDropCard.classList.remove('hidden');
-  dom.digDropCard.style.setProperty('--rarity', item.color);
-  dom.digDropCard.innerHTML = `
-    <div class="drop-head">
-      <div>
-        <div class="drop-rarity" style="color:${item.color}">${item.rarityName.toUpperCase()} • ${EQUIP_SLOTS[item.slot].name.toUpperCase()} LV.${item.level}</div>
-        <div class="drop-name">${item.name}</div>
-      </div>
-      <div class="drop-delta ${deltaClass}">${deltaLabel}</div>
-    </div>
-    <div class="drop-stats">${statsHtml}</div>
-    <div class="drop-btns">
-      <button id="btn-loot-equip" class="game-btn btn-green">EQUIPAGGIA</button>
-      <button id="btn-loot-recycle" class="game-btn btn-slate">RICICLA (+${item.sellGold}G)</button>
-    </div>
-  `;
-}
-
 function onHudUpdate(hud) {
+  renderChapterRoadmap(hud);
+  renderMinedNodeBanner(hud);
   if (!game) return;
   document.body.dataset.phase = hud.boss ? 'boss' : hud.isNight ? 'night' : 'day';
   if (hud.chapter?.accent) document.documentElement.style.setProperty('--chapter-accent', hud.chapter.accent);
@@ -744,7 +773,6 @@ function onHudUpdate(hud) {
 
   dom.hotbar.classList.toggle('night-locked', nightLock);
   dom.btnShop.disabled = nightLock;
-  dom.btnSkills.disabled = nightLock;
   dom.btnSkip.classList.toggle('hidden', !hud.cycleStarted || hud.isNight);
 
   dom.gameOver.classList.toggle('hidden', !hud.gameOver);
@@ -762,10 +790,11 @@ function onHudUpdate(hud) {
   renderAbilities(hud);
   renderLoadout(hud);
   renderShop(hud);
-  renderSkillsAndRelics(hud);
+  renderRelicDraft(hud);
+  renderRelicHud(hud);
   renderHotbar(hud);
   renderInspector(hud);
-  renderLoot(hud);
+
   if (hud.banner && hud.banner.seq !== lastBannerSeq) {
     lastBannerSeq = hud.banner.seq;
     showBanner(hud.banner);
@@ -777,7 +806,6 @@ game = new Game($('game-canvas'), $('minimap'), onHudUpdate);
 game.emitHud();
 
 dom.btnShop.addEventListener('click', () => { game.sound.unlock(); game.toggleShop(); });
-dom.btnSkills.addEventListener('click', () => { game.sound.unlock(); game.toggleSkills(); });
 dom.btnMute.addEventListener('click', () => { game.sound.unlock(); game.sound.toggleMute(); game.emitHud(); });
 dom.btnNewGame.addEventListener('click', () => {
   if (confirm('Vuoi iniziare una nuova partita e cancellare la base salvata?')) game.resetGame(true);
@@ -799,7 +827,6 @@ dom.btnPauseResume.addEventListener('click', () => game.togglePause(false));
 dom.btnPauseSave.addEventListener('click', () => { game.saveGame('Salvato ora'); game.emitHud(); });
 dom.btnPauseMenu.addEventListener('click', () => game.returnToMenu());
 
-// Single delegated listener for hotbar
 dom.hotbar.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-build]');
   if (!btn || btn.disabled) return;
@@ -840,24 +867,14 @@ dom.shopModal.addEventListener('mousedown', (e) => {
   else if (btn.dataset.shopPotion) game.buyPotion();
 });
 
-dom.skillsOverlay.addEventListener('mousedown', (e) => { if (e.target === dom.skillsOverlay) game.toggleSkills(false); });
-dom.skillsModal.addEventListener('mousedown', (e) => {
+dom.relicModal.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   e.stopPropagation();
   const btn = e.target.closest('button');
   if (!btn || btn.disabled) return;
   game.sound.unlock();
-  if (btn.id === 'skills-close') game.toggleSkills(false);
-  else if (btn.dataset.skill) game.buySkill(btn.dataset.skill);
-});
-
-dom.relicModal.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  game.sound.unlock();
   if (btn.dataset.pickRelic) game.pickRelic(btn.dataset.pickRelic);
+  else if (btn.dataset.rerollRelic && typeof game.rerollRelicDraft === 'function') game.rerollRelicDraft();
 });
 
 dom.inspector.addEventListener('mousedown', (e) => {
@@ -876,22 +893,42 @@ dom.inspector.addEventListener('mousedown', (e) => {
   else if (btn.dataset.tmode) game.setTurretTargetMode(b, btn.dataset.tmode);
 });
 
-dom.digPanel.addEventListener('mousedown', (e) => {
+dom.relicHud.addEventListener('mousedown', (e) => {
   if (e.button !== 0) return;
   e.stopPropagation();
   const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.id === 'btn-dig') game.digLoot();
-  else if (btn.id === 'btn-autodig') game.toggleAutoDig();
+  if (!btn) return;
+  if (btn.dataset.closeRelicPop) {
+    inspectedRelicId = null;
+    game.emitHud();
+  } else if (btn.dataset.inspectRelic) {
+    const id = btn.dataset.inspectRelic;
+    inspectedRelicId = inspectedRelicId === id ? null : id;
+    game.sound.unlock();
+    game.sound.playPlace();
+    game.emitHud();
+  }
 });
 
-dom.digDropCard.addEventListener('mousedown', (e) => {
-  if (e.button !== 0) return;
-  e.stopPropagation();
-  const btn = e.target.closest('button');
-  if (!btn || btn.disabled) return;
-  game.sound.unlock();
-  if (btn.id === 'btn-loot-equip') game.equipPendingLoot();
-  else if (btn.id === 'btn-loot-recycle') game.recyclePendingLoot();
+window.addEventListener('mousedown', (e) => {
+  if (inspectedRelicId && !dom.relicHud.contains(e.target)) {
+    inspectedRelicId = null;
+    if (game) game.emitHud();
+  }
 });
+
+window.addEventListener('keydown', (e) => {
+  if (!game || !game.relicDraft) return;
+  const k = e.key.toLowerCase();
+  if (k === '1' || k === '2' || k === '3') {
+    const pick = game.relicDraft[Number(k) - 1];
+    if (pick) {
+      game.sound.unlock();
+      game.pickRelic(pick.id);
+    }
+  } else if (k === 'r' && typeof game.rerollRelicDraft === 'function') {
+    game.sound.unlock();
+    game.rerollRelicDraft();
+  }
+});
+

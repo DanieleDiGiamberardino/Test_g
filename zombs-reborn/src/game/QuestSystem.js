@@ -1,6 +1,6 @@
 import { QUEST_CHAIN, QUEST_ITEMS, ZONE, getRepeatableQuest } from '../data/config.js';
 import { gainXp } from './HeroSystem.js';
-import { createItem } from './LootSystem.js';
+import { createItem, dropItem } from './LootSystem.js';
 import { addItem } from './InventorySystem.js';
 import { saveGame } from './SaveSystem.js';
 
@@ -34,7 +34,8 @@ function complete(game, q) {
   game.quest.progress = 0;
   game.gold += gold;
   const reward = createItem(game, { ...item, level: game.hero.level });
-  addItem(game, reward);
+  // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
+  if (!addItem(game, reward)) dropItem(game, game.hero, reward, { spread: 0 });
   game.sound.playDawn();
   game.pushBanner('dawn', 'QUEST COMPLETATA', q.title.toUpperCase(), `+${xp} XP • +${gold} Oro • ${reward.name}`, null, 3400);
   gainXp(game, xp);

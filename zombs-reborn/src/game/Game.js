@@ -4,12 +4,15 @@ import { SpatialGrid } from '../core/SpatialGrid.js';
 import { Progression } from '../systems/Progression.js';
 import { initState } from './GameState.js';
 import { saveGame, loadGame } from './SaveSystem.js';
-import { updateHero, openRelicDraft } from './HeroSystem.js';
+import { updateHero } from './HeroSystem.js';
+import { openRelicDraft } from './RelicSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
 import { updateMobs } from './MobAI.js';
 import { updateSpawns } from './SpawnSystem.js';
 import { updateDrops } from './LootSystem.js';
 import { updateEffects } from './Effects.js';
+import { updateOrder } from './InteractionSystem.js';
+import { updateStatusEffects } from './CombatEffects.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 
 // Orchestratore della simulazione: nessun accesso a DOM o canvas
@@ -99,9 +102,11 @@ export class Game {
     this.time += dt;
 
     this.mobGrid.rebuild(this.mobs);
+    updateOrder(this);
     updateAutoPilot(this, dt);
     updateHero(this, dt);
     updateMobs(this, dt);
+    updateStatusEffects(this, dt);
     updateDrops(this, dt);
     updateSpawns(this, dt);
     updateEffects(this, dt);

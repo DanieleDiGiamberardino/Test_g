@@ -1,13 +1,27 @@
 import {
-  SKILL_BY_ID, SKILL_MAX_LEVEL, SKILL_POWER_PER_LEVEL, getSkillUpgradeCost,
+  SKILL_BY_ID, SKILL_MAX_LEVEL, SKILL_POWER_PER_LEVEL, PULL, getSkillUpgradeCost,
 } from '../data/config.js';
 import { arcAttack, areaAttack } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
+import { pullMobs } from './CombatEffects.js';
 import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 
 export function getSkillPower(game, id) {
   return 1 + (game.skillLevels[id] - 1) * SKILL_POWER_PER_LEVEL;
+}
+
+export function getSkillCost(game, id) {
+  const mult = id === 'whirlwind' ? game.hero.stats.whirlwindCostMult : 1;
+  return Math.round(SKILL_BY_ID[id].mana * mult);
+}
+
+export function getSkillCooldown(game, id) {
+  return SKILL_BY_ID[id].cooldown * game.hero.stats.cooldownMult;
+}
+
+export function getWhirlwindRadius(game) {
+  return SKILL_BY_ID.whirlwind.radius * (1 + game.hero.stats.whirlwindRadiusPct);
 }
 
 function nearestMob(game, range) {
@@ -24,7 +38,7 @@ function nearestMob(game, range) {
 export function isSkillReady(game, id) {
   const def = SKILL_BY_ID[id];
   const hero = game.hero;
-  return !hero.dead && !hero.dash && hero.level >= def.unlockLevel && game.skillCd[id] <= 0 && hero.mana >= def.mana;
+  return !hero.dead && !hero.dash && hero.level >= def.unlockLevel && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
 }
 
 const EFFECTS = {
@@ -33,7 +47,7 @@ const EFFECTS = {
     if (target) game.hero.angle = Math.atan2(target.y - game.hero.y, target.x - game.hero.x);
     game.hero.swingTimer = 0.2;
     game.sound.playSwordSlash();
-    arcAttack(game, { range: def.range, arc: def.arc, mult: def.mult * power, color: '#fbbf24' });
+    arcAttack(game, { range: def.range, arc: def.arc, mult: def.mult * power, color: '#fbbf24', bleed: game.hero.stats.cleaveBleed });
     return true;
   },
   charge(game, def, power) {
@@ -53,11 +67,13 @@ const EFFECTS = {
   },
   whirlwind(game, def, power) {
     const hero = game.hero;
-    addRing(game, hero.x, hero.y, def.radius, '#38bdf8');
+    const radius = getWhirlwindRadius(game);
+    if (hero.stats.whirlwindPull) pullMobs(game, radius * PULL.radiusMult);
+    addRing(game, hero.x, hero.y, radius, '#38bdf8');
     spawnParticles(game, hero.x, hero.y, '#bae6fd', 20);
     addShake(game, 8);
     game.sound.playShockwave();
-    areaAttack(game, hero.x, hero.y, def.radius, def.mult * power);
+    areaAttack(game, hero.x, hero.y, radius, def.mult * power);
     return true;
   },
   warcry(game, def, power) {
@@ -78,12 +94,12 @@ export function castSkill(game, id) {
   const def = SKILL_BY_ID[id];
   // Mana e cooldown si pagano prima: l'effetto può far salire di livello e ricaricare il mana
   const mana = game.hero.mana;
-  game.hero.mana = mana - def.mana;
+  game.hero.mana = mana - getSkillCost(game, id);
   if (!EFFECTS[id](game, def, getSkillPower(game, id))) {
     game.hero.mana = mana;
     return false;
   }
-  game.skillCd[id] = def.cooldown * game.prog.getStats().cooldownMult;
+  game.skillCd[id] = getSkillCooldown(game, id);
   game.hero.combatTimer = 4;
   game.emitHud();
   return true;

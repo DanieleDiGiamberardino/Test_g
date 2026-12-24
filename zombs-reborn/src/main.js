@@ -8,15 +8,17 @@ import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
 import { toggleAuto } from './game/AutoPilot.js';
 import { castSkill, upgradeSkill } from './game/SkillSystem.js';
-import { equipItem, unequipItem, sellItem, salvageItem } from './game/InventorySystem.js';
-import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/HeroSystem.js';
+import { equipItem, unequipItem, sellItem, salvageItem, toggleAutoSalvage } from './game/InventorySystem.js';
+import { enhanceSlot } from './game/EnhanceSystem.js';
+import { learnTalent, resetTalents } from './game/TalentSystem.js';
+import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/RelicSystem.js';
 import { saveGame } from './game/SaveSystem.js';
 import { $ } from './ui/dom.js';
 import { UI_SVGS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
 import { renderQuestHud } from './ui/QuestHud.js';
-import { renderRoleModal, selectItem } from './ui/RoleModal.js';
+import { renderRoleModal, selectItem, selectTab } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
 
@@ -62,6 +64,11 @@ const ACTIONS = {
   unequip: (slot) => unequipItem(game, slot),
   sell: (uid) => sellItem(game, Number(uid)),
   salvage: (uid) => salvageItem(game, Number(uid)),
+  autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
+  tab: (id) => { selectTab(id); game.emitHud(); },
+  enhance: (slot) => enhanceSlot(game, slot),
+  learn: (id) => learnTalent(game, id),
+  respec: () => resetTalents(game),
   draft: () => openRelicDraft(game),
   pick: (id) => pickRelic(game, id),
   reroll: () => rerollRelicDraft(game),

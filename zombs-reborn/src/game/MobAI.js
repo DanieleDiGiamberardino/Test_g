@@ -45,7 +45,7 @@ function updateSlam(game, m, dist, dt) {
       addRing(game, m.x, m.y, slam.radius, '#ef4444', 0.35);
       addShake(game, 12);
       game.sound.playExplosion();
-      if (dist <= slam.radius + game.hero.radius) damageHero(game, m.def.damage * slam.mult);
+      if (dist <= slam.radius + game.hero.radius) damageHero(game, m.def.damage * slam.mult, m);
     }
     return true;
   }
@@ -68,6 +68,11 @@ export function updateMobs(game, dt) {
     if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt * 6);
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt * 4.5);
     if (m.attackCooldown > 0) m.attackCooldown -= dt;
+    if (m.stun > 0) {
+      m.stun -= dt;
+      keepOutOfVillage(m);
+      continue;
+    }
 
     const dist = Math.hypot(hero.x - m.x, hero.y - m.y);
     const homeDist = Math.hypot(m.x - m.homeX, m.y - m.homeY);
@@ -85,7 +90,7 @@ export function updateMobs(game, dt) {
         if (m.attackCooldown <= 0) {
           m.attackCooldown = m.def.attackRate;
           m.attackAnim = 1;
-          damageHero(game, m.def.damage);
+          damageHero(game, m.def.damage, m);
         }
       }
     } else if (m.state === 'return') {

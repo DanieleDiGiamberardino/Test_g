@@ -1,16 +1,18 @@
-import { CRIT_MULT } from '../data/config.js';
+import { CRIT_MULT, EXECUTE_THRESHOLD } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
-import { gainXp, healHero, onBossDefeated } from './HeroSystem.js';
+import { gainXp, healHero } from './HeroSystem.js';
+import { onBossDefeated } from './RelicSystem.js';
 import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
 import { onMobKilled } from './QuestSystem.js';
+import { applyBleed, applyStun } from './CombatEffects.js';
 
 export function rollDamage(game, mult = 1) {
-  const { attack, crit } = game.hero.stats;
+  const { attack, crit, critDamage } = game.hero.stats;
   const isCrit = Math.random() < crit;
   const base = attack * mult * (0.9 + Math.random() * 0.2);
-  return { dmg: Math.max(1, Math.round(base * (isCrit ? CRIT_MULT : 1))), isCrit };
+  return { dmg: Math.max(1, Math.round(base * (isCrit ? CRIT_MULT + critDamage : 1))), isCrit };
 }
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
@@ -21,12 +23,12 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
   });
 }
 
-export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0 } = {}) {
+export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc' } = {}) {
   if (m.dead) return;
   m.hp -= dmg;
   m.hitFlash = 1;
   provokePack(game, m);
-  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fb923c' : '#f8fafc');
+  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fb923c' : color);
   if (!silent) {
     game.sound.playHitMob();
     spawnParticles(game, m.x, m.y, '#dc2626', 4);
@@ -48,6 +50,8 @@ function killMob(game, m, depth) {
   addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15');
 
   if (mods.vampHeal > 0) healHero(game, mods.vampHeal);
+  const { manaOnKill, maxMana } = game.hero.stats;
+  game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
   gainXp(game, def.xp);
   dropLoot(game, m);
   onMobKilled(game, def.id);
@@ -86,8 +90,21 @@ function teslaChain(game, source, baseDmg, jumps) {
   }
 }
 
+// Colpo diretto dell'eroe: boss, esecuzione, rubavita e sanguinamento passano da qui
+export function hitMob(game, m, mult, { bleed = false } = {}) {
+  if (m.dead) return;
+  const { bossDamage, executeDamage, lifesteal } = game.hero.stats;
+  let { dmg, isCrit } = rollDamage(game, mult);
+  if (m.def.isBoss) dmg = Math.round(dmg * (1 + bossDamage));
+  if (m.hp < m.maxHp * EXECUTE_THRESHOLD) dmg = Math.round(dmg * (1 + executeDamage));
+  const dealt = Math.min(dmg, m.hp);
+  if (bleed) applyBleed(m);
+  damageMob(game, m, dmg, { isCrit });
+  if (lifesteal > 0) healHero(game, dealt * lifesteal);
+}
+
 // Colpo ad arco davanti all'eroe. Ritorna il numero di nemici colpiti.
-export function arcAttack(game, { range, arc, mult, color }) {
+export function arcAttack(game, { range, arc, mult, color, bleed = false, basic = false }) {
   const hero = game.hero;
   game.slashes.push({ x: hero.x, y: hero.y, angle: hero.angle, radius: range, arc, color, life: 0.16, maxLife: 0.16 });
   const targets = [];
@@ -95,9 +112,9 @@ export function arcAttack(game, { range, arc, mult, color }) {
     const a = Math.atan2(m.y - hero.y, m.x - hero.x);
     if (Math.abs(angleDiff(a, hero.angle)) <= arc / 2) targets.push(m);
   });
+  const { bleedChance } = game.hero.stats;
   for (const m of targets) {
-    const { dmg, isCrit } = rollDamage(game, mult);
-    damageMob(game, m, dmg, { isCrit });
+    hitMob(game, m, mult, { bleed: bleed || (basic && Math.random() < bleedChance) });
   }
   const jumps = game.prog.getMods().teslaChain;
   if (jumps > 0 && targets.length > 0) teslaChain(game, targets[0], rollDamage(game, mult).dmg, jumps);
@@ -105,8 +122,17 @@ export function arcAttack(game, { range, arc, mult, color }) {
 }
 
 export function areaAttack(game, x, y, radius, mult) {
-  forEachMobInRadius(game, x, y, radius, (m) => {
-    const { dmg, isCrit } = rollDamage(game, mult);
-    damageMob(game, m, dmg, { isCrit });
-  });
+  forEachMobInRadius(game, x, y, radius, (m) => hitMob(game, m, mult));
+}
+
+// Fine della Carica: urto, poi eventuali stordimento ed esplosione dai talenti
+export function chargeImpact(game, { radius, stunRadius, explodeRadius }, mult) {
+  const { x, y, stats } = game.hero;
+  areaAttack(game, x, y, radius, mult);
+  if (stats.chargeStun > 0) forEachMobInRadius(game, x, y, stunRadius, (m) => applyStun(m, stats.chargeStun));
+  if (stats.chargeExplode > 0) {
+    addRing(game, x, y, explodeRadius, '#c084fc');
+    game.sound.playExplosion();
+    areaAttack(game, x, y, explodeRadius, stats.chargeExplode);
+  }
 }

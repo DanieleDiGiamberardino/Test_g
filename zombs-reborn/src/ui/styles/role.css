@@ -49,3 +49,43 @@
 @media (max-width: 760px) {
   .role-body { grid-template-columns: 1fr; }
 }
+
+.role-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+.role-tab { flex: 1; padding: 6px; border: 2px solid var(--line); border-radius: 8px; background: #1e293b; font-size: 12px; }
+.role-tab.active { border-color: var(--gold); color: var(--gold); }
+.role-tab b { padding: 0 6px; border-radius: 8px; background: #b91c1c; color: var(--text); }
+
+.item-slot.set { box-shadow: inset 0 0 9px var(--rar); }
+.item-plus { position: absolute; left: 2px; top: 0; font-size: 9px; color: var(--gold); }
+
+.affix-list { grid-template-columns: 1fr; color: #7dd3fc; }
+.set-box { font-size: 11px; color: #f59e0b; }
+.set-box ul { list-style: none; color: var(--muted); }
+.set-box li.on { color: var(--accent); }
+
+.salvage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.filter-btn { padding: 3px 8px; border: 2px solid var(--line); border-radius: 7px; background: #1e293b; color: var(--rar); }
+.filter-btn.on { border-color: var(--rar); }
+
+.enhance-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.enhance-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font-size: 13px; }
+.enhance-row .skill-ico { width: 34px; height: 34px; }
+.enhance-row div { flex: 1; display: flex; flex-direction: column; }
+.enhance-row span, .enhance-row small { font-size: 11px; color: var(--muted); }
+.enhance-row .skill-ico { color: var(--muted); }
+.pips { color: var(--gold); }
+
+.talent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.talent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.talent-grid section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.talent-grid h3 { font-size: 12px; color: var(--branch); }
+.talent-node { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: #1e293b; text-align: left; font-size: 12px; }
+.talent-node span, .talent-node small { font-size: 10px; color: var(--muted); }
+.talent-node strong b { float: right; color: var(--branch); }
+.talent-node.learned { border-color: var(--branch); }
+.talent-node.locked { opacity: 0.45; }
+.talent-node[aria-disabled] { cursor: default; }
+
+@media (max-width: 760px) {
+  .talent-grid { grid-template-columns: 1fr; }
+}

@@ -2,6 +2,7 @@ import { HERO, SKILLS, ITEM_SLOTS, ZONE, STARTER_ITEM } from '../data/config.js'
 import { RNG } from '../core/RNG.js';
 import { createAutoState } from './AutoPilot.js';
 import { createItem } from './LootSystem.js';
+import { createEnhanceState } from './EnhanceSystem.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
@@ -21,6 +22,9 @@ export function initState(game, seed = null) {
   game.skillCd = Object.fromEntries(SKILLS.map((s) => [s.id, 0]));
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
+  game.enhance = createEnhanceState();
+  game.talents = {};
+  game.autoSalvage = { common: false, uncommon: false };
   game.auto = createAutoState();
   game.keys = {};
   game.relicDraft = null;
@@ -54,6 +58,10 @@ export function initState(game, seed = null) {
     moveTarget: null,
     attackTarget: null,
     dash: null,
+    order: null,
+    shield: 0,
+    shieldTime: 0,
+    shieldCd: 0,
   };
   game.equipped.weapon = createItem(game, STARTER_ITEM);
   refreshHeroStats(game);

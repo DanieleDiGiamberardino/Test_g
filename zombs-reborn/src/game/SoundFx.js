@@ -13,6 +13,14 @@ export const SoundFx = {
     this.noise({ dur: 0.055, vol: 0.14, filterType: 'lowpass', freq: 560, brown: true });
   },
 
+  playRareDrop() {
+    if (!this.canPlay('raredrop', 300)) return;
+    [587.33, 880, 1174.66, 1479.98].forEach((f, idx) => {
+      this.tone({ type: 'sine', freq: f, dur: 0.5, vol: 0.15, attack: 0.008, delay: idx * 0.075 });
+    });
+    this.tone({ type: 'triangle', freq: 146.83, dur: 0.55, vol: 0.14, attack: 0.02, filterFreq: 600 });
+  },
+
   playUpgrade() {
     if (!this.canPlay('upgrade', 80)) return;
     [293.66, 349.23, 440, 587.33].forEach((f, idx) => {

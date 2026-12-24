@@ -1,38 +1,45 @@
 import {
-  HERO, SKILLS, ZONE,
+  HERO, SKILLS, ZONE, AFFIXES, STAT_CAPS, CHARGE_IMPACT,
   DEFENSE_SOFTCAP, MAX_DEFENSE_REDUCTION, getXpForLevel,
 } from '../data/config.js';
-import { RNG } from '../core/RNG.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
-import { arcAttack, areaAttack } from './CombatSystem.js';
+import { arcAttack, chargeImpact } from './CombatSystem.js';
+import { collectBonuses, scaledStats } from './BonusSystem.js';
+import { absorbWithShield, tryTriggerShield, reflectThorns, updateShield } from './CombatEffects.js';
+import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 
 export function computeHeroStats(game) {
   const lv = game.hero.level - 1;
   const rs = game.prog.getStats();
+  const b = collectBonuses(game);
   const total = {};
   for (const k of Object.keys(HERO.base)) total[k] = HERO.base[k] + HERO.perLevel[k] * lv;
   total.speed = 0;
-  for (const item of Object.values(game.equipped)) {
+  for (const [slot, item] of Object.entries(game.equipped)) {
     if (!item) continue;
-    for (const [k, v] of Object.entries(item.stats)) total[k] = (total[k] || 0) + v;
+    for (const [k, v] of Object.entries(scaledStats(item, game.enhance[slot]))) total[k] = (total[k] || 0) + v;
   }
 
   const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
-  const maxHp = Math.round((total.hp + rs.bonusHp) * game.prog.getMods().hpMult);
+  const maxHp = Math.round((total.hp + rs.bonusHp) * (1 + b.hpPct) * game.prog.getMods().hpMult);
   const attack = Math.round(total.attack * rs.heroDmgMult * buff);
-  const defense = Math.round(total.defense);
-  const maxMana = Math.round(total.mana);
-  const crit = Math.min(0.75, total.crit);
+  const defense = Math.round(total.defense * (1 + b.defensePct));
+  const maxMana = Math.round(total.mana * (1 + b.maxManaPct));
+  const crit = Math.min(STAT_CAPS.crit, total.crit + b.crit);
   const skillPower = Object.values(game.skillLevels).reduce((s, l) => s + l, 0);
+  const affixPower = Object.entries(AFFIXES).reduce((s, [k, a]) => s + b[k] * a.power, 0);
   // La Potenza non include il bonus temporaneo del Grido di Guerra
-  const cp = Math.round((attack / buff) * 6 + defense * 4 + maxHp * 0.5 + maxMana * 0.3 + crit * 500 + skillPower * 15);
+  const cp = Math.round((attack / buff) * 6 + defense * 4 + maxHp * 0.5 + maxMana * 0.3 + crit * 500 + skillPower * 15 + affixPower);
 
   return {
+    ...b,
     maxHp, maxMana, attack, defense, crit, cp,
-    speed: HERO.speed + total.speed,
-    attackCooldown: HERO.attackCooldown / rs.heroAtkSpeedMult,
+    speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct)),
+    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed)),
+    cooldownMult: rs.cooldownMult * (1 - b.cdr),
+    manaRegen: HERO.manaRegen + b.manaRegen,
   };
 }
 
@@ -51,19 +58,22 @@ export function healHero(game, amount) {
   hero.hp = Math.min(hero.stats.maxHp, hero.hp + amount);
 }
 
-export function damageHero(game, raw) {
+export function damageHero(game, raw, source = null) {
   const hero = game.hero;
   if (hero.dead) return;
   const def = hero.stats.defense;
   const reduction = Math.min(MAX_DEFENSE_REDUCTION, def / (def + DEFENSE_SOFTCAP));
   const dmg = Math.max(1, Math.round(raw * (1 - reduction)));
-  hero.hp = Math.max(0, hero.hp - dmg);
+  const taken = absorbWithShield(game, dmg);
+  hero.hp = Math.max(0, hero.hp - taken);
   hero.hitFlash = 1;
   hero.combatTimer = 4;
   game.sound.playPlayerHurt();
   addShake(game, 5);
-  addFloatingText(game, hero.x, hero.y - 30, `-${dmg}`, '#f87171');
+  if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${taken}`, '#f87171');
+  reflectThorns(game, source, dmg);
   if (hero.hp <= 0) killHero(game);
+  else tryTriggerShield(game);
 }
 
 function killHero(game) {
@@ -73,6 +83,8 @@ function killHero(game) {
   hero.moveTarget = null;
   hero.attackTarget = null;
   hero.dash = null;
+  hero.shield = 0;
+  clearOrder(game);
   game.auto.defeats.push(game.time);
   spawnParticles(game, hero.x, hero.y, '#ef4444', 24);
   game.pushBanner('boss', 'SEI CADUTO', 'RITORNO AL VILLAGGIO', 'Nessuna perdita', null, 2400);
@@ -124,7 +136,8 @@ function updateTimers(game, dt) {
   }
 
   const s = hero.stats;
-  hero.mana = Math.min(s.maxMana, hero.mana + HERO.manaRegen * dt);
+  hero.mana = Math.min(s.maxMana, hero.mana + s.manaRegen * dt);
+  updateShield(game, dt);
   if (isInVillage(hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt);
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt);
 }
@@ -139,7 +152,7 @@ function updateDash(game, dt) {
   spawnParticles(game, hero.x, hero.y, '#7dd3fc', 1);
   if (dash.time <= 0) {
     hero.dash = null;
-    areaAttack(game, hero.x, hero.y, 60, dash.mult);
+    chargeImpact(game, CHARGE_IMPACT, dash.mult);
     addShake(game, 6);
   }
 }
@@ -154,6 +167,7 @@ function moveHero(game, dt) {
   if (game.keys.d || game.keys.arrowright) mx += 1;
 
   if (mx || my) {
+    clearOrder(game);
     hero.moveTarget = null;
     hero.attackTarget = null;
     hero.angle = Math.atan2(my, mx);
@@ -207,7 +221,7 @@ function autoAttack(game, moving) {
   hero.swingCooldown = hero.stats.attackCooldown;
   hero.combatTimer = 4;
   game.sound.playSwordSlash();
-  arcAttack(game, { range: HERO.attackRange, arc: HERO.attackArc, mult: 1, color: '#e2e8f0' });
+  arcAttack(game, { range: HERO.attackRange, arc: HERO.attackArc, mult: 1, color: '#e2e8f0', basic: true });
 }
 
 export function updateHero(game, dt) {
@@ -225,45 +239,3 @@ export function updateHero(game, dt) {
   const moving = moveHero(game, dt);
   autoAttack(game, moving);
 }
-
-// --- RELIQUIE ---
-function rollDraft(game) {
-  game.draftCount += 1;
-  const rng = new RNG(game.worldSeed).fork(`relics_${game.draftCount}`);
-  return game.prog.rollRelicDraft(3, rng);
-}
-
-export function openRelicDraft(game) {
-  if (game.relicDraft || game.pendingDrafts <= 0) return;
-  const choices = rollDraft(game);
-  if (choices.length === 0) { game.pendingDrafts = 0; return; }
-  game.relicDraft = choices;
-  game.keys = {};
-  game.emitHud();
-}
-
-export function onBossDefeated(game) {
-  game.pendingDrafts += 1;
-  game.bossKills += 1;
-  if (game.bossKills === 1) openRelicDraft(game);
-}
-
-export function rerollRelicDraft(game) {
-  if (!game.relicDraft || !game.prog.consumeReroll()) return;
-  game.relicDraft = rollDraft(game);
-  game.sound.playBuy();
-  game.emitHud();
-}
-
-export function pickRelic(game, relicId) {
-  if (!game.relicDraft?.some((r) => r.id === relicId) || !game.prog.addRelic(relicId)) return;
-  game.relicDraft = null;
-  game.pendingDrafts = Math.max(0, game.pendingDrafts - 1);
-  refreshHeroStats(game);
-  game.sound.playLevelUp();
-  const tr = game.prog.lastUnlockedTransformations[0];
-  if (tr) game.pushBanner('chapter', 'TRASFORMAZIONE ATTIVA', tr.name.toUpperCase(), tr.desc, '#f59e0b', 4200);
-  saveGame(game);
-  game.emitHud();
-}
-

@@ -88,6 +88,19 @@ export function drawMob(ctx, m, now) {
     ctx.fillStyle = def.isBoss ? '#c084fc' : '#ef4444';
     ctx.fillRect(m.x - bw / 2, by, bw * Math.max(0, m.hp / m.maxHp), 4);
   }
+  if (m.bleed) {
+    ctx.fillStyle = '#dc2626';
+    ctx.beginPath();
+    ctx.arc(m.x + bw / 2 + 7, by + 2 + Math.sin(now * 8) * 1.5, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (m.stun > 0) {
+    ctx.fillStyle = '#facc15';
+    for (let i = 0; i < 3; i++) {
+      const a = now * 5 + (i * Math.PI * 2) / 3;
+      ctx.fillRect(m.x + Math.cos(a) * r - 2, m.y - r + Math.sin(a) * 4 - 2, 4, 4);
+    }
+  }
   ctx.font = '700 11px Rubik, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';

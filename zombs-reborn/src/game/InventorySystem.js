@@ -1,4 +1,6 @@
-import { INVENTORY_SIZE, RARITIES, RARITY_ORDER, ITEM_LEVEL_SCALING } from '../data/config.js';
+import {
+  INVENTORY_SIZE, RARITIES, RARITY_ORDER, ITEM_LEVEL_SCALING, AFFIXES, PROTECTED_RARITIES, AUTO_SALVAGE_RARITIES,
+} from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
@@ -9,27 +11,49 @@ export function getSellValue(item) {
 
 export function getItemPower(item) {
   const s = item.stats;
+  const affixes = (item.affixes || []).reduce((sum, a) => sum + a.value * (AFFIXES[a.key]?.power || 0), 0);
   return Math.round(
-    (s.attack || 0) * 6 + (s.defense || 0) * 4 + (s.hp || 0) * 0.5 + (s.mana || 0) * 0.3 + (s.crit || 0) * 500 + (s.speed || 0)
+    (s.attack || 0) * 6 + (s.defense || 0) * 4 + (s.hp || 0) * 0.5 + (s.mana || 0) * 0.3 + (s.crit || 0) * 500 + (s.speed || 0) + affixes
   );
 }
 
-// Inventario pieno: si vende il Comune meno forte (quello nuovo, se Comune)
+export function isProtected(item) {
+  return Boolean(item.setId) || PROTECTED_RARITIES.includes(item.rarity);
+}
+
+export function shouldAutoSalvage(game, item) {
+  return !isProtected(item) && Boolean(game.autoSalvage[item.rarity]);
+}
+
+export function toggleAutoSalvage(game, rarity) {
+  if (!AUTO_SALVAGE_RARITIES.includes(rarity)) return;
+  game.autoSalvage[rarity] = !game.autoSalvage[rarity];
+  saveGame(game);
+  game.emitHud();
+}
+
+export function canAcceptItem(game, item) {
+  return game.inventory.length < INVENTORY_SIZE || !isProtected(item) || game.inventory.some((i) => !isProtected(i));
+}
+
+const weakestFirst = (a, b) =>
+  RARITY_ORDER.indexOf(a.rarity) - RARITY_ORDER.indexOf(b.rarity) || getItemPower(a) - getItemPower(b);
+
+// Inventario pieno: si vende il non protetto più debole (quello nuovo, se Comune).
+// Ritorna false se non c'è posto e l'oggetto va lasciato a terra.
 export function addItem(game, item) {
   if (game.inventory.length < INVENTORY_SIZE) {
     game.inventory.push(item);
     return true;
   }
-  let victim = item;
-  if (RARITY_ORDER.indexOf(item.rarity) > 0) {
-    const commons = game.inventory.filter((i) => i.rarity === 'common').sort((a, b) => getItemPower(a) - getItemPower(b));
-    if (commons.length > 0) victim = commons[0];
-  }
+  const candidates = [item, ...game.inventory].filter((i) => !isProtected(i)).sort(weakestFirst);
+  const victim = item.rarity === 'common' && !item.setId ? item : candidates[0];
+  if (!victim) return false;
   if (victim !== item) game.inventory[game.inventory.indexOf(victim)] = item;
   const value = getSellValue(victim);
   game.gold += value;
   addFloatingText(game, game.hero.x, game.hero.y - 50, `Zaino pieno: venduto +${value}G`, '#facc15');
-  return victim !== item;
+  return true;
 }
 
 function changed(game) {

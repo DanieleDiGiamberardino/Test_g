@@ -6,6 +6,13 @@ export const CRIT_MULT = 1.6;
 export const DEFENSE_SOFTCAP = 60; // riduzione = def / (def + SOFTCAP)
 export const MAX_DEFENSE_REDUCTION = 0.7;
 
+// Tetti ai bonus da gear e talenti
+export const STAT_CAPS = { crit: 0.75, cdr: 0.4, lifesteal: 0.1 };
+export const EXECUTE_THRESHOLD = 0.4; // Esecuzione: nemici sotto questa frazione di HP
+export const BLEED = { duration: 4, tick: 0.5, attackPctPerSec: 0.25 };
+export const PULL = { radiusMult: 1.6, distance: 70 };
+export const CHARGE_IMPACT = { radius: 60, stunRadius: 80, explodeRadius: 120 };
+
 export const INVENTORY_SIZE = 40;
 export const AUTOSAVE_SECONDS = 10;
 

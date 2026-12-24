@@ -1,27 +1,29 @@
 import { $, setHtml, setText } from './dom.js';
 import { SKILL_SVGS, UI_SVGS } from './icons.js';
 import { SKILLS } from '../data/config.js';
+import { getSkillCost, getSkillCooldown } from '../game/SkillSystem.js';
 
 export function renderSkillHud(game) {
   const hero = game.hero;
   const { maxHp, maxMana } = hero.stats;
   $('orb-hp-fill').style.height = `${(Math.max(0, hero.hp) / maxHp) * 100}%`;
   $('orb-mana-fill').style.height = `${(hero.mana / maxMana) * 100}%`;
-  setText($('orb-hp-text'), `${Math.ceil(hero.hp)}/${maxHp}`);
+  setText($('orb-hp-text'), `${Math.ceil(hero.hp)}/${maxHp}${hero.shield > 0 ? ` +${Math.ceil(hero.shield)}` : ''}`);
   setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
 
-  const sig = `${hero.level}|${game.auto.enabled}`;
+  const costs = SKILLS.map((s) => getSkillCost(game, s.id));
+  const sig = `${hero.level}|${game.auto.enabled}|${costs.join(',')}`;
   const bar = $('skill-bar');
   setHtml(bar, sig, () => {
-    const skills = SKILLS.map((s) => {
+    const skills = SKILLS.map((s, i) => {
       const locked = hero.level < s.unlockLevel;
       return `
-        <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name}: ${s.desc} (${s.mana} Mana)">
+        <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name}: ${s.desc} (${costs[i]} Mana)">
           ${SKILL_SVGS[s.id]}
           <span class="skill-cd"></span>
           <span class="skill-cd-text"></span>
           <span class="keycap">${s.key}</span>
-          <span class="skill-cost">${locked ? `Lv.${s.unlockLevel}` : s.mana}</span>
+          <span class="skill-cost">${locked ? `Lv.${s.unlockLevel}` : costs[i]}</span>
         </button>`;
     }).join('');
     return `${skills}
@@ -34,8 +36,8 @@ export function renderSkillHud(game) {
   SKILLS.forEach((s, i) => {
     const btn = bar.children[i];
     const cd = game.skillCd[s.id];
-    btn.querySelector('.skill-cd').style.height = `${Math.min(100, (cd / s.cooldown) * 100)}%`;
+    btn.querySelector('.skill-cd').style.height = `${Math.min(100, (cd / getSkillCooldown(game, s.id)) * 100)}%`;
     setText(btn.querySelector('.skill-cd-text'), cd > 0 ? Math.ceil(cd) : '');
-    btn.classList.toggle('no-mana', hero.level >= s.unlockLevel && hero.mana < s.mana);
+    btn.classList.toggle('no-mana', hero.level >= s.unlockLevel && hero.mana < costs[i]);
   });
 }

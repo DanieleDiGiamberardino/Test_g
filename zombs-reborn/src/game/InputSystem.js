@@ -1,8 +1,9 @@
 import { SKILLS } from '../data/config.js';
 import { castSkill } from './SkillSystem.js';
 import { toggleAuto, holdAuto } from './AutoPilot.js';
-import { pickRelic, rerollRelicDraft } from './HeroSystem.js';
+import { pickRelic, rerollRelicDraft } from './RelicSystem.js';
 import { saveGame } from './SaveSystem.js';
+import { orderAt } from './InteractionSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 
 const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
@@ -43,15 +44,12 @@ function handleKey(game, e) {
   }
 }
 
-// Clic sul mondo: nemico = attacca, terreno = muovi
+// Clic sul mondo: nemico, drop o NPC. Il movimento libero è solo da tastiera o AFK
 function handleWorldClick(game, canvas, e) {
   if (game.isBlocked() || game.hero.dead) return;
   const x = e.clientX + game.camera.x - canvas.width / 2;
   const y = e.clientY + game.camera.y - canvas.height / 2;
-  const mob = game.mobs.find((m) => !m.dead && Math.hypot(m.x - x, m.y - y) <= m.radius + 10);
-  holdAuto(game);
-  game.hero.attackTarget = mob || null;
-  game.hero.moveTarget = mob ? null : { x, y };
+  orderAt(game, x, y);
 }
 
 export function bindInputs(game, canvas) {
@@ -65,9 +63,6 @@ export function bindInputs(game, canvas) {
   canvas.addEventListener('pointerdown', (e) => {
     game.sound.unlock();
     if (e.button === 0) handleWorldClick(game, canvas, e);
-  });
-  canvas.addEventListener('pointermove', (e) => {
-    if (e.buttons === 1 && game.hero.moveTarget) handleWorldClick(game, canvas, e);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 

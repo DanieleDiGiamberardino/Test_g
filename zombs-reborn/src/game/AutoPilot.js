@@ -1,6 +1,7 @@
 import { ENEMY_TYPES, HERO, SKILL_BY_ID, ZONE } from '../data/config.js';
 import { steerToward, isInVillage } from './WorldSystem.js';
-import { castSkill, isSkillReady } from './SkillSystem.js';
+import { castSkill, isSkillReady, getWhirlwindRadius } from './SkillSystem.js';
+import { canCollect } from './LootSystem.js';
 import { getQuestMobType, getQuestSpawn } from './QuestSystem.js';
 
 const MANUAL_HOLD = 1.5;
@@ -17,6 +18,7 @@ export function toggleAuto(game, force = null) {
   auto.hold = 0;
   auto.goal = null;
   auto.retreating = false;
+  game.hero.order = null;
   game.hero.moveTarget = null;
   game.hero.attackTarget = null;
   game.emitHud();
@@ -49,7 +51,7 @@ function pickGoal(game) {
   // Chi ci sta addosso ha la precedenza, poi i drop vicini, poi la quest
   const threat = nearest(mobs.filter((m) => m.state === 'chase' && dist(m) < 130));
   if (threat) return { mob: threat };
-  const drop = nearest(game.drops.filter((d) => dist(d) < 260));
+  const drop = nearest(game.drops.filter((d) => dist(d) < 260 && canCollect(game, d)));
   if (drop) return { point: drop };
 
   const questMob = nearest(mobs.filter((m) => m.def.id === questType));
@@ -69,7 +71,7 @@ function autoCast(game) {
   const target = hero.attackTarget;
   if (!target) return;
   const d = Math.hypot(target.x - hero.x, target.y - hero.y);
-  const around = game.mobs.filter((m) => !m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) < SKILL_BY_ID.whirlwind.radius);
+  const around = game.mobs.filter((m) => !m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) < getWhirlwindRadius(game));
 
   if (isSkillReady(game, 'warcry') && d < 160 && (hero.hp < hero.stats.maxHp * 0.65 || target.def.isBoss)) castSkill(game, 'warcry');
   if (isSkillReady(game, 'charge') && d > 140 && d < SKILL_BY_ID.charge.range) castSkill(game, 'charge');
@@ -82,6 +84,12 @@ export function updateAutoPilot(game, dt) {
   if (!auto.enabled || hero.dead) {
     auto.goal = null;
     auto.retreating = false;
+    return;
+  }
+  // Ordine da clic in corso: l'AFK aspetta, ma continua a usare le abilità sul bersaglio
+  if (hero.order) {
+    auto.goal = null;
+    if (hero.order.kind === 'attack') autoCast(game);
     return;
   }
   if (auto.hold > 0) {

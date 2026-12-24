@@ -44,6 +44,15 @@ export class Save {
     return null;
   }
 
+  // Scrive una copia solo se la chiave non esiste già
+  static preserve(key, data) {
+    try {
+      if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(data));
+    } catch {
+      // Spazio esaurito: si prosegue senza copia
+    }
+  }
+
   static clear() {
     try {
       for (const k of [SAVE_KEY, ...BACKUP_KEYS]) localStorage.removeItem(k);

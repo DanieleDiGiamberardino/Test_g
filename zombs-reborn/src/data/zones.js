@@ -19,8 +19,10 @@ export const ZONE = {
     { x: 1565, y: 2395, w: 140, h: 100, roof: '#b45309' },
   ],
   npcs: [
-    { id: 'elder', name: 'Anziano Aldo', x: 1385, y: 2250, color: '#7c3aed', questGiver: true },
-    { id: 'guard', name: 'Guardia Brina', x: 1495, y: 2045, color: '#0284c7', questGiver: false },
+    { id: 'elder', name: 'Anziano Aldo', x: 1385, y: 2250, color: '#7c3aed', questGiver: true,
+      lines: ['Le terre contano su di te!', 'Ecco cosa serve al villaggio.', 'Il Re dei Ratkin trama nelle fogne…'] },
+    { id: 'guard', name: 'Guardia Brina', x: 1495, y: 2045, color: '#0284c7', questGiver: false,
+      lines: ['Occhio al Bosco dei Lupi.', 'Dentro le mura sei al sicuro.', 'Ho visto brillare qualcosa nella Tana del Re.'] },
   ],
   spawns: [
     { id: 'ratkin_warren', name: 'Tane dei Ratkin', type: 'ratkin', x: 720, y: 1760, radius: 270, packs: 3, packSize: 3, respawn: 9 },

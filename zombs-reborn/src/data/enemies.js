@@ -12,7 +12,7 @@ export const ENEMY_TYPES = {
   ratkin_king: {
     id: 'ratkin_king', name: 'Re dei Ratkin', level: 7, isBoss: true, radius: 38, speed: 92, hp: 1900,
     damage: 30, attackRate: 1.35, aggro: 250, xp: 260, gold: [90, 130], dropChance: 1,
-    dropCount: 2, minRarity: 'uncommon', color: '#5b3a2e', accent: '#facc15',
+    dropCount: 2, minRarity: 'uncommon', setDrop: { setId: 'ratkin_king', chance: 0.35 }, color: '#5b3a2e', accent: '#facc15',
     slam: { radius: 125, cooldown: 7, windup: 0.9, mult: 1.6 },
   },
 };

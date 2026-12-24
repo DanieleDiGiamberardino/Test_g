@@ -7,3 +7,5 @@ export * from './skills.js';
 export * from './items.js';
 export * from './quests.js';
 export * from './relics.js';
+export * from './enhance.js';
+export * from './talents.js';

@@ -27,8 +27,8 @@ export function spawnParticles(game, x, y, color, count) {
   }
 }
 
-export function addFloatingText(game, x, y, text, color) {
-  game.floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 });
+export function addFloatingText(game, x, y, text, color, life = 0.95) {
+  game.floatingTexts.push({ x, y, text, color, life, maxLife: life });
 }
 
 export function addRing(game, x, y, radius, color, life = 0.3) {

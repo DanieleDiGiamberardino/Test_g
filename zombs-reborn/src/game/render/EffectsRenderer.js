@@ -15,8 +15,38 @@ export function drawTelegraphs(ctx, mobs) {
   }
 }
 
+// Raggio di luce verticale per i drop non comuni o migliori
+const BEAMS = {
+  uncommon: { height: 60, width: 7 },
+  rare: { height: 85, width: 9 },
+  epic: { height: 115, width: 12 },
+  legendary: { height: 150, width: 15 },
+};
+
+function drawBeam(ctx, d, now) {
+  const beam = BEAMS[d.item?.rarity];
+  if (!beam) return;
+  const pulse = 0.75 + Math.sin(now * 4 + d.x) * 0.25;
+  const gradient = ctx.createLinearGradient(0, d.y - beam.height, 0, d.y + 6);
+  gradient.addColorStop(0, `${d.color}00`);
+  gradient.addColorStop(1, `${d.color}cc`);
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = gradient;
+  ctx.fillRect(d.x - beam.width / 2, d.y - beam.height, beam.width, beam.height + 6);
+  ctx.fillRect(d.x - 1.5, d.y - beam.height * 1.15, 3, beam.height * 1.15);
+  if (d.item.setId) {
+    ctx.strokeStyle = d.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(d.x, d.y + 7, 16 * pulse, 8 * pulse, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
 export function drawDrops(ctx, drops, now) {
   for (const d of drops) {
+    drawBeam(ctx, d, now);
     const bob = Math.sin(now * 5 + d.x) * 3;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();

@@ -1,0 +1,99 @@
+{
+  "worldSeed": 3909868331,
+  "hero": {
+    "level": 10,
+    "xp": 183,
+    "hp": 310,
+    "mana": 105,
+    "x": 1440,
+    "y": 2320
+  },
+  "gold": 1234,
+  "fragments": 77,
+  "kills": 90,
+  "bossKills": 0,
+  "nextUid": 6,
+  "inventory": [
+    {
+      "uid": 4,
+      "slot": "boots",
+      "rarity": "rare",
+      "level": 3,
+      "name": "Calzari del Vento",
+      "stats": {
+        "defense": 5,
+        "speed": 11
+      }
+    },
+    {
+      "uid": 5,
+      "slot": "armor",
+      "rarity": "common",
+      "level": 2,
+      "name": "Giubba Imbottita",
+      "stats": {
+        "defense": 5,
+        "hp": 24
+      }
+    }
+  ],
+  "equipped": {
+    "weapon": {
+      "uid": 1,
+      "slot": "weapon",
+      "rarity": "common",
+      "level": 1,
+      "name": "Spada Arrugginita",
+      "stats": {
+        "attack": 5
+      }
+    },
+    "helm": {
+      "uid": 2,
+      "slot": "helm",
+      "rarity": "uncommon",
+      "level": 4,
+      "name": "Elmo di Ferro",
+      "stats": {
+        "defense": 4,
+        "hp": 25
+      }
+    },
+    "armor": null,
+    "pants": null,
+    "boots": null,
+    "ring": {
+      "uid": 3,
+      "slot": "ring",
+      "rarity": "epic",
+      "level": 7,
+      "name": "Sigillo Arcano",
+      "stats": {
+        "attack": 11,
+        "crit": 0.05,
+        "mana": 40
+      }
+    }
+  },
+  "skillLevels": {
+    "cleave": 3,
+    "charge": 1,
+    "whirlwind": 1,
+    "warcry": 1
+  },
+  "quest": {
+    "index": 2,
+    "progress": 4
+  },
+  "progression": {
+    "relics": [
+      "iron_heart"
+    ],
+    "rerolls": 0
+  },
+  "pendingDrafts": 0,
+  "draftCount": 0,
+  "auto": false,
+  "v": 1,
+  "lastSavedAt": 1798109600652
+}

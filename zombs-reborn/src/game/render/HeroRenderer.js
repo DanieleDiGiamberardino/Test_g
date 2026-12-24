@@ -26,6 +26,13 @@ export function drawHero(ctx, game, now) {
     ctx.stroke();
   }
 
+  if (p.shield > 0) {
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
+    ctx.lineWidth = 2.5;
+    circle(ctx, p.x, p.y, p.radius + 13);
+  }
+
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);

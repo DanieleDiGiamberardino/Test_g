@@ -1,5 +1,5 @@
 import {
-  ITEM_SLOTS, RARITIES, WORLD_SIZE, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
+  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
@@ -10,6 +10,8 @@ import { applyXp, sanitizeParagon } from './ParagonSystem.js';
 import { sanitizeBestiary } from './BestiarySystem.js';
 import { sanitizeReforge } from './ReforgeSystem.js';
 import { sanitizePresets } from './PresetSystem.js';
+import { loadZone } from './ZoneSystem.js';
+import { needsMigration4, backup4, migrate4 } from './Migration4.js';
 import { dropItem } from './LootSystem.js';
 import { sanitizeSkillVariants } from './SkillSystem.js';
 import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
@@ -24,8 +26,11 @@ export function saveGame(game) {
   const h = game.hero;
   // Durante un dungeon si salva la posizione (e il loot) di Lightshire
   const outside = game.dungeon?.world;
+  // Il loot di ogni zona visitata, non solo di quella in cui si trova l'eroe
+  const groundDrops = [outside?.drops || game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat();
   const ok = Save.save({
     worldSeed: game.worldSeed,
+    currentZone: game.currentZone,
     hero: {
       level: h.level,
       xp: h.xp,
@@ -50,7 +55,7 @@ export function saveGame(game) {
     autoSalvage: game.autoSalvage,
     presets: game.presets,
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
-    groundLoot: (outside?.drops || game.drops).filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
+    groundLoot: groundDrops.filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
     quest: game.quest,
     progression: game.prog.serialize(),
     pendingDrafts: game.pendingDrafts,
@@ -86,6 +91,7 @@ export function loadGame(game) {
   if (d.paragon === undefined) Save.preserve(PRE_2B_KEY, d);
   if (d.presets === undefined) Save.preserve(PRE_3_KEY, d);
   if (needsMigration3b(d)) backup3b(d);
+  if (needsMigration4(d)) backup4(d);
   try {
     initState(game, d.worldSeed);
     game.gold = num(d.gold, 0);
@@ -99,6 +105,8 @@ export function loadGame(game) {
     }
     game.skillVariants = sanitizeSkillVariants(d.skillVariants);
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
+    if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
+    if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
     game.prog.load(d.progression);
     game.pendingDrafts = num(d.pendingDrafts, 0);
     game.draftCount = num(d.draftCount, 0);
@@ -124,6 +132,11 @@ export function loadGame(game) {
     h.hp = Math.min(h.stats.maxHp, num(d.hero.hp, h.stats.maxHp, 1));
     h.mana = Math.min(h.stats.maxMana, num(d.hero.mana, h.stats.maxMana));
     game.camera = { x: h.x, y: h.y };
+    if (ZONES[d.currentZone] && d.currentZone !== game.currentZone) {
+      game.currentZone = d.currentZone;
+      loadZone(game);
+    }
+    if (needsMigration4(d)) migrate4(game);
     for (const item of (d.groundLoot || []).filter(isValidItem)) dropItem(game, h, normalizeItem(item), { spread: 40, silent: true });
     if (needsMigration3b(d)) migrate3b(game, d);
     return d;

@@ -1,4 +1,5 @@
-import { DUNGEON, DUNGEON_ENEMIES, DUNGEON_REWARDS, MYTHIC_BOSS, ENEMY_TYPES, RARITIES, ZONE } from '../data/config.js';
+import { DUNGEON, DUNGEON_ENEMIES, DUNGEON_REWARDS, ENEMY_LEVEL_GROWTH, MYTHIC_BOSS, ENEMY_TYPES, RARITIES } from '../data/config.js';
+import { getZone } from './ZoneSystem.js';
 import { createMob } from './SpawnSystem.js';
 import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
 import { addItem } from './InventorySystem.js';
@@ -16,7 +17,7 @@ export function canEnterDungeon(game, tier) {
 export function scaleEnemy(base, tier) {
   const { hpGrowth, dmgGrowth, xpGrowth } = DUNGEON.scaling;
   const step = tier - 1;
-  const levelMult = DUNGEON.levelGrowth ** (DUNGEON.level - 1);
+  const levelMult = ENEMY_LEVEL_GROWTH ** (DUNGEON.level - 1);
   const { hp, damage } = DUNGEON_ENEMIES[base.id];
   return {
     ...base,
@@ -108,7 +109,7 @@ function leaveDungeon(game) {
   game.nodeGrid.rebuild(game.nodes);
   game.mobGrid.rebuild(game.mobs);
   clearEffects(game);
-  resetHero(game, ZONE.village);
+  resetHero(game, getZone(game).village);
 }
 
 function fail(game, reason) {
@@ -139,7 +140,8 @@ function rewardItems(game, tier) {
   const level = Math.max(DUNGEON_REWARDS.minItemLevel, game.hero.level);
   return Array.from({ length: DUNGEON_REWARDS.items }, () => {
     if (Math.random() < DUNGEON_REWARDS.setChance(tier) * (1 + dropRate)) {
-      const { setId } = DUNGEON_REWARDS;
+      const { setIds } = DUNGEON_REWARDS;
+      const setId = setIds[Math.floor(Math.random() * setIds.length)];
       return createItem(game, { slot: pickSetSlot(game, setId), setId, level });
     }
     return createItem(game, { rarity: rollRewardRarity(tier, dropRate), level });

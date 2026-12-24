@@ -1,9 +1,10 @@
-import { ZONE } from '../../data/config.js';
+import { getZone } from '../ZoneSystem.js';
+import { drawTent } from './RuinsRenderer.js';
 import { roundedRectPath } from './renderUtils.js';
 
-export function drawVillageGround(ctx) {
-  const v = ZONE.village;
-  ctx.fillStyle = 'rgba(214, 190, 140, 0.55)';
+export function drawVillageGround(ctx, zone, theme) {
+  const v = zone.village;
+  ctx.fillStyle = theme.camp || 'rgba(214, 190, 140, 0.55)';
   ctx.beginPath();
   ctx.arc(v.x, v.y, v.radius, 0, Math.PI * 2);
   ctx.fill();
@@ -14,8 +15,9 @@ export function drawVillageGround(ctx) {
   ctx.setLineDash([]);
 }
 
-export function drawHouses(ctx) {
-  for (const h of ZONE.houses) {
+export function drawHouses(ctx, zone) {
+  for (const h of zone.houses) {
+    if (h.tent) { drawTent(ctx, h); continue; }
     ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
     ctx.fillRect(h.x + 8, h.y + 10, h.w, h.h);
     ctx.lineWidth = 4;
@@ -45,9 +47,8 @@ function label(ctx, text, x, y, color) {
   ctx.fillText(text, x, y);
 }
 
-export function drawPortal(ctx, now) {
-  const p = ZONE.portal;
-  ctx.fillStyle = 'rgba(88, 28, 135, 0.75)';
+function drawGate(ctx, p, now, fill, glow) {
+  ctx.fillStyle = fill;
   ctx.strokeStyle = '#1e293b';
   ctx.lineWidth = 5;
   ctx.beginPath();
@@ -55,18 +56,26 @@ export function drawPortal(ctx, now) {
   ctx.fill();
   ctx.stroke();
   ctx.lineWidth = 3;
-  ctx.strokeStyle = '#f0abfc';
+  ctx.strokeStyle = glow;
   for (let i = 0; i < 3; i++) {
     const a = now * 2 + (i * Math.PI * 2) / 3;
     ctx.beginPath();
     ctx.ellipse(p.x, p.y, 7 + i * 6, 11 + i * 7, 0, a, a + 3.6);
     ctx.stroke();
   }
-  label(ctx, p.name, p.x, p.y - 44, '#f0abfc');
+  label(ctx, p.name, p.x, p.y - 44, glow);
+}
+
+// Portale Mitico e varchi verso le altre zone
+export function drawPortals(ctx, game, now) {
+  const zone = getZone(game);
+  if (zone.portal) drawGate(ctx, zone.portal, now, 'rgba(88, 28, 135, 0.75)', '#f0abfc');
+  for (const exit of zone.exits) drawGate(ctx, exit, now, 'rgba(124, 45, 18, 0.75)', '#fdba74');
 }
 
 export function drawNpcs(ctx, game, now) {
-  for (const npc of ZONE.npcs) {
+  const zone = getZone(game);
+  for (const npc of zone.npcs) {
     ctx.fillStyle = npc.color;
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 3;
@@ -82,7 +91,7 @@ export function drawNpcs(ctx, game, now) {
     label(ctx, npc.name, npc.x, npc.y - 26, '#fef3c7');
     if (npc.questGiver) label(ctx, '!', npc.x, npc.y - 44 + Math.sin(now * 4) * 3, '#facc15');
   }
-  label(ctx, ZONE.name.toUpperCase(), ZONE.village.x, ZONE.village.y - ZONE.village.radius - 16, '#fde68a');
+  label(ctx, zone.name.toUpperCase(), zone.village.x, zone.village.y - zone.village.radius - 16, '#fde68a');
 }
 
 export function drawMoveMarker(ctx, hero, now) {

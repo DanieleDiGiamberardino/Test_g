@@ -1,7 +1,9 @@
 import {
-  HERO, SKILLS, SKILL_BY_ID, ZONE, AFFIXES, STAT_CAPS, DUNGEON,
+  HERO, SKILLS, SKILL_BY_ID, AFFIXES, STAT_CAPS, DUNGEON,
 } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
+import { getZone } from './ZoneSystem.js';
+import { checkQuestState } from './QuestSystem.js';
 import { arcAttack } from './CombatSystem.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
 import { takeBasicAttack, afterBasicAttack, tryLastStand, updateTalentTimers } from './TalentEffects.js';
@@ -57,6 +59,7 @@ export function computeHeroStats(game) {
     cooldownMult: rs.cooldownMult * (1 - b.cdr),
     manaRegen: HERO.manaRegen + b.manaRegen,
     thorns: b.thorns + (cry.thorns || 0),
+    critDamage: b.critDamage + (game.hero.buffTimer > 0 ? b.cryCritDamage : 0),
   };
 }
 
@@ -108,14 +111,15 @@ function killHero(game) {
   // Nel dungeon la sconfitta la gestisce DungeonSystem
   if (game.dungeon) return;
   game.auto.defeats.push(game.time);
-  game.pushBanner('boss', 'SEI CADUTO', 'RITORNO AL VILLAGGIO', 'Nessuna perdita', null, 2400);
+  game.pushBanner('boss', 'SEI CADUTO', 'RITORNO AL RIFUGIO', 'Nessuna perdita', null, 2400);
 }
 
 function respawn(game) {
   const hero = game.hero;
   hero.dead = false;
-  hero.x = ZONE.village.x;
-  hero.y = ZONE.village.y;
+  const camp = getZone(game).village;
+  hero.x = camp.x;
+  hero.y = camp.y;
   hero.hp = hero.stats.maxHp;
   hero.mana = hero.stats.maxMana;
 }
@@ -139,6 +143,7 @@ export function gainXp(game, amount) {
   const unlocked = SKILLS.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
   addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8');
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
+  checkQuestState(game);
   saveGame(game);
 }
 
@@ -161,7 +166,7 @@ function updateTimers(game, dt) {
   updateShield(game, dt);
   updateTalentTimers(game, dt);
   updateSpin(game, dt);
-  if (isInVillage(hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt);
+  if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt);
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt);
 }
 

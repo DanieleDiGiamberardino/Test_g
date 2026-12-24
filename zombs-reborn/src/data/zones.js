@@ -1,11 +1,18 @@
-export const ZONE = {
+const LIGHTSHIRE = {
   id: 'lightshire',
   name: 'Lightshire',
   chapterId: 1,
+  recommended: '1–7',
+  rngKey: 'world',
+  nodeTypes: ['tree', 'stone'],
   treeCount: 130,
   treeRatio: 0.62,
   village: { x: 1440, y: 2320, radius: 330 },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2465 },
+  // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
+  exits: [{ id: 'gate_valscura', to: 'valscura', name: 'Varco di Valscura', x: 1440, y: 130, arrive: { x: 1440, y: 230 } }],
+  // Sentieri aggiunti dopo: liberano gli ostacoli senza cambiare la disposizione del resto
+  trails: [[[1440, 640], [1440, 130]]],
   // Strade: ogni elemento è una spezzata
   roads: [
     [[1440, 2880], [1440, 2320], [1440, 1950], [1300, 1500], [1440, 1100], [1440, 640]],
@@ -32,3 +39,46 @@ export const ZONE = {
     { id: 'king_lair', name: 'Tana del Re', type: 'ratkin_king', x: 1440, y: 540, radius: 120, packs: 1, packSize: 1, respawn: 45 },
   ],
 };
+
+// Progressione Lv. 10–24: si risale da sud (accampamento) a nord (il Signore delle Ceneri)
+const VALSCURA = {
+  id: 'valscura',
+  name: 'Rovine di Valscura',
+  chapterId: 5,
+  recommended: '10–24',
+  // Accesso morbido: basta uno dei due requisiti
+  unlock: { level: 8, bestiary: 'ratkin_king', hint: 'Sconfiggi il Re dei Ratkin o raggiungi il Lv. 8' },
+  rngKey: 'world_valscura',
+  nodeTypes: ['column', 'rubble'],
+  treeCount: 120,
+  treeRatio: 0.45,
+  village: { x: 1440, y: 2500, radius: 250 },
+  exits: [{ id: 'gate_lightshire', to: 'lightshire', name: 'Sentiero per Lightshire', x: 1440, y: 2790, arrive: { x: 1440, y: 2660 } }],
+  trails: [],
+  roads: [
+    [[1440, 2880], [1440, 2500], [1440, 2150], [1180, 1900], [1440, 1500], [1700, 1200], [1440, 850], [1440, 420]],
+    [[1440, 2150], [1950, 2000]],
+    [[1180, 1900], [800, 1850]],
+    [[1440, 1500], [900, 1350]],
+    [[1700, 1200], [2150, 1050]],
+  ],
+  houses: [
+    { x: 1270, y: 2390, w: 100, h: 80, roof: '#7c2d12', tent: true },
+    { x: 1520, y: 2380, w: 100, h: 80, roof: '#365314', tent: true },
+    { x: 1270, y: 2550, w: 90, h: 70, roof: '#1e3a8a', tent: true },
+  ],
+  npcs: [
+    { id: 'scout', name: 'Esploratrice Nives', x: 1560, y: 2545, color: '#0f766e', questGiver: false,
+      lines: ['Più sali, più sono cattivi.', 'Il fuoco dell’accampamento cura in fretta.', 'Dicono che il Signore delle Ceneri non dorma mai.'] },
+  ],
+  spawns: [
+    { id: 'raider_east', name: 'Bivacco dei Predoni', type: 'ruin_raider', x: 2000, y: 1990, radius: 260, packs: 3, packSize: 4, respawn: 10, levels: [10, 13] },
+    { id: 'raider_west', name: 'Cortile Crollato', type: 'ruin_raider', x: 740, y: 1850, radius: 240, packs: 2, packSize: 4, respawn: 10, levels: [10, 13] },
+    { id: 'guard_west', name: 'Ossario', type: 'bone_guardian', x: 800, y: 1330, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [15, 18] },
+    { id: 'cult_east', name: 'Santuario d’Ombra', type: 'shadow_cultist', x: 2150, y: 1030, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [20, 23] },
+    { id: 'lord_lair', name: 'Trono di Cenere', type: 'ash_lord', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 60, levels: [24, 24] },
+  ],
+};
+
+export const ZONES = { lightshire: LIGHTSHIRE, valscura: VALSCURA };
+export const ZONE = LIGHTSHIRE;

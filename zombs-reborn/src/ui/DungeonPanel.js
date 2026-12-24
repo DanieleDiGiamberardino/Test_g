@@ -42,7 +42,7 @@ export function renderDungeonPanel(game) {
       ${danger}
       <p class="hint">Nemici Lv. ${DUNGEON.level} • ${DUNGEON.duration} secondi: elimina i gruppi e il Boss Mitico.</p>
       <ul class="modifier-list">${mods}</ul>
-      <p class="hint">Premi: ${DUNGEON_REWARDS.gold(tier)} Oro • ${DUNGEON_REWARDS.fragments(tier)} ◆ • ${DUNGEON_REWARDS.xp(tier)} XP • ${DUNGEON_REWARDS.items} oggetti Rari o migliori (Set del Re ${Math.round(DUNGEON_REWARDS.setChance(tier) * 100)}%)</p>
+      <p class="hint">Premi: ${DUNGEON_REWARDS.gold(tier)} Oro • ${DUNGEON_REWARDS.fragments(tier)} ◆ • ${DUNGEON_REWARDS.xp(tier)} XP • ${DUNGEON_REWARDS.items} oggetti Rari o migliori (pezzo di Set ${Math.round(DUNGEON_REWARDS.setChance(tier) * 100)}%)</p>
       <p class="hint">Sconfitta o tempo scaduto: torni al villaggio senza perdere nulla.</p>
       ${enter}`;
   });

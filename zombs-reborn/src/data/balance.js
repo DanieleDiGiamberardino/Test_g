@@ -13,6 +13,10 @@ export const DEFENSE = { base: 50, perLevel: 15 };
 // Nemici oltre `grace` livelli sopra l’eroe: meno danno inflitto, più danno subito
 export const LEVEL_DELTA = { grace: 3, dealtPerLevel: 0.12, dealtMin: 0.15, takenPerLevel: 0.1 };
 
+// Nemici di zona e dei dungeon: HP, danno e Difesa crescono per livello dai valori di Lv. 1
+export const ENEMY_LEVEL_GROWTH = 1.12;
+export const ENEMY_XP_GROWTH = 1.1;
+
 // Economia: l’oro cresce col livello del nemico, l’Enhance col livello dello slot
 export const GOLD_GROWTH = 1.1;
 export const ENHANCE_COST = { gold: 40, growth: 1.22 };
@@ -20,6 +24,8 @@ export const ENHANCE_COST = { gold: 40, growth: 1.22 };
 // Tetti ai bonus da gear e talenti
 export const STAT_CAPS = { crit: 0.75, cdr: 0.4, lifesteal: 0.1 };
 export const BLEED = { duration: 4, tick: 0.5, attackPctPerSec: 0.25 };
+// Marchio del Set delle Ceneri: più critici contro i nemici colpiti dalla Carica
+export const ASH_MARK = { duration: 4, crit: 0.15 };
 export const PULL = { radiusMult: 1.6, distance: 70 };
 export const CHARGE_IMPACT = { radius: 60 };
 

@@ -5,6 +5,7 @@ const TABS = [
   { id: 'battle', label: 'Battle', panel: null },
   { id: 'role', label: 'Role', panel: 'role', key: 'C' },
   { id: 'quest', label: 'Quest', panel: 'quest', key: 'J' },
+  { id: 'map', label: 'Mappa', panel: 'map', key: 'N' },
   { id: 'dungeon', label: 'Dungeon', panel: 'dungeon', key: 'G' },
 ];
 

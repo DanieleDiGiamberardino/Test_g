@@ -16,8 +16,8 @@ export function levelPenalty(enemyLevel, heroLevel) {
 }
 
 // `bonus` si somma al bucket Bonus%; `situational` moltiplica a parte
-export function rollHit(stats, { mult = 1, bonus = 0, situational = 1, forceCrit = false } = {}) {
-  const isCrit = Math.random() < stats.crit || forceCrit;
+export function rollHit(stats, { mult = 1, bonus = 0, situational = 1, forceCrit = false, critBonus = 0 } = {}) {
+  const isCrit = Math.random() < stats.crit + critBonus || forceCrit;
   const roll = DAMAGE_ROLL.min + Math.random() * DAMAGE_ROLL.spread;
   const pct = Math.max(0.1, 1 + stats.damagePct + bonus);
   const crit = isCrit ? CRIT_MULT + stats.critDamage : 1;

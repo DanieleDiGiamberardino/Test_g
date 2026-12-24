@@ -1,4 +1,4 @@
-import { WORLD_SIZE, ZONE, AUTOSAVE_SECONDS, getChapter } from '../data/config.js';
+import { WORLD_SIZE, AUTOSAVE_SECONDS } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { SpatialGrid } from '../core/SpatialGrid.js';
 import { Progression } from '../systems/Progression.js';
@@ -14,6 +14,7 @@ import { updateEffects } from './Effects.js';
 import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
+import { checkQuestState } from './QuestSystem.js';
 import { updateDungeon, abandonDungeon } from './DungeonSystem.js';
 
 // Orchestratore della simulazione: nessun accesso a DOM o canvas
@@ -25,7 +26,6 @@ export class Game {
     this.prog = new Progression();
     this.nodeGrid = new SpatialGrid(WORLD_SIZE, 192);
     this.mobGrid = new SpatialGrid(WORLD_SIZE, 192);
-    this.chapter = getChapter(ZONE.chapterId);
     this.bannerSeq = 0;
     this.toastSeq = 0;
     this.saveStatus = 'Auto-save attivo';
@@ -56,6 +56,8 @@ export class Game {
     this.hasSave = true;
     this.inMenu = false;
     this.paused = false;
+    // Obiettivi già raggiunti (livello o zona) si chiudono subito
+    checkQuestState(this);
     saveGame(this);
     if (this.prog.relics.length === 0) openRelicDraft(this);
     this.emitHud();

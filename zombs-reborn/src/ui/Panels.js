@@ -2,6 +2,7 @@ import { $, setHtml, setText, show } from './dom.js';
 import { RELICS, RELIC_RARITIES, RELIC_TAGS } from '../data/config.js';
 import { showBanner } from './Banner.js';
 import { renderToasts } from './Toast.js';
+import { renderMapPanel } from './MapPanel.js';
 import { renderDungeonPanel } from './DungeonPanel.js';
 import { renderDungeonHud } from './DungeonHud.js';
 import { renderItemCompare } from './ItemCompare.js';
@@ -73,6 +74,7 @@ export function renderPanels(game) {
   renderOffline(game);
   renderToasts(game);
   renderDungeonPanel(game);
+  renderMapPanel(game);
   renderDungeonHud(game);
   renderItemCompare(game);
   renderStatsPopup(game);

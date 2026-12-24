@@ -1,0 +1,61 @@
+import { ZONES, getChapter } from '../data/config.js';
+import { generateWorld } from './WorldSystem.js';
+import { initSpawns } from './SpawnSystem.js';
+import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
+import { checkQuestState } from './QuestSystem.js';
+import { saveGame } from './SaveSystem.js';
+import { clearEffects } from './Effects.js';
+
+export const getZone = (game) => ZONES[game.currentZone] || ZONES.lightshire;
+
+export function canTravel(game, id) {
+  const zone = ZONES[id];
+  if (!zone) return false;
+  const { unlock } = zone;
+  return !unlock || game.hero.level >= unlock.level || (game.bestiary[unlock.bestiary] || 0) > 0;
+}
+
+// Carica la zona corrente: quella già visitata si riprende com'era, altrimenti si genera
+export function loadZone(game) {
+  const saved = game.zoneState[game.currentZone];
+  game.chapter = getChapter(getZone(game).chapterId);
+  if (saved) {
+    Object.assign(game, saved);
+    delete game.zoneState[game.currentZone];
+    game.nodeGrid.rebuild(game.nodes);
+    game.mobGrid.rebuild(game.mobs);
+  } else {
+    game.drops = [];
+    generateWorld(game);
+    initSpawns(game);
+  }
+}
+
+// `viaGate`: si arriva accanto al varco di ritorno; altrimenti nell'area sicura
+export function travelTo(game, id, { viaGate = false } = {}) {
+  if (id === game.currentZone || game.dungeon || game.hero.dead || game.relicDraft || !canTravel(game, id)) return false;
+  const from = game.currentZone;
+  const { mobs, packs, nodes, drops, hero } = game;
+  // I branchi in caccia tornano a casa: al rientro non devono stare addosso all'eroe
+  for (const m of mobs) if (!m.dead && m.state === 'chase') m.state = 'return';
+  game.zoneState[from] = { mobs, packs, nodes, drops };
+  game.currentZone = id;
+  loadZone(game);
+
+  const zone = getZone(game);
+  const at = (viaGate && zone.exits.find((e) => e.to === from)?.arrive) || zone.village;
+  Object.assign(hero, { ...freshCombatState(), x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
+  refreshHeroStats(game);
+  game.camera = { x: at.x, y: at.y };
+  game.auto.goal = null;
+  game.auto.retreating = false;
+  game.panel = null;
+  clearEffects(game);
+  game.onWorldChange();
+  game.pushBanner('chapter', `LIVELLO CONSIGLIATO ${zone.recommended}`, zone.name.toUpperCase(), '', game.chapter.accent, 2600);
+  game.sound.playDawn();
+  checkQuestState(game);
+  saveGame(game);
+  game.emitHud();
+  return true;
+}

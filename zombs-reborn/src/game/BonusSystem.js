@@ -38,7 +38,7 @@ export function getStars(entry, kills) {
 // Somma affissi, set, Risvegli, Stelle e Bestiario in un unico oggetto
 export function collectBonuses(game) {
   const total = Object.fromEntries(BONUS_KEYS.map((k) => [k, 0]));
-  const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1 };
+  const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1, chargeDamage: 0, ashMark: false, cryRefund: 0, cryCritDamage: 0 };
 
   for (const item of Object.values(game.equipped)) {
     for (const { key, value } of item?.affixes || []) {

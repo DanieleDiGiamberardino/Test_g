@@ -1,3 +1,5 @@
+import { RUIN_SHAPES } from './RuinMobShapes.js';
+
 function ellipse(ctx, x, y, rx, ry, fill) {
   ctx.fillStyle = fill;
   ctx.beginPath();
@@ -54,7 +56,7 @@ function drawKing(ctx, r, m, color, accent, step) {
   ctx.stroke();
 }
 
-const SHAPES = { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing };
+const SHAPES = { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES };
 
 export function drawMob(ctx, m, now) {
   const { def, radius: r } = m;
@@ -92,6 +94,13 @@ export function drawMob(ctx, m, now) {
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.arc(m.x + bw / 2 + 7, by + 2 + Math.sin(now * 8) * 1.5, 3.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Incenerito dal Set delle Ceneri
+  if (m.ash > 0) {
+    ctx.fillStyle = '#fb923c';
+    ctx.beginPath();
+    ctx.arc(m.x - bw / 2 - 7, by + 2 + Math.sin(now * 9) * 1.5, 3.5, 0, Math.PI * 2);
     ctx.fill();
   }
   if (m.stun > 0) {

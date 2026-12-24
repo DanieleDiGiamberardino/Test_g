@@ -1,14 +1,17 @@
-import { WORLD_SIZE, ZONE } from '../../data/config.js';
+import { WORLD_SIZE } from '../../data/config.js';
 import { RNG } from '../../core/RNG.js';
 import { drawVillageGround, drawHouses } from './VillageRenderer.js';
+import { drawRuinNode } from './RuinsRenderer.js';
+import { getZone } from '../ZoneSystem.js';
 
-function drawRoads(ctx) {
+function drawRoads(ctx, zone, theme) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (const [width, color] of [[84, '#8a6a43'], [68, '#b69367']]) {
+  const [edge, fill] = theme.road || ['#8a6a43', '#b69367'];
+  for (const [width, color] of [[84, edge], [68, fill]]) {
     ctx.lineWidth = width;
     ctx.strokeStyle = color;
-    for (const road of ZONE.roads) {
+    for (const road of zone.roads) {
       ctx.beginPath();
       road.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.stroke();
@@ -19,13 +22,16 @@ function drawRoads(ctx) {
 export function rebuildTerrainCache(renderer, game) {
   const ctx = renderer.terrainCanvas.getContext('2d');
   const theme = game.chapter.theme;
+  const zone = getZone(game);
   const rng = new RNG(game.worldSeed).fork('terrain');
 
   ctx.fillStyle = theme.ground;
   ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
 
   // Macchie organiche di tono
-  const patches = ['rgba(30, 82, 36, 0.16)', 'rgba(134, 210, 102, 0.12)'];
+  const patches = theme.patches || ['rgba(30, 82, 36, 0.16)', 'rgba(134, 210, 102, 0.12)'];
+  const blades = theme.blades || ['rgba(22, 65, 28, 0.35)', 'rgba(110, 190, 92, 0.35)'];
+  const flowers = theme.flowers || ['#fef08a', '#f8fafc'];
   for (let i = 0; i < 160; i++) {
     ctx.fillStyle = patches[i % 2];
     ctx.beginPath();
@@ -34,9 +40,10 @@ export function rebuildTerrainCache(renderer, game) {
   }
 
   // Terreno delle zone di spawn
-  for (const s of ZONE.spawns) {
+  for (const s of zone.spawns) {
     const grad = ctx.createRadialGradient(s.x, s.y, s.radius * 0.2, s.x, s.y, s.radius);
-    grad.addColorStop(0, s.type === 'ratkin_king' ? 'rgba(68, 20, 12, 0.6)' : 'rgba(62, 39, 20, 0.34)');
+    const lair = s.packSize === 1 && s.packs === 1;
+    grad.addColorStop(0, lair ? 'rgba(68, 20, 12, 0.6)' : theme.spawn || 'rgba(62, 39, 20, 0.34)');
     grad.addColorStop(1, 'rgba(62, 39, 20, 0)');
     ctx.fillStyle = grad;
     ctx.beginPath();
@@ -50,7 +57,7 @@ export function rebuildTerrainCache(renderer, game) {
   for (let i = 0; i < 420; i++) {
     const x = 40 + rng.next() * (WORLD_SIZE - 80);
     const y = 40 + rng.next() * (WORLD_SIZE - 80);
-    ctx.strokeStyle = i % 3 === 0 ? 'rgba(22, 65, 28, 0.35)' : 'rgba(110, 190, 92, 0.35)';
+    ctx.strokeStyle = blades[i % 3 === 0 ? 0 : 1];
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x - 3, y - 7);
@@ -58,16 +65,16 @@ export function rebuildTerrainCache(renderer, game) {
     ctx.lineTo(x + 6, y - 6);
     ctx.stroke();
     if (i % 9 === 0) {
-      ctx.fillStyle = i % 18 === 0 ? '#fef08a' : '#f8fafc';
+      ctx.fillStyle = flowers[i % 18 === 0 ? 0 : 1];
       ctx.beginPath();
       ctx.arc(x + 2, y - 2, 2.2, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  drawVillageGround(ctx);
-  drawRoads(ctx);
-  drawHouses(ctx);
+  drawVillageGround(ctx, zone, theme);
+  drawRoads(ctx, zone, theme);
+  drawHouses(ctx, zone);
 
   ctx.strokeStyle = theme.border;
   ctx.lineWidth = 14;
@@ -97,6 +104,12 @@ export function drawNode(ctx, n, theme) {
   ctx.beginPath();
   ctx.arc(6, 7, n.radius, 0, Math.PI * 2);
   ctx.fill();
+
+  if (n.type === 'column' || n.type === 'rubble') {
+    drawRuinNode(ctx, n, theme);
+    ctx.restore();
+    return;
+  }
 
   ctx.fillStyle = tree ? theme.treeOuter : theme.stoneOuter;
   ctx.strokeStyle = tree ? theme.treeStroke : theme.stoneStroke;

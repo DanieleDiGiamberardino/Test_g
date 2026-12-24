@@ -7,6 +7,7 @@ export const UI_SVGS = {
   battle: svg('<path d="M6 6l16 16M26 6L10 22M19 25l6-6M13 25l-6-6"/>'),
   role: svg('<circle cx="16" cy="10" r="5"/><path d="M6 27c1-7 5-10 10-10s9 3 10 10"/>'),
   quest: svg('<path d="M8 5h16v22H8zM12 11h8M12 16h8M12 21h5"/>'),
+  map: svg('<path d="M4 8l8-3 8 3 8-3v19l-8 3-8-3-8 3zM12 5v19M20 8v19"/>'),
   dungeon: svg('<path d="M7 27V14a9 9 0 0 1 18 0v13M4 27h24M16 12v15"/>'),
   lock: svg('<path d="M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10 0v4M16 19v3"/>'),
   unlock: svg('<path d="M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10-1M16 19v3"/>'),

@@ -19,6 +19,7 @@ export function applyStun(mob, seconds) {
 // Danni nel tempo: niente critico né rubavita
 export function updateStatusEffects(game, dt) {
   for (const m of game.mobs) {
+    if (m.ash > 0) m.ash -= dt;
     if (m.dead || !m.bleed) continue;
     m.bleed.time -= dt;
     m.bleed.tick -= dt;

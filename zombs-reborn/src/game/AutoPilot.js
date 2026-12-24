@@ -1,6 +1,7 @@
-import { ENEMY_TYPES, HERO, SKILL_BY_ID, ZONE } from '../data/config.js';
+import { ENEMY_TYPES, HERO, SKILL_BY_ID, LEVEL_DELTA } from '../data/config.js';
 import { steerToward, isInVillage } from './WorldSystem.js';
 import { castSkill, isSkillReady, getWhirlwindRadius } from './SkillSystem.js';
+import { getZone } from './ZoneSystem.js';
 import { canCollect } from './LootSystem.js';
 import { getQuestMobType, getQuestSpawn } from './QuestSystem.js';
 
@@ -30,14 +31,14 @@ export function holdAuto(game) {
 }
 
 // Il boss si affronta solo se il livello basta e non ci ha appena battuto
-function canFightBoss(game, def) {
+function canFightBoss(game, bossLevel) {
   const { auto, hero, time } = game;
   auto.defeats = auto.defeats.filter((t) => time - t < DEFEAT_WINDOW);
   if (auto.defeats.length >= 2) {
     auto.bossBanLevel = hero.level;
     auto.defeats = [];
   }
-  return hero.level >= def.level - 1 && hero.level > auto.bossBanLevel;
+  return hero.level >= bossLevel - 1 && hero.level > auto.bossBanLevel;
 }
 
 function pickGoal(game) {
@@ -49,8 +50,12 @@ function pickGoal(game) {
     const foe = nearest(game.mobs.filter((m) => !m.dead));
     return foe ? { mob: foe } : null;
   }
-  const bossOk = canFightBoss(game, ENEMY_TYPES.ratkin_king);
-  const mobs = game.mobs.filter((m) => !m.dead && (!m.def.isBoss || bossOk));
+  const boss = getZone(game).spawns.map((s) => ENEMY_TYPES[s.type]).find((def) => def.isBoss);
+  const bossLevel = getZone(game).spawns.find((s) => s.type === boss?.id)?.levels?.[0] ?? boss?.level;
+  const bossOk = Boolean(boss) && canFightBoss(game, bossLevel);
+  // Da solo non va a cercare nemici troppo forti; chi aggredisce viene comunque affrontato
+  const reachable = (m) => m.state === 'chase' || m.def.level <= hero.level + LEVEL_DELTA.grace;
+  const mobs = game.mobs.filter((m) => !m.dead && (m.def.isBoss ? bossOk : reachable(m)));
 
   // Chi ci sta addosso ha la precedenza, poi i drop vicini, poi la quest
   const threat = nearest(mobs.filter((m) => m.state === 'chase' && dist(m) < 130));
@@ -102,7 +107,7 @@ export function updateAutoPilot(game, dt) {
   }
 
   const hpPct = hero.hp / hero.stats.maxHp;
-  if (!game.dungeon && !auto.retreating && hpPct < RETREAT_HP && !isInVillage(hero.x, hero.y)) {
+  if (!game.dungeon && !auto.retreating && hpPct < RETREAT_HP && !isInVillage(game, hero.x, hero.y)) {
     auto.retreating = true;
     if (hero.attackTarget?.def.isBoss) auto.defeats.push(game.time);
   }
@@ -111,7 +116,8 @@ export function updateAutoPilot(game, dt) {
     else {
       hero.attackTarget = null;
       hero.moveTarget = null;
-      if (!isInVillage(hero.x, hero.y, -60)) steerToward(game, hero, ZONE.village.x, ZONE.village.y, hero.stats.speed, dt);
+      const camp = getZone(game).village;
+      if (!isInVillage(game, hero.x, hero.y, -60)) steerToward(game, hero, camp.x, camp.y, hero.stats.speed, dt);
       return;
     }
   }

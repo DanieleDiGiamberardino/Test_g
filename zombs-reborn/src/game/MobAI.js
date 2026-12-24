@@ -1,8 +1,8 @@
 import { MAX_ENTITY_PAD } from './gameUtils.js';
 import { steerToward, isInVillage } from './WorldSystem.js';
 import { damageHero } from './HeroSystem.js';
-import { addRing, addShake } from './Effects.js';
-import { ZONE } from '../data/config.js';
+import { updateAttacks } from './MobAttacks.js';
+import { getZone } from './ZoneSystem.js';
 
 const LEASH = 520;
 
@@ -28,40 +28,17 @@ function separate(game, m) {
   });
 }
 
-function keepOutOfVillage(m) {
-  const v = ZONE.village;
-  if (!isInVillage(m.x, m.y, m.radius)) return;
+function keepOutOfVillage(game, m) {
+  const v = getZone(game).village;
+  if (!isInVillage(game, m.x, m.y, m.radius)) return;
   const a = Math.atan2(m.y - v.y, m.x - v.x);
   m.x = v.x + Math.cos(a) * (v.radius + m.radius);
   m.y = v.y + Math.sin(a) * (v.radius + m.radius);
 }
 
-// Attacco ad area del boss: preavviso a terra, poi danno
-function updateSlam(game, m, dist, dt) {
-  const slam = m.def.slam;
-  if (m.slamWindup > 0) {
-    m.slamWindup -= dt;
-    if (m.slamWindup <= 0) {
-      addRing(game, m.x, m.y, slam.radius, '#ef4444', 0.35);
-      addShake(game, 12);
-      game.sound.playExplosion();
-      if (dist <= slam.radius + game.hero.radius) damageHero(game, m.def.damage * slam.mult, m);
-    }
-    return true;
-  }
-  m.slamCooldown -= dt;
-  if (m.slamCooldown <= 0 && dist < slam.radius * 0.8) {
-    m.slamCooldown = slam.cooldown;
-    m.slamWindup = slam.windup;
-    game.sound.playRoar();
-    return true;
-  }
-  return false;
-}
-
 export function updateMobs(game, dt) {
   const hero = game.hero;
-  const heroSafe = hero.dead || isInVillage(hero.x, hero.y);
+  const heroSafe = hero.dead || isInVillage(game, hero.x, hero.y);
 
   for (const m of game.mobs) {
     if (m.dead) continue;
@@ -70,7 +47,7 @@ export function updateMobs(game, dt) {
     if (m.attackCooldown > 0) m.attackCooldown -= dt;
     if (m.stun > 0) {
       m.stun -= dt;
-      keepOutOfVillage(m);
+      keepOutOfVillage(game, m);
       continue;
     }
 
@@ -80,14 +57,16 @@ export function updateMobs(game, dt) {
     if (m.state === 'idle' && !heroSafe && dist < m.def.aggro) provokePack(game, m);
     if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > LEASH)) m.state = 'return';
 
+    if (m.state !== 'chase') m.telegraph = null;
     if (m.state === 'chase') {
-      if (m.def.slam && updateSlam(game, m, dist, dt)) continue;
+      if (updateAttacks(game, m, dist, dt)) continue;
       const reach = m.radius + hero.radius + 6;
-      if (dist > reach) {
+      // Chi attacca da lontano si ferma alla sua distanza
+      if (dist > Math.max(reach, m.def.keepRange || 0)) {
         steerToward(game, m, hero.x, hero.y, m.def.speed, dt);
       } else {
         m.angle = Math.atan2(hero.y - m.y, hero.x - m.x);
-        if (m.attackCooldown <= 0) {
+        if (dist <= reach && m.attackCooldown <= 0) {
           m.attackCooldown = m.def.attackRate;
           m.attackAnim = 1;
           damageHero(game, m.def.damage, m);
@@ -110,6 +89,6 @@ export function updateMobs(game, dt) {
     }
 
     separate(game, m);
-    keepOutOfVillage(m);
+    keepOutOfVillage(game, m);
   }
 }

@@ -1,4 +1,4 @@
-import { GOLD_GROWTH } from '../data/config.js';
+import { GOLD_GROWTH, ASH_MARK } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
@@ -7,7 +7,7 @@ import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
 import { onMobKilled } from './QuestSystem.js';
 import { applyBleed } from './CombatEffects.js';
-import { rollHit, levelPenalty } from './DamageSystem.js';
+import { rollHit, levelPenalty, defenseReduction } from './DamageSystem.js';
 import { targetModifiers, getLifesteal, onHit, onKill } from './TalentEffects.js';
 import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
@@ -22,7 +22,8 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
 
 export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc' } = {}) {
   if (m.dead) return 0;
-  dmg = Math.max(1, Math.round(dmg * levelPenalty(m.def.level, game.hero.level).dealt));
+  const armor = m.def.defense ? 1 - defenseReduction(m.def.defense, game.hero.level) : 1;
+  dmg = Math.max(1, Math.round(dmg * armor * levelPenalty(m.def.level, game.hero.level).dealt));
   const dealt = Math.min(dmg, m.hp);
   m.hp -= dmg;
   m.hitFlash = 1;
@@ -104,15 +105,17 @@ function teslaChain(game, source, baseDmg, jumps) {
 }
 
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
-export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1 } = {}) {
+export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m);
-  const bonus = target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
-  const { dmg, isCrit } = rollHit(stats, { mult, bonus, forceCrit, situational: situational * target.situational });
+  const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
+  const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
+  const { dmg, isCrit } = rollHit(stats, { mult, bonus, forceCrit, critBonus, situational: situational * target.situational });
   const bleeding = Boolean(m.bleed);
   if (bleed) applyBleed(m, bleed);
   const dealt = damageMob(game, m, dmg, { isCrit });
+  if (mark) m.ash = ASH_MARK.duration;
   const lifesteal = getLifesteal(game);
   if (lifesteal > 0) healHero(game, dealt * lifesteal);
   onHit(game, m, { isCrit, dealt, bleeding });
@@ -133,6 +136,6 @@ export function arcAttack(game, { range, arc, mult, color, ...hit }) {
   return targets.length;
 }
 
-export function areaAttack(game, x, y, radius, mult) {
-  forEachMobInRadius(game, x, y, radius, (m) => hitMob(game, m, mult));
+export function areaAttack(game, x, y, radius, mult, hit) {
+  forEachMobInRadius(game, x, y, radius, (m) => hitMob(game, m, mult, hit));
 }

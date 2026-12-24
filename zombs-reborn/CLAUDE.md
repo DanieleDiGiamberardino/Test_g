@@ -7,7 +7,7 @@
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
 
 ## Il gioco
-Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zona "Lightshire"), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip a paperdoll con affissi a tier, set, lucchetto, preset e popup Statistiche, Skill a varianti/rune, Enhance degli slot, Talenti a righe 1-su-2 di sole meccaniche, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 30 con Paragon infiniti, Dungeon Mitici a tier (nemici Lv. 30, sblocco al Lv. 25), Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
+Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zone "Lightshire" Lv. 1–7 e "Rovine di Valscura" Lv. 10–24, collegate dal Varco e dal pannello Mappa), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip a paperdoll con affissi a tier, set, lucchetto, preset e popup Statistiche, Skill a varianti/rune, Enhance degli slot, Talenti a righe 1-su-2 di sole meccaniche, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 30 con Paragon infiniti, Dungeon Mitici a tier (nemici Lv. 30, sblocco al Lv. 25), Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
 
 ## Architettura dei moduli (`src/`)
 - `src/core/` — `RNG.js`, `Save.js` (localStorage con backup), `SpatialGrid.js`.
@@ -15,17 +15,17 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`
   - `HeroSystem.js`, `SkillSystem.js`, `SkillEffects.js` (abilità e varianti), `AutoPilot.js`, `CombatSystem.js`, `DamageSystem.js` (formule pure)
-  - `MobAI.js`, `SpawnSystem.js`, `WorldSystem.js`
+  - `MobAI.js`, `MobAttacks.js` (preavvisi a cerchio e cono), `SpawnSystem.js` (scala i nemici per livello), `WorldSystem.js`, `ZoneSystem.js` (zona corrente e viaggio; le zone lasciate restano in `game.zoneState`)
   - `AffixSystem.js` (tiri, qualità e tier derivati dal valore), `PresetSystem.js`
   - `LootSystem.js`, `InventorySystem.js`, `QuestSystem.js`, `RelicSystem.js`
   - `ParagonSystem.js`, `BestiarySystem.js`, `ReforgeSystem.js`
-  - `DungeonSystem.js` (istanza: mette da parte il mondo di Lightshire in `game.dungeon.world`), `DungeonModifiers.js`
+  - `DungeonSystem.js` (istanza: mette da parte il mondo della zona corrente in `game.dungeon.world`), `DungeonModifiers.js`
   - `BonusSystem.js` (somma affissi/set/Risvegli/Stelle/Bestiario, usata da `computeHeroStats`), `CombatEffects.js`
-  - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js`, `TalentEffects.js` (inneschi), `Migration3b.js`
+  - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js`, `TalentEffects.js` (inneschi), `Migration3b.js`, `Migration4.js`
   - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`
-- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `renderUtils.js`.
+- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `renderUtils.js`.
 - `src/systems/` — `Progression.js` (reliquie e trasformazioni).
-- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `dom.js`, `icons.js`, `styles/`.
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `dom.js`, `icons.js`, `styles/`.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
 ## Regole di bilanciamento (numeri in `data/balance.js`)
@@ -33,6 +33,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
 - Danno = Base × (1 + Σ Bonus%) × Skill × Crit × Situazionali: i nuovi bonus percentuali vanno sommati nel bucket, non moltiplicati.
 - Difesa iperbolica `DEF / (DEF + 50 + 15 × livello attaccante)`; penalità di livello oltre +3.
 - I nemici del dungeon partono da `DUNGEON_ENEMIES` (valori di Lv. 1) e si ritarano con le simulazioni in `tests/step3b.test.js`.
+- I nemici di zona sono definiti al Lv. 1 e scalati per livello (`ENEMY_LEVEL_GROWTH`, intervallo `levels` di ogni spawn). TTK e boss di Valscura sono verificati in `tests/step4.test.js`; Lv. 10→25 vale circa 1 ora di AFK.
 
 ## Convenzioni rigorose
 1. **File snelli**: mantieni ogni modulo sotto ~350 righe. Non re-accorpare logica dentro `Game.js`, `Renderer.js` o `main.js`.

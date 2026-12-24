@@ -1,6 +1,6 @@
 import { $, setHtml, show, pct } from './dom.js';
 import { QUEST_CHAIN } from '../data/config.js';
-import { getActiveQuest } from '../game/QuestSystem.js';
+import { getActiveQuest, getQuestDetail, getQuestExit } from '../game/QuestSystem.js';
 import { bestiaryHtml } from './BestiaryTab.js';
 
 const TABS = [{ id: 'quest', label: 'Diario' }, { id: 'bestiary', label: 'Bestiario' }];
@@ -17,17 +17,20 @@ export function renderQuestHud(game) {
   const { index, progress } = game.quest;
 
   show($('quest-tracker'), !game.dungeon);
-  setHtml($('quest-tracker'), `${q.id}|${progress}`, () => `
+  const detail = getQuestDetail(game);
+  const exit = getQuestExit(game);
+  setHtml($('quest-tracker'), `${q.id}|${progress}|${detail}|${exit?.id}`, () => `
     <span class="box-title">QUEST</span>
     <strong>${q.title}</strong>
-    <span class="quest-desc">${q.desc}</span>
+    <span class="quest-desc">${detail}</span>
+    ${exit ? `<span class="quest-desc">➜ ${exit.name}</span>` : ''}
     <div class="bar-track"><div class="bar-fill quest" style="width:${pct(progress, q.count)}"></div></div>
     <span class="quest-count">${progress}/${q.count}</span>`);
 
   show($('quest-panel'), game.panel === 'quest');
   if (game.panel !== 'quest') return;
 
-  const sig = `${activeTab}|${index}|${progress}|${JSON.stringify(game.bestiary)}`;
+  const sig = `${activeTab}|${index}|${progress}|${detail}|${JSON.stringify(game.bestiary)}`;
   setHtml($('quest-panel'), sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="qtab" data-arg="${t.id}">${t.label}</button>`).join('');
     const head = `
@@ -39,7 +42,7 @@ export function renderQuestHud(game) {
       const count = i < index ? item.count : i === index ? progress : 0;
       return `
         <li class="quest-row ${state}">
-          <div><strong>${i + 1}. ${item.title}</strong><span>${item.desc}</span></div>
+          <div><strong>${i + 1}. ${item.title}</strong><span>${i === index ? detail : item.desc}</span></div>
           <span class="quest-count">${state === 'done' ? '✔' : `${count}/${item.count}`}</span>
           <small>${rewardText(item.rewards)}</small>
         </li>`;

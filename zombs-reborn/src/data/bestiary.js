@@ -7,6 +7,10 @@ export const BESTIARY = [
   { id: 'ratkin', name: 'Ratkin', tiers: COMMON_TIERS, bonus: { goldPct: 0.02 }, desc: '+2% Oro' },
   { id: 'wolf', name: 'Lupo', tiers: COMMON_TIERS, bonus: { crit: 0.01 }, desc: '+1% Critico' },
   { id: 'ratkin_king', name: 'Re dei Ratkin', tiers: BOSS_TIERS, bonus: { bossDamage: 0.03 }, desc: '+3% Danno ai Boss' },
+  { id: 'ruin_raider', name: 'Predone delle Rovine', tiers: COMMON_TIERS, bonus: { atkSpeed: 0.01 }, desc: '+1% Velocità d’Attacco' },
+  { id: 'bone_guardian', name: 'Guardiano d’Ossa', tiers: COMMON_TIERS, bonus: { defensePct: 0.01 }, desc: '+1% Difesa' },
+  { id: 'shadow_cultist', name: 'Cultista dell’Ombra', tiers: COMMON_TIERS, bonus: { critDamage: 0.02 }, desc: '+2% Danno Critico' },
+  { id: 'ash_lord', name: 'Signore delle Ceneri', tiers: BOSS_TIERS, bonus: { bossDamage: 0.03 }, desc: '+3% Danno ai Boss' },
   { id: 'mythic_boss', name: 'Boss Mitico', tiers: BOSS_TIERS, bonus: { dropRate: 0.02 }, desc: '+2% Drop' },
 ];
 

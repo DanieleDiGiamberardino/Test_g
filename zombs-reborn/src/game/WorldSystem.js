@@ -1,4 +1,5 @@
-import { WORLD_SIZE, ZONE, DUNGEON } from '../data/config.js';
+import { WORLD_SIZE, DUNGEON } from '../data/config.js';
+import { getZone } from './ZoneSystem.js';
 import { RNG } from '../core/RNG.js';
 import { MAX_ENTITY_PAD } from './gameUtils.js';
 
@@ -10,40 +11,46 @@ function distToSegment(px, py, [ax, ay], [bx, by]) {
 }
 
 // Alberi e rocce non nascono su villaggio, strade e aree di spawn
-function isReserved(x, y, radius) {
-  const v = ZONE.village;
+function isReserved(zone, x, y, radius) {
+  const v = zone.village;
   if (Math.hypot(x - v.x, y - v.y) < v.radius + radius + 30) return true;
-  for (const road of ZONE.roads) {
+  for (const road of zone.roads) {
     for (let i = 1; i < road.length; i++) {
       if (distToSegment(x, y, road[i - 1], road[i]) < radius + 60) return true;
     }
   }
-  return ZONE.spawns.some((s) => Math.hypot(x - s.x, y - s.y) < s.radius * 0.8 + radius);
+  return zone.spawns.some((s) => Math.hypot(x - s.x, y - s.y) < s.radius * 0.8 + radius);
 }
 
 export function generateWorld(game) {
-  const rng = new RNG(game.worldSeed).fork('world');
+  const zone = getZone(game);
+  const rng = new RNG(game.worldSeed).fork(zone.rngKey);
+  const [tall, low] = zone.nodeTypes;
   game.nodes = [];
 
-  for (let i = 0; i < ZONE.treeCount; i++) {
-    const type = rng.next() < ZONE.treeRatio ? 'tree' : 'stone';
-    const radius = type === 'tree' ? 32 + rng.next() * 10 : 28 + rng.next() * 10;
+  for (let i = 0; i < zone.treeCount; i++) {
+    const type = rng.next() < zone.treeRatio ? tall : low;
+    const radius = type === tall ? 32 + rng.next() * 10 : 28 + rng.next() * 10;
 
     for (let tries = 0; tries < 28; tries++) {
       const x = 100 + rng.next() * (WORLD_SIZE - 200);
       const y = 100 + rng.next() * (WORLD_SIZE - 200);
-      if (isReserved(x, y, radius)) continue;
+      if (isReserved(zone, x, y, radius)) continue;
       if (game.nodes.some((n) => Math.hypot(x - n.x, y - n.y) < radius + n.radius + 70)) continue;
       game.nodes.push({ type, x, y, radius, seed: rng.next() * Math.PI * 2 });
       break;
     }
   }
 
+  // I sentieri si liberano dopo, per non spostare gli altri ostacoli
+  const onTrail = (n) => zone.trails.some((t) => t.some((p, i) => i > 0 && distToSegment(n.x, n.y, t[i - 1], p) < n.radius + 60));
+  game.nodes = game.nodes.filter((n) => !onTrail(n));
   game.nodeGrid.rebuild(game.nodes);
 }
 
-export function isInVillage(x, y, pad = 0) {
-  const v = ZONE.village;
+// Area sicura della zona corrente (villaggio o accampamento)
+export function isInVillage(game, x, y, pad = 0) {
+  const v = getZone(game).village;
   const r = v.radius + pad;
   return (x - v.x) ** 2 + (y - v.y) ** 2 < r * r;
 }

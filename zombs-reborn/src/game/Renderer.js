@@ -2,7 +2,7 @@ import { WORLD_SIZE } from '../data/config.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
-import { drawNpcs, drawPortal, drawMoveMarker } from './render/VillageRenderer.js';
+import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawFloatingTexts, drawTelegraphs } from './render/EffectsRenderer.js';
@@ -67,7 +67,7 @@ export class Renderer {
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
     if (!game.dungeon) {
-      drawPortal(ctx, now);
+      drawPortals(ctx, game, now);
       drawNpcs(ctx, game, now);
     }
     for (const m of game.mobs) {

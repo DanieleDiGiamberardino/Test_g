@@ -1,4 +1,4 @@
-import { HERO, SKILLS, ITEM_SLOTS, ZONE, STARTER_ITEM } from '../data/config.js';
+import { HERO, SKILLS, ITEM_SLOTS, ZONES, STARTER_ITEM, getChapter } from '../data/config.js';
 import { RNG } from '../core/RNG.js';
 import { createAutoState } from './AutoPilot.js';
 import { createItem } from './LootSystem.js';
@@ -30,6 +30,9 @@ export function initState(game, seed = null) {
   game.bestiary = {};
   game.bestTier = 0;
   game.dungeon = null;
+  game.currentZone = 'lightshire';
+  game.zoneState = {};
+  game.chapter = getChapter(ZONES.lightshire.chapterId);
   game.toasts = [];
   game.autoSalvage = { common: false, uncommon: false };
   game.presets = createPresets();
@@ -46,8 +49,8 @@ export function initState(game, seed = null) {
   game.prog.reset();
 
   game.hero = {
-    x: ZONE.village.x,
-    y: ZONE.village.y,
+    x: ZONES.lightshire.village.x,
+    y: ZONES.lightshire.village.y,
     radius: HERO.radius,
     angle: -Math.PI / 2,
     level: 1,

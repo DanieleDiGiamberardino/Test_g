@@ -1,6 +1,20 @@
-import { ZONE, ENEMY_TYPES } from '../data/config.js';
+import { ENEMY_TYPES, ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH } from '../data/config.js';
+import { createAttackTimers } from './MobAttacks.js';
+import { getZone } from './ZoneSystem.js';
 import { swapPop } from './gameUtils.js';
 import { spawnParticles } from './Effects.js';
+
+export function scaleToLevel(base, level) {
+  const power = ENEMY_LEVEL_GROWTH ** (level - 1);
+  return {
+    ...base,
+    level,
+    hp: Math.round(base.hp * power),
+    damage: Math.round(base.damage * power),
+    defense: Math.round((base.defense || 0) * power),
+    xp: Math.round(base.xp * ENEMY_XP_GROWTH ** (level - 1)),
+  };
+}
 
 export function createMob(def, pack, x, y) {
   return {
@@ -17,8 +31,8 @@ export function createMob(def, pack, x, y) {
     wanderY: y,
     attackCooldown: 0.5,
     attackAnim: 0,
-    slamCooldown: def.slam ? def.slam.cooldown : 0,
-    slamWindup: 0,
+    timers: createAttackTimers(def),
+    telegraph: null,
     hitFlash: 0,
     flankSign: Math.random() < 0.5 ? -1 : 1,
     dead: false,
@@ -27,8 +41,12 @@ export function createMob(def, pack, x, y) {
 
 function spawnPack(game, pack) {
   const { spawn } = pack;
-  const def = ENEMY_TYPES[spawn.type];
   for (let i = 0; i < spawn.packSize; i++) {
+    let def = ENEMY_TYPES[spawn.type];
+    if (spawn.levels) {
+      const [lo, hi] = spawn.levels;
+      def = scaleToLevel(def, lo + Math.floor(Math.random() * (hi - lo + 1)));
+    }
     const spread = def.isBoss ? 0 : 45;
     const mob = createMob(def, pack, pack.x + (Math.random() - 0.5) * spread * 2, pack.y + (Math.random() - 0.5) * spread * 2);
     pack.alive += 1;
@@ -39,7 +57,7 @@ function spawnPack(game, pack) {
 export function initSpawns(game) {
   game.mobs = [];
   game.packs = [];
-  for (const spawn of ZONE.spawns) {
+  for (const spawn of getZone(game).spawns) {
     for (let i = 0; i < spawn.packs; i++) {
       const a = (i / spawn.packs) * Math.PI * 2 + 0.7;
       const r = spawn.packs > 1 ? spawn.radius * 0.65 : 0;

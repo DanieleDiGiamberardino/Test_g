@@ -39,6 +39,21 @@ export const CHAPTERS = [
       stoneOuter: '#474354', stoneInner: '#6b657d', stoneStroke: '#17151f',
     },
   },
+  {
+    id: 5,
+    name: 'Rovine di Valscura',
+    accent: '#fb923c',
+    theme: {
+      ground: '#3f4a44', border: 'rgba(12, 10, 20, 0.75)',
+      minimapBg: '#27302c', treeOuter: '#2f4a38', treeInner: '#3f6249', treeStroke: '#16241b',
+      stoneOuter: '#6b6f76', stoneInner: '#9aa0a6', stoneStroke: '#23252b',
+      patches: ['rgba(20, 24, 30, 0.22)', 'rgba(77, 124, 90, 0.16)'],
+      blades: ['rgba(20, 40, 30, 0.45)', 'rgba(120, 150, 110, 0.3)'],
+      flowers: ['#a78bfa', '#94a3b8'],
+      road: ['#4b4a52', '#77747c'], camp: 'rgba(120, 100, 80, 0.55)', moss: '#4d7c5a',
+      spawn: 'rgba(16, 12, 28, 0.45)',
+    },
+  },
 ];
 
 export function getChapter(id) {

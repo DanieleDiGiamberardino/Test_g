@@ -103,6 +103,12 @@ export const SKILL_EFFECTS = {
       hero.shield = Math.max(hero.shield, Math.round(hero.stats.maxHp * variant.shieldPct * power));
       hero.shieldTime = def.duration;
     }
+    // Set delle Ceneri: le altre ricariche scendono
+    if (hero.stats.cryRefund) {
+      for (const id of Object.keys(game.skillCd)) {
+        if (id !== def.id) game.skillCd[id] = Math.max(0, game.skillCd[id] - hero.stats.cryRefund);
+      }
+    }
     addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45);
     addFloatingText(game, hero.x, hero.y - 44, 'GRIDO DI GUERRA!', '#fbbf24');
     game.sound.playHeal();
@@ -112,13 +118,14 @@ export const SKILL_EFFECTS = {
 
 // Fine della Carica: urto, poi gli effetti della variante
 export function chargeImpact(game, { mult, variant, power }) {
-  const { x, y } = game.hero;
-  areaAttack(game, x, y, CHARGE_IMPACT.radius, mult);
+  const { x, y, stats } = game.hero;
+  const hit = { bonus: stats.chargeDamage, mark: stats.ashMark };
+  areaAttack(game, x, y, CHARGE_IMPACT.radius, mult, hit);
   if (variant.stun) forEachMobInRadius(game, x, y, variant.stunRadius, (m) => applyStun(m, variant.stun));
   if (variant.explodeMult) {
     addRing(game, x, y, variant.explodeRadius, '#c084fc');
     game.sound.playExplosion();
-    areaAttack(game, x, y, variant.explodeRadius, variant.explodeMult * power);
+    areaAttack(game, x, y, variant.explodeRadius, variant.explodeMult * power, hit);
   }
   onChargeEnd(game);
 }

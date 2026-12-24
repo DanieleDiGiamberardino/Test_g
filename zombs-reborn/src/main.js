@@ -20,6 +20,7 @@ import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/RelicSystem.
 import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
+import { travelTo } from './game/ZoneSystem.js';
 import { enterDungeon, abandonDungeon } from './game/DungeonSystem.js';
 import { selectDungeonTier } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
@@ -96,6 +97,8 @@ const ACTIONS = {
   rdiscard: (uid) => resolveReforge(game, Number(uid), false),
   qtab: (id) => { selectQuestTab(id); game.emitHud(); },
   dungeon: () => game.setPanel('dungeon'),
+  map: () => game.setPanel('map'),
+  travel: (id) => travelTo(game, id),
   dtier: (tier) => { selectDungeonTier(Number(tier)); game.emitHud(); },
   denter: (tier) => enterDungeon(game, Number(tier)),
   dquit: () => abandonDungeon(game),

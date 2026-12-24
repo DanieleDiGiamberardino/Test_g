@@ -27,6 +27,14 @@ export function drawAmbientWeather(ctx, weatherMotes, chId, w, h, now) {
       ctx.beginPath();
       ctx.arc(px, py, m.size, 0, Math.PI * 2);
       ctx.fill();
+    } else if (chId === 5) {
+      // Cenere che scende piano, con qualche brace
+      px = ((m.x * w + Math.sin(now + m.phase) * 26) % w + w) % w;
+      py = ((m.y * h + now * 24 * m.speed) % h + h) % h;
+      ctx.fillStyle = i % 5 === 0 ? 'rgba(251, 146, 60, 0.55)' : 'rgba(203, 213, 225, 0.28)';
+      ctx.beginPath();
+      ctx.arc(px, py, m.size * 0.8, 0, Math.PI * 2);
+      ctx.fill();
     } else {
       px = ((m.x * w + Math.sin(now * 2 + m.phase) * 20) % w + w) % w;
       py = ((m.y * h - now * 42 * m.speed) % h + h) % h;

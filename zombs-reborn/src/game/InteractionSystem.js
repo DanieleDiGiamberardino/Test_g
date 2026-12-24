@@ -1,4 +1,5 @@
-import { ZONE } from '../data/config.js';
+import { ZONES } from '../data/config.js';
+import { getZone, canTravel, travelTo } from './ZoneSystem.js';
 import { holdAuto } from './AutoPilot.js';
 import { canCollect } from './LootSystem.js';
 import { addFloatingText } from './Effects.js';
@@ -20,8 +21,11 @@ function findTarget(game, x, y) {
   const drop = game.drops.find((d) => near(d, DROP_PICK_RADIUS));
   if (drop) return { kind: 'drop', target: drop };
   if (game.dungeon) return null;
-  if (near(ZONE.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: ZONE.portal };
-  const npc = ZONE.npcs.find((n) => near(n, NPC_PICK_RADIUS));
+  const zone = getZone(game);
+  if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
+  const exit = zone.exits.find((e) => near(e, PORTAL_PICK_RADIUS));
+  if (exit) return { kind: 'exit', target: exit };
+  const npc = zone.npcs.find((n) => near(n, NPC_PICK_RADIUS));
   return npc ? { kind: 'npc', target: npc } : null;
 }
 
@@ -30,6 +34,11 @@ function interact(game, npc) {
   addFloatingText(game, npc.x, npc.y - 40, line, '#fde68a', 2.8);
   if (npc.questGiver) game.panel = 'quest';
   game.emitHud();
+}
+
+function useExit(game, exit) {
+  if (canTravel(game, exit.to)) travelTo(game, exit.to, { viaGate: true });
+  else addFloatingText(game, exit.x, exit.y + 50, ZONES[exit.to].unlock.hint, '#fca5a5', 2.8);
 }
 
 // Clic sul mondo (coordinate di gioco). Sul terreno vuoto non succede nulla.
@@ -72,7 +81,8 @@ export function updateOrder(game) {
     if (kind === 'portal') {
       game.panel = 'dungeon';
       game.emitHud();
-    } else interact(game, target);
+    } else if (kind === 'exit') useExit(game, target);
+    else interact(game, target);
     return;
   }
   hero.moveTarget = { x: target.x, y: target.y };

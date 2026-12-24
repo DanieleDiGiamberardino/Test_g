@@ -115,7 +115,7 @@ test('Bestiario: bonus a ogni soglia, maestria e toast', () => {
     }
     assert.equal(stars, 5);
   }
-  assert.ok(Math.abs(game.hero.stats.hpPct - 0.04) < 1e-9);
+  assert.ok(Math.abs(game.hero.stats.hpPct - config.BESTIARY.length * config.BESTIARY_MASTERY.bonus.hpPct) < 1e-9);
 });
 
 test('il Magic Find rende più frequenti le rarità alte', () => {

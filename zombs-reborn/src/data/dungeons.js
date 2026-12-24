@@ -14,7 +14,6 @@ export const DUNGEON = {
   level: 30,
   unlockLevel: 25,
   dangerBelow: 30, // sotto questo livello il pannello avvisa del pericolo
-  levelGrowth: 1.12, // crescita di HP e danno per livello, a partire dai valori di DUNGEON_ENEMIES
   scaling: { hpGrowth: 1.22, dmgGrowth: 1.15, xpGrowth: 1.08 },
   secondModifierTier: 5,
 };
@@ -47,7 +46,7 @@ export const DUNGEON_REWARDS = {
   items: 2,
   // Pesi delle rarità: Epici e Leggendari salgono con il tier
   weights: (tier) => ({ rare: 60, epic: 30 + 4 * tier, legendary: 8 + 2 * tier }),
-  setId: 'ratkin_king',
+  setIds: ['ratkin_king', 'ashen'],
   setChance: (tier) => Math.min(0.6, 0.2 + 0.02 * tier),
   minItemLevel: 7,
 };

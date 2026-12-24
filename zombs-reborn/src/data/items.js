@@ -88,6 +88,10 @@ export const ITEM_LORE = {
   'Manto del Re dei Ratkin': 'Cucito con stendardi rubati ai villaggi. Puzza ancora di cantina.',
   'Brache del Re dei Ratkin': 'Larghe e piene di tasche, perché un re non lascia mai il formaggio incustodito.',
   'Zampe del Re dei Ratkin': 'Calzature silenziose come chi ha passato la vita a sgattaiolare nei granai.',
+  'Elmo delle Ceneri': 'La visiera è ancora tiepida. Chi l’ha portato guardava Valscura bruciare.',
+  'Corazza delle Ceneri': 'Piastre fuse insieme da un incendio che nessuna pioggia è riuscita a spegnere.',
+  'Gambali delle Ceneri': 'A ogni passo perdono un velo di polvere grigia, ma non si assottigliano mai.',
+  'Calzari delle Ceneri': 'Lasciano impronte che fumano: nelle Rovine tutti sanno cosa significa.',
 };
 
 export const ITEM_SETS = {
@@ -104,6 +108,21 @@ export const ITEM_SETS = {
     bonuses: [
       { count: 2, desc: 'Fendente fa sempre sanguinare e le tue emorragie infliggono +50% danni.', effects: { cleaveBleed: true, bleedBonus: 0.5 } },
       { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Con Vortice: attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
+    ],
+  },
+  ashen: {
+    id: 'ashen',
+    name: 'Set delle Ceneri',
+    rarity: 'legendary',
+    pieces: {
+      helm: 'Elmo delle Ceneri',
+      armor: 'Corazza delle Ceneri',
+      pants: 'Gambali delle Ceneri',
+      boots: 'Calzari delle Ceneri',
+    },
+    bonuses: [
+      { count: 2, desc: 'Carica infligge +35% danni e Incenerisce per 4s: +15% Critico contro i colpiti.', effects: { chargeDamage: 0.35, ashMark: true } },
+      { count: 4, desc: 'Il Grido toglie 2s alle ricariche attive e dà +35% Danno Critico finché dura.', effects: { cryRefund: 2, cryCritDamage: 0.35 } },
     ],
   },
 };

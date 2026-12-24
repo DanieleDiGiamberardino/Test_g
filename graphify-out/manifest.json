@@ -1,14 +1,14 @@
 {
   "zombs-reborn/.claude/settings.json": {
-    "mtime": 1798105163.5003185,
-    "seen": 1798123296.3834815,
+    "mtime": 1798126924.9829576,
+    "seen": 1798126930.0716908,
     "ast_hash": "843cdc50578d37aa2724c99fc45ba71d",
     "semantic_hash": ""
   },
   "zombs-reborn/package.json": {
-    "mtime": 1798109850.8026657,
-    "seen": 1798123296.3834927,
-    "ast_hash": "0a3672b7183e3cddd41f6f0a333f368a",
+    "mtime": 1798126924.9884646,
+    "seen": 1798126930.0716994,
+    "ast_hash": "fe7d23ab784aea4a82ca0caf1d3ddfe8",
     "semantic_hash": ""
   },
   "zombs-reborn/src/core/RNG.js": {
@@ -18,9 +18,9 @@
     "semantic_hash": ""
   },
   "zombs-reborn/src/core/Save.js": {
-    "mtime": 1798111438.8581088,
-    "seen": 1798123296.3835015,
-    "ast_hash": "91f1cee93e8b0a5d3abd398cbcf8b37a",
+    "mtime": 1798126924.9923873,
+    "seen": 1798126930.0717094,
+    "ast_hash": "9045bd994c2bbeddeb9dac31cb48ffd1",
     "semantic_hash": ""
   },
   "zombs-reborn/src/core/SpatialGrid.js": {
@@ -30,351 +30,351 @@
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/balance.js": {
-    "mtime": 1798123917.120576,
-    "seen": 1798124275.0788648,
-    "ast_hash": "17967b6736d7cef450e0f971c93589de",
+    "mtime": 1798128366.9720132,
+    "seen": 1798128761.2272642,
+    "ast_hash": "f396b7666df88362ebf4fdc86902b3fc",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/bestiary.js": {
-    "mtime": 1798111438.4885945,
-    "seen": 1798123296.38351,
-    "ast_hash": "34f8a3eff22967167abae17b6d3d055e",
+    "mtime": 1798128406.6979296,
+    "seen": 1798128761.2272658,
+    "ast_hash": "59af261bf69d43d5f26477784788183a",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/chapters.js": {
-    "mtime": 1798106853.9702353,
-    "seen": 1798123296.3835123,
-    "ast_hash": "aa7f9854b52cf7af884dc921bbac0baa",
+    "mtime": 1798128462.627865,
+    "seen": 1798128761.227267,
+    "ast_hash": "049e59ccd36ec7e26c985c2f867ead60",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/config.js": {
-    "mtime": 1798121336.793652,
-    "seen": 1798123296.3835144,
-    "ast_hash": "34a394c93218243c2a66f9e59fd8b724",
+    "mtime": 1798126924.9969044,
+    "seen": 1798126930.0717213,
+    "ast_hash": "76a5bff2bee48fa4778631b0290f7bb9",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/dungeons.js": {
-    "mtime": 1798124162.8398962,
-    "seen": 1798124275.0788784,
-    "ast_hash": "f3c0c39e903423626caf2ad382732bb4",
+    "mtime": 1798128367.0682762,
+    "seen": 1798128761.2272692,
+    "ast_hash": "a3077b73b6e27514d180dd7b23e09f76",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/enemies.js": {
-    "mtime": 1798109678.1676376,
-    "seen": 1798123296.3835182,
-    "ast_hash": "19a44c93968794ab392c1029e227aaf7",
+    "mtime": 1798128625.8224082,
+    "seen": 1798128761.22727,
+    "ast_hash": "d659231518b0e4a9d63ea17c060f3c56",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/enhance.js": {
-    "mtime": 1798123917.1517072,
-    "seen": 1798124275.0788844,
-    "ast_hash": "908fac8214368d83521ec304f8f5e5b5",
+    "mtime": 1798126924.9989066,
+    "seen": 1798126930.0717266,
+    "ast_hash": "ebfe543338826572c04458f58aaa8292",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/hero.js": {
-    "mtime": 1798111438.6670072,
-    "seen": 1798123296.3835223,
-    "ast_hash": "b5d513eda99249b95665aea3d7fc9227",
+    "mtime": 1798126925.0000105,
+    "seen": 1798126930.071729,
+    "ast_hash": "424762d23866168be14d41495d7f9af8",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/items.js": {
-    "mtime": 1798123989.3839712,
-    "seen": 1798124275.07889,
-    "ast_hash": "52e60d42e654132db7d18dda5719044b",
+    "mtime": 1798128366.9835055,
+    "seen": 1798128761.2272732,
+    "ast_hash": "1596f5c1519a2d1691fdffb54941d4f3",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/paragon.js": {
-    "mtime": 1798111438.4451478,
-    "seen": 1798123296.3835258,
-    "ast_hash": "32c452a5f90125c298e202f23de1a2a9",
+    "mtime": 1798126925.0055153,
+    "seen": 1798126930.071732,
+    "ast_hash": "4b452490a3aaa69c4f7aebc5d509bbd1",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/quests.js": {
-    "mtime": 1798106854.312814,
-    "seen": 1798123296.3835278,
-    "ast_hash": "b2b105454900442259299666207af4d4",
+    "mtime": 1798128406.6979296,
+    "seen": 1798128761.2272754,
+    "ast_hash": "e63ddd357a5bf82ee20029fe2d3dc338",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/reforge.js": {
-    "mtime": 1798111438.5227113,
-    "seen": 1798123296.3835294,
-    "ast_hash": "038a2dfc65b9da7c742abd16c0491295",
+    "mtime": 1798126925.007521,
+    "seen": 1798126930.0717354,
+    "ast_hash": "2a69d27c547c399190fe771020826984",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/relics.js": {
-    "mtime": 1798123917.2024028,
-    "seen": 1798124275.0789015,
-    "ast_hash": "10f13e1db225a1caf45d56ad5e05849d",
+    "mtime": 1798126925.009521,
+    "seen": 1798126930.071737,
+    "ast_hash": "8797c946aa33a7f6084abdb32eaae938",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/skills.js": {
-    "mtime": 1798123988.3242066,
-    "seen": 1798124275.0789042,
-    "ast_hash": "bf0816d17bd4ba0f615b0975661013e9",
+    "mtime": 1798126925.010521,
+    "seen": 1798126930.071739,
+    "ast_hash": "d2df38ae28d1780c67f58152565f7eab",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/statInfo.js": {
-    "mtime": 1798124061.8124657,
-    "seen": 1798124275.0789065,
-    "ast_hash": "5cb9cf271ff815d94e28aee76b4b68f1",
+    "mtime": 1798126925.0130284,
+    "seen": 1798126930.0717406,
+    "ast_hash": "394bf1045ac85126b02ef2c41dcc505c",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/talents.js": {
-    "mtime": 1798123988.3864586,
-    "seen": 1798124275.0789092,
-    "ast_hash": "6f0323fbf1a4f1c7b6d9def136b5f6f7",
+    "mtime": 1798126925.0151205,
+    "seen": 1798126930.0717423,
+    "ast_hash": "d1e247e672a3837dd0346b2eecb2b618",
     "semantic_hash": ""
   },
   "zombs-reborn/src/data/zones.js": {
-    "mtime": 1798111438.6680062,
-    "seen": 1798123296.3835387,
-    "ast_hash": "f47f775f9fe1aeb36b97f7e18e20ab8a",
+    "mtime": 1798128308.8102942,
+    "seen": 1798128761.2272823,
+    "ast_hash": "63e937154733b81c643262f7576f1efa",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/AffixSystem.js": {
-    "mtime": 1798121509.2238252,
-    "seen": 1798123296.3835423,
-    "ast_hash": "0b7f098d92d963bd5db89160ac45e898",
+    "mtime": 1798126925.0171335,
+    "seen": 1798126930.0717454,
+    "ast_hash": "edfed518f62c6153528630b8fa27009d",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/AutoPilot.js": {
-    "mtime": 1798111439.4131854,
-    "seen": 1798123296.383544,
-    "ast_hash": "9250d4560c5dde3ab5369023d9507a04",
+    "mtime": 1798128346.9538095,
+    "seen": 1798128761.2272842,
+    "ast_hash": "867eafe00fee66ef4bcef1c771bdeb78",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/BestiarySystem.js": {
-    "mtime": 1798111439.5300348,
-    "seen": 1798123296.3835456,
-    "ast_hash": "38b4e8130451c58fd7f08bd420a4761b",
+    "mtime": 1798126925.0191355,
+    "seen": 1798126930.0717483,
+    "ast_hash": "1f89d37e023795ec4fef306c013385de",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/BonusSystem.js": {
-    "mtime": 1798123989.355855,
-    "seen": 1798124275.0789227,
-    "ast_hash": "f645a4e4a1604485b9fdc8ffe6d501b3",
+    "mtime": 1798128366.9835055,
+    "seen": 1798128761.2272863,
+    "ast_hash": "05729bf39654dae1cd6b7b6e47bed84f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/CombatEffects.js": {
-    "mtime": 1798123989.2233117,
-    "seen": 1798124275.0789254,
-    "ast_hash": "2ea39700663de8ebf2042c69fd9852f2",
+    "mtime": 1798128367.0384932,
+    "seen": 1798128761.2272878,
+    "ast_hash": "3595113424f2b1aae5d0603e43f8456c",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/CombatSystem.js": {
-    "mtime": 1798123989.1218712,
-    "seen": 1798124275.0789275,
-    "ast_hash": "5669622854f3090fad3d52c17a10add7",
+    "mtime": 1798128367.0384932,
+    "seen": 1798128761.2272887,
+    "ast_hash": "200a51e3dcfa6365252b3069f9229704",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/DungeonModifiers.js": {
-    "mtime": 1798111439.614229,
-    "seen": 1798123296.3835523,
-    "ast_hash": "6bcac9b2049b1e87284204fded282f61",
+    "mtime": 1798126925.0259795,
+    "seen": 1798126930.0717568,
+    "ast_hash": "e1a441ef147c8f5f175c3f8915bdd8e1",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/DungeonSystem.js": {
-    "mtime": 1798124036.4506564,
-    "seen": 1798124275.0789366,
-    "ast_hash": "d8c7a2eb6385a93c3107040a7a69884c",
+    "mtime": 1798128367.080774,
+    "seen": 1798128761.227292,
+    "ast_hash": "a6cf7f0a5deff09a100584d2830eef72",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/Effects.js": {
-    "mtime": 1798109759.404022,
-    "seen": 1798123296.3835557,
-    "ast_hash": "b6f57c4b140131390bd80240b0a7f17d",
+    "mtime": 1798126925.026982,
+    "seen": 1798126930.0717597,
+    "ast_hash": "4261ba0982f26d2a7d70e4d518e798f9",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/EnhanceSystem.js": {
-    "mtime": 1798109758.39918,
-    "seen": 1798123296.3835573,
-    "ast_hash": "c645d250706cb6aeafeedf22c6ee84f9",
+    "mtime": 1798126925.0279822,
+    "seen": 1798126930.0717614,
+    "ast_hash": "9ea21b0ba3e10eb1aad9fc0421011670",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/Game.js": {
-    "mtime": 1798121384.1184547,
-    "seen": 1798123296.3835595,
-    "ast_hash": "a2d333dc2597d09dfc713a20548dac06",
+    "mtime": 1798128406.7983754,
+    "seen": 1798128761.2272952,
+    "ast_hash": "579abe5e1897212f5da582acad423d4d",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/GameState.js": {
-    "mtime": 1798124036.1476307,
-    "seen": 1798124275.0789473,
-    "ast_hash": "473f704c065b34743ac8e9fb1973a407",
+    "mtime": 1798128309.409629,
+    "seen": 1798128761.2272964,
+    "ast_hash": "74712c22891a8da78af003819840fc24",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/HeroSystem.js": {
-    "mtime": 1798123989.8950539,
-    "seen": 1798124275.07895,
-    "ast_hash": "2be88b2af64b98b508f356e84384236f",
+    "mtime": 1798128406.7768717,
+    "seen": 1798128761.2272973,
+    "ast_hash": "2be42fc8b3e39e61f578f89bdbdafab0",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/InputSystem.js": {
-    "mtime": 1798121384.1184547,
-    "seen": 1798123296.3835647,
-    "ast_hash": "a9a7648048b6545f70c17d0b4f8f3605",
+    "mtime": 1798128462.9665556,
+    "seen": 1798128761.2272983,
+    "ast_hash": "79efacb9ca89a2e853a16118df424e26",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/InteractionSystem.js": {
-    "mtime": 1798111439.4489555,
-    "seen": 1798123296.383567,
-    "ast_hash": "c51f2da50ca31240000efde357f22dda",
+    "mtime": 1798128309.3318326,
+    "seen": 1798128761.2272992,
+    "ast_hash": "d773e2b0c672a4e6354076ca7b231513",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/InventorySystem.js": {
-    "mtime": 1798121384.0781846,
-    "seen": 1798123296.3835685,
+    "mtime": 1798126925.0364895,
+    "seen": 1798126930.0717714,
     "ast_hash": "212f2b71d27baf6954015caecc3f545d",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/LootSystem.js": {
-    "mtime": 1798121384.093346,
-    "seen": 1798123296.3835702,
-    "ast_hash": "9f309583402b23a8be9703b20d44aed7",
+    "mtime": 1798126925.0374928,
+    "seen": 1798126930.0717726,
+    "ast_hash": "ab40ccaa6fa04141ae9450819e8f597b",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/MobAI.js": {
-    "mtime": 1798111439.3217402,
-    "seen": 1798123296.3835719,
-    "ast_hash": "458fabff887916192f922a8f1a3a1c64",
+    "mtime": 1798128346.893024,
+    "seen": 1798128761.2273057,
+    "ast_hash": "06be39169771721f40f8819ecf7dbc2d",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/OfflineSystem.js": {
-    "mtime": 1798111439.1220727,
-    "seen": 1798123296.3835735,
-    "ast_hash": "d7a7b5030d7f684d00aac0b6a5c8df5e",
+    "mtime": 1798126925.040492,
+    "seen": 1798126930.0717773,
+    "ast_hash": "844f21ec3beb5d88270d5b57b2265ea2",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/ParagonSystem.js": {
-    "mtime": 1798111439.4920058,
-    "seen": 1798123296.3835752,
-    "ast_hash": "3be4b4559c02beb8b6e963e117c458d0",
+    "mtime": 1798126925.0419948,
+    "seen": 1798126930.071779,
+    "ast_hash": "7d4243bf5210af9275fbc74a0e5e16f3",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/PresetSystem.js": {
-    "mtime": 1798121384.2410743,
-    "seen": 1798123296.383577,
-    "ast_hash": "7b27197bce6b7e70b3c8cc7d89319a77",
+    "mtime": 1798126925.0429993,
+    "seen": 1798126930.0717807,
+    "ast_hash": "381c5229badac0b2741b4f48e28c964c",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/QuestSystem.js": {
-    "mtime": 1798109765.5036218,
-    "seen": 1798123296.3835795,
-    "ast_hash": "c7acc725e47b4b6bab3778d9fe47c4f9",
+    "mtime": 1798128576.9339037,
+    "seen": 1798128761.2273111,
+    "ast_hash": "8c8215df1676c3db6d87e72f7c6fee92",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/ReforgeSystem.js": {
-    "mtime": 1798121384.093346,
-    "seen": 1798123296.3835812,
-    "ast_hash": "32c2a7bfcf62a9961e9dfb2d383ef14c",
+    "mtime": 1798126925.0455012,
+    "seen": 1798126930.0717838,
+    "ast_hash": "29e7f16968d2caa61f5299cc8650f170",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/RelicSystem.js": {
-    "mtime": 1798109677.9501362,
-    "seen": 1798123296.383583,
-    "ast_hash": "d66f5f38612e10f35e4eef5555ee008d",
+    "mtime": 1798126925.0465038,
+    "seen": 1798126930.071785,
+    "ast_hash": "aa64e8fc9743664c82c536fdcb0300bd",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/Renderer.js": {
-    "mtime": 1798111573.1784973,
-    "seen": 1798123296.3835845,
-    "ast_hash": "3b9da87caaa03dec42e44ad1c8137553",
+    "mtime": 1798128462.870501,
+    "seen": 1798128761.2273142,
+    "ast_hash": "251967c4d4e70193ddefc6cfecd22092",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/SaveSystem.js": {
-    "mtime": 1798124036.2818506,
-    "seen": 1798124275.0789893,
-    "ast_hash": "f836be9ad8a06f061dfa27ec8b690f3e",
+    "mtime": 1798128406.8078675,
+    "seen": 1798128761.2273152,
+    "ast_hash": "a3b7de4470cda1fa03d021272b9455e3",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/SkillSystem.js": {
-    "mtime": 1798123988.6739328,
-    "seen": 1798124275.0789948,
-    "ast_hash": "e79ca1ab5ce4bea8687b921abbbea420",
+    "mtime": 1798126925.0517454,
+    "seen": 1798126930.0717914,
+    "ast_hash": "93fa63020ad77f81af1e2ee045327005",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/Sound.js": {
-    "mtime": 1798106855.4404778,
-    "seen": 1798123296.3835897,
-    "ast_hash": "1f57b27d81d129caa0e80fd2d927bc17",
+    "mtime": 1798126925.0537484,
+    "seen": 1798126930.0717928,
+    "ast_hash": "fcf9c4323b54cdeda0a077e7f46f1eff",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/SoundFx.js": {
-    "mtime": 1798109759.7204554,
-    "seen": 1798123296.3835912,
-    "ast_hash": "2a5a15cb6d7c8047446f0dbd35472be0",
+    "mtime": 1798126925.0547507,
+    "seen": 1798126930.0717945,
+    "ast_hash": "3157f1d8ce0dc7fec1d6beadcaa25bb9",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/SpawnSystem.js": {
-    "mtime": 1798111459.9667008,
-    "seen": 1798123296.3835926,
-    "ast_hash": "66d5a623770627dfbe11b1a6f6834855",
+    "mtime": 1798128346.882793,
+    "seen": 1798128761.2273207,
+    "ast_hash": "cd42d93dc31f7f0ef50c20387de37687",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/TalentSystem.js": {
-    "mtime": 1798123988.4504156,
-    "seen": 1798124275.0790074,
-    "ast_hash": "eef1e303b3e7e905ecd757a0471ad589",
+    "mtime": 1798126925.0577128,
+    "seen": 1798126930.0718033,
+    "ast_hash": "756bb36daa5a1d2e7a6932ba9200f8a2",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/WorldSystem.js": {
-    "mtime": 1798111439.3763287,
-    "seen": 1798123296.383596,
-    "ast_hash": "d15978d73df0a25d9e29a749c1e55b74",
+    "mtime": 1798128309.0599678,
+    "seen": 1798128761.227324,
+    "ast_hash": "4d440393874bcd09ac175c1332ec2a48",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/gameUtils.js": {
-    "mtime": 1798106854.451245,
-    "seen": 1798123296.3835979,
-    "ast_hash": "20275863854a7376fe0a77547532d0c6",
+    "mtime": 1798126925.0597126,
+    "seen": 1798126930.0718067,
+    "ast_hash": "014f3aafe8d18e225978046d363c0c1e",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/AtmosphereRenderer.js": {
-    "mtime": 1798106915.4862306,
-    "seen": 1798123296.3835995,
-    "ast_hash": "20ab8958fb21a42dd2389975bc289e5f",
+    "mtime": 1798128462.9427848,
+    "seen": 1798128761.2273273,
+    "ast_hash": "fc3991f1b67426db8ba226de3cf605d8",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/DungeonRenderer.js": {
-    "mtime": 1798111573.0513823,
-    "seen": 1798123296.3836012,
-    "ast_hash": "efc9e0c13f9b4bd170efe2b4691035b9",
+    "mtime": 1798126925.0620165,
+    "seen": 1798126930.0718098,
+    "ast_hash": "eb4f68abe7901cafc1fcfa1cc002fdfb",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/EffectsRenderer.js": {
-    "mtime": 1798109817.6864502,
-    "seen": 1798123296.3836029,
-    "ast_hash": "e968ce3666f8d73b336903367c6472ab",
+    "mtime": 1798128346.9045186,
+    "seen": 1798128761.2273293,
+    "ast_hash": "d6ce5d1740d91990fd72b5ea7a2d4dc9",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/HeroRenderer.js": {
-    "mtime": 1798109817.6885898,
-    "seen": 1798123296.3836048,
-    "ast_hash": "1f488508f5d3b41b26f490f2efdc87ae",
+    "mtime": 1798126925.0652225,
+    "seen": 1798126930.0718129,
+    "ast_hash": "d5a9fbb7be32c4aba7ba8e32ff8f768e",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/MinimapRenderer.js": {
-    "mtime": 1798111573.2179036,
-    "seen": 1798123296.3836064,
-    "ast_hash": "309c004dcff14dd967b1414949d52ac8",
+    "mtime": 1798128462.9407814,
+    "seen": 1798128761.2273314,
+    "ast_hash": "042f2e55afdfe69c055965c733de14c0",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/MobRenderer.js": {
-    "mtime": 1798111573.2189074,
-    "seen": 1798123296.383608,
-    "ast_hash": "14a325a597f31eedab6c05e2a71f226c",
+    "mtime": 1798128462.6553838,
+    "seen": 1798128761.2273324,
+    "ast_hash": "4f7a3ebd9cd9b95d9b06232b3fbbbf59",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/TerrainRenderer.js": {
-    "mtime": 1798106915.2115378,
-    "seen": 1798123296.3836095,
-    "ast_hash": "7a6ef74f1da1cec90aaa6286698d6d47",
+    "mtime": 1798128462.7870786,
+    "seen": 1798128761.2273357,
+    "ast_hash": "2b4af3b650ed33b7b90264f7e6b053f4",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/VillageRenderer.js": {
-    "mtime": 1798111573.1797097,
-    "seen": 1798123296.3836114,
-    "ast_hash": "cf23de28e0e2cfd0dec6255f323970ed",
+    "mtime": 1798128462.8570755,
+    "seen": 1798128761.2273366,
+    "ast_hash": "1cf31c5c27576e3613c13732cfd198ed",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/render/renderUtils.js": {
@@ -384,15 +384,15 @@
     "semantic_hash": ""
   },
   "zombs-reborn/src/main.js": {
-    "mtime": 1798124036.828484,
-    "seen": 1798124275.0790427,
-    "ast_hash": "e8cf9b1c1ca7bea2e0a3cd03c877404e",
+    "mtime": 1798128462.9665556,
+    "seen": 1798128761.2273388,
+    "ast_hash": "085c4082746b067d758d1d227b202b32",
     "semantic_hash": ""
   },
   "zombs-reborn/src/systems/Progression.js": {
-    "mtime": 1798123917.3284729,
-    "seen": 1798124275.0790453,
-    "ast_hash": "b1d5d5061f555c1576a1c64be5990121",
+    "mtime": 1798126925.0732157,
+    "seen": 1798126930.0718246,
+    "ast_hash": "8290a960e0364ef9a5dfd4b332052fef",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/Banner.js": {
@@ -402,207 +402,207 @@
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/BestiaryTab.js": {
-    "mtime": 1798111573.6420932,
-    "seen": 1798123296.3836193,
-    "ast_hash": "ad70024962163795b17bd720ea963f3b",
+    "mtime": 1798126925.0732157,
+    "seen": 1798126930.0718281,
+    "ast_hash": "f2d930437c0370c2f45187493bfe5208",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/DungeonHud.js": {
-    "mtime": 1798111573.7304385,
-    "seen": 1798123296.3836212,
-    "ast_hash": "edef4cea14a3b9ef04b026f14da207e8",
+    "mtime": 1798126925.075724,
+    "seen": 1798126930.0718303,
+    "ast_hash": "54744700f3e27e6e0118c94a61e0ea84",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/DungeonPanel.js": {
-    "mtime": 1798124036.5294542,
-    "seen": 1798124275.0790575,
-    "ast_hash": "c3f2466ffcb6ba23a998fd17e45019e2",
+    "mtime": 1798128367.080774,
+    "seen": 1798128761.227344,
+    "ast_hash": "ccb171032d2477289efcc894ec0044ee",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/HeroHud.js": {
-    "mtime": 1798111573.2900794,
-    "seen": 1798123296.383624,
-    "ast_hash": "ec44228d6e2c5adda98df43de034bfae",
+    "mtime": 1798126925.0767207,
+    "seen": 1798126930.0718334,
+    "ast_hash": "c29383f8d2eedfdfe5b589df4a9dab14",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/HeroPreview.js": {
-    "mtime": 1798121509.567773,
-    "seen": 1798123296.3836257,
-    "ast_hash": "fb4fb8dbda6d58f65e158183240f8141",
+    "mtime": 1798126925.0777233,
+    "seen": 1798126930.0718348,
+    "ast_hash": "1ec15876526253e30328a3dc6166e126",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/ItemCompare.js": {
-    "mtime": 1798121509.6392875,
-    "seen": 1798123296.3836274,
-    "ast_hash": "b089e461e5b0a777624af4e5d704b1d6",
+    "mtime": 1798126925.078723,
+    "seen": 1798126930.0718365,
+    "ast_hash": "6f0c45d45145452f29556a1e9a9a200f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/MenuBar.js": {
-    "mtime": 1798111573.233733,
-    "seen": 1798123296.383629,
-    "ast_hash": "587fcdd6968a4ad2471d99627ca7e03e",
+    "mtime": 1798128462.9558017,
+    "seen": 1798128761.2273495,
+    "ast_hash": "5094a550b3d5714667999ab5dded4d3f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/Panels.js": {
-    "mtime": 1798121509.2947996,
-    "seen": 1798123296.3836308,
-    "ast_hash": "2edec7df5c25751116a65ed806e33f07",
+    "mtime": 1798128462.9537995,
+    "seen": 1798128761.2273502,
+    "ast_hash": "cda2ae531f67b1fb4feffcca77e66c5f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/QuestHud.js": {
-    "mtime": 1798111573.3785203,
-    "seen": 1798123296.3836327,
-    "ast_hash": "b9e53a80ce0d39e4279444412eab27ed",
+    "mtime": 1798128406.8383384,
+    "seen": 1798128761.2273512,
+    "ast_hash": "e5c4972a761c66c982e70e93a98ca74f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/RoleModal.js": {
-    "mtime": 1798124036.6939971,
-    "seen": 1798124275.0790792,
-    "ast_hash": "1a8c883865dc169f80900644062cd2d4",
+    "mtime": 1798126925.0850124,
+    "seen": 1798126930.0718431,
+    "ast_hash": "bcd6b25e8a82f87b29c0ce026e191457",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/SkillHud.js": {
-    "mtime": 1798124036.7471938,
-    "seen": 1798124275.079082,
-    "ast_hash": "08077073eac04158abf9b30a7454b444",
+    "mtime": 1798126925.086015,
+    "seen": 1798126930.071845,
+    "ast_hash": "022d217e8fb07df24c09d836b7018020",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/StatsPopup.js": {
-    "mtime": 1798123917.645194,
-    "seen": 1798124275.0790844,
-    "ast_hash": "4bd229fc31ade7b378721c9cd98775b1",
+    "mtime": 1798126925.0880175,
+    "seen": 1798126930.0718467,
+    "ast_hash": "e58269bcf08b8d7533b9575415a6343e",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/Toast.js": {
-    "mtime": 1798111573.7692523,
-    "seen": 1798123296.3836393,
-    "ast_hash": "501402e0c9f49e77a6cedb5cc94f43f4",
+    "mtime": 1798126925.0888283,
+    "seen": 1798126930.0718482,
+    "ast_hash": "2480dd79ef9e0294326d5fd90b895c3b",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/dom.js": {
-    "mtime": 1798107005.2344923,
-    "seen": 1798123296.3836408,
-    "ast_hash": "cffa5281e7fd03bf0004362ac5b586bd",
+    "mtime": 1798126925.089801,
+    "seen": 1798126930.07185,
+    "ast_hash": "e11f85574357cf228de684269c91dd76",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/icons.js": {
-    "mtime": 1798121509.1848285,
-    "seen": 1798123296.3836427,
-    "ast_hash": "4f72790eae26239ec3c9ce028a1fad77",
+    "mtime": 1798128462.9558017,
+    "seen": 1798128761.2273579,
+    "ast_hash": "9cfde6751cbfc3bdb1fddc8ce0f07a50",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/EnhanceTab.js": {
-    "mtime": 1798109915.6984296,
-    "seen": 1798123296.383644,
-    "ast_hash": "a5d22ff71bda21e23d634bb9b99417ec",
+    "mtime": 1798126925.0928066,
+    "seen": 1798126930.0718534,
+    "ast_hash": "10e8fd0d4b6fae390ca51c40ea34ef39",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/InventoryTab.js": {
-    "mtime": 1798121509.5310752,
-    "seen": 1798123296.3836458,
-    "ast_hash": "0a9c5a72e253aba113ee48da48ab9402",
+    "mtime": 1798126925.0948067,
+    "seen": 1798126930.0718546,
+    "ast_hash": "581b9fa9a3db405f50f0b247c847903f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/ItemCard.js": {
-    "mtime": 1798121509.601135,
-    "seen": 1798123296.3836472,
-    "ast_hash": "9a64a6db70ca6355306060cde7b19ad6",
+    "mtime": 1798126925.0963113,
+    "seen": 1798126930.0718565,
+    "ast_hash": "6c42f7bbaa737cdc4c9e850bb5b35614",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/SkillTab.js": {
-    "mtime": 1798124036.530455,
-    "seen": 1798124275.0791025,
-    "ast_hash": "fd6a39cdba7372be18c8647a617087a9",
+    "mtime": 1798126925.0973136,
+    "seen": 1798126930.071858,
+    "ast_hash": "53f8090566bc1bd0404717c9d0ef31ae",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/StarTab.js": {
-    "mtime": 1798111573.6041768,
-    "seen": 1798123296.3836524,
-    "ast_hash": "a12140c543af4d848d458f0524e2af97",
+    "mtime": 1798126925.0983136,
+    "seen": 1798126930.0718594,
+    "ast_hash": "c07f40c1717b4357c7d44809517b1825",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/TalentTab.js": {
-    "mtime": 1798124036.5314605,
-    "seen": 1798124275.0791075,
-    "ast_hash": "c31f747d80c871ecd9cecbe9b24e0738",
+    "mtime": 1798126925.099314,
+    "seen": 1798126930.071861,
+    "ast_hash": "46f46dc3f6bb830194ea48934559775f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/role/shared.js": {
-    "mtime": 1798121509.4913776,
-    "seen": 1798123296.3836563,
-    "ast_hash": "1f012834859ed60e3128bcec3e093401",
+    "mtime": 1798126925.1002018,
+    "seen": 1798126930.0718625,
+    "ast_hash": "0c4796baa61be517f7646166057c4322",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/base.css": {
-    "mtime": 1798107005.6275814,
-    "seen": 1798123296.3836577,
-    "ast_hash": "f6ef350dbef31021817c727d8f95b979",
+    "mtime": 1798126925.1017046,
+    "seen": 1798126930.0718644,
+    "ast_hash": "be97ba809250cfd2113d0064cf7dbb1c",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/endgame.css": {
-    "mtime": 1798124036.530455,
-    "seen": 1798124275.0791302,
-    "ast_hash": "e93591070f5542113f22916a4a3e2d87",
+    "mtime": 1798126925.1036654,
+    "seen": 1798126930.0718656,
+    "ast_hash": "8d6130e4e30749891f28d217195c7b18",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/gear.css": {
-    "mtime": 1798124036.8304844,
-    "seen": 1798124275.0791337,
-    "ast_hash": "22fc42047533555bcc7ec81da77cc2ca",
+    "mtime": 1798126925.104668,
+    "seen": 1798126930.0718672,
+    "ast_hash": "b4fac005d72b9c6f74a927f4cf01a537",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/hud.css": {
-    "mtime": 1798107005.6602254,
-    "seen": 1798123296.3836627,
-    "ast_hash": "cfd4cff76a32dcfef6a92133f44cfabe",
+    "mtime": 1798126925.1056705,
+    "seen": 1798126930.071869,
+    "ast_hash": "8e67e232205b67ff0b34758b623c2d5e",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/modals.css": {
-    "mtime": 1798107005.7100492,
-    "seen": 1798123296.3836641,
-    "ast_hash": "f5789840757935890cc195ce04829322",
+    "mtime": 1798126925.1066706,
+    "seen": 1798126930.0718706,
+    "ast_hash": "34081c073fa8de9611bf891787bba206",
     "semantic_hash": ""
   },
   "zombs-reborn/src/ui/styles/role.css": {
-    "mtime": 1798124036.8295078,
-    "seen": 1798124275.079142,
-    "ast_hash": "495eb0325c026ddecef961405253a84f",
+    "mtime": 1798128462.9743078,
+    "seen": 1798128761.2273722,
+    "ast_hash": "ff66bc4f7588c5b3acbc0c335ef4f98a",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/fixtures/save-2a.json": {
-    "mtime": 1798111330.4542716,
-    "seen": 1798123296.3836677,
-    "ast_hash": "9934bde83ba67596955bb3cd0cf7bfa9",
+    "mtime": 1798126925.1106732,
+    "seen": 1798126930.0718741,
+    "ast_hash": "29534d2a993886283d86d0c6e7e405e7",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/fixtures/save-2b.json": {
-    "mtime": 1798121422.0784712,
-    "seen": 1798123296.3836696,
-    "ast_hash": "bba663fdae3b2ea7a8cf97f7d56c8f94",
+    "mtime": 1798126925.1122358,
+    "seen": 1798126930.0718758,
+    "ast_hash": "6a60bc70dbcf17ec8c64211873190388",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/fixtures/save-fase1.json": {
-    "mtime": 1798109600.6538785,
-    "seen": 1798123296.3836713,
-    "ast_hash": "c661543d88e2b02fa7e150e2292e9bf4",
+    "mtime": 1798126925.1148477,
+    "seen": 1798126930.0718791,
+    "ast_hash": "647732fa14c93913e98ca06aeb2ebb54",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/step2a.test.js": {
-    "mtime": 1798124061.6253827,
-    "seen": 1798124275.0791588,
-    "ast_hash": "22cf27b30f64e38cd10fb1b361a5a910",
+    "mtime": 1798126925.1158504,
+    "seen": 1798126930.0718825,
+    "ast_hash": "9d621fe9cdb438df458271e148275bc5",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/step2b.test.js": {
-    "mtime": 1798124061.765143,
-    "seen": 1798124275.0791616,
-    "ast_hash": "00026022e0b97e4348e3ef1ab78d5251",
+    "mtime": 1798128410.336542,
+    "seen": 1798128761.2273803,
+    "ast_hash": "2dfd9e20274cf20e24a1061b612a73d0",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/step3.test.js": {
-    "mtime": 1798124061.8114657,
-    "seen": 1798124275.0791645,
-    "ast_hash": "e3e5f439e3a94c3bae5a6f310178db38",
+    "mtime": 1798126925.1178823,
+    "seen": 1798126930.0718856,
+    "ast_hash": "bf90abd08ad50c276c8465b593605aee",
     "semantic_hash": ""
   },
   "zombs-reborn/vite.config.js": {
@@ -612,21 +612,21 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1798107158.9035606,
-    "seen": 1798123296.38368,
-    "ast_hash": "5fa7b021f7a8b84474c936e50573b247",
+    "mtime": 1798126924.948962,
+    "seen": 1798126930.0718906,
+    "ast_hash": "cbfb78d5def8d5856e557954d5990b97",
     "semantic_hash": ""
   },
   "zombs-reborn/CLAUDE.md": {
-    "mtime": 1798124268.4919474,
-    "seen": 1798124275.0791757,
-    "ast_hash": "701a3effc021290c1f176b22efdf700e",
+    "mtime": 1798128756.3225756,
+    "seen": 1798128761.227387,
+    "ast_hash": "5ab1a19a5dd5b8c3e955e992647ef5e0",
     "semantic_hash": ""
   },
   "zombs-reborn/index.html": {
-    "mtime": 1798121509.2947996,
-    "seen": 1798123296.3836834,
-    "ast_hash": "f2f47c4c94a189fc527c1e8817a8215f",
+    "mtime": 1798128462.9743078,
+    "seen": 1798128761.227388,
+    "ast_hash": "2d9ac99c1dbcc5ba11360e189f883e5c",
     "semantic_hash": ""
   },
   "zombs-reborn/public/favicon.svg": {
@@ -642,45 +642,87 @@
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/DamageSystem.js": {
-    "mtime": 1798123917.3294747,
-    "seen": 1798124275.0789309,
-    "ast_hash": "20d982bd6bc13ece4b7cba0f43564dfd",
+    "mtime": 1798128366.9852507,
+    "seen": 1798128761.22729,
+    "ast_hash": "b9164c25ba0712d9b51ff1f956c82f0f",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/Migration3b.js": {
-    "mtime": 1798124035.920849,
-    "seen": 1798124275.078965,
-    "ast_hash": "92ba3725b2184996ee16ce551af35b3b",
+    "mtime": 1798126925.0384917,
+    "seen": 1798126930.0717745,
+    "ast_hash": "3d1e486e77cedb93396dc6080104c377",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/SkillEffects.js": {
-    "mtime": 1798124210.2634473,
-    "seen": 1798124275.0789921,
-    "ast_hash": "9415a1214c454292139d6bb7c0e6a852",
+    "mtime": 1798128367.060266,
+    "seen": 1798128761.2273161,
+    "ast_hash": "e7c2083bfc2518df8ec99af179e59bc3",
     "semantic_hash": ""
   },
   "zombs-reborn/src/game/TalentEffects.js": {
-    "mtime": 1798123988.5307956,
-    "seen": 1798124275.079005,
-    "ast_hash": "bbad9daa5919f756748e98890479861e",
+    "mtime": 1798126925.0567105,
+    "seen": 1798126930.071802,
+    "ast_hash": "4ff3850a0b747b22964c010fbf294b5d",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/fixtures/save-3.json": {
-    "mtime": 1798124162.9978206,
-    "seen": 1798124275.0791504,
-    "ast_hash": "9dc4e2b9cc15fb39aeacf8bcb809122c",
+    "mtime": 1798126925.1133454,
+    "seen": 1798126930.0718777,
+    "ast_hash": "c5ad7d38535a8b0f89db4732189ad398",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/helpers3b.js": {
-    "mtime": 1798124221.0854373,
-    "seen": 1798124275.079156,
-    "ast_hash": "c2e3b9fa6c786b7c8973929363e77a66",
+    "mtime": 1798126925.1148477,
+    "seen": 1798126930.071881,
+    "ast_hash": "500af2f010d7a25d4ce13f492c9a7e5e",
     "semantic_hash": ""
   },
   "zombs-reborn/tests/step3b.test.js": {
-    "mtime": 1798124221.0869448,
-    "seen": 1798124275.0791667,
-    "ast_hash": "7f820ba40ce99e2f03fd43ce2dcb323e",
+    "mtime": 1798126925.1198845,
+    "seen": 1798126930.071887,
+    "ast_hash": "8671e23a6ad8287b8a70bc72c50e26e5",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/game/Migration4.js": {
+    "mtime": 1798128308.8503697,
+    "seen": 1798128761.2273045,
+    "ast_hash": "54fe3511401418cb11b52b47d8405ec5",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/game/MobAttacks.js": {
+    "mtime": 1798128346.7421331,
+    "seen": 1798128761.2273068,
+    "ast_hash": "eec94127a7440f43044afd61a95a26f6",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/game/ZoneSystem.js": {
+    "mtime": 1798128406.7542095,
+    "seen": 1798128761.227325,
+    "ast_hash": "5523f0709e492479836c7b4737e54ca0",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/game/render/RuinMobShapes.js": {
+    "mtime": 1798128462.5261655,
+    "seen": 1798128761.2273333,
+    "ast_hash": "4de9313bddf3b1bd94a24e57656e5109",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/game/render/RuinsRenderer.js": {
+    "mtime": 1798128462.5456731,
+    "seen": 1798128761.2273345,
+    "ast_hash": "d8450a4c1499ef26ebd7faf8b323eb7c",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/src/ui/MapPanel.js": {
+    "mtime": 1798128462.9427848,
+    "seen": 1798128761.2273483,
+    "ast_hash": "fb4fe30fd057bfda6ea6e593e67f0be3",
+    "semantic_hash": ""
+  },
+  "zombs-reborn/tests/step4.test.js": {
+    "mtime": 1798128663.4391778,
+    "seen": 1798128761.2273836,
+    "ast_hash": "e53a056d023019c5f67fb59f9af2ab40",
     "semantic_hash": ""
   },
   "zombs-reborn/package-lock.json": {

@@ -1,16 +1,24 @@
+// Area dell'attacco in arrivo: il riempimento cresce fino al colpo
+function telegraphPath(ctx, t, radius) {
+  ctx.beginPath();
+  if (t.shape === 'cone') {
+    ctx.moveTo(t.x, t.y);
+    ctx.arc(t.x, t.y, radius, t.angle - t.arc / 2, t.angle + t.arc / 2);
+    ctx.closePath();
+  } else ctx.arc(t.x, t.y, radius, 0, Math.PI * 2);
+}
+
 export function drawTelegraphs(ctx, mobs) {
   for (const m of mobs) {
-    if (m.dead || !(m.slamWindup > 0)) continue;
-    const { radius, windup } = m.def.slam;
+    const t = m.telegraph;
+    if (m.dead || !t) continue;
     ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, radius, 0, Math.PI * 2);
+    telegraphPath(ctx, t, t.radius);
     ctx.fill();
     ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(m.x, m.y, radius * (1 - m.slamWindup / windup), 0, Math.PI * 2);
+    telegraphPath(ctx, t, t.radius * (1 - t.time / t.windup));
     ctx.fill();
   }
 }

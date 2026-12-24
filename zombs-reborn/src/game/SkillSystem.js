@@ -1,20 +1,29 @@
-import { SKILL_BY_ID, SKILL_POWER_PER_LEVEL } from '../data/config.js';
+import { SKILL_BY_ID, SKILL_POWER_PER_LEVEL, getClass } from '../data/config.js';
 import { SKILL_EFFECTS } from './SkillEffects.js';
+import { MAGE_EFFECTS } from './kits/MageSkills.js';
+import { ARCHER_EFFECTS } from './kits/ArcherSkills.js';
+import { CLERIC_EFFECTS } from './kits/ClericSkills.js';
+import { isHoldingFire } from './BasicAttack.js';
 import { onSkillCast } from './TalentEffects.js';
 import { onSetSkill } from './SetEffects.js';
 import { saveGame } from './SaveSystem.js';
 
 export { getWhirlwindRadius } from './SkillEffects.js';
 
-export const createSkillVariants = () => Object.fromEntries(Object.values(SKILL_BY_ID).map((s) => [s.id, s.variants[0].id]));
+const effectOf = (id) => SKILL_EFFECTS[id] || MAGE_EFFECTS[id] || ARCHER_EFFECTS[id] || CLERIC_EFFECTS[id];
+
+export const createSkillVariants = (classId) => Object.fromEntries(getClass(classId).skills.map((s) => [s.id, s.variants[0].id]));
+
+export const getSkills = (game) => getClass(game.hero.classId).skills;
+const ownsSkill = (game, id) => SKILL_BY_ID[id] !== undefined && getSkills(game).includes(SKILL_BY_ID[id]);
 
 export function getVariant(game, id) {
   const { variants } = SKILL_BY_ID[id];
   return variants.find((v) => v.id === game.skillVariants[id]) || variants[0];
 }
 
-export function sanitizeSkillVariants(data) {
-  const state = createSkillVariants();
+export function sanitizeSkillVariants(data, classId) {
+  const state = createSkillVariants(classId);
   for (const [id, fallback] of Object.entries(state)) {
     state[id] = SKILL_BY_ID[id].variants.some((v) => v.id === data?.[id]) ? data[id] : fallback;
   }
@@ -22,7 +31,7 @@ export function sanitizeSkillVariants(data) {
 }
 
 export function selectVariant(game, id, variantId) {
-  if (!SKILL_BY_ID[id]?.variants.some((v) => v.id === variantId) || game.skillVariants[id] === variantId) return false;
+  if (!ownsSkill(game, id) || !SKILL_BY_ID[id].variants.some((v) => v.id === variantId) || game.skillVariants[id] === variantId) return false;
   game.skillVariants[id] = variantId;
   game.sound.playPlace();
   saveGame(game);
@@ -40,7 +49,8 @@ export function getSkillPower(game, id) {
 }
 
 export function getSkillCost(game, id) {
-  const setMult = id === 'whirlwind' ? game.hero.stats.whirlwindCostMult : 1;
+  // Il Set del Re dei Ratkin sconta la terza abilità (Turbine per il Guerriero)
+  const setMult = SKILL_BY_ID[id].slot === 2 ? game.hero.stats.whirlwindCostMult : 1;
   return Math.round(SKILL_BY_ID[id].mana * setMult * (getVariant(game, id).manaMult || 1));
 }
 
@@ -56,14 +66,15 @@ export function isSkillReady(game, id) {
 }
 
 export function castSkill(game, id) {
-  if (game.isBlocked() || !isSkillReady(game, id)) return false;
+  if (game.isBlocked() || !ownsSkill(game, id) || !isSkillReady(game, id)) return false;
   const def = SKILL_BY_ID[id];
+  if (!def.buff && isHoldingFire(game)) return false;
   // Mana e cooldown si pagano prima: l'effetto può far salire di livello e ricaricare il mana
   const mana = game.hero.mana;
   const cooldown = getSkillCooldown(game, id);
   game.hero.mana = mana - getSkillCost(game, id);
   game.skillCd[id] = cooldown;
-  if (!SKILL_EFFECTS[id](game, def, getVariant(game, id), getSkillPower(game, id))) {
+  if (!effectOf(id)(game, def, getVariant(game, id), getSkillPower(game, id))) {
     game.hero.mana = mana;
     game.skillCd[id] = 0;
     return false;

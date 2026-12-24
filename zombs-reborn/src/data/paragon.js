@@ -15,7 +15,7 @@ const star = (id, name, key, perRank, maxRank, text) => ({
 });
 
 export const PARAGON_NODES = [
-  star('star_attack', 'Stella del Guerriero', 'attackPct', 0.01, Infinity, (v) => `+${v} Attacco`),
+  star('star_attack', 'Stella dell’Offesa', 'attackPct', 0.01, Infinity, (v) => `+${v} Attacco`),
   star('star_hp', 'Stella del Colosso', 'hpPct', 0.015, Infinity, (v) => `+${v} HP massimi`),
   star('star_dungeon', 'Stella Mitica', 'dungeonDamage', 0.02, Infinity, (v) => `+${v} Danno nei Dungeon`),
   star('star_drop', 'Stella della Fortuna', 'dropRate', 0.02, 50, (v) => `+${v} Magic Find / Drop`),

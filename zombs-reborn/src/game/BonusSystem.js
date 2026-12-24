@@ -1,5 +1,5 @@
 import {
-  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY,
+  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY, SKILL_BY_ID, getClass,
 } from '../data/config.js';
 
 const BONUS_KEYS = [
@@ -65,9 +65,10 @@ export function collectBonuses(game) {
     for (const [k, v] of Object.entries(BESTIARY_MASTERY.bonus)) total[k] += v;
   }
 
-  // Livelli extra dal gear, per id di skill
+  // Livelli extra dal gear, per id di skill: l'affisso indica lo slot, la classe decide l'abilità
+  const { skills } = getClass(game.hero.classId);
   const skillBonus = Object.fromEntries(
-    Object.entries(AFFIXES).filter(([, a]) => a.skill).map(([key, a]) => [a.skill, total[key]])
+    Object.entries(AFFIXES).filter(([, a]) => a.skill).map(([key, a]) => [skills[SKILL_BY_ID[a.skill].slot].id, total[key]])
   );
 
   total.cdr = Math.min(STAT_CAPS.cdr, total.cdr);

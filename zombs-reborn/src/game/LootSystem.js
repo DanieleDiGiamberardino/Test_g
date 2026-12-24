@@ -1,6 +1,6 @@
 import {
   ITEM_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
-  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale,
+  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale, getClass,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
 import { formatNumber } from '../core/format.js';
@@ -31,12 +31,14 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
     else if (key === 'speed') stats[key] = Math.round(base * rar.mult);
     else stats[key] = Math.max(1, Math.round(value));
   }
+  const cls = getClass(game.hero?.classId);
+  const names = (slotId === 'weapon' && cls.weaponNames) || ITEM_NAMES[slotId];
   return {
     uid: game.nextUid++,
     slot: slotId,
     rarity,
     level,
-    name: set ? set.pieces[slotId] : ITEM_NAMES[slotId][RARITY_ORDER.indexOf(rarity)],
+    name: set ? set.pieces[slotId] : names[RARITY_ORDER.indexOf(rarity)],
     stats,
     affixes: rollAffixes(rar.affixes, rarity, fromDungeon),
     locked: false,

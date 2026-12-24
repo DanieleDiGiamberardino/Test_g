@@ -1,12 +1,12 @@
 import {
-  HERO, SKILLS, SKILL_BY_ID, AFFIXES, STAT_CAPS, endgameScale, SET_TUNING,
+  HERO, SKILL_BY_ID, AFFIXES, STAT_CAPS, endgameScale, SET_TUNING, getClass,
 } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
 import { getZone } from './ZoneSystem.js';
 import { checkQuestState } from './QuestSystem.js';
-import { arcAttack } from './CombatSystem.js';
+import { updateBasicAttack, attackReach } from './BasicAttack.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
-import { takeBasicAttack, afterBasicAttack, tryLastStand, updateTalentTimers } from './TalentEffects.js';
+import { tryLastStand, updateTalentTimers } from './TalentEffects.js';
 import { collectBonuses, scaledStats } from './BonusSystem.js';
 import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
 import { clearOrder } from './InteractionSystem.js';
@@ -19,24 +19,28 @@ import { updateSetTimers } from './SetEffects.js';
 import { defenseReduction, levelPenalty } from './DamageSystem.js';
 import { formatNumber } from '../core/format.js';
 
+const KITE_SPEED = 0.7;
+
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
   dash: null, spin: null, shield: 0, shieldTime: 0, shieldCd: 0, lastStand: 0, reflexCd: 0,
   empowered: false, sweep: false, swings: 0, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
-  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0,
+  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kitEmpower: 0, kite: null,
 });
 
 export function computeHeroStats(game) {
   const lv = game.hero.level - 1;
+  const cls = getClass(game.hero.classId);
   const rs = game.prog.getStats();
   const b = collectBonuses(game);
   // Effetti attivi delle varianti di Grido e Turbine
-  const cry = (game.hero.buffTimer > 0 && SKILL_BY_ID.warcry.variants.find((v) => v.id === game.hero.buffVariant)) || {};
+  const buffSkill = cls.skills[3];
+  const cry = (game.hero.buffTimer > 0 && SKILL_BY_ID[buffSkill.id].variants.find((v) => v.id === game.hero.buffVariant)) || {};
   const spinSpeed = game.hero.spin?.speedPct || 0;
   const total = {};
   const growth = endgameScale(game.hero.level);
-  for (const k of Object.keys(HERO.base)) {
-    total[k] = (HERO.base[k] + HERO.perLevel[k] * lv) * (k === 'hp' || k === 'attack' ? growth : 1);
+  for (const k of Object.keys(cls.base)) {
+    total[k] = (cls.base[k] + cls.perLevel[k] * lv) * (k === 'hp' || k === 'attack' ? growth : 1);
   }
   total.speed = 0;
   for (const [slot, item] of Object.entries(game.equipped)) {
@@ -64,7 +68,7 @@ export function computeHeroStats(game) {
     maxHp, maxMana, attack, defense, crit, cp, damagePct,
     baseAttack: total.attack,
     speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct + (cry.speedPct || 0) + spinSpeed)),
-    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0) + stacks * hunter.atkSpeed)),
+    attackCooldown: cls.attack.cooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0) + stacks * hunter.atkSpeed)),
     cooldownMult: rs.cooldownMult * (1 - b.cdr) * (1 - b.setCdr),
     manaRegen: HERO.manaRegen + b.manaRegen,
     thorns: b.thorns + (cry.thorns || 0),
@@ -152,7 +156,7 @@ export function gainXp(game, amount) {
   hero.mana = hero.stats.maxMana;
   game.sound.playLevelUp();
   spawnParticles(game, hero.x, hero.y, '#38bdf8', 24);
-  const unlocked = SKILLS.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
+  const unlocked = getClass(hero.classId).skills.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
   addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8', 1.5, 'level');
   spawnFx(game, 'levelup', hero.x, hero.y);
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
@@ -222,10 +226,15 @@ function moveHero(game, dt) {
     return true;
   }
 
+  if (hero.kite) {
+    steerToward(game, hero, hero.kite.x, hero.kite.y, hero.stats.speed * KITE_SPEED, dt);
+    return true;
+  }
+
   const target = hero.attackTarget;
   if (target) {
     if (target.dead) { hero.attackTarget = null; return false; }
-    const reach = HERO.attackRange + target.radius - 8;
+    const reach = attackReach(game, target);
     if (Math.hypot(target.x - hero.x, target.y - hero.y) > reach) {
       steerToward(game, hero, target.x, target.y, hero.stats.speed, dt);
       return true;
@@ -242,36 +251,6 @@ function moveHero(game, dt) {
   return false;
 }
 
-// Attacco base automatico sul bersaglio scelto o sul nemico più vicino a portata
-function autoAttack(game, moving) {
-  const hero = game.hero;
-  let best = null;
-  let bestD = Infinity;
-  for (const m of game.mobs) {
-    if (m.dead) continue;
-    const d = Math.hypot(m.x - hero.x, m.y - hero.y) - m.radius;
-    if (d <= HERO.attackRange && (m === hero.attackTarget || d < bestD)) {
-      best = m;
-      bestD = m === hero.attackTarget ? -Infinity : d;
-    }
-  }
-  if (!best) return;
-  if (!moving) hero.angle = Math.atan2(best.y - hero.y, best.x - hero.x);
-  if (hero.swingCooldown > 0) return;
-
-  hero.angle = Math.atan2(best.y - hero.y, best.x - hero.x);
-  hero.swingTimer = 0.2;
-  hero.swingCooldown = hero.stats.attackCooldown;
-  hero.combatTimer = 4;
-  game.sound.playSwordSlash();
-  const { sweep, situational, bleed } = takeBasicAttack(game);
-  arcAttack(game, {
-    range: HERO.attackRange, arc: sweep ? Math.PI * 2 : HERO.attackArc, mult: 1, color: '#e2e8f0',
-    situational, bleed: bleed ? 1 : 0,
-  });
-  afterBasicAttack(game);
-}
-
 export function updateHero(game, dt) {
   const hero = game.hero;
   if (hero.dead) {
@@ -285,5 +264,5 @@ export function updateHero(game, dt) {
     return;
   }
   const moving = moveHero(game, dt);
-  autoAttack(game, moving);
+  updateBasicAttack(game, moving);
 }

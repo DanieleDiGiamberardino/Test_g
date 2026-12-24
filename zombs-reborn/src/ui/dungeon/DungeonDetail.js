@@ -1,7 +1,6 @@
 import {
   DUNGEON_BOSSES, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
-  RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID,
-} from '../../data/config.js';
+  RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID, getClass } from '../../data/config.js';
 import { drawMob } from '../../game/render/MobRenderer.js';
 import { SLOT_SVGS } from '../icons.js';
 import { STAT_LABELS, formatStat, percent } from '../role/shared.js';
@@ -64,7 +63,7 @@ function partyHtml(game) {
     <div class="party-slot"><span>Slot libero</span><span title="Co-op online in arrivo"><button class="game-btn" disabled>Invita</button></span></div>`).join('');
   return `
     <section class="party-bar">
-      <div class="party-slot you"><span>Guerriero</span><b>Lv.${game.hero.level}</b></div>${empty}
+      <div class="party-slot you"><span>${getClass(game.hero.classId).name}</span><b>Lv.${game.hero.level}</b></div>${empty}
     </section>
     <p class="hint">Puoi affrontare la spedizione anche da solo.</p>`;
 }

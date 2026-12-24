@@ -1,0 +1,125 @@
+import { hitMob, areaAttack, forEachMobInRadius, teslaChain } from './CombatSystem.js';
+import { rollHit } from './DamageSystem.js';
+import { healHero } from './HeroSystem.js';
+import { applyStun } from './CombatEffects.js';
+import { addRing, addShake, spawnParticles } from './Effects.js';
+import { swapPop } from './gameUtils.js';
+
+const STEP = 12;
+
+// Proiettili e aree dell'eroe. Ogni colpo passa da hitMob: stesse formule della mischia
+export function spawnProjectile(game, { angle, speed, range, size = 8, ...data }) {
+  const { x, y } = game.hero;
+  game.projectiles.push({
+    x, y, angle, size, left: range, hits: new Set(),
+    vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, ...data,
+  });
+}
+
+export function spawnArea(game, { interval = 0.5, duration = interval, delay = 0, ...data }) {
+  game.areas.push({ time: duration + delay, duration, interval, next: delay, hit: {}, mult: 0, ...data });
+}
+
+function explode(game, p) {
+  addRing(game, p.x, p.y, p.explode, p.color, 0.35);
+  spawnParticles(game, p.x, p.y, p.color, 8);
+  addShake(game, 3);
+  areaAttack(game, p.x, p.y, p.explode, p.mult, p.hit);
+  if (p.stun) forEachMobInRadius(game, p.x, p.y, p.explode, (m) => applyStun(m, p.stun));
+  if (p.pool) spawnArea(game, { x: p.x, y: p.y, radius: p.explode, style: 'fire', hit: p.hit, ...p.pool });
+}
+
+function strike(game, p, m) {
+  p.hits.add(m);
+  hitMob(game, m, p.mult, p.hit);
+  if (p.splash) {
+    addRing(game, m.x, m.y, p.splash.radius, p.color, 0.2);
+    forEachMobInRadius(game, m.x, m.y, p.splash.radius, (o) => {
+      if (o !== m) hitMob(game, o, p.mult * p.splash.mult, p.hit);
+    });
+  }
+  const jumps = p.hit?.basic && p.hits.size === 1 ? game.prog.getMods().teslaChain : 0;
+  if (jumps > 0) teslaChain(game, m, rollHit(game.hero.stats, { mult: p.mult }).dmg, jumps);
+}
+
+// Ritorna false quando il proiettile ha finito
+function advance(game, p, distance) {
+  p.x += p.vx * distance;
+  p.y += p.vy * distance;
+  const touched = [];
+  forEachMobInRadius(game, p.x, p.y, p.size, (m) => { if (!p.hits.has(m)) touched.push(m); });
+  if (!touched.length) return true;
+  if (p.explode && !p.pierce) {
+    explode(game, p);
+    return false;
+  }
+  for (const m of touched) {
+    strike(game, p, m);
+    if (!p.pierce) return false;
+  }
+  return true;
+}
+
+function moveProjectile(game, p, dt) {
+  const speed = Math.hypot(p.vx, p.vy);
+  const travel = Math.min(p.left, speed * dt);
+  const steps = Math.max(1, Math.ceil(travel / STEP));
+  for (let i = 0; i < steps; i++) {
+    if (!advance(game, p, travel / steps / speed)) return false;
+  }
+  p.left -= travel;
+  if (p.left > 0.01) return true;
+  if (p.boomerang) {
+    // Torna verso l'eroe e può colpire di nuovo gli stessi nemici
+    const { hero } = game;
+    const angle = Math.atan2(hero.y - p.y, hero.x - p.x);
+    Object.assign(p, { boomerang: false, angle, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, left: Math.hypot(hero.x - p.x, hero.y - p.y) });
+    p.hits.clear();
+    return true;
+  }
+  if (p.explode && !p.pierce) explode(game, p);
+  return false;
+}
+
+export function updateProjectiles(game, dt) {
+  for (let i = game.projectiles.length - 1; i >= 0; i--) {
+    const p = game.projectiles[i];
+    if (!moveProjectile(game, p, dt)) game.projectiles.splice(i, 1);
+  }
+}
+
+function inside(a, o) {
+  return Math.hypot(o.x - a.x, o.y - a.y) <= a.radius + (o.radius || 0);
+}
+
+function springTrap(game, a) {
+  addRing(game, a.x, a.y, a.radius, '#facc15', 0.4);
+  areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
+  forEachMobInRadius(game, a.x, a.y, a.radius, (m) => applyStun(m, a.stun));
+}
+
+function tickArea(game, a) {
+  if (a.ring) addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
+  if (a.mult) areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
+  if (a.slow) forEachMobInRadius(game, a.x, a.y, a.radius, (m) => { m.slow = a.interval + 0.15; });
+  if (a.regenPct && inside(a, game.hero)) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
+}
+
+export function updateAreas(game, dt) {
+  for (let i = game.areas.length - 1; i >= 0; i--) {
+    const a = game.areas[i];
+    a.time -= dt;
+    a.next -= dt;
+    if (a.trap) {
+      if (game.mobs.some((m) => !m.dead && inside(a, m))) {
+        springTrap(game, a);
+        swapPop(game.areas, i);
+        continue;
+      }
+    } else if (a.next <= 1e-9 && a.time > 1e-6) {
+      a.next += a.interval;
+      tickArea(game, a);
+    }
+    if (a.time <= 1e-9) swapPop(game.areas, i);
+  }
+}

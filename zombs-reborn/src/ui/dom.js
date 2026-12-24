@@ -1,6 +1,11 @@
 export const $ = (id) => document.getElementById(id);
 
-const signatures = new WeakMap();
+let signatures = new WeakMap();
+
+// Al cambio eroe: le firme di un altro personaggio potrebbero coincidere
+export function resetSignatures() {
+  signatures = new WeakMap();
+}
 
 // Ridisegna l'HTML solo quando cambia la firma di stato
 export function setHtml(el, sig, render) {

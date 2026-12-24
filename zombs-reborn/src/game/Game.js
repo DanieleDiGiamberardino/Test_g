@@ -4,6 +4,8 @@ import { SpatialGrid } from '../core/SpatialGrid.js';
 import { Progression } from '../systems/Progression.js';
 import { initState } from './GameState.js';
 import { saveGame, loadGame } from './SaveSystem.js';
+import { ensureIndex, setActiveSlot, writeSummary, removeSlot } from './SlotStore.js';
+import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
 import { openRelicDraft } from './RelicSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
@@ -13,6 +15,7 @@ import { updateDrops } from './LootSystem.js';
 import { updateEffects } from './Effects.js';
 import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
+import { updateProjectiles, updateAreas } from './ProjectileSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 import { checkQuestState } from './QuestSystem.js';
 import { updateDungeon, updateRerun, abandonDungeon } from './DungeonSystem.js';
@@ -34,26 +37,36 @@ export class Game {
     this.inMenu = true;
     this.started = false;
 
-    const data = loadGame(this);
-    if (data) {
-      this.started = true;
-      this.hasSave = true;
-      applyOfflineRewards(this, data.lastSavedAt);
-    } else {
-      initState(this);
-      this.hasSave = false;
-    }
+    Save.slot = ensureIndex().active;
+    this.loadedSlot = null;
+    this.hasSave = false;
+    if (!this.load()) initState(this);
   }
 
-  startFromMenu(continueSave) {
+  // Carica lo slot corrente; false se è vuoto o illeggibile
+  load() {
+    this.started = false;
+    const data = loadGame(this);
+    if (!data) return false;
+    this.started = true;
+    this.hasSave = true;
+    this.loadedSlot = Save.slot;
+    writeSummary(Save.slot, this);
+    applyOfflineRewards(this, data.lastSavedAt);
+    return true;
+  }
+
+  startFromMenu(continueSave, { classId = 'warrior', name = '' } = {}) {
     this.sound.unlock();
     if (!continueSave) {
       Save.clear();
-      initState(this);
+      initState(this, null, classId);
+      this.heroName = cleanName(name) || this.heroName;
       this.onWorldChange();
     }
     this.started = true;
     this.hasSave = true;
+    this.loadedSlot = Save.slot;
     this.inMenu = false;
     this.paused = false;
     // Obiettivi già raggiunti (livello o zona) si chiudono subito
@@ -63,12 +76,54 @@ export class Game {
     this.emitHud();
   }
 
+  // "Gioca" dalla Pre-Home. Lo slot già in memoria non si ricarica: resta il riepilogo offline
+  selectHero(slot) {
+    if (this.loadedSlot !== slot) {
+      const previous = Save.slot;
+      if (this.started) saveGame(this);
+      Save.slot = slot;
+      if (!this.load()) {
+        // Illeggibile: non si tocca, e si torna allo slot di prima
+        Save.slot = previous;
+        this.loadedSlot = null;
+        initState(this);
+        return false;
+      }
+      this.onWorldChange();
+    }
+    setActiveSlot(slot);
+    this.startFromMenu(true);
+    return true;
+  }
+
+  createHero(slot, hero) {
+    if (Save.has(slot)) return false;
+    if (this.started) saveGame(this);
+    Save.slot = slot;
+    setActiveSlot(slot);
+    this.startFromMenu(false, hero);
+    return true;
+  }
+
+  deleteHero(slot) {
+    removeSlot(slot);
+    if (this.loadedSlot !== slot) return;
+    // Senza questo il salvataggio in uscita ricreerebbe l'eroe eliminato
+    this.started = false;
+    this.hasSave = false;
+    this.loadedSlot = null;
+    initState(this);
+    this.onWorldChange();
+    this.emitHud();
+  }
+
   returnToMenu() {
     abandonDungeon(this);
     saveGame(this);
     this.inMenu = true;
     this.paused = false;
     this.panel = null;
+    this.overlay = null;
     this.keys = {};
     this.emitHud();
   }
@@ -122,6 +177,8 @@ export class Game {
     updateAutoPilot(this, dt);
     updateHero(this, dt);
     updateMobs(this, dt);
+    updateProjectiles(this, dt);
+    updateAreas(this, dt);
     updateStatusEffects(this, dt);
     updateDrops(this, dt);
     if (this.dungeon) updateDungeon(this, dt);

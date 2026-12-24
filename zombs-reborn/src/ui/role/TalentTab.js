@@ -1,5 +1,5 @@
-import { TALENT_ROWS, getTalentResetCost } from '../../data/config.js';
-import { canLearn, canResetTalents, getPendingRows } from '../../game/TalentSystem.js';
+import { getTalentResetCost } from '../../data/config.js';
+import { canLearn, canResetTalents, getPendingRows, getTalentRows } from '../../game/TalentSystem.js';
 
 function talentHtml(game, row, t) {
   const on = game.talents[row.id] === t.id;
@@ -11,7 +11,7 @@ function talentHtml(game, row, t) {
 }
 
 export function talentTabHtml(game) {
-  const rows = TALENT_ROWS.map((row) => `
+  const rows = getTalentRows(game).map((row) => `
     <li class="talent-row ${game.hero.level < row.level ? 'locked' : ''}">
       <b>Lv. ${row.level}</b>
       <div class="choices">${row.options.map((t) => talentHtml(game, row, t)).join('')}</div>

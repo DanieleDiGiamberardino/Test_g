@@ -1,4 +1,4 @@
-import { HERO, SKILLS, ITEM_SLOTS, ZONES, STARTER_ITEM, getChapter } from '../data/config.js';
+import { HERO, ITEM_SLOTS, ZONES, STARTER_ITEM, getChapter, getClass } from '../data/config.js';
 import { RNG } from '../core/RNG.js';
 import { createAutoState } from './AutoPilot.js';
 import { createItem } from './LootSystem.js';
@@ -10,7 +10,9 @@ import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { clearEffects } from './Effects.js';
 
-export function initState(game, seed = null) {
+export function initState(game, seed = null, classId = 'warrior') {
+  const cls = getClass(classId);
+  game.heroName = cls.name;
   game.worldSeed = seed ?? RNG.createSeed();
   game.time = 0;
   game.kills = 0;
@@ -20,8 +22,8 @@ export function initState(game, seed = null) {
   game.nextUid = 1;
   game.inventory = [];
   game.equipped = Object.fromEntries(ITEM_SLOTS.map((s) => [s.id, null]));
-  game.skillVariants = createSkillVariants();
-  game.skillCd = Object.fromEntries(SKILLS.map((s) => [s.id, 0]));
+  game.skillVariants = createSkillVariants(cls.id);
+  game.skillCd = Object.fromEntries(cls.skills.map((s) => [s.id, 0]));
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
   game.enhance = createEnhanceState();
@@ -51,6 +53,7 @@ export function initState(game, seed = null) {
   game.prog.reset();
 
   game.hero = {
+    classId: cls.id,
     x: ZONES.lightshire.village.x,
     y: ZONES.lightshire.village.y,
     radius: HERO.radius,

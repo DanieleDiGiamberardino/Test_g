@@ -8,6 +8,7 @@ export const TEXT_STYLES = {
   gold:   { size: 13, stroke: '#0f172a', width: 3.5 },
   level:  { size: 22, fill: '#7dd3fc', stroke: '#082f49', width: 5, pop: 0.6 },
   info:   { size: 14, stroke: '#0f172a', width: 3.5 },
+  combo:  { size: 20, stroke: '#1e1b4b', width: 5, pop: 0.8 },
 };
 export const TEXT_POP_TIME = 0.18;
 
@@ -16,6 +17,7 @@ export const FX = {
   crit:    { life: 0.3, bits: 9, color: '#fbbf24' },
   kill:    { life: 0.45, bits: 12, color: '#f8fafc' },
   levelup: { life: 1.3, bits: 18, color: '#7dd3fc', follow: true },
+  combo:   { life: 0.5, bits: 16, color: '#fde68a' },
   quest:   { life: 1.5, bits: 18, color: '#facc15', follow: true },
 };
 export const MAX_FX = 60;

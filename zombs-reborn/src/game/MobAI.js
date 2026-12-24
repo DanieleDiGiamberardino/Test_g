@@ -52,6 +52,7 @@ export function updateMobs(game, dt) {
     }
 
     const dist = Math.hypot(hero.x - m.x, hero.y - m.y);
+    const speed = m.def.speed * (m.slow > 0 ? 0.5 : 1);
     const homeDist = Math.hypot(m.x - m.homeX, m.y - m.homeY);
 
     if (m.state === 'idle' && !heroSafe && dist < m.def.aggro) provokePack(game, m);
@@ -63,7 +64,7 @@ export function updateMobs(game, dt) {
       const reach = m.radius + hero.radius + 6;
       // Chi attacca da lontano si ferma alla sua distanza
       if (dist > Math.max(reach, m.def.keepRange || 0)) {
-        steerToward(game, m, hero.x, hero.y, m.def.speed, dt);
+        steerToward(game, m, hero.x, hero.y, speed, dt);
       } else {
         m.angle = Math.atan2(hero.y - m.y, hero.x - m.x);
         if (dist <= reach && m.attackCooldown <= 0) {

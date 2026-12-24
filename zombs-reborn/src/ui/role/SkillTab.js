@@ -1,5 +1,4 @@
-import { SKILLS } from '../../data/config.js';
-import { getSkillCooldown, getSkillCost, getSkillLevel, getSkillPower } from '../../game/SkillSystem.js';
+import { getSkillCooldown, getSkillCost, getSkillLevel, getSkillPower, getSkills } from '../../game/SkillSystem.js';
 import { SKILL_SVGS } from '../icons.js';
 
 function runeHtml(game, skill, v) {
@@ -11,7 +10,7 @@ function runeHtml(game, skill, v) {
 }
 
 export function skillTabHtml(game) {
-  const rows = SKILLS.map((s) => {
+  const rows = getSkills(game).map((s) => {
     const bonus = game.hero.stats.skillBonus[s.id];
     const level = `Lv. ${getSkillLevel(game, s.id)}${bonus ? ` <em class="gear-bonus">(+${bonus} gear)</em>` : ''}`;
     const locked = game.hero.level < s.unlockLevel ? ` • si sblocca al Lv.${s.unlockLevel}` : '';

@@ -5,6 +5,7 @@ import { drawArena, drawHazards } from './render/DungeonRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
+import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
 import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
 import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js';
@@ -67,6 +68,7 @@ export class Renderer {
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     drawTelegraphs(ctx, game.mobs);
     if (game.dungeon) drawHazards(ctx, game.dungeon.hazards);
+    drawAreas(ctx, game, now);
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
     if (!game.dungeon) {
@@ -80,6 +82,7 @@ export class Renderer {
     for (const n of game.nodes) {
       if (visible(n, n.radius + 20)) drawNode(ctx, n, game.chapter.theme);
     }
+    drawProjectiles(ctx, game, now);
     drawCombatEffects(ctx, game);
     drawParticles(ctx, game.particles);
     drawFx(ctx, game);

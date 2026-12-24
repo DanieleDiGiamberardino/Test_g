@@ -1,4 +1,4 @@
-import { AFFIXES, RARITIES, ITEM_SETS } from '../../data/config.js';
+import { AFFIXES, RARITIES, ITEM_SETS, SKILL_BY_ID, getClass } from '../../data/config.js';
 import { getAffixTier } from '../../game/AffixSystem.js';
 import { SLOT_SVGS, UI_SVGS } from '../icons.js';
 import { formatNumber } from '../../core/format.js';
@@ -8,8 +8,13 @@ export const STAT_LABELS = { attack: 'Attacco', defense: 'Difesa', hp: 'HP', man
 export const percent = (v) => `${(v * 100).toFixed(1)}%`;
 export const formatStat = (key, value) => (key === 'crit' ? percent(value) : formatNumber(value));
 export const formatAffix = (key, value) => (AFFIXES[key].flat ? Math.round(value) : percent(value));
-export const affixText = (a) => (AFFIXES[a.key].skill
-  ? `+${a.value} ${AFFIXES[a.key].name}`
+// Gli affissi skill prendono il nome dell'abilità che quello slot ha per la classe
+export function affixName(key, classId) {
+  const { skill, name } = AFFIXES[key];
+  return skill ? getClass(classId).skills[SKILL_BY_ID[skill].slot].name : name;
+}
+export const affixText = (a, classId) => (AFFIXES[a.key].skill
+  ? `+${a.value} ${affixName(a.key, classId)}`
   : AFFIXES[a.key].dungeonOnly
     ? `+${formatAffix(a.key, a.value)} ${AFFIXES[a.key].name}`
     : `${AFFIXES[a.key].name} ${formatAffix(a.key, a.value)}`);

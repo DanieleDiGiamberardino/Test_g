@@ -1,5 +1,5 @@
 import {
-  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID,
+  ITEM_SLOTS, RARITIES, WORLD_SIZE, ZONES, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID, getClass,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
@@ -16,6 +16,8 @@ import { dropItem } from './LootSystem.js';
 import { sanitizeSkillVariants } from './SkillSystem.js';
 import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
+import { writeSummary } from './SlotStore.js';
+import { cleanName } from './heroName.js';
 import { needsMigration6, backup6, migrate6 } from './Migration6.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
@@ -31,6 +33,8 @@ export function saveGame(game) {
   const groundDrops = [outside?.drops || game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat();
   const ok = Save.save({
     worldSeed: game.worldSeed,
+    classId: h.classId,
+    name: game.heroName,
     currentZone: game.currentZone,
     hero: {
       level: h.level,
@@ -64,6 +68,7 @@ export function saveGame(game) {
     auto: game.auto.enabled,
   });
   if (!ok) return;
+  writeSummary(Save.slot, game);
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
 }
@@ -95,7 +100,9 @@ export function loadGame(game) {
   if (needsMigration4(d)) backup4(d);
   if (needsMigration6(d)) backup6(d);
   try {
-    initState(game, d.worldSeed);
+    initState(game, d.worldSeed, d.classId);
+    // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
+    game.heroName = cleanName(d.name) || getClass(d.classId).name;
     game.gold = num(d.gold, 0);
     game.fragments = num(d.fragments, 0);
     game.kills = num(d.kills, 0);
@@ -105,7 +112,7 @@ export function loadGame(game) {
     for (const { id } of ITEM_SLOTS) {
       game.equipped[id] = isValidItem(d.equipped?.[id]) ? normalizeItem(d.equipped[id]) : null;
     }
-    game.skillVariants = sanitizeSkillVariants(d.skillVariants);
+    game.skillVariants = sanitizeSkillVariants(d.skillVariants, game.hero.classId);
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
     if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
     if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
@@ -132,7 +139,7 @@ export function loadGame(game) {
     applyXp(h, game.paragon);
     game.bestiary = sanitizeBestiary(d.bestiary, game.bossKills);
     game.enhance = sanitizeEnhance(d.enhance);
-    game.talents = sanitizeTalents(d.talents, h.level);
+    game.talents = sanitizeTalents(d.talents, h.level, h.classId);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
     game.presets = sanitizePresets(d.presets);
     h.stats = null;

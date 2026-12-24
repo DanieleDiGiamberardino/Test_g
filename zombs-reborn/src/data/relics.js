@@ -23,7 +23,7 @@ export const RELICS = {
   vampirism: { id: 'vampirism', name: 'Calice Ematico', rarity: 'epic', tags: ['blood'], desc: 'Ogni uccisione ti cura di +5 HP.', mods: { vampHeal: 5 } },
   glass_heart: { id: 'glass_heart', name: 'Cuore di Vetro', rarity: 'legendary', tags: ['blood', 'arcane'], desc: '+60% Danno, ma HP massimi ridotti del 35%.', stats: { heroDmgAdd: 0.6 }, mods: { hpMult: 0.65 } },
   volatile_corpse: { id: 'volatile_corpse', name: 'Polvere Necrotica', rarity: 'epic', tags: ['powder', 'blood'], desc: 'I nemici uccisi esplodono (35% dei loro HP).', mods: { explodeOnKillPct: 0.35 } },
-  tesla_coil: { id: 'tesla_coil', name: 'Bobina di Tesla', rarity: 'rare', tags: ['arcane', 'powder'], desc: 'Ogni colpo di spada scatena un arco che salta a 2 nemici.', mods: { teslaChain: 2 } },
+  tesla_coil: { id: 'tesla_coil', name: 'Bobina di Tesla', rarity: 'rare', tags: ['arcane', 'powder'], desc: 'Ogni attacco base scatena un arco che salta a 2 nemici.', mods: { teslaChain: 2 } },
   heavy_barrels: { id: 'heavy_barrels', name: 'Lama Ciclopica', rarity: 'rare', tags: ['forge', 'powder'], desc: '+60% Danno, ma cadenza d’attacco -25%.', stats: { heroDmgAdd: 0.6, heroAtkSpeedMult: 0.75 } },
   lead_milk: { id: 'lead_milk', name: 'Latte di Piombo', rarity: 'rare', tags: ['forge', 'arcane'], desc: 'Cadenza d’attacco x1.6, ma -20% Danno.', stats: { heroDmgAdd: -0.2, heroAtkSpeedMult: 1.6 } },
   midas: { id: 'midas', name: 'Tocco di Mida', rarity: 'common', tags: ['forge'], desc: '+50% Oro dai nemici.', stats: { goldDropAdd: 0.5 } },

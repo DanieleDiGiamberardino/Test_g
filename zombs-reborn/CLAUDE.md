@@ -7,13 +7,15 @@
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
 
 ## Il gioco
-Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zone "Lightshire" Lv. 1–7 e "Rovine di Valscura" Lv. 10–24, collegate dal Varco e dal pannello Mappa), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip a paperdoll con affissi a tier, set, lucchetto, preset e popup Statistiche, Skill a varianti/rune, Enhance degli slot, Talenti a righe 1-su-2 di sole meccaniche, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 80 con Paragon infiniti in parallelo dal Lv. 30, catalogo di 10 Spedizioni (Singolo Lv. 30–52, In Team Lv. 56–80, sblocco dal Lv. 25) con set e affissi esclusivi, Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
+Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separati (Guerriero, Mago, Arciere, Chierico) scelti dalla Pre-Home, uno alla volta in Solo, su mappa aperta (zone "Lightshire" Lv. 1–7 e "Rovine di Valscura" Lv. 10–24, collegate dal Varco e dal pannello Mappa), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip a paperdoll con affissi a tier, set, lucchetto, preset e popup Statistiche, Skill a varianti/rune, Enhance degli slot, Talenti a righe 1-su-2 di sole meccaniche, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 80 con Paragon infiniti in parallelo dal Lv. 30, catalogo di 10 Spedizioni (Singolo Lv. 30–52, In Team Lv. 56–80, sblocco dal Lv. 25) con set e affissi esclusivi, Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
 
 ## Architettura dei moduli (`src/`)
-- `src/core/` — `format.js` (numeri grandi: 12,4K / 1,2M), `RNG.js`, `Save.js` (localStorage con backup), `SpatialGrid.js`.
-- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `fx.js` (stili dei numeri ed effetti visivi).
+- `src/core/` — `format.js` (numeri grandi: 12,4K / 1,2M), `RNG.js`, `Save.js` (localStorage con backup per slot; lo slot 1 usa la chiave storica `idle_rpg_save_v1`), `SpatialGrid.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `fx.js` (stili dei numeri ed effetti visivi), `classes.js` (stat, attacco base e armi per classe), `kits/{mage,archer,cleric}.js` (skill, rune e talenti; il Guerriero resta in `skills.js`/`talents.js`), `combos.js`.
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
-  - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`
+  - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`, `SlotStore.js` (indice degli slot, migrazione `pre7a`)
+  - `BasicAttack.js` (mischia o proiettile), `ProjectileSystem.js` (`game.projectiles`, `game.areas`), `ComboSystem.js` (stati e detonazioni), `AutoCast.js`, `Kiting.js`
+  - `kits/` — effetti skill di Mago, Arciere, Chierico e `KitTalents.js` (talenti per `kind`)
   - `HeroSystem.js`, `SkillSystem.js`, `SkillEffects.js` (abilità e varianti), `AutoPilot.js`, `CombatSystem.js`, `DamageSystem.js` (formule pure)
   - `MobAI.js`, `MobAttacks.js` (preavvisi a cerchio e cono), `SpawnSystem.js` (scala i nemici per livello), `WorldSystem.js`, `ZoneSystem.js` (zona corrente e viaggio; le zone lasciate restano in `game.zoneState`)
   - `AffixSystem.js` (tiri, qualità e tier derivati dal valore), `PresetSystem.js`
@@ -25,9 +27,9 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
   - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js`, `TalentEffects.js` (inneschi), `Migration3b.js`, `Migration4.js`
   - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`
   - `QuestGuide.js` (dati del Quest Tracker), `MapModel.js` (Mappa Tattica, tasti M/N), `VisualFx.js` (effetti solo visivi in `game.fx`, con generatore proprio: non usare `Math.random` né `game.particles`, sposterebbero le simulazioni con seed)
-- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `FxRenderer.js` (effetti e numeri), `TacticalMapRenderer.js`, `renderUtils.js`.
+- `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `FxRenderer.js` (effetti e numeri), `TacticalMapRenderer.js`, `renderUtils.js`, `ProjectileRenderer.js`, `heroes/` (un modello per classe, registrati in `HERO_SHAPES`).
 - `src/systems/` — `Progression.js` (reliquie e trasformazioni).
-- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `RelicCards.js`, `dungeon/DungeonDetail.js`, `dom.js`, `icons.js` (barrel di `icons/`), `styles/`.
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `RelicCards.js`, `dungeon/DungeonDetail.js`, `dom.js`, `icons.js` (barrel di `icons/`), `previews.js` (canvas animati), `lobby/` (Pre-Home e creazione eroe), `styles/`.
   - Tasti mappa/audio: M Mappa Tattica, N Viaggio, U audio.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
@@ -40,6 +42,12 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
 - Paragon: quota dell'XP rapportata al Lv. 30 (`paragonShare`). 30→80 vale circa 3 ore di spedizioni con Ripeti.
 - Gli affissi `dungeonOnly` escono solo sugli oggetti `fromDungeon`.
 - I nemici di zona sono definiti al Lv. 1 e scalati per livello (`ENEMY_LEVEL_GROWTH`, intervallo `levels` di ogni spawn). TTK e boss di Valscura sono verificati in `tests/step4.test.js`; Lv. 10→25 vale circa 1 ora di AFK.
+
+## Classi e combo
+- La classe è `game.hero.classId`; skill, talenti e stat si leggono da `getClass()`, mai da liste del Guerriero.
+- Gli affissi `skillCleave/Charge/Whirlwind/Warcry` e gli effetti dei Set valgono per **slot** (1ª–4ª skill della classe).
+- Ogni colpo diretto passa da `hitMob` con `skillId`: da lì partono combo (`tags`, `applies`) ed effetti dei Set. Le esplosioni delle combo usano `damageMob` e non ne innescano altre.
+- L'equilibrio tra classi è verificato in `tests/step7a-combat.test.js`; i numeri del Guerriero sono il riferimento. Le spedizioni oltre la prima sono tarate solo sul Guerriero.
 
 ## Convenzioni rigorose
 1. **File snelli**: mantieni ogni modulo sotto ~350 righe. Non re-accorpare logica dentro `Game.js`, `Renderer.js` o `main.js`.

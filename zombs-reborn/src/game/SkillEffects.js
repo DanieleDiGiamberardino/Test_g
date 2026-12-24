@@ -2,6 +2,7 @@ import { SKILL_BY_ID, CHARGE_IMPACT, PULL } from '../data/config.js';
 import { arcAttack, areaAttack, forEachMobInRadius } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
 import { applyStun, pullMobs } from './CombatEffects.js';
+import { applyState } from './ComboSystem.js';
 import { onChargeEnd } from './TalentEffects.js';
 import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 
@@ -26,7 +27,7 @@ function spinTick(game) {
   spawnParticles(game, hero.x, hero.y, '#bae6fd', 8);
   addShake(game, 4);
   game.sound.playShockwave();
-  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult, { skill: true });
+  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult, { skill: true, skillId: 'whirlwind' });
   spin.left -= 1;
   spin.next += spin.interval;
 }
@@ -53,7 +54,7 @@ export const SKILL_EFFECTS = {
     const { cleaveBleed } = hero.stats;
     arcAttack(game, {
       range: def.range, arc: variant.arc ?? def.arc, mult: def.mult * power, color: '#fbbf24',
-      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0), skill: true,
+      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0), skill: true, skillId: 'cleave',
     });
     return true;
   },
@@ -110,6 +111,8 @@ export const SKILL_EFFECTS = {
       }
     }
     addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45);
+    // Innesco: il Grido Marchia chi è vicino, pronto per la Breccia della Carica
+    forEachMobInRadius(game, hero.x, hero.y, def.markRadius, (m) => applyState(m, 'mark'));
     addFloatingText(game, hero.x, hero.y - 44, 'GRIDO DI GUERRA!', '#fbbf24');
     game.sound.playHeal();
     return true;
@@ -119,7 +122,7 @@ export const SKILL_EFFECTS = {
 // Fine della Carica: urto, poi gli effetti della variante
 export function chargeImpact(game, { mult, variant, power }) {
   const { x, y, stats } = game.hero;
-  const hit = { bonus: stats.chargeDamage, mark: stats.ashMark, skill: true };
+  const hit = { bonus: stats.chargeDamage, mark: stats.ashMark, skill: true, skillId: 'charge' };
   areaAttack(game, x, y, CHARGE_IMPACT.radius, mult, hit);
   if (variant.stun) forEachMobInRadius(game, x, y, variant.stunRadius, (m) => applyStun(m, variant.stun));
   if (variant.explodeMult) {

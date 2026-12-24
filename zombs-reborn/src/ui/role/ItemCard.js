@@ -1,11 +1,11 @@
-import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES } from '../../data/config.js';
+import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES, getClass } from '../../data/config.js';
 import { getSellValue, getItemPower, getSalvageValue } from '../../game/InventorySystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
 import { UI_SVGS, SLOT_SVGS } from '../icons.js';
 import { formatNumber } from '../../core/format.js';
-import { STAT_LABELS, formatStat, formatAffix, affixText, itemColor, percent } from './shared.js';
+import { STAT_LABELS, formatStat, formatAffix, affixText, affixName, itemColor, percent } from './shared.js';
 
 function delta(diff, shown) {
   if (Math.abs(diff) <= 0.0001) return '';
@@ -50,25 +50,32 @@ function affixSection(game, item, other, forge) {
     return `
       <li class="${AFFIXES[a.key].dungeonOnly ? 'dungeon-affix' : ''}" style="--tier:${tier.color}">
         <i class="diamond"></i>
-        <span title="${tier.name}">${affixText(a)} <small>${Math.round(getAffixQuality(a) * 100)}%</small>${AFFIXES[a.key].dungeonOnly ? ' <b class="dungeon-tag">Dungeon</b>' : ''}</span>
+        <span title="${tier.name}">${affixText(a, game.hero.classId)} <small>${Math.round(getAffixQuality(a) * 100)}%</small>${AFFIXES[a.key].dungeonOnly ? ' <b class="dungeon-tag">Dungeon</b>' : ''}</span>
         ${delta(diff, formatAffix(a.key, Math.abs(diff)))}
         ${canForge ? reforgeButton(game, item, i) : ''}
       </li>`;
   }).join('');
   // Affissi che si perderebbero cambiando oggetto
   const lost = Object.keys(theirs).filter((k) => !item.affixes.some((a) => a.key === k)).map((k) => `
-    <li class="lost"><i class="diamond"></i><span>${AFFIXES[k].name}</span>${delta(-theirs[k], formatAffix(k, theirs[k]))}</li>`).join('');
+    <li class="lost"><i class="diamond"></i><span>${affixName(k, game.hero.classId)}</span>${delta(-theirs[k], formatAffix(k, theirs[k]))}</li>`).join('');
   if (!rows && !lost) return '';
   const pending = canForge && item.reforge?.pending;
   const choice = pending
     ? `<div class="reforge-choice">
-         <span>Nuovo affisso: <b style="color:${getAffixTier(pending).color}">${affixText(pending)}</b></span>
+         <span>Nuovo affisso: <b style="color:${getAffixTier(pending).color}">${affixText(pending, game.hero.classId)}</b></span>
          <button class="game-btn btn-green" data-action="rkeep" data-arg="${item.uid}">TIENI NUOVO</button>
          <button class="game-btn" data-action="rdiscard" data-arg="${item.uid}">TIENI VECCHIO</button>
        </div>`
     : '';
   const hint = canForge ? `<small class="hint">${item.reforge ? 'Solo un affisso resta riforgiabile.' : 'La prima riforgia blocca gli altri affissi.'}</small>` : '';
   return `<div class="affix-box"><strong>AFFISSI</strong>${hint}<ul>${rows}${lost}</ul>${choice}</div>`;
+}
+
+// Fuori dal Guerriero i Set parlano delle abilità nello stesso slot
+function bonusText(bonus, classId) {
+  if (!bonus.classDesc || classId === 'warrior') return bonus.desc;
+  const { skills } = getClass(classId);
+  return bonus.classDesc.replace(/\{(r?)(\d)\}/g, (_, rune, n) => (rune ? skills[n - 1].variants[0].name : skills[n - 1].name));
 }
 
 function setBlock(game, item, equipped) {
@@ -80,7 +87,7 @@ function setBlock(game, item, equipped) {
   const preview = after !== count ? ` → ${after}/${total} se equipaggiato` : '';
   const pieces = Object.entries(set.pieces)
     .map(([slot, name]) => `<li class="${game.equipped[slot]?.setId === set.id ? 'on' : ''}">${name}</li>`).join('');
-  const bonuses = set.bonuses.map((b) => `<li class="${count >= b.count ? 'on' : ''}">(${b.count} pezzi) ${b.desc}</li>`).join('');
+  const bonuses = set.bonuses.map((b) => `<li class="${count >= b.count ? 'on' : ''}">(${b.count} pezzi) ${bonusText(b, game.hero.classId)}</li>`).join('');
   return `<div class="set-box"><strong>${set.name} — ${count}/${total}${preview}</strong><ul class="set-pieces">${pieces}</ul><ul>${bonuses}</ul></div>`;
 }
 

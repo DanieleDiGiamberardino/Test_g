@@ -4,6 +4,8 @@ export * from './zones.js';
 export * from './hero.js';
 export * from './enemies.js';
 export * from './skills.js';
+export * from './classes.js';
+export * from './combos.js';
 export * from './items.js';
 export * from './dungeonSets.js';
 export * from './quests.js';

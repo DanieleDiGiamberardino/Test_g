@@ -1,10 +1,10 @@
 import { $, setHtml, show } from './dom.js';
-import { STAT_INFO, HERO, CRIT_MULT, DAMAGE_ROLL } from '../data/config.js';
+import { STAT_INFO, CRIT_MULT, DAMAGE_ROLL, getClass } from '../data/config.js';
 import { defenseReduction } from '../game/DamageSystem.js';
 import { percent } from './role/shared.js';
 import { formatNumber } from '../core/format.js';
 
-function values(s, level) {
+function values(s, level, classId) {
   const attack = (mult) => formatNumber(s.attack * mult);
   const reduction = defenseReduction(s.defense, level);
   return {
@@ -16,7 +16,7 @@ function values(s, level) {
     cp: formatNumber(s.cp),
     crit: percent(s.crit),
     critDamage: percent(CRIT_MULT + s.critDamage),
-    atkSpeed: `+${percent(HERO.attackCooldown / s.attackCooldown - 1)}`,
+    atkSpeed: `+${percent(getClass(classId).attack.cooldown / s.attackCooldown - 1)}`,
     cdr: percent(1 - s.cooldownMult),
     lifesteal: percent(s.lifesteal),
     thorns: percent(s.thorns),
@@ -43,7 +43,7 @@ export function renderStatsPopup(game) {
   const open = game.panel === 'role' && !game.inMenu && !game.paused && game.overlay?.type === 'stats';
   show($('stats-overlay'), open);
   if (!open) return;
-  const shown = values(game.hero.stats, game.hero.level);
+  const shown = values(game.hero.stats, game.hero.level, game.hero.classId);
   const active = game.overlay.stat;
 
   setHtml($('stats-modal'), JSON.stringify([shown, active]), () => {

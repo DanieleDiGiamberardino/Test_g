@@ -8,6 +8,7 @@ import './ui/styles/gear.css';
 import './ui/styles/tracker.css';
 import './ui/styles/map.css';
 import './ui/styles/cards.css';
+import './ui/styles/lobby.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
@@ -37,6 +38,8 @@ import { renderRoleModal, selectTab } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
 import { toggleQuestTracker } from './ui/QuestTracker.js';
+import { lobbyActions } from './ui/lobby/lobbyActions.js';
+import { animatePreviews } from './ui/previews.js';
 
 const canvas = $('game-canvas');
 const renderer = new Renderer(canvas, $('minimap'));
@@ -60,10 +63,7 @@ const game = new Game({
 ready = true;
 
 const ACTIONS = {
-  continue: () => game.startFromMenu(true),
-  new: () => {
-    if (!game.hasSave || confirm('Iniziare una nuova partita cancellando il salvataggio?')) game.startFromMenu(false);
-  },
+  ...lobbyActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },
@@ -136,5 +136,6 @@ function loop(now) {
   lastTime = now;
   game.update(dt);
   renderer.render(game);
+  animatePreviews(game, now / 1000);
 }
 requestAnimationFrame(loop);

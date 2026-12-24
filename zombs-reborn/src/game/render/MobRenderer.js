@@ -1,4 +1,5 @@
 import { RUIN_SHAPES } from './RuinMobShapes.js';
+import { COMBO_STATES } from '../../data/config.js';
 
 function ellipse(ctx, x, y, rx, ry, fill) {
   ctx.fillStyle = fill;
@@ -70,6 +71,35 @@ function hitOffset(m, hero, now) {
   return { x: (dx / d) * push - (dy / d) * wobble, y: (dy / d) * push + (dx / d) * wobble };
 }
 
+// Stati di Combo: alone sul corpo se Congelato o Consacrato, un rombo per gli altri sopra il livello
+function drawStates(ctx, m, by) {
+  const on = Object.keys(COMBO_STATES).filter((id) => m.states?.[id] > 0);
+  for (const id of ['frozen', 'consecrated']) {
+    if (!on.includes(id)) continue;
+    ctx.globalAlpha = 0.35;
+    ctx.fillStyle = COMBO_STATES[id].color;
+    ctx.beginPath();
+    ctx.arc(m.x, m.y, m.radius + 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  on.forEach((id, i) => {
+    const x = m.x + (i - (on.length - 1) / 2) * 11;
+    const y = by - 19;
+    ctx.fillStyle = COMBO_STATES[id].color;
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y - 5);
+    ctx.lineTo(x + 4.5, y);
+    ctx.lineTo(x, y + 5);
+    ctx.lineTo(x - 4.5, y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  });
+}
+
 export function drawMob(ctx, m, now, hero) {
   const { def, radius: r } = m;
   const step = m.state === 'idle' ? Math.sin(now * 2 + m.homeX) * 0.3 : Math.sin(now * 14 + m.homeX);
@@ -131,6 +161,7 @@ export function drawMob(ctx, m, now, hero) {
       ctx.fillRect(m.x + Math.cos(a) * r - 2, m.y - r + Math.sin(a) * 4 - 2, 4, 4);
     }
   }
+  drawStates(ctx, m, by);
   ctx.font = '700 11px Rubik, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';

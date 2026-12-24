@@ -3,6 +3,7 @@ import { hasTalent } from './TalentSystem.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { healHero } from './HeroSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
+import { onKitCast, kitTargetModifiers, onKitHit, onKitKill, tryKitLastStand } from './kits/KitTalents.js';
 
 // Inneschi dei talenti: ogni funzione viene chiamata dal sistema che genera l'evento
 
@@ -13,6 +14,7 @@ function reduceCooldowns(game, apply) {
 }
 
 export function onSkillCast(game, skillId) {
+  onKitCast(game, skillId);
   if (hasTalent(game, 'momentum')) game.hero.empowered = true;
   if (skillId === 'warcry' && hasTalent(game, 'warlord')) {
     const { cooldownMult } = TALENT_TUNING.warlord;
@@ -51,8 +53,7 @@ export function afterBasicAttack(game) {
 
 // Bonus del talento contro un bersaglio: `bonus` va nel bucket, `situational` moltiplica
 export function targetModifiers(game, mob) {
-  let bonus = 0;
-  let situational = 1;
+  let { bonus, situational } = kitTargetModifiers(game, mob);
   if (mob.bleed && hasTalent(game, 'bloodFury')) bonus += TALENT_TUNING.bloodFury.bonus;
   const { threshold, bonus: execute } = TALENT_TUNING.executioner;
   if (mob.hp < mob.maxHp * threshold && hasTalent(game, 'executioner')) situational += execute;
@@ -67,6 +68,7 @@ export function getLifesteal(game) {
 }
 
 export function onHit(game, mob, { isCrit, dealt, bleeding }) {
+  onKitHit(game, mob, { isCrit, dealt });
   const hero = game.hero;
   if (bleeding && hasTalent(game, 'bloodFury')) healHero(game, dealt * TALENT_TUNING.bloodFury.healPct);
   if (isCrit && !(hero.reflexCd > 0) && hasTalent(game, 'reflexes')) {
@@ -78,6 +80,7 @@ export function onHit(game, mob, { isCrit, dealt, bleeding }) {
 
 export function onKill(game, mob, depth) {
   const hero = game.hero;
+  onKitKill(game, mob, depth);
   if (hasTalent(game, 'secondWind')) healHero(game, hero.stats.maxHp * TALENT_TUNING.secondWind.healPct);
   if (hero.buffTimer > 0 && hasTalent(game, 'warMomentum')) {
     const { seconds, max } = TALENT_TUNING.warMomentum;
@@ -94,6 +97,7 @@ export function onKill(game, mob, depth) {
 }
 
 export function tryLastStand(game) {
+  tryKitLastStand(game);
   const hero = game.hero;
   const { threshold, shieldPct, duration, cooldown } = TALENT_TUNING.lastStand;
   const { maxHp } = hero.stats;

@@ -1,6 +1,7 @@
-import { ENEMY_TYPES, HERO, SKILL_BY_ID, LEVEL_DELTA } from '../data/config.js';
+import { ENEMY_TYPES, HERO, LEVEL_DELTA } from '../data/config.js';
 import { steerToward, isInVillage } from './WorldSystem.js';
-import { castSkill, isSkillReady, getWhirlwindRadius } from './SkillSystem.js';
+import { autoCast } from './AutoCast.js';
+import { findKitePoint } from './Kiting.js';
 import { getZone } from './ZoneSystem.js';
 import { canCollect } from './LootSystem.js';
 import { getQuestMobType, getQuestSpawn } from './QuestSystem.js';
@@ -75,21 +76,9 @@ function pickGoal(game) {
   return any ? { mob: any } : null;
 }
 
-function autoCast(game) {
-  const hero = game.hero;
-  const target = hero.attackTarget;
-  if (!target) return;
-  const d = Math.hypot(target.x - hero.x, target.y - hero.y);
-  const around = game.mobs.filter((m) => !m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) < getWhirlwindRadius(game));
-
-  if (isSkillReady(game, 'warcry') && d < 160 && (hero.hp < hero.stats.maxHp * 0.65 || target.def.isBoss)) castSkill(game, 'warcry');
-  if (isSkillReady(game, 'charge') && d > 140 && d < SKILL_BY_ID.charge.range) castSkill(game, 'charge');
-  if (isSkillReady(game, 'whirlwind') && (around.length >= 3 || around.some((m) => m.def.isBoss))) castSkill(game, 'whirlwind');
-  if (isSkillReady(game, 'cleave') && d < SKILL_BY_ID.cleave.range) castSkill(game, 'cleave');
-}
-
 export function updateAutoPilot(game, dt) {
   const { auto, hero } = game;
+  hero.kite = null;
   if (!auto.enabled || hero.dead) {
     auto.goal = null;
     auto.retreating = false;
@@ -131,5 +120,6 @@ export function updateAutoPilot(game, dt) {
     const p = auto.goal?.point;
     hero.moveTarget = p ? { x: p.x, y: p.y } : null;
   }
+  hero.kite = findKitePoint(game);
   if (hero.attackTarget && Math.hypot(hero.attackTarget.x - hero.x, hero.attackTarget.y - hero.y) < HERO.attackRange * 6) autoCast(game);
 }

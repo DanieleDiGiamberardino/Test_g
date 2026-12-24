@@ -1,5 +1,4 @@
 import { DUNGEON_SETS, DUNGEON_SET_LORE } from './dungeonSets.js';
-
 export const ITEM_SLOTS = [
   { id: 'weapon', name: 'Arma' },
   { id: 'helm', name: 'Elmo' },
@@ -59,7 +58,7 @@ export const AFFIXES = {
   goldPct:     { name: 'Oro', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
   fragmentPct: { name: 'Frammenti', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
   dropRate:    { name: 'Drop e Fortuna', min: 0.03, max: 0.08, power: 120, dungeonOnly: true },
-  // Affissi di classe: +N livelli skill, solo dalla rarità `minRarity` in su
+  // +N livelli skill, solo dalla rarità `minRarity` in su. Valgono per slot: skill* = 1ª–4ª abilità della classe attiva
   skillCleave:    { name: 'Fendente', min: 1, max: 2, power: 100, flat: true, skill: 'cleave', minRarity: 'epic' },
   skillCharge:    { name: 'Carica', min: 1, max: 2, power: 100, flat: true, skill: 'charge', minRarity: 'epic' },
   skillWhirlwind: { name: 'Turbine', min: 1, max: 2, power: 100, flat: true, skill: 'whirlwind', minRarity: 'epic' },
@@ -115,8 +114,8 @@ export const ITEM_SETS = {
       boots: 'Zampe del Re dei Ratkin',
     },
     bonuses: [
-      { count: 2, desc: 'Fendente fa sempre sanguinare e le tue emorragie infliggono +50% danni.', effects: { cleaveBleed: true, bleedBonus: 0.5 } },
-      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Con Vortice: attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
+      { count: 2, desc: 'Fendente fa sempre sanguinare e le tue emorragie infliggono +50% danni.', classDesc: '{1} fa sempre sanguinare e le tue emorragie infliggono +50% danni.', effects: { cleaveBleed: true, bleedBonus: 0.5 } },
+      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Con Vortice: attrazione +50% e danno +20%.', classDesc: '{3}: -30% Mana e attira i nemici. Con la runa {r3}: attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
     ],
   },
   ashen: {
@@ -130,8 +129,8 @@ export const ITEM_SETS = {
       boots: 'Calzari delle Ceneri',
     },
     bonuses: [
-      { count: 2, desc: 'Carica infligge +35% danni e Incenerisce per 4s: +15% Critico contro i colpiti.', effects: { chargeDamage: 0.35, ashMark: true } },
-      { count: 4, desc: 'Il Grido toglie 2s alle ricariche attive e dà +35% Danno Critico finché dura.', effects: { cryRefund: 2, cryCritDamage: 0.35 } },
+      { count: 2, desc: 'Carica infligge +35% danni e Incenerisce per 4s: +15% Critico contro i colpiti.', classDesc: '{2}: +35% danni e Incenerisce per 4s (+15% Critico contro i colpiti).', effects: { chargeDamage: 0.35, ashMark: true } },
+      { count: 4, desc: 'Il Grido toglie 2s alle ricariche attive e dà +35% Danno Critico finché dura.', classDesc: '{4}: toglie 2s alle ricariche attive e dà +35% Danno Critico finché dura.', effects: { cryRefund: 2, cryCritDamage: 0.35 } },
     ],
   },
 };

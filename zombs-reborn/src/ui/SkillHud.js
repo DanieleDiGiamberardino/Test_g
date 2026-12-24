@@ -1,8 +1,7 @@
 import { $, setHtml, setText } from './dom.js';
 import { SKILL_SVGS, UI_SVGS } from './icons.js';
-import { SKILLS } from '../data/config.js';
 import { formatNumber } from '../core/format.js';
-import { getSkillCost, getSkillCooldown, getSkillLevel, getVariant } from '../game/SkillSystem.js';
+import { getSkillCost, getSkillCooldown, getSkillLevel, getVariant, getSkills } from '../game/SkillSystem.js';
 
 export function renderSkillHud(game) {
   const hero = game.hero;
@@ -12,12 +11,13 @@ export function renderSkillHud(game) {
   setText($('orb-hp-text'), `${formatNumber(Math.ceil(hero.hp))}/${formatNumber(maxHp)}${hero.shield > 0 ? ` +${formatNumber(Math.ceil(hero.shield))}` : ''}`);
   setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
 
-  const costs = SKILLS.map((s) => getSkillCost(game, s.id));
-  const levels = SKILLS.map((s) => getSkillLevel(game, s.id));
-  const sig = `${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}|${Object.values(game.skillVariants).join(',')}`;
+  const list = getSkills(game);
+  const costs = list.map((s) => getSkillCost(game, s.id));
+  const levels = list.map((s) => getSkillLevel(game, s.id));
+  const sig = `${hero.classId}|${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}|${Object.values(game.skillVariants).join(',')}`;
   const bar = $('skill-bar');
   setHtml(bar, sig, () => {
-    const skills = SKILLS.map((s, i) => {
+    const skills = list.map((s, i) => {
       const locked = hero.level < s.unlockLevel;
       const bonus = hero.stats.skillBonus[s.id];
       const level = `Lv. ${levels[i]}${bonus ? ` (+${bonus})` : ''}`;
@@ -38,7 +38,7 @@ export function renderSkillHud(game) {
   });
 
   // I cooldown cambiano di continuo: si aggiornano via stile, senza ricreare il DOM
-  SKILLS.forEach((s, i) => {
+  list.forEach((s, i) => {
     const btn = bar.children[i];
     const cd = game.skillCd[s.id];
     btn.querySelector('.skill-cd').style.height = `${Math.min(100, (cd / getSkillCooldown(game, s.id)) * 100)}%`;

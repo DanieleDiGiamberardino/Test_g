@@ -1,5 +1,4 @@
-import { SKILLS } from '../data/config.js';
-import { castSkill } from './SkillSystem.js';
+import { castSkill, getSkills } from './SkillSystem.js';
 import { toggleAuto, holdAuto } from './AutoPilot.js';
 import { pickRelic, rerollRelicDraft } from './RelicSystem.js';
 import { saveGame } from './SaveSystem.js';
@@ -44,7 +43,7 @@ function handleKey(game, e) {
   else if (k === 'n') toggleMap(game, 'travel');
   else if (k === 'u') { game.sound.toggleMute(); game.emitHud(); }
   else {
-    const skill = SKILLS.find((s) => s.key === k);
+    const skill = getSkills(game).find((s) => s.key === k);
     if (skill) castSkill(game, skill.id);
   }
 }

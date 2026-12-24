@@ -1,6 +1,7 @@
 import { BLEED, PULL } from '../data/config.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { resolveCollisions } from './WorldSystem.js';
+import { updateComboTimers } from './ComboSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { formatNumber } from '../core/format.js';
 
@@ -22,6 +23,7 @@ export function updateStatusEffects(game, dt) {
   for (const m of game.mobs) {
     if (m.ash > 0) m.ash -= dt;
     if (m.mark > 0) m.mark -= dt;
+    updateComboTimers(m, dt);
     if (m.dead || !m.bleed) continue;
     m.bleed.time -= dt;
     m.bleed.tick -= dt;
@@ -61,14 +63,14 @@ export function updateShield(game, dt) {
 }
 
 // Trascina verso l'eroe i nemici nel raggio (il boss resta dov'è)
-export function pullMobs(game, radius) {
+export function pullMobs(game, radius, center = game.hero) {
   const hero = game.hero;
-  forEachMobInRadius(game, hero.x, hero.y, radius, (m) => {
+  forEachMobInRadius(game, center.x, center.y, radius, (m) => {
     if (m.def.isBoss) return;
-    const dx = hero.x - m.x;
-    const dy = hero.y - m.y;
+    const dx = center.x - m.x;
+    const dy = center.y - m.y;
     const d = Math.hypot(dx, dy);
-    const step = Math.min(PULL.distance, d - hero.radius - m.radius);
+    const step = Math.min(PULL.distance, d - (center === hero ? hero.radius + m.radius : 0));
     if (step <= 0) return;
     m.x += (dx / d) * step;
     m.y += (dy / d) * step;

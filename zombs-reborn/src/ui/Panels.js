@@ -1,6 +1,7 @@
 import { $, setHtml, setText, show } from './dom.js';
 import { RELICS, RELIC_RARITIES } from '../data/config.js';
 import { showBanner } from './Banner.js';
+import { renderLobby } from './lobby/Lobby.js';
 import { renderToasts } from './Toast.js';
 import { renderMapPanel } from './MapPanel.js';
 import { renderDungeonPanel } from './DungeonPanel.js';
@@ -53,8 +54,7 @@ function renderOffline(game) {
 }
 
 export function renderPanels(game) {
-  show($('menu-overlay'), game.inMenu);
-  show($('btn-continue'), game.hasSave);
+  renderLobby(game);
   show($('pause-overlay'), game.paused);
   renderRelicDraft(game);
   renderRelicStrip(game);

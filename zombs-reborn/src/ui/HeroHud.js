@@ -8,7 +8,7 @@ export function renderHeroHud(game) {
   const hero = game.hero;
   const { xp, needed } = getXpProgress(game);
   const paragon = hero.level >= PARAGON_UNLOCK_LEVEL ? `Paragon ${game.paragon.level} • ` : '';
-  setText($('hero-name'), `Guerriero • Lv.${hero.level}`);
+  setText($('hero-name'), `${game.heroName} • Lv.${hero.level}`);
   setText($('hero-cp'), formatNumber(hero.stats.cp));
   setText($('hero-gold'), formatNumber(game.gold));
   setText($('hero-fragments'), formatNumber(game.fragments));

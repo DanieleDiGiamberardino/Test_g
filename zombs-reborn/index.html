@@ -17,14 +17,7 @@
   <div id="hud">
     <div id="left-column">
       <div id="hero-panel" class="panel">
-        <div class="portrait">
-          <svg viewBox="0 0 40 40">
-            <circle cx="20" cy="22" r="14" fill="#fbbf24" stroke="#1e293b" stroke-width="3" />
-            <path d="M6 20a14 14 0 0 1 28 0z" fill="#94a3b8" stroke="#1e293b" stroke-width="3" />
-            <circle cx="15" cy="25" r="2.2" fill="#0f172a" />
-            <circle cx="25" cy="25" r="2.2" fill="#0f172a" />
-          </svg>
-        </div>
+        <div class="portrait"><canvas id="portrait" width="56" height="56"></canvas></div>
         <div class="hero-info">
           <strong id="hero-name">Guerriero</strong>
           <span class="cp">CP <b id="hero-cp">0</b></span>
@@ -110,30 +103,12 @@
         <h2>PAUSA</h2>
         <button class="game-btn btn-green" data-action="resume">RIPRENDI [P]</button>
         <button class="game-btn" data-action="save">SALVA ORA</button>
-        <button class="game-btn btn-red" data-action="menu">TORNA AL MENU</button>
+        <button class="game-btn btn-red" data-action="menu">CAMBIA EROE</button>
       </div>
     </div>
 
-    <div id="menu-overlay" class="overlay">
-      <div class="panel modal">
-        <h1>LIGHTSHIRE</h1>
-        <p>Libera le campagne dai Ratkin e dai Lupi.</p>
-        <button id="btn-continue" class="game-btn btn-green hidden" data-action="continue">CONTINUA</button>
-        <button class="game-btn btn-gold" data-action="new">NUOVA PARTITA</button>
-        <div class="menu-keys">
-          <span><b>WASD</b> Muovi</span>
-          <span><b>Clic</b> Attacca / Raccogli / Parla</span>
-          <span><b>1-4</b> Abilità</span>
-          <span><b>F</b> AFK</span>
-          <span><b>C</b> Role</span>
-          <span><b>J</b> Quest</span>
-          <span><b>M</b> Mappa</span>
-          <span><b>N</b> Viaggio</span>
-          <span><b>G</b> Dungeon</span>
-          <span><b>P</b> Pausa</span>
-          <span><b>U</b> Audio</span>
-        </div>
-      </div>
+    <div id="lobby-overlay" class="overlay">
+      <div id="lobby" class="panel modal"></div>
     </div>
   </div>
 

@@ -7,7 +7,7 @@ export const STAT_INFO = {
   base: {
     hp: { label: 'HP', desc: 'Punti vita massimi.', source: 'Livello, armature, Stelle.' },
     mana: { label: 'Mana', desc: 'Riserva spesa dalle abilità.', source: 'Livello, anello, Risveglio dell’elmo.' },
-    attack: { label: 'Attacco', desc: 'Intervallo di danno di un colpo base, prima dei critici.', source: 'Livello, arma, anello, Grido di Guerra.' },
+    attack: { label: 'Attacco', desc: 'Intervallo di danno di un colpo base, prima dei critici.', source: 'Livello, arma, anello, abilità di potenziamento.' },
     defense: { label: 'Difesa', desc: 'Riduce il danno subito: conta meno contro nemici di livello più alto. La percentuale è contro un nemico del tuo livello.', source: 'Livello e armature.' },
     speed: { label: 'Velocità', desc: 'Velocità di movimento dell’eroe.', source: 'Stivali e Risveglio degli stivali.' },
     cp: { label: 'Potenza (CP)', desc: 'Indice sintetico di forza, senza i bonus temporanei.', source: 'Stat base e affissi.' },

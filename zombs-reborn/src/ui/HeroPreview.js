@@ -1,16 +1,22 @@
 import { drawHero } from '../game/render/HeroRenderer.js';
+import { HERO } from '../data/config.js';
 
-const SCALE = 1.7;
-
-// Ritratto dell'eroe con l'equipaggiamento attuale: fermo, girato verso il basso
-export function drawHeroPreview(canvas, game) {
+// Ritratto animato: fermo, girato verso il basso, con un colpo ogni tanto
+export function drawClassPreview(canvas, classId, equipped, now, { scale = 1.7, attack = true, lift = 10 } = {}) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(SCALE, 0, 0, SCALE, canvas.width / 2, canvas.height / 2 - 10);
+  ctx.setTransform(scale, 0, 0, scale, canvas.width / 2, canvas.height / 2 - lift);
+  const beat = now % 2.4;
   const hero = {
-    ...game.hero, x: 0, y: 0, angle: Math.PI / 2, swingTimer: 0, walkPhase: 0, hitFlash: 0, buffTimer: 0, shield: 0,
+    classId, x: 0, y: 0, radius: HERO.radius, angle: Math.PI / 2, hitFlash: 0, buffTimer: 0, shield: 0,
+    swingTimer: attack && beat < 0.4 ? 0.2 * (1 - beat / 0.4) : 0,
+    walkPhase: Math.sin(now * 1.5) * 0.6,
   };
-  drawHero(ctx, { hero, equipped: game.equipped }, 0);
+  drawHero(ctx, { hero, equipped }, now);
+}
+
+export function drawHeroPreview(canvas, game, now = performance.now() * 0.001) {
+  drawClassPreview(canvas, game.hero.classId, game.equipped, now);
 }

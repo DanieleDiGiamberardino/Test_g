@@ -1,4 +1,4 @@
-import { GOLD_GROWTH, ASH_MARK, SET_TUNING } from '../data/config.js';
+import { GOLD_GROWTH, ASH_MARK, SET_TUNING, COMBOS } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
@@ -13,6 +13,7 @@ import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
 import { spawnFx } from './VisualFx.js';
 import { onSetHit, onSetKill } from './SetEffects.js';
+import { onComboHit } from './ComboSystem.js';
 import { formatNumber } from '../core/format.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
@@ -25,8 +26,10 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
 
 export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc', kind = 'normal' } = {}) {
   if (m.dead) return 0;
-  const armor = m.def.defense ? 1 - defenseReduction(m.def.defense, game.hero.level) : 1;
-  const marked = m.mark > 0 ? 1 + SET_TUNING.mark.bonus : 1;
+  // La Frantumazione incrina la Difesa; Marchio del Set e Breccia valgono lo stesso +20%, una volta sola
+  const defense = m.def.defense * (m.sunder > 0 ? 1 - COMBOS.shatter.sunder.amount : 1);
+  const armor = defense ? 1 - defenseReduction(defense, game.hero.level) : 1;
+  const marked = m.mark > 0 || m.breach > 0 ? 1 + SET_TUNING.mark.bonus : 1;
   dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt));
   const dealt = Math.min(dmg, m.hp);
   m.hp -= dmg;
@@ -92,7 +95,7 @@ function killMob(game, m, depth) {
   }
 }
 
-function teslaChain(game, source, baseDmg, jumps) {
+export function teslaChain(game, source, baseDmg, jumps) {
   const hit = new Set([source]);
   let cur = source;
   const jumpDmg = Math.max(4, Math.round(baseDmg * 0.55));
@@ -112,7 +115,7 @@ function teslaChain(game, source, baseDmg, jumps) {
 }
 
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
-export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false } = {}) {
+export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m);
@@ -127,6 +130,7 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   if (lifesteal > 0) healHero(game, dealt * lifesteal);
   onHit(game, m, { isCrit, dealt, bleeding });
   onSetHit(game, m, { isCrit, skill });
+  onComboHit(game, m, skillId, states);
 }
 
 // Colpo ad arco davanti all'eroe. Ritorna il numero di nemici colpiti.

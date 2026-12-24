@@ -1,6 +1,6 @@
 import {
   HERO, SKILLS, ZONE, AFFIXES, STAT_CAPS, CHARGE_IMPACT,
-  DEFENSE_SOFTCAP, MAX_DEFENSE_REDUCTION, getXpForLevel,
+  DEFENSE_SOFTCAP, MAX_DEFENSE_REDUCTION,
 } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
 import { arcAttack, chargeImpact } from './CombatSystem.js';
@@ -9,6 +9,8 @@ import { absorbWithShield, tryTriggerShield, reflectThorns, updateShield } from 
 import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
+import { applyXp } from './ParagonSystem.js';
+import { onHeroHit } from './DungeonModifiers.js';
 
 export function computeHeroStats(game) {
   const lv = game.hero.level - 1;
@@ -24,7 +26,7 @@ export function computeHeroStats(game) {
 
   const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
   const maxHp = Math.round((total.hp + rs.bonusHp) * (1 + b.hpPct) * game.prog.getMods().hpMult);
-  const attack = Math.round(total.attack * rs.heroDmgMult * buff);
+  const attack = Math.round(total.attack * rs.heroDmgMult * buff * (1 + b.attackPct));
   const defense = Math.round(total.defense * (1 + b.defensePct));
   const maxMana = Math.round(total.mana * (1 + b.maxManaPct));
   const crit = Math.min(STAT_CAPS.crit, total.crit + b.crit);
@@ -72,6 +74,7 @@ export function damageHero(game, raw, source = null) {
   addShake(game, 5);
   if (taken > 0) addFloatingText(game, hero.x, hero.y - 30, `-${taken}`, '#f87171');
   reflectThorns(game, source, dmg);
+  onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
   else tryTriggerShield(game);
 }
@@ -85,8 +88,10 @@ function killHero(game) {
   hero.dash = null;
   hero.shield = 0;
   clearOrder(game);
-  game.auto.defeats.push(game.time);
   spawnParticles(game, hero.x, hero.y, '#ef4444', 24);
+  // Nel dungeon la sconfitta la gestisce DungeonSystem
+  if (game.dungeon) return;
+  game.auto.defeats.push(game.time);
   game.pushBanner('boss', 'SEI CADUTO', 'RITORNO AL VILLAGGIO', 'Nessuna perdita', null, 2400);
 }
 
@@ -102,20 +107,20 @@ function respawn(game) {
 export function gainXp(game, amount) {
   const hero = game.hero;
   hero.xp += Math.round(amount);
-  let leveled = false;
-  while (hero.xp >= getXpForLevel(hero.level)) {
-    hero.xp -= getXpForLevel(hero.level);
-    hero.level += 1;
-    leveled = true;
+  const { levels, stars } = applyXp(hero, game.paragon);
+  if (stars > 0) {
+    game.sound.playLevelUp();
+    game.pushToast(`PARAGON ${game.paragon.level}`, `+${stars} Punto Stella`);
+    saveGame(game);
   }
-  if (!leveled) return;
+  if (levels === 0) return;
 
   refreshHeroStats(game);
   hero.hp = hero.stats.maxHp;
   hero.mana = hero.stats.maxMana;
   game.sound.playLevelUp();
   spawnParticles(game, hero.x, hero.y, '#38bdf8', 24);
-  const unlocked = SKILLS.find((s) => s.unlockLevel === hero.level);
+  const unlocked = SKILLS.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
   addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8');
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
   saveGame(game);

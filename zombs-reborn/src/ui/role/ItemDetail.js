@@ -1,5 +1,6 @@
 import { RARITIES, ITEM_SETS, INVENTORY_SIZE, AFFIXES } from '../../data/config.js';
 import { getSellValue, getItemPower } from '../../game/InventorySystem.js';
+import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { STAT_LABELS, formatStat, formatAffix, itemColor } from './shared.js';
 
@@ -44,6 +45,30 @@ function setHtmlBlock(game, item, equipped) {
   return `<div class="set-box"><strong>${set.name} — ${count}/${total} attivo${preview}</strong><ul>${bonuses}</ul></div>`;
 }
 
+const affixText = (a) => `${AFFIXES[a.key].name} ${formatAffix(a.key, a.value)}`;
+
+function reforgeHtml(game, item) {
+  if (!isReforgeable(item)) return '';
+  const cost = getReforgeCost(item);
+  const state = item.reforge;
+  const rows = item.affixes.map((a, i) => {
+    const locked = state && state.index !== i;
+    const button = locked
+      ? '<small>🔒 bloccato</small>'
+      : `<button class="game-btn btn-gold" data-action="reforge" data-arg="${item.uid}:${i}" ${canReforge(game, item, i) ? '' : 'disabled'}>${cost.gold}G + ${cost.fragments}◆</button>`;
+    return `<li class="${locked ? 'locked' : ''}"><span>${affixText(a)}</span>${button}</li>`;
+  }).join('');
+  const choice = state?.pending
+    ? `<div class="reforge-choice">
+         <span>Nuovo affisso: <b>${affixText(state.pending)}</b></span>
+         <button class="game-btn btn-green" data-action="rkeep" data-arg="${item.uid}">TIENI NUOVO</button>
+         <button class="game-btn" data-action="rdiscard" data-arg="${item.uid}">TIENI VECCHIO</button>
+       </div>`
+    : '';
+  const hint = state ? 'Solo questo affisso resta riforgiabile.' : 'La prima riforgia blocca gli altri affissi.';
+  return `<div class="reforge-box"><strong>RIFORGIA</strong><small class="hint">${hint}</small><ul>${rows}</ul>${choice}</div>`;
+}
+
 export function detailHtml(game, selected) {
   const equippedItem = Object.values(game.equipped).find((i) => i?.uid === selected);
   const item = equippedItem || game.inventory.find((i) => i.uid === selected);
@@ -67,5 +92,6 @@ export function detailHtml(game, selected) {
     <ul class="stat-list">${statRows(game, item, current)}</ul>
     ${affixes ? `<ul class="stat-list affix-list">${affixes}</ul>` : ''}
     ${setHtmlBlock(game, item, Boolean(equippedItem))}
+    ${reforgeHtml(game, item)}
     <div class="detail-actions">${actions}</div>`;
 }

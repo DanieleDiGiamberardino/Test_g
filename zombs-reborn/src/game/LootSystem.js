@@ -12,14 +12,18 @@ const PICKUP_RANGE = 24;
 
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 
+export function rollAffix(key) {
+  const { min, max, flat } = AFFIXES[key];
+  const value = min + Math.random() * (max - min);
+  return { key, value: flat ? Math.round(value) : Math.round(value * 1000) / 1000 };
+}
+
 export function rollAffixes(count) {
   const pool = Object.keys(AFFIXES);
   const affixes = [];
   while (affixes.length < count && pool.length > 0) {
     const [key] = pool.splice(Math.floor(Math.random() * pool.length), 1);
-    const { min, max, flat } = AFFIXES[key];
-    const value = min + Math.random() * (max - min);
-    affixes.push({ key, value: flat ? Math.round(value) : Math.round(value * 1000) / 1000 });
+    affixes.push(rollAffix(key));
   }
   return affixes;
 }
@@ -50,11 +54,13 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
   };
 }
 
-export function rollRarity(minRarity = 'common') {
+// Il Magic Find aumenta il peso delle rarità da Raro in su
+export function rollRarity(minRarity = 'common', magicFind = 0) {
   const pool = RARITY_ORDER.slice(RARITY_ORDER.indexOf(minRarity));
-  let roll = Math.random() * pool.reduce((s, id) => s + RARITIES[id].weight, 0);
+  const weight = (id) => RARITIES[id].weight * (RARITY_ORDER.indexOf(id) >= 2 ? 1 + magicFind : 1);
+  let roll = Math.random() * pool.reduce((s, id) => s + weight(id), 0);
   for (const id of pool) {
-    roll -= RARITIES[id].weight;
+    roll -= weight(id);
     if (roll <= 0) return id;
   }
   return pool[pool.length - 1];
@@ -78,7 +84,7 @@ export function dropItem(game, pos, item, { spread = 20, silent = false } = {}) 
 }
 
 // Prima i pezzi del set che il giocatore non possiede ancora
-function pickSetSlot(game, setId) {
+export function pickSetSlot(game, setId) {
   const slots = Object.keys(ITEM_SETS[setId].pieces);
   const owned = [...game.inventory, ...Object.values(game.equipped), ...game.drops.map((d) => d.item)];
   const missing = slots.filter((slot) => !owned.some((i) => i?.setId === setId && i.slot === slot));
@@ -90,13 +96,14 @@ export function dropLoot(game, mob) {
   if (def.questDrop && needsQuestDrop(game, def.questDrop.id) && Math.random() < def.questDrop.chance) {
     pushDrop(game, mob, { kind: 'quest', id: def.questDrop.id, color: QUEST_ITEMS[def.questDrop.id].color });
   }
-  if (def.setDrop && Math.random() < def.setDrop.chance) {
+  const { dropRate } = game.hero.stats;
+  if (def.setDrop && Math.random() < def.setDrop.chance * (1 + dropRate)) {
     const { setId } = def.setDrop;
     dropItem(game, mob, createItem(game, { slot: pickSetSlot(game, setId), level: def.level, setId }));
   }
-  if (Math.random() >= def.dropChance) return;
+  if (Math.random() >= def.dropChance * (1 + dropRate)) return;
   for (let i = 0; i < (def.dropCount || 1); i++) {
-    dropItem(game, mob, createItem(game, { rarity: rollRarity(def.minRarity), level: def.level }));
+    dropItem(game, mob, createItem(game, { rarity: rollRarity(def.minRarity, dropRate), level: def.level }));
   }
 }
 

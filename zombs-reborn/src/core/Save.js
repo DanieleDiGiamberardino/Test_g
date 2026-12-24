@@ -1,6 +1,6 @@
 export const SAVE_KEY = 'idle_rpg_save_v1';
 const BACKUP_KEYS = ['idle_rpg_bak_1', 'idle_rpg_bak_2'];
-const CURRENT_VERSION = 1;
+const CURRENT_VERSION = 2;
 
 function isValidSaveData(d) {
   return Boolean(d && typeof d === 'object' && d.hero && Number.isFinite(d.hero.level));

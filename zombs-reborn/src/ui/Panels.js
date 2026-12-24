@@ -1,6 +1,9 @@
 import { $, setHtml, setText, show } from './dom.js';
 import { RELICS, RELIC_RARITIES, RELIC_TAGS } from '../data/config.js';
 import { showBanner } from './Banner.js';
+import { renderToasts } from './Toast.js';
+import { renderDungeonPanel } from './DungeonPanel.js';
+import { renderDungeonHud } from './DungeonHud.js';
 
 let lastBannerSeq = 0;
 
@@ -66,6 +69,9 @@ export function renderPanels(game) {
   renderRelicDraft(game);
   renderRelicStrip(game);
   renderOffline(game);
+  renderToasts(game);
+  renderDungeonPanel(game);
+  renderDungeonHud(game);
 
   const banner = game.lastBanner;
   if (banner && !game.inMenu && banner.seq !== lastBannerSeq) {

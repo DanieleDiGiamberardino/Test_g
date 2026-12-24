@@ -2,6 +2,7 @@ import './ui/styles/base.css';
 import './ui/styles/hud.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
+import './ui/styles/endgame.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
@@ -13,11 +14,15 @@ import { enhanceSlot } from './game/EnhanceSystem.js';
 import { learnTalent, resetTalents } from './game/TalentSystem.js';
 import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/RelicSystem.js';
 import { saveGame } from './game/SaveSystem.js';
+import { learnStar, resetStars } from './game/ParagonSystem.js';
+import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
+import { enterDungeon, abandonDungeon } from './game/DungeonSystem.js';
+import { selectDungeonTier } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
 import { UI_SVGS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
-import { renderQuestHud } from './ui/QuestHud.js';
+import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
 import { renderRoleModal, selectItem, selectTab } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
@@ -73,6 +78,16 @@ const ACTIONS = {
   pick: (id) => pickRelic(game, id),
   reroll: () => rerollRelicDraft(game),
   offline: () => game.closeOffline(),
+  star: (id) => learnStar(game, id),
+  starreset: () => resetStars(game),
+  reforge: (arg) => startReforge(game, ...arg.split(':').map(Number)),
+  rkeep: (uid) => resolveReforge(game, Number(uid), true),
+  rdiscard: (uid) => resolveReforge(game, Number(uid), false),
+  qtab: (id) => { selectQuestTab(id); game.emitHud(); },
+  dungeon: () => game.setPanel('dungeon'),
+  dtier: (tier) => { selectDungeonTier(Number(tier)); game.emitHud(); },
+  denter: (tier) => enterDungeon(game, Number(tier)),
+  dquit: () => abandonDungeon(game),
 };
 
 $('hud').addEventListener('click', (e) => {

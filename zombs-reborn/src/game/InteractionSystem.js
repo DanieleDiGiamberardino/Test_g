@@ -6,6 +6,7 @@ import { addFloatingText } from './Effects.js';
 const MOB_PICK_PAD = 10;
 const DROP_PICK_RADIUS = 20;
 const NPC_PICK_RADIUS = 28;
+const PORTAL_PICK_RADIUS = 40;
 export const INTERACT_RANGE = 70;
 
 export function clearOrder(game) {
@@ -18,6 +19,8 @@ function findTarget(game, x, y) {
   if (mob) return { kind: 'attack', target: mob };
   const drop = game.drops.find((d) => near(d, DROP_PICK_RADIUS));
   if (drop) return { kind: 'drop', target: drop };
+  if (game.dungeon) return null;
+  if (near(ZONE.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: ZONE.portal };
   const npc = ZONE.npcs.find((n) => near(n, NPC_PICK_RADIUS));
   return npc ? { kind: 'npc', target: npc } : null;
 }
@@ -66,7 +69,10 @@ export function updateOrder(game) {
   if (Math.hypot(target.x - hero.x, target.y - hero.y) <= INTERACT_RANGE) {
     clearOrder(game);
     hero.moveTarget = null;
-    interact(game, target);
+    if (kind === 'portal') {
+      game.panel = 'dungeon';
+      game.emitHud();
+    } else interact(game, target);
     return;
   }
   hero.moveTarget = { x: target.x, y: target.y };

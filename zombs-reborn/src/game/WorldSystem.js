@@ -1,4 +1,4 @@
-import { WORLD_SIZE, ZONE } from '../data/config.js';
+import { WORLD_SIZE, ZONE, DUNGEON } from '../data/config.js';
 import { RNG } from '../core/RNG.js';
 import { MAX_ENTITY_PAD } from './gameUtils.js';
 
@@ -52,6 +52,7 @@ export function resolveCollisions(game, ent) {
   ent.x = Math.max(ent.radius, Math.min(WORLD_SIZE - ent.radius, ent.x));
   ent.y = Math.max(ent.radius, Math.min(WORLD_SIZE - ent.radius, ent.y));
 
+  if (game.dungeon) keepInArena(ent);
   game.nodeGrid.forEachNear(ent.x, ent.y, ent.radius + MAX_ENTITY_PAD, (n) => {
     const dx = ent.x - n.x;
     const dy = ent.y - n.y;
@@ -63,6 +64,15 @@ export function resolveCollisions(game, ent) {
       ent.y += (dy / d) * (minD - d);
     }
   });
+}
+
+function keepInArena(ent) {
+  const a = DUNGEON.arena;
+  const d = Math.hypot(ent.x - a.x, ent.y - a.y);
+  const max = a.radius - ent.radius;
+  if (d <= max) return;
+  ent.x = a.x + ((ent.x - a.x) / d) * max;
+  ent.y = a.y + ((ent.y - a.y) / d) * max;
 }
 
 // Avanza verso (tx, ty). Se l'entità è bloccata da un ostacolo scarta di lato.

@@ -78,7 +78,7 @@ export function updateMobs(game, dt) {
     const homeDist = Math.hypot(m.x - m.homeX, m.y - m.homeY);
 
     if (m.state === 'idle' && !heroSafe && dist < m.def.aggro) provokePack(game, m);
-    if (m.state === 'chase' && (heroSafe || homeDist > LEASH)) m.state = 'return';
+    if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > LEASH)) m.state = 'return';
 
     if (m.state === 'chase') {
       if (m.def.slam && updateSlam(game, m, dist, dt)) continue;

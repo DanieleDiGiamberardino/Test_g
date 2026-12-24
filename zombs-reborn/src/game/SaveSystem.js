@@ -1,28 +1,34 @@
 import {
-  SKILLS, ITEM_SLOTS, RARITIES, WORLD_SIZE, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES,
+  SKILLS, ITEM_SLOTS, RARITIES, WORLD_SIZE, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { sanitizeEnhance } from './EnhanceSystem.js';
 import { sanitizeTalents } from './TalentSystem.js';
+import { applyXp, sanitizeParagon } from './ParagonSystem.js';
+import { sanitizeBestiary } from './BestiarySystem.js';
+import { sanitizeReforge } from './ReforgeSystem.js';
 import { dropItem } from './LootSystem.js';
 import { isProtected } from './InventorySystem.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
+const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
 
 export function saveGame(game) {
   if (!game.started) return;
   const h = game.hero;
+  // Durante un dungeon si salva la posizione (e il loot) di Lightshire
+  const outside = game.dungeon?.world;
   const ok = Save.save({
     worldSeed: game.worldSeed,
     hero: {
       level: h.level,
       xp: h.xp,
-      hp: Math.round(h.dead ? h.stats.maxHp : h.hp),
+      hp: Math.round(h.dead || outside ? h.stats.maxHp : h.hp),
       mana: Math.round(h.mana),
-      x: Math.round(h.x),
-      y: Math.round(h.y),
+      x: Math.round(outside ? outside.x : h.x),
+      y: Math.round(outside ? outside.y : h.y),
     },
     gold: game.gold,
     fragments: game.fragments,
@@ -34,9 +40,12 @@ export function saveGame(game) {
     skillLevels: game.skillLevels,
     enhance: game.enhance,
     talents: game.talents,
+    paragon: game.paragon,
+    bestiary: game.bestiary,
+    dungeon: { bestTier: game.bestTier },
     autoSalvage: game.autoSalvage,
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
-    groundLoot: game.drops.filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
+    groundLoot: (outside?.drops || game.drops).filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
     quest: game.quest,
     progression: game.prog.serialize(),
     pendingDrafts: game.pendingDrafts,
@@ -51,12 +60,14 @@ export function saveGame(game) {
 const isValidItem = (i) => Boolean(i && i.stats && RARITIES[i.rarity] && ITEM_SLOTS.some((s) => s.id === i.slot));
 // I salvataggi precedenti non hanno affissi: restano senza, niente nuovo tiro
 const normalizeItem = (item) => {
-  const { setId, ...rest } = item;
-  return {
+  const { setId, reforge, ...rest } = item;
+  const clean = {
     ...rest,
     affixes: (Array.isArray(item.affixes) ? item.affixes : []).filter((a) => AFFIXES[a?.key] && Number.isFinite(a.value)),
     ...(ITEM_SETS[setId] ? { setId } : {}),
   };
+  const state = sanitizeReforge(reforge, clean);
+  return state ? { ...clean, reforge: state } : clean;
 };
 const num = (v, fallback, min = 0) => (Number.isFinite(v) ? Math.max(min, v) : fallback);
 
@@ -66,6 +77,7 @@ export function loadGame(game) {
   if (!d) return null;
   // Copia di sicurezza, una volta sola, prima di convertire un salvataggio di Fase 1
   if (d.enhance === undefined) Save.preserve(PRE_2A_KEY, d);
+  if (d.paragon === undefined) Save.preserve(PRE_2B_KEY, d);
   try {
     initState(game, d.worldSeed);
     game.gold = num(d.gold, 0);
@@ -89,6 +101,12 @@ export function loadGame(game) {
     h.xp = num(d.hero.xp, 0);
     h.x = Math.min(WORLD_SIZE, num(d.hero.x, h.x));
     h.y = Math.min(WORLD_SIZE, num(d.hero.y, h.y));
+    game.paragon = sanitizeParagon(d.paragon);
+    // Eroi oltre il livello massimo: l'XP in eccesso diventa Paragon
+    for (; h.level > MAX_HERO_LEVEL; h.level--) h.xp += getXpForLevel(h.level - 1);
+    applyXp(h, game.paragon);
+    game.bestiary = sanitizeBestiary(d.bestiary, game.bossKills);
+    game.bestTier = Math.floor(num(d.dungeon?.bestTier, 0));
     game.enhance = sanitizeEnhance(d.enhance);
     game.talents = sanitizeTalents(d.talents, h.level);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);

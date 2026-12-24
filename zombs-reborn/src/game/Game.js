@@ -14,6 +14,7 @@ import { updateEffects } from './Effects.js';
 import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
+import { updateDungeon, abandonDungeon } from './DungeonSystem.js';
 
 // Orchestratore della simulazione: nessun accesso a DOM o canvas
 export class Game {
@@ -26,6 +27,7 @@ export class Game {
     this.mobGrid = new SpatialGrid(WORLD_SIZE, 192);
     this.chapter = getChapter(ZONE.chapterId);
     this.bannerSeq = 0;
+    this.toastSeq = 0;
     this.saveStatus = 'Auto-save attivo';
     this.autoSaveTimer = 0;
     this.hudTick = 0;
@@ -60,6 +62,7 @@ export class Game {
   }
 
   returnToMenu() {
+    abandonDungeon(this);
     saveGame(this);
     this.inMenu = true;
     this.paused = false;
@@ -97,6 +100,10 @@ export class Game {
     this.lastBanner = { seq: ++this.bannerSeq, kind, eyebrow, title, sub, accent, duration };
   }
 
+  pushToast(title, sub = '') {
+    this.toasts = [...this.toasts.slice(-4), { seq: ++this.toastSeq, title, sub }];
+  }
+
   update(dt) {
     if (this.isBlocked()) return;
     this.time += dt;
@@ -108,7 +115,8 @@ export class Game {
     updateMobs(this, dt);
     updateStatusEffects(this, dt);
     updateDrops(this, dt);
-    updateSpawns(this, dt);
+    if (this.dungeon) updateDungeon(this, dt);
+    else updateSpawns(this, dt);
     updateEffects(this, dt);
 
     const follow = Math.min(1, dt * 10);

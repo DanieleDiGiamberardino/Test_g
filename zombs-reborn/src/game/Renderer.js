@@ -1,7 +1,8 @@
 import { WORLD_SIZE } from '../data/config.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
-import { drawNpcs, drawMoveMarker } from './render/VillageRenderer.js';
+import { drawArena, drawHazards } from './render/DungeonRenderer.js';
+import { drawNpcs, drawPortal, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawFloatingTexts, drawTelegraphs } from './render/EffectsRenderer.js';
@@ -57,13 +58,18 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(-camX, -camY);
-    ctx.drawImage(this.terrainCanvas, 0, 0);
+    if (game.dungeon) drawArena(ctx, now);
+    else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     drawTelegraphs(ctx, game.mobs);
+    if (game.dungeon) drawHazards(ctx, game.dungeon.hazards);
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
-    drawNpcs(ctx, game, now);
+    if (!game.dungeon) {
+      drawPortal(ctx, now);
+      drawNpcs(ctx, game, now);
+    }
     for (const m of game.mobs) {
       if (!m.dead && visible(m, m.radius + 40)) drawMob(ctx, m, now);
     }

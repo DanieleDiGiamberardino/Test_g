@@ -2,7 +2,7 @@ import { ZONE, ENEMY_TYPES } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
 import { spawnParticles } from './Effects.js';
 
-function createMob(def, pack, x, y) {
+export function createMob(def, pack, x, y) {
   return {
     x, y, def, pack,
     homeX: x,

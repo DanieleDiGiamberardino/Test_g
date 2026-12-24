@@ -7,6 +7,8 @@ import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
 import { onMobKilled } from './QuestSystem.js';
 import { applyBleed, applyStun } from './CombatEffects.js';
+import { registerKill } from './BestiarySystem.js';
+import { onDungeonKill } from './DungeonModifiers.js';
 
 export function rollDamage(game, mult = 1) {
   const { attack, crit, critDamage } = game.hero.stats;
@@ -25,6 +27,7 @@ export function forEachMobInRadius(game, x, y, radius, callback) {
 
 export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth = 0, color = '#f8fafc' } = {}) {
   if (m.dead) return;
+  if (game.dungeon) dmg = Math.round(dmg * (1 + game.hero.stats.dungeonDamage));
   m.hp -= dmg;
   m.hitFlash = 1;
   provokePack(game, m);
@@ -36,6 +39,15 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   if (m.hp <= 0) killMob(game, m, depth);
 }
 
+function dropGold(game, m) {
+  const [lo, hi] = m.def.gold;
+  const { goldPct, afkGoldPct } = game.hero.stats;
+  const bonus = 1 + goldPct + (game.auto.enabled ? afkGoldPct : 0);
+  const gold = Math.round((lo + Math.random() * (hi - lo)) * game.prog.getStats().goldDropMult * bonus);
+  game.gold += gold;
+  addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15');
+}
+
 function killMob(game, m, depth) {
   const { def } = m;
   const mods = game.prog.getMods();
@@ -44,22 +56,24 @@ function killMob(game, m, depth) {
   addDecal(game, m.x, m.y, def.isBoss ? 30 : 12 + Math.random() * 5);
   spawnParticles(game, m.x, m.y, def.color, def.isBoss ? 32 : 10);
 
-  const [lo, hi] = def.gold;
-  const gold = Math.round((lo + Math.random() * (hi - lo)) * game.prog.getStats().goldDropMult);
-  game.gold += gold;
-  addFloatingText(game, m.x, m.y + 6, `+${gold}G`, '#facc15');
+  // Nel dungeon niente oro, loot, quest o reliquie: le ricompense arrivano alla vittoria
+  if (game.dungeon) onDungeonKill(game, m);
+  else dropGold(game, m);
 
   if (mods.vampHeal > 0) healHero(game, mods.vampHeal);
   const { manaOnKill, maxMana } = game.hero.stats;
   game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
+  registerKill(game, def.id);
   gainXp(game, def.xp);
-  dropLoot(game, m);
-  onMobKilled(game, def.id);
+  if (!game.dungeon) {
+    dropLoot(game, m);
+    onMobKilled(game, def.id);
+  }
 
   if (def.isBoss) {
     addShake(game, 16);
     game.sound.playUpgrade();
-    onBossDefeated(game);
+    if (!game.dungeon) onBossDefeated(game);
   }
 
   if (mods.explodeOnKillPct > 0 && depth < 3) {

@@ -5,6 +5,7 @@ export const ZONE = {
   treeCount: 130,
   treeRatio: 0.62,
   village: { x: 1440, y: 2320, radius: 330 },
+  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2465 },
   // Strade: ogni elemento è una spezzata
   roads: [
     [[1440, 2880], [1440, 2320], [1440, 1950], [1300, 1500], [1440, 1100], [1440, 640]],

@@ -1,6 +1,14 @@
 import { $, setHtml, show, pct } from './dom.js';
 import { QUEST_CHAIN } from '../data/config.js';
 import { getActiveQuest } from '../game/QuestSystem.js';
+import { bestiaryHtml } from './BestiaryTab.js';
+
+const TABS = [{ id: 'quest', label: 'Diario' }, { id: 'bestiary', label: 'Bestiario' }];
+let activeTab = 'quest';
+
+export function selectQuestTab(id) {
+  if (TABS.some((t) => t.id === id)) activeTab = id;
+}
 
 const rewardText = (r) => `${r.xp} XP • ${r.gold} Oro • 1 oggetto`;
 
@@ -8,6 +16,7 @@ export function renderQuestHud(game) {
   const q = getActiveQuest(game);
   const { index, progress } = game.quest;
 
+  show($('quest-tracker'), !game.dungeon);
   setHtml($('quest-tracker'), `${q.id}|${progress}`, () => `
     <span class="box-title">QUEST</span>
     <strong>${q.title}</strong>
@@ -18,7 +27,13 @@ export function renderQuestHud(game) {
   show($('quest-panel'), game.panel === 'quest');
   if (game.panel !== 'quest') return;
 
-  setHtml($('quest-panel'), `${index}|${progress}`, () => {
+  const sig = `${activeTab}|${index}|${progress}|${JSON.stringify(game.bestiary)}`;
+  setHtml($('quest-panel'), sig, () => {
+    const tabs = TABS.map((t) => `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="qtab" data-arg="${t.id}">${t.label}</button>`).join('');
+    const head = `
+      <header><h2>DIARIO DELLE QUEST</h2><button class="close-btn" data-action="battle">✕</button></header>
+      <nav class="role-tabs">${tabs}</nav>`;
+    if (activeTab === 'bestiary') return `${head}${bestiaryHtml(game)}`;
     const list = QUEST_CHAIN.map((item, i) => {
       const state = i < index ? 'done' : i === index ? 'active' : 'locked';
       const count = i < index ? item.count : i === index ? progress : 0;
@@ -32,8 +47,6 @@ export function renderQuestHud(game) {
     const hunt = index >= QUEST_CHAIN.length
       ? `<li class="quest-row active"><div><strong>${q.title}</strong><span>${q.desc}</span></div><span class="quest-count">${progress}/${q.count}</span><small>${rewardText(q.rewards)}</small></li>`
       : '';
-    return `
-      <header><h2>DIARIO DELLE QUEST</h2><button class="close-btn" data-action="battle">✕</button></header>
-      <ul>${list}${hunt}</ul>`;
+    return `${head}<ul>${list}${hunt}</ul>`;
   });
 }

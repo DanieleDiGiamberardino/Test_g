@@ -3,11 +3,17 @@ import { getAvailablePoints } from '../game/TalentSystem.js';
 import { inventoryTabHtml } from './role/InventoryTab.js';
 import { enhanceTabHtml } from './role/EnhanceTab.js';
 import { talentTabHtml } from './role/TalentTab.js';
+import { skillTabHtml } from './role/SkillTab.js';
+import { starTabHtml } from './role/StarTab.js';
+import { getStarPoints } from '../game/ParagonSystem.js';
+import { findOwnedItem } from '../game/ReforgeSystem.js';
 
 const TABS = [
   { id: 'gear', label: 'Equip', render: inventoryTabHtml },
+  { id: 'skills', label: 'Skill', render: skillTabHtml },
   { id: 'enhance', label: 'Enhance', render: enhanceTabHtml },
   { id: 'talents', label: 'Talenti', render: talentTabHtml },
+  { id: 'stars', label: 'Stelle', render: starTabHtml },
 ];
 
 let selected = null; // uid dell'oggetto selezionato
@@ -23,11 +29,12 @@ export function selectTab(id) {
 
 function signature(game) {
   const s = game.hero.stats;
+  const item = findOwnedItem(game, selected);
   return JSON.stringify([
     activeTab, selected, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory.map((i) => i.uid),
     Object.values(game.equipped).map((i) => i?.uid),
-    game.skillLevels, game.enhance, game.talents, game.autoSalvage,
+    game.skillLevels, game.enhance, game.talents, game.autoSalvage, game.paragon, item?.affixes, item?.reforge,
   ]);
 }
 
@@ -37,10 +44,10 @@ export function renderRoleModal(game) {
   if (game.panel !== 'role') return;
 
   setHtml(el, signature(game), () => {
-    const points = getAvailablePoints(game);
+    const badges = { talents: getAvailablePoints(game), stars: getStarPoints(game) };
     const tabs = TABS.map((t) => `
       <button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="tab" data-arg="${t.id}">
-        ${t.label}${t.id === 'talents' && points ? ` <b>${points}</b>` : ''}
+        ${t.label}${badges[t.id] ? ` <b>${badges[t.id]}</b>` : ''}
       </button>`).join('');
     const tab = TABS.find((t) => t.id === activeTab);
     return `

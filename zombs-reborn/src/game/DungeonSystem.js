@@ -1,0 +1,180 @@
+import { DUNGEON, DUNGEON_REWARDS, MYTHIC_BOSS, ENEMY_TYPES, RARITIES, ZONE } from '../data/config.js';
+import { createMob } from './SpawnSystem.js';
+import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
+import { addItem } from './InventorySystem.js';
+import { gainXp, refreshHeroStats } from './HeroSystem.js';
+import { getDungeonModifiers, updateModifiers } from './DungeonModifiers.js';
+import { clearEffects, spawnParticles } from './Effects.js';
+import { saveGame } from './SaveSystem.js';
+import { swapPop } from './gameUtils.js';
+
+export function canEnterDungeon(game, tier) {
+  return !game.dungeon && !game.hero.dead && !game.relicDraft && tier >= 1 && tier <= game.bestTier + 1;
+}
+
+export function scaleEnemy(base, tier) {
+  const { hpBase, hpGrowth, dmgBase, dmgGrowth, xpGrowth } = DUNGEON.scaling;
+  const step = tier - 1;
+  return {
+    ...base,
+    hp: Math.round(base.hp * hpBase * Math.pow(hpGrowth, step)),
+    damage: Math.round(base.damage * dmgBase * Math.pow(dmgGrowth, step)),
+    xp: Math.round(base.xp * Math.pow(xpGrowth, step)),
+    gold: [0, 0],
+    dropChance: 0,
+  };
+}
+
+function spawn(game, base, at, spread) {
+  const pack = { x: at.x, y: at.y, alive: 0 };
+  const x = at.x + (Math.random() - 0.5) * spread;
+  const y = at.y + (Math.random() - 0.5) * spread;
+  const mob = createMob(scaleEnemy(base, game.dungeon.tier), pack, x, y);
+  mob.state = 'chase';
+  game.mobs.push(mob);
+  spawnParticles(game, x, y, '#c4b5fd', 6);
+}
+
+function spawnNext(game) {
+  const d = game.dungeon;
+  if (d.wave < DUNGEON.waves.length) {
+    const at = DUNGEON.waveSpawns[d.wave % DUNGEON.waveSpawns.length];
+    for (const [type, count] of DUNGEON.waves[d.wave]) {
+      for (let i = 0; i < count; i++) spawn(game, ENEMY_TYPES[type], at, 170);
+    }
+    d.wave += 1;
+  } else {
+    d.boss = true;
+    spawn(game, MYTHIC_BOSS, DUNGEON.bossSpawn, 0);
+    game.pushBanner('boss', `TIER ${d.tier}`, MYTHIC_BOSS.name.toUpperCase(), '', null, 2200);
+    game.sound.playRoar();
+  }
+  game.mobGrid.rebuild(game.mobs);
+}
+
+// Stato dell'eroe all'ingresso e all'uscita: pieno e senza ordini in corso
+function resetHero(game, at) {
+  const hero = game.hero;
+  Object.assign(hero, {
+    x: at.x, y: at.y, angle: -Math.PI / 2, dead: false, respawnTimer: 0, buffTimer: 0, buffPower: 0,
+    order: null, moveTarget: null, attackTarget: null, dash: null, shield: 0, shieldTime: 0, shieldCd: 0, combatTimer: 0,
+  });
+  for (const id of Object.keys(game.skillCd)) game.skillCd[id] = 0;
+  refreshHeroStats(game);
+  hero.hp = hero.stats.maxHp;
+  hero.mana = hero.stats.maxMana;
+  game.camera = { x: hero.x, y: hero.y };
+  game.auto.goal = null;
+  game.auto.retreating = false;
+  game.auto.hold = 0;
+}
+
+export function enterDungeon(game, tier) {
+  if (!canEnterDungeon(game, tier)) return false;
+  saveGame(game);
+  const { mobs, packs, nodes, drops, hero } = game;
+  game.dungeon = {
+    tier,
+    time: DUNGEON.duration,
+    wave: 0,
+    boss: false,
+    modifiers: getDungeonModifiers(game.worldSeed, tier),
+    hazards: [],
+    poison: null,
+    world: { mobs, packs, nodes, drops, x: hero.x, y: hero.y },
+  };
+  game.mobs = [];
+  game.packs = [];
+  game.nodes = [];
+  game.drops = [];
+  game.nodeGrid.rebuild(game.nodes);
+  clearEffects(game);
+  resetHero(game, DUNGEON.entry);
+  game.panel = null;
+  spawnNext(game);
+  game.sound.playDawn();
+  game.emitHud();
+  return true;
+}
+
+// Rimette al suo posto il mondo di Lightshire e riporta l'eroe al villaggio
+function leaveDungeon(game) {
+  const { mobs, packs, nodes, drops } = game.dungeon.world;
+  Object.assign(game, { mobs, packs, nodes, drops, dungeon: null });
+  game.nodeGrid.rebuild(game.nodes);
+  game.mobGrid.rebuild(game.mobs);
+  clearEffects(game);
+  resetHero(game, ZONE.village);
+}
+
+function fail(game, reason) {
+  const { tier } = game.dungeon;
+  leaveDungeon(game);
+  game.pushBanner('boss', `DUNGEON TIER ${tier} FALLITO`, reason, 'Nessuna perdita', null, 3000);
+  saveGame(game);
+  game.emitHud();
+}
+
+export function abandonDungeon(game) {
+  if (game.dungeon) fail(game, 'ABBANDONATO');
+}
+
+function rollRewardRarity(tier, dropRate) {
+  const entries = Object.entries(DUNGEON_REWARDS.weights(tier))
+    .map(([id, w]) => [id, id === 'rare' ? w : w * (1 + dropRate)]);
+  let roll = Math.random() * entries.reduce((s, [, w]) => s + w, 0);
+  for (const [id, w] of entries) {
+    roll -= w;
+    if (roll <= 0) return id;
+  }
+  return entries[0][0];
+}
+
+function rewardItems(game, tier) {
+  const { dropRate } = game.hero.stats;
+  const level = Math.max(DUNGEON_REWARDS.minItemLevel, game.hero.level);
+  return Array.from({ length: DUNGEON_REWARDS.items }, () => {
+    if (Math.random() < DUNGEON_REWARDS.setChance(tier) * (1 + dropRate)) {
+      const { setId } = DUNGEON_REWARDS;
+      return createItem(game, { slot: pickSetSlot(game, setId), setId, level });
+    }
+    return createItem(game, { rarity: rollRewardRarity(tier, dropRate), level });
+  });
+}
+
+function win(game) {
+  const { tier } = game.dungeon;
+  leaveDungeon(game);
+  game.bestTier = Math.max(game.bestTier, tier);
+  const gold = DUNGEON_REWARDS.gold(tier);
+  const fragments = DUNGEON_REWARDS.fragments(tier);
+  const xp = DUNGEON_REWARDS.xp(tier);
+  game.gold += gold;
+  game.fragments += fragments;
+  const items = rewardItems(game, tier);
+  for (const item of items) {
+    // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
+    if (!addItem(game, item)) dropItem(game, game.hero, item);
+  }
+  const names = items.map((i) => `${i.name} (${RARITIES[i.rarity].name})`).join(', ');
+  game.pushBanner('dawn', `DUNGEON TIER ${tier} COMPLETATO`, `TIER ${tier + 1} SBLOCCATO`, `+${gold} Oro • +${fragments} ◆ • +${xp} XP`, null, 4200);
+  game.pushToast('Bottino del dungeon', names);
+  game.sound.playDawn();
+  gainXp(game, xp);
+  saveGame(game);
+  game.emitHud();
+}
+
+export function updateDungeon(game, dt) {
+  const d = game.dungeon;
+  for (let i = game.mobs.length - 1; i >= 0; i--) {
+    if (game.mobs[i].dead) swapPop(game.mobs, i);
+  }
+  const cleared = game.mobs.length === 0;
+  if (cleared && d.boss) { win(game); return; }
+  if (game.hero.dead) { fail(game, 'SEI CADUTO'); return; }
+  d.time -= dt;
+  if (d.time <= 0) { fail(game, 'TEMPO SCADUTO'); return; }
+  updateModifiers(game, dt);
+  if (cleared) spawnNext(game);
+}

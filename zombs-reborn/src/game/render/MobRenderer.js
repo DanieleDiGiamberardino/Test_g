@@ -71,7 +71,7 @@ export function drawMob(ctx, m, now) {
   ctx.translate(m.x, m.y);
   ctx.rotate(m.angle);
   ctx.translate(lunge, 0);
-  SHAPES[def.id](ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
+  SHAPES[def.shape || def.id](ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
   ctx.fillStyle = '#ef4444';
   for (const side of [-1, 1]) {
     ctx.beginPath();

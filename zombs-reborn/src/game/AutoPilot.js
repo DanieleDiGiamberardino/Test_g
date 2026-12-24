@@ -44,9 +44,13 @@ function pickGoal(game) {
   const hero = game.hero;
   const questType = getQuestMobType(game);
   const dist = (o) => Math.hypot(o.x - hero.x, o.y - hero.y);
+  const nearest = (list) => list.reduce((best, m) => (!best || dist(m) < dist(best) ? m : best), null);
+  if (game.dungeon) {
+    const foe = nearest(game.mobs.filter((m) => !m.dead));
+    return foe ? { mob: foe } : null;
+  }
   const bossOk = canFightBoss(game, ENEMY_TYPES.ratkin_king);
   const mobs = game.mobs.filter((m) => !m.dead && (!m.def.isBoss || bossOk));
-  const nearest = (list) => list.reduce((best, m) => (!best || dist(m) < dist(best) ? m : best), null);
 
   // Chi ci sta addosso ha la precedenza, poi i drop vicini, poi la quest
   const threat = nearest(mobs.filter((m) => m.state === 'chase' && dist(m) < 130));
@@ -98,7 +102,7 @@ export function updateAutoPilot(game, dt) {
   }
 
   const hpPct = hero.hp / hero.stats.maxHp;
-  if (!auto.retreating && hpPct < RETREAT_HP && !isInVillage(hero.x, hero.y)) {
+  if (!game.dungeon && !auto.retreating && hpPct < RETREAT_HP && !isInVillage(hero.x, hero.y)) {
     auto.retreating = true;
     if (hero.attackTarget?.def.isBoss) auto.defeats.push(game.time);
   }

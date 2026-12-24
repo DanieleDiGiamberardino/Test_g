@@ -45,6 +45,26 @@ function label(ctx, text, x, y, color) {
   ctx.fillText(text, x, y);
 }
 
+export function drawPortal(ctx, now) {
+  const p = ZONE.portal;
+  ctx.fillStyle = 'rgba(88, 28, 135, 0.75)';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.ellipse(p.x, p.y, 26, 34, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#f0abfc';
+  for (let i = 0; i < 3; i++) {
+    const a = now * 2 + (i * Math.PI * 2) / 3;
+    ctx.beginPath();
+    ctx.ellipse(p.x, p.y, 7 + i * 6, 11 + i * 7, 0, a, a + 3.6);
+    ctx.stroke();
+  }
+  label(ctx, p.name, p.x, p.y - 44, '#f0abfc');
+}
+
 export function drawNpcs(ctx, game, now) {
   for (const npc of ZONE.npcs) {
     ctx.fillStyle = npc.color;

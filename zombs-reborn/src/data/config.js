@@ -9,3 +9,7 @@ export * from './quests.js';
 export * from './relics.js';
 export * from './enhance.js';
 export * from './talents.js';
+export * from './paragon.js';
+export * from './bestiary.js';
+export * from './dungeons.js';
+export * from './reforge.js';

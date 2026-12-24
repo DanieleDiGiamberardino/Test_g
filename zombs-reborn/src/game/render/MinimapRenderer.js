@@ -1,4 +1,4 @@
-import { WORLD_SIZE, ZONE } from '../../data/config.js';
+import { WORLD_SIZE, ZONE, DUNGEON } from '../../data/config.js';
 import { getQuestSpawn } from '../QuestSystem.js';
 
 function dot(ctx, x, y, r, color) {
@@ -38,9 +38,14 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
   const size = renderer.minimapCanvas.width;
   if (renderer.minimapDirty) rebuildBackground(renderer, game, size);
   const s = size / WORLD_SIZE;
-  ctx.drawImage(renderer.minimapBg, 0, 0);
+  if (game.dungeon) {
+    const a = DUNGEON.arena;
+    ctx.fillStyle = '#0b1120';
+    ctx.fillRect(0, 0, size, size);
+    dot(ctx, a.x * s, a.y * s, a.radius * s, '#3b2a5c');
+  } else ctx.drawImage(renderer.minimapBg, 0, 0);
 
-  const spawn = getQuestSpawn(game);
+  const spawn = game.dungeon ? null : getQuestSpawn(game);
   if (spawn) {
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2;
@@ -48,7 +53,10 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     ctx.arc(spawn.x * s, spawn.y * s, Math.max(7, spawn.radius * s) + Math.sin(performance.now() * 0.006) * 2, 0, Math.PI * 2);
     ctx.stroke();
   }
-  for (const npc of ZONE.npcs) dot(ctx, npc.x * s, npc.y * s, 2.4, '#38bdf8');
+  if (!game.dungeon) {
+    for (const npc of ZONE.npcs) dot(ctx, npc.x * s, npc.y * s, 2.4, '#38bdf8');
+    dot(ctx, ZONE.portal.x * s, ZONE.portal.y * s, 3.2, '#f0abfc');
+  }
   for (const m of game.mobs) {
     if (m.dead) continue;
     dot(ctx, m.x * s, m.y * s, m.def.isBoss ? 4.5 : 1.8, m.def.isBoss ? '#c084fc' : m.def.id === 'wolf' ? '#e2e8f0' : '#ef4444');

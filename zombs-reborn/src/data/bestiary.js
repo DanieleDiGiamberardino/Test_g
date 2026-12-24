@@ -1,0 +1,14 @@
+const COMMON_TIERS = [25, 100, 300, 750, 1500];
+// I boss ricompaiono di rado: soglie più basse
+const BOSS_TIERS = [1, 5, 15, 40, 100];
+
+// `bonus` si accumula a ogni stella
+export const BESTIARY = [
+  { id: 'ratkin', name: 'Ratkin', tiers: COMMON_TIERS, bonus: { goldPct: 0.02 }, desc: '+2% Oro' },
+  { id: 'wolf', name: 'Lupo', tiers: COMMON_TIERS, bonus: { crit: 0.01 }, desc: '+1% Critico' },
+  { id: 'ratkin_king', name: 'Re dei Ratkin', tiers: BOSS_TIERS, bonus: { bossDamage: 0.03 }, desc: '+3% Danno ai Boss' },
+  { id: 'mythic_boss', name: 'Boss Mitico', tiers: BOSS_TIERS, bonus: { dropRate: 0.02 }, desc: '+2% Drop' },
+];
+
+// Bonus extra per ogni tipo portato all'ultima stella
+export const BESTIARY_MASTERY = { bonus: { hpPct: 0.01 }, desc: '+1% HP' };

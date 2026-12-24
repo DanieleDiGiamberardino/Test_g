@@ -1,3 +1,5 @@
+import { XP_CURVE } from './balance.js';
+
 export const HERO = {
   name: 'Guerriero',
   radius: 20,
@@ -14,5 +16,7 @@ export const HERO = {
 };
 
 export function getXpForLevel(lv) {
-  return Math.round(90 * Math.pow(1.42, lv - 1));
+  const { base, growth, softFrom, softGrowth } = XP_CURVE;
+  const steep = Math.min(lv, softFrom) - 1;
+  return Math.round(base * Math.pow(growth, steep) * Math.pow(softGrowth, Math.max(0, lv - softFrom)));
 }

@@ -1,25 +1,8 @@
 import {
-  ITEM_SLOTS, SKILLS, SKILL_MAX_LEVEL, INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES, AFFIXES, getSkillUpgradeCost,
+  ITEM_SLOTS, INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES, AFFIXES,
 } from '../../data/config.js';
-import { canUpgradeSkill, getSkillPower } from '../../game/SkillSystem.js';
-import { SKILL_SVGS } from '../icons.js';
 import { slotButton, percent, formatAffix } from './shared.js';
 import { detailHtml } from './ItemDetail.js';
-
-function skillsHtml(game) {
-  return SKILLS.map((s) => {
-    const level = game.skillLevels[s.id];
-    const max = level >= SKILL_MAX_LEVEL;
-    const cost = getSkillUpgradeCost(level);
-    const label = max ? 'MAX' : `${cost.gold}G${cost.fragments ? ` + ${cost.fragments}◆` : ''}`;
-    return `
-      <li>
-        <span class="skill-ico">${SKILL_SVGS[s.id]}</span>
-        <div><strong>${s.name} <small>Lv.${level}</small></strong><span>Efficacia ${Math.round(getSkillPower(game, s.id) * 100)}%</span></div>
-        <button class="game-btn btn-gold" data-action="upgrade" data-arg="${s.id}" ${canUpgradeSkill(game, s.id) ? '' : 'disabled'}>${label}</button>
-      </li>`;
-  }).join('');
-}
 
 function statsHtml(s) {
   const rows = [
@@ -47,7 +30,6 @@ export function inventoryTabHtml(game, selected) {
       <section>
         <div class="equip-grid">${equipment}</div>
         <ul class="stat-list">${statsHtml(game.hero.stats)}</ul>
-        <ul class="skill-list">${skillsHtml(game)}</ul>
       </section>
       <section>
         <h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>

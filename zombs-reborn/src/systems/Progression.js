@@ -68,15 +68,13 @@ export class Progression {
     }
     const transformations = Object.values(TRANSFORMATIONS).filter((tr) => (tagCounts[tr.tag] || 0) >= tr.required);
 
-    const stats = { heroDmgMult: 1, heroAtkSpeedMult: 1, bonusHp: 0, cooldownMult: 1, goldDropMult: 1 };
+    const stats = { heroDmgBonus: 0, heroAtkSpeedMult: 1, bonusHp: 0, cooldownMult: 1, goldDropMult: 1 };
     const mods = { vampHeal: 0, hpMult: 1, teslaChain: 0, explodeOnKillPct: 0, explodeRadiusAdd: 0 };
 
-    // Prima i bonus additivi, poi i moltiplicatori: l'ordine di raccolta non conta
+    // Il danno di artefatti e trasformazioni è tutto additivo (bucket Bonus%)
     const entries = [...this.relics.map((id) => RELICS[id]), ...transformations];
-    let dmgAdd = 0;
     for (const { stats: s = {}, mods: m = {} } of entries) {
-      dmgAdd += s.heroDmgAdd || 0;
-      stats.heroDmgMult *= s.heroDmgMult || 1;
+      stats.heroDmgBonus += s.heroDmgAdd || 0;
       stats.heroAtkSpeedMult *= s.heroAtkSpeedMult || 1;
       stats.cooldownMult *= s.cooldownMult || 1;
       stats.bonusHp += s.bonusHp || 0;
@@ -87,7 +85,6 @@ export class Progression {
       mods.explodeOnKillPct += m.explodeOnKillPct || 0;
       mods.explodeRadiusAdd += m.explodeRadiusAdd || 0;
     }
-    stats.heroDmgMult *= 1 + dmgAdd;
 
     this._cache = { stats, mods, transformations };
     return this._cache;

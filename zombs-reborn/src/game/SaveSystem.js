@@ -1,5 +1,5 @@
 import {
-  SKILLS, ITEM_SLOTS, RARITIES, WORLD_SIZE, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
+  ITEM_SLOTS, RARITIES, WORLD_SIZE, AFFIXES, ITEM_SETS, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel,
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
@@ -11,6 +11,8 @@ import { sanitizeBestiary } from './BestiarySystem.js';
 import { sanitizeReforge } from './ReforgeSystem.js';
 import { sanitizePresets } from './PresetSystem.js';
 import { dropItem } from './LootSystem.js';
+import { sanitizeSkillVariants } from './SkillSystem.js';
+import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
@@ -39,7 +41,7 @@ export function saveGame(game) {
     nextUid: game.nextUid,
     inventory: game.inventory,
     equipped: game.equipped,
-    skillLevels: game.skillLevels,
+    skillVariants: game.skillVariants,
     enhance: game.enhance,
     talents: game.talents,
     paragon: game.paragon,
@@ -83,6 +85,7 @@ export function loadGame(game) {
   if (d.enhance === undefined) Save.preserve(PRE_2A_KEY, d);
   if (d.paragon === undefined) Save.preserve(PRE_2B_KEY, d);
   if (d.presets === undefined) Save.preserve(PRE_3_KEY, d);
+  if (needsMigration3b(d)) backup3b(d);
   try {
     initState(game, d.worldSeed);
     game.gold = num(d.gold, 0);
@@ -94,7 +97,7 @@ export function loadGame(game) {
     for (const { id } of ITEM_SLOTS) {
       game.equipped[id] = isValidItem(d.equipped?.[id]) ? normalizeItem(d.equipped[id]) : null;
     }
-    for (const { id } of SKILLS) game.skillLevels[id] = num(d.skillLevels?.[id], 1, 1);
+    game.skillVariants = sanitizeSkillVariants(d.skillVariants);
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
     game.prog.load(d.progression);
     game.pendingDrafts = num(d.pendingDrafts, 0);
@@ -122,6 +125,7 @@ export function loadGame(game) {
     h.mana = Math.min(h.stats.maxMana, num(d.hero.mana, h.stats.maxMana));
     game.camera = { x: h.x, y: h.y };
     for (const item of (d.groundLoot || []).filter(isValidItem)) dropItem(game, h, normalizeItem(item), { spread: 40, silent: true });
+    if (needsMigration3b(d)) migrate3b(game, d);
     return d;
   } catch (e) {
     console.warn('Errore caricamento salvataggio:', e);

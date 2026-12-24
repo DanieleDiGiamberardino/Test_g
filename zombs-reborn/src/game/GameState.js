@@ -4,7 +4,8 @@ import { createAutoState } from './AutoPilot.js';
 import { createItem } from './LootSystem.js';
 import { createEnhanceState } from './EnhanceSystem.js';
 import { createPresets } from './PresetSystem.js';
-import { refreshHeroStats } from './HeroSystem.js';
+import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
+import { createSkillVariants } from './SkillSystem.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { clearEffects } from './Effects.js';
@@ -19,7 +20,7 @@ export function initState(game, seed = null) {
   game.nextUid = 1;
   game.inventory = [];
   game.equipped = Object.fromEntries(ITEM_SLOTS.map((s) => [s.id, null]));
-  game.skillLevels = Object.fromEntries(SKILLS.map((s) => [s.id, 1]));
+  game.skillVariants = createSkillVariants();
   game.skillCd = Object.fromEntries(SKILLS.map((s) => [s.id, 0]));
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
@@ -60,16 +61,11 @@ export function initState(game, seed = null) {
     swingTimer: 0,
     swingCooldown: 0,
     combatTimer: 0,
-    buffTimer: 0,
-    buffPower: 0,
     walkPhase: 0,
     moveTarget: null,
     attackTarget: null,
-    dash: null,
     order: null,
-    shield: 0,
-    shieldTime: 0,
-    shieldCd: 0,
+    ...freshCombatState(),
   };
   game.equipped.weapon = createItem(game, STARTER_ITEM);
   refreshHeroStats(game);

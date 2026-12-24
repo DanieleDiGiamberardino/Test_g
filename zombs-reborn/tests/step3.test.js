@@ -18,6 +18,7 @@ const { getSkillLevel, getSkillPower, castSkill, getSkillCooldown } = await impo
 const { savePreset, applyPreset } = await import('../src/game/PresetSystem.js');
 const { startReforge } = await import('../src/game/ReforgeSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
+const { computeSkillRefund } = await import('../src/game/Migration3b.js');
 const config = await import('../src/data/config.js');
 
 const sound = new Proxy({ muted: false }, { get: (t, k) => (k in t ? t[k] : () => {}) });
@@ -102,8 +103,6 @@ test('+skill: livello effettivo oltre il massimo, danno di Fendente e CP', () =>
   assert.equal(getSkillLevel(game, 'cleave'), 3);
   assert.ok(Math.abs(getSkillPower(game, 'cleave') - power - 2 * config.SKILL_POWER_PER_LEVEL) < 1e-9);
   assert.ok(game.hero.stats.cp > before.cp);
-  game.skillLevels.cleave = config.SKILL_MAX_LEVEL;
-  assert.equal(getSkillLevel(game, 'cleave'), config.SKILL_MAX_LEVEL + 2);
 
   const damage = () => {
     const mob = game.mobs.find((m) => !m.def.isBoss);
@@ -224,7 +223,7 @@ test('migrazione 2B → 3 senza perdite, con backup una sola volta', () => {
   assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
   assert.deepEqual(game.presets, [null, null, null]);
   assert.deepEqual(game.paragon, old.paragon);
-  assert.equal(game.gold, old.gold);
+  assert.equal(game.gold, old.gold + computeSkillRefund(old.skillLevels).gold);
   assert.equal(game.bestTier, 3);
   for (const item of game.inventory) {
     for (const affix of item.affixes) assert.ok(getAffixTier(affix).color);

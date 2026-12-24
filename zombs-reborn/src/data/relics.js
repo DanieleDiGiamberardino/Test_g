@@ -21,11 +21,11 @@ export const TRANSFORMATIONS = {
 
 export const RELICS = {
   vampirism: { id: 'vampirism', name: 'Calice Ematico', rarity: 'epic', tags: ['blood'], desc: 'Ogni uccisione ti cura di +5 HP.', mods: { vampHeal: 5 } },
-  glass_heart: { id: 'glass_heart', name: 'Cuore di Vetro', rarity: 'legendary', tags: ['blood', 'arcane'], desc: 'Danno x1.6, ma HP massimi ridotti del 35%.', stats: { heroDmgMult: 1.6 }, mods: { hpMult: 0.65 } },
+  glass_heart: { id: 'glass_heart', name: 'Cuore di Vetro', rarity: 'legendary', tags: ['blood', 'arcane'], desc: '+60% Danno, ma HP massimi ridotti del 35%.', stats: { heroDmgAdd: 0.6 }, mods: { hpMult: 0.65 } },
   volatile_corpse: { id: 'volatile_corpse', name: 'Polvere Necrotica', rarity: 'epic', tags: ['powder', 'blood'], desc: 'I nemici uccisi esplodono (35% dei loro HP).', mods: { explodeOnKillPct: 0.35 } },
   tesla_coil: { id: 'tesla_coil', name: 'Bobina di Tesla', rarity: 'rare', tags: ['arcane', 'powder'], desc: 'Ogni colpo di spada scatena un arco che salta a 2 nemici.', mods: { teslaChain: 2 } },
-  heavy_barrels: { id: 'heavy_barrels', name: 'Lama Ciclopica', rarity: 'rare', tags: ['forge', 'powder'], desc: 'Danno x1.6, ma cadenza d’attacco -25%.', stats: { heroDmgMult: 1.6, heroAtkSpeedMult: 0.75 } },
-  lead_milk: { id: 'lead_milk', name: 'Latte di Piombo', rarity: 'rare', tags: ['forge', 'arcane'], desc: 'Cadenza d’attacco x1.6, ma danno x0.8.', stats: { heroDmgMult: 0.8, heroAtkSpeedMult: 1.6 } },
+  heavy_barrels: { id: 'heavy_barrels', name: 'Lama Ciclopica', rarity: 'rare', tags: ['forge', 'powder'], desc: '+60% Danno, ma cadenza d’attacco -25%.', stats: { heroDmgAdd: 0.6, heroAtkSpeedMult: 0.75 } },
+  lead_milk: { id: 'lead_milk', name: 'Latte di Piombo', rarity: 'rare', tags: ['forge', 'arcane'], desc: 'Cadenza d’attacco x1.6, ma -20% Danno.', stats: { heroDmgAdd: -0.2, heroAtkSpeedMult: 1.6 } },
   midas: { id: 'midas', name: 'Tocco di Mida', rarity: 'common', tags: ['forge'], desc: '+50% Oro dai nemici.', stats: { goldDropAdd: 0.5 } },
   iron_heart: { id: 'iron_heart', name: 'Cuore di Ferro', rarity: 'common', tags: ['blood'], desc: '+60 HP massimi.', stats: { bonusHp: 60 } },
   d6_dice: { id: 'd6_dice', name: 'Dado D6', rarity: 'rare', tags: ['arcane'], desc: '+3 Re-roll immediati.', mods: { grantRerolls: 3 } },

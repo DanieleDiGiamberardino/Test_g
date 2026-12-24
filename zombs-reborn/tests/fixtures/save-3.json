@@ -1,0 +1,175 @@
+{
+  "worldSeed": 2812063608,
+  "hero": {
+    "level": 22,
+    "xp": 0,
+    "hp": 530,
+    "mana": 120,
+    "x": 1440,
+    "y": 2320
+  },
+  "gold": 1000,
+  "fragments": 20,
+  "kills": 120,
+  "bossKills": 3,
+  "nextUid": 5,
+  "inventory": [
+    {
+      "uid": 3,
+      "slot": "pants",
+      "rarity": "rare",
+      "level": 4,
+      "name": "Cosciali d’Acciaio",
+      "stats": {
+        "defense": 6,
+        "hp": 41
+      },
+      "affixes": [
+        {
+          "key": "critDamage",
+          "value": 0.17
+        },
+        {
+          "key": "cdr",
+          "value": 0.029
+        }
+      ],
+      "locked": false
+    },
+    {
+      "uid": 4,
+      "slot": "ring",
+      "rarity": "epic",
+      "level": 7,
+      "name": "Sigillo Arcano",
+      "stats": {
+        "attack": 11,
+        "crit": 0.05,
+        "mana": 43
+      },
+      "affixes": [
+        {
+          "key": "critDamage",
+          "value": 0.168
+        },
+        {
+          "key": "cdr",
+          "value": 0.031
+        },
+        {
+          "key": "lifesteal",
+          "value": 0.017
+        }
+      ],
+      "reforge": {
+        "index": 0,
+        "count": 2,
+        "pending": null
+      },
+      "locked": false
+    }
+  ],
+  "equipped": {
+    "weapon": {
+      "uid": 1,
+      "slot": "weapon",
+      "rarity": "common",
+      "level": 1,
+      "name": "Spada Arrugginita",
+      "stats": {
+        "attack": 5
+      },
+      "affixes": [],
+      "locked": false
+    },
+    "helm": {
+      "uid": 2,
+      "slot": "helm",
+      "rarity": "legendary",
+      "level": 7,
+      "name": "Corona del Re dei Ratkin",
+      "stats": {
+        "defense": 13,
+        "hp": 87
+      },
+      "affixes": [
+        {
+          "key": "thorns",
+          "value": 0.064
+        },
+        {
+          "key": "bossDamage",
+          "value": 0.082
+        },
+        {
+          "key": "manaOnKill",
+          "value": 2
+        },
+        {
+          "key": "critDamage",
+          "value": 0.192
+        }
+      ],
+      "setId": "ratkin_king",
+      "locked": false
+    },
+    "armor": null,
+    "pants": null,
+    "boots": null,
+    "ring": null
+  },
+  "skillLevels": {
+    "cleave": 4,
+    "charge": 2,
+    "whirlwind": 1,
+    "warcry": 1
+  },
+  "enhance": {
+    "weapon": 3,
+    "helm": 0,
+    "armor": 0,
+    "pants": 0,
+    "boots": 0,
+    "ring": 0
+  },
+  "talents": {
+    "bas_hp": 5,
+    "fury_crit": 3
+  },
+  "autoSalvage": {
+    "common": true,
+    "uncommon": false
+  },
+  "groundLoot": [],
+  "quest": {
+    "index": 5,
+    "progress": 3
+  },
+  "progression": {
+    "relics": [],
+    "rerolls": 0
+  },
+  "pendingDrafts": 0,
+  "draftCount": 0,
+  "auto": false,
+  "v": 1,
+  "lastSavedAt": 0,
+  "paragon": {
+    "level": 4,
+    "ranks": {
+      "star_attack": 2
+    }
+  },
+  "bestiary": {
+    "ratkin_king": 3,
+    "ratkin": 40
+  },
+  "dungeon": {
+    "bestTier": 3
+  },
+  "presets": [
+    null,
+    null,
+    null
+  ]
+}

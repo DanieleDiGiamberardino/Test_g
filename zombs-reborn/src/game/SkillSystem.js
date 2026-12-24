@@ -1,15 +1,37 @@
-import {
-  SKILL_BY_ID, SKILL_MAX_LEVEL, SKILL_POWER_PER_LEVEL, PULL, getSkillUpgradeCost,
-} from '../data/config.js';
-import { arcAttack, areaAttack } from './CombatSystem.js';
-import { healHero, refreshHeroStats } from './HeroSystem.js';
-import { pullMobs } from './CombatEffects.js';
-import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
+import { SKILL_BY_ID, SKILL_POWER_PER_LEVEL } from '../data/config.js';
+import { SKILL_EFFECTS } from './SkillEffects.js';
+import { onSkillCast } from './TalentEffects.js';
 import { saveGame } from './SaveSystem.js';
 
-// Livello effettivo: quello comprato più i +N del gear (può superare il massimo)
+export { getWhirlwindRadius } from './SkillEffects.js';
+
+export const createSkillVariants = () => Object.fromEntries(Object.values(SKILL_BY_ID).map((s) => [s.id, s.variants[0].id]));
+
+export function getVariant(game, id) {
+  const { variants } = SKILL_BY_ID[id];
+  return variants.find((v) => v.id === game.skillVariants[id]) || variants[0];
+}
+
+export function sanitizeSkillVariants(data) {
+  const state = createSkillVariants();
+  for (const [id, fallback] of Object.entries(state)) {
+    state[id] = SKILL_BY_ID[id].variants.some((v) => v.id === data?.[id]) ? data[id] : fallback;
+  }
+  return state;
+}
+
+export function selectVariant(game, id, variantId) {
+  if (!SKILL_BY_ID[id]?.variants.some((v) => v.id === variantId) || game.skillVariants[id] === variantId) return false;
+  game.skillVariants[id] = variantId;
+  game.sound.playPlace();
+  saveGame(game);
+  game.emitHud();
+  return true;
+}
+
+// 1 più i +N del gear
 export function getSkillLevel(game, id) {
-  return game.skillLevels[id] + (game.hero.stats?.skillBonus[id] || 0);
+  return 1 + (game.hero.stats?.skillBonus[id] || 0);
 }
 
 export function getSkillPower(game, id) {
@@ -17,27 +39,13 @@ export function getSkillPower(game, id) {
 }
 
 export function getSkillCost(game, id) {
-  const mult = id === 'whirlwind' ? game.hero.stats.whirlwindCostMult : 1;
-  return Math.round(SKILL_BY_ID[id].mana * mult);
+  const setMult = id === 'whirlwind' ? game.hero.stats.whirlwindCostMult : 1;
+  return Math.round(SKILL_BY_ID[id].mana * setMult * (getVariant(game, id).manaMult || 1));
 }
 
 export function getSkillCooldown(game, id) {
-  return SKILL_BY_ID[id].cooldown * game.hero.stats.cooldownMult;
-}
-
-export function getWhirlwindRadius(game) {
-  return SKILL_BY_ID.whirlwind.radius * (1 + game.hero.stats.whirlwindRadiusPct);
-}
-
-function nearestMob(game, range) {
-  const hero = game.hero;
-  let best = null;
-  let bestD = range;
-  for (const m of game.mobs) {
-    const d = Math.hypot(m.x - hero.x, m.y - hero.y);
-    if (!m.dead && d < bestD) { bestD = d; best = m; }
-  }
-  return best;
+  const variant = getVariant(game, id);
+  return (SKILL_BY_ID[id].cooldown + (variant.cooldownAdd || 0)) * (variant.cooldownMult || 1) * game.hero.stats.cooldownMult;
 }
 
 export function isSkillReady(game, id) {
@@ -46,85 +54,21 @@ export function isSkillReady(game, id) {
   return !hero.dead && !hero.dash && hero.level >= def.unlockLevel && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
 }
 
-const EFFECTS = {
-  cleave(game, def, power) {
-    const target = game.hero.attackTarget || nearestMob(game, def.range + 30);
-    if (target) game.hero.angle = Math.atan2(target.y - game.hero.y, target.x - game.hero.x);
-    game.hero.swingTimer = 0.2;
-    game.sound.playSwordSlash();
-    arcAttack(game, { range: def.range, arc: def.arc, mult: def.mult * power, color: '#fbbf24', bleed: game.hero.stats.cleaveBleed });
-    return true;
-  },
-  charge(game, def, power) {
-    const hero = game.hero;
-    const locked = hero.attackTarget;
-    const target = locked && Math.hypot(locked.x - hero.x, locked.y - hero.y) <= def.range ? locked : nearestMob(game, def.range);
-    if (!target) return false;
-    const dist = Math.hypot(target.x - hero.x, target.y - hero.y);
-    const angle = Math.atan2(target.y - hero.y, target.x - hero.x);
-    const travel = Math.max(0, dist - target.radius - hero.radius);
-    const time = Math.max(0.05, travel / 900);
-    hero.angle = angle;
-    hero.moveTarget = null;
-    hero.dash = { vx: (Math.cos(angle) * travel) / time, vy: (Math.sin(angle) * travel) / time, time, mult: def.mult * power };
-    game.sound.playDash();
-    return true;
-  },
-  whirlwind(game, def, power) {
-    const hero = game.hero;
-    const radius = getWhirlwindRadius(game);
-    if (hero.stats.whirlwindPull) pullMobs(game, radius * PULL.radiusMult);
-    addRing(game, hero.x, hero.y, radius, '#38bdf8');
-    spawnParticles(game, hero.x, hero.y, '#bae6fd', 20);
-    addShake(game, 8);
-    game.sound.playShockwave();
-    areaAttack(game, hero.x, hero.y, radius, def.mult * power);
-    return true;
-  },
-  warcry(game, def, power) {
-    const hero = game.hero;
-    hero.buffTimer = def.duration;
-    hero.buffPower = def.atkBuff * power;
-    refreshHeroStats(game);
-    healHero(game, hero.stats.maxHp * def.healPct * power);
-    addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45);
-    addFloatingText(game, hero.x, hero.y - 44, 'GRIDO DI GUERRA!', '#fbbf24');
-    game.sound.playHeal();
-    return true;
-  },
-};
-
 export function castSkill(game, id) {
   if (game.isBlocked() || !isSkillReady(game, id)) return false;
   const def = SKILL_BY_ID[id];
   // Mana e cooldown si pagano prima: l'effetto può far salire di livello e ricaricare il mana
   const mana = game.hero.mana;
+  const cooldown = getSkillCooldown(game, id);
   game.hero.mana = mana - getSkillCost(game, id);
-  if (!EFFECTS[id](game, def, getSkillPower(game, id))) {
+  game.skillCd[id] = cooldown;
+  if (!SKILL_EFFECTS[id](game, def, getVariant(game, id), getSkillPower(game, id))) {
     game.hero.mana = mana;
+    game.skillCd[id] = 0;
     return false;
   }
-  game.skillCd[id] = getSkillCooldown(game, id);
+  onSkillCast(game, id);
   game.hero.combatTimer = 4;
   game.emitHud();
   return true;
-}
-
-export function canUpgradeSkill(game, id) {
-  const level = game.skillLevels[id];
-  if (level >= SKILL_MAX_LEVEL) return false;
-  const cost = getSkillUpgradeCost(level);
-  return game.gold >= cost.gold && game.fragments >= cost.fragments;
-}
-
-export function upgradeSkill(game, id) {
-  if (!SKILL_BY_ID[id] || !canUpgradeSkill(game, id)) return;
-  const cost = getSkillUpgradeCost(game.skillLevels[id]);
-  game.gold -= cost.gold;
-  game.fragments -= cost.fragments;
-  game.skillLevels[id] += 1;
-  refreshHeroStats(game);
-  game.sound.playUpgrade();
-  saveGame(game);
-  game.emitHud();
 }

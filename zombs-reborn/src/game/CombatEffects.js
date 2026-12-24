@@ -1,11 +1,14 @@
-import { BLEED, TALENT_SHIELD, PULL } from '../data/config.js';
+import { BLEED, PULL } from '../data/config.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { resolveCollisions } from './WorldSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
 
-export function applyBleed(mob) {
+// Le cariche si accumulano solo fino a `maxStacks` della fonte che le applica
+export function applyBleed(mob, maxStacks = 1) {
   if (mob.dead) return;
-  mob.bleed = { time: BLEED.duration, tick: mob.bleed?.tick ?? BLEED.tick };
+  const current = mob.bleed?.stacks || 0;
+  const stacks = Math.max(current, Math.min(maxStacks, current + 1));
+  mob.bleed = { time: BLEED.duration, tick: mob.bleed?.tick ?? BLEED.tick, stacks };
 }
 
 export function applyStun(mob, seconds) {
@@ -21,7 +24,9 @@ export function updateStatusEffects(game, dt) {
     m.bleed.tick -= dt;
     if (m.bleed.tick <= 0) {
       m.bleed.tick += BLEED.tick;
-      const dmg = Math.max(1, Math.round(game.hero.stats.attack * BLEED.attackPctPerSec * BLEED.tick));
+      const { attack, bleedBonus, dungeonDamage } = game.hero.stats;
+      const mult = m.bleed.stacks * (1 + bleedBonus) * (game.dungeon ? 1 + dungeonDamage : 1);
+      const dmg = Math.max(1, Math.round(attack * BLEED.attackPctPerSec * BLEED.tick * mult));
       damageMob(game, m, dmg, { silent: true, color: '#f87171' });
     }
     if (m.bleed && m.bleed.time <= 0) m.bleed = null;
@@ -42,17 +47,6 @@ export function absorbWithShield(game, dmg) {
   hero.shield -= absorbed;
   addFloatingText(game, hero.x + 16, hero.y - 30, `(${absorbed})`, '#7dd3fc');
   return dmg - absorbed;
-}
-
-export function tryTriggerShield(game) {
-  const hero = game.hero;
-  const { shieldPct, maxHp } = hero.stats;
-  if (shieldPct <= 0 || hero.shieldCd > 0 || hero.hp <= 0 || hero.hp > maxHp * TALENT_SHIELD.threshold) return;
-  hero.shield = Math.round(maxHp * shieldPct);
-  hero.shieldTime = TALENT_SHIELD.duration;
-  hero.shieldCd = TALENT_SHIELD.cooldown;
-  addRing(game, hero.x, hero.y, 60, '#38bdf8', 0.45);
-  addFloatingText(game, hero.x, hero.y - 46, 'SCUDO!', '#7dd3fc');
 }
 
 export function updateShield(game, dt) {

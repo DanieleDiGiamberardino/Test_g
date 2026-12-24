@@ -1,7 +1,7 @@
 import { $, setHtml, setText } from './dom.js';
 import { SKILL_SVGS, UI_SVGS } from './icons.js';
 import { SKILLS } from '../data/config.js';
-import { getSkillCost, getSkillCooldown, getSkillLevel } from '../game/SkillSystem.js';
+import { getSkillCost, getSkillCooldown, getSkillLevel, getVariant } from '../game/SkillSystem.js';
 
 export function renderSkillHud(game) {
   const hero = game.hero;
@@ -13,7 +13,7 @@ export function renderSkillHud(game) {
 
   const costs = SKILLS.map((s) => getSkillCost(game, s.id));
   const levels = SKILLS.map((s) => getSkillLevel(game, s.id));
-  const sig = `${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}`;
+  const sig = `${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}|${Object.values(game.skillVariants).join(',')}`;
   const bar = $('skill-bar');
   setHtml(bar, sig, () => {
     const skills = SKILLS.map((s, i) => {
@@ -21,7 +21,7 @@ export function renderSkillHud(game) {
       const bonus = hero.stats.skillBonus[s.id];
       const level = `Lv. ${levels[i]}${bonus ? ` (+${bonus})` : ''}`;
       return `
-        <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name} ${level}: ${s.desc} (${costs[i]} Mana)">
+        <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name} ${level} — ${getVariant(game, s.id).name}: ${getVariant(game, s.id).desc} (${costs[i]} Mana)">
           ${SKILL_SVGS[s.id]}
           <span class="skill-cd"></span>
           <span class="skill-cd-text"></span>

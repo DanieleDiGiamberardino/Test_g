@@ -1,24 +1,28 @@
-import { DUNGEON, DUNGEON_REWARDS, MYTHIC_BOSS, ENEMY_TYPES, RARITIES, ZONE } from '../data/config.js';
+import { DUNGEON, DUNGEON_ENEMIES, DUNGEON_REWARDS, MYTHIC_BOSS, ENEMY_TYPES, RARITIES, ZONE } from '../data/config.js';
 import { createMob } from './SpawnSystem.js';
 import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
 import { addItem } from './InventorySystem.js';
-import { gainXp, refreshHeroStats } from './HeroSystem.js';
+import { gainXp, refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { getDungeonModifiers, updateModifiers } from './DungeonModifiers.js';
 import { clearEffects, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 import { swapPop } from './gameUtils.js';
 
 export function canEnterDungeon(game, tier) {
-  return !game.dungeon && !game.hero.dead && !game.relicDraft && tier >= 1 && tier <= game.bestTier + 1;
+  return !game.dungeon && !game.hero.dead && !game.relicDraft && game.hero.level >= DUNGEON.unlockLevel
+    && tier >= 1 && tier <= game.bestTier + 1;
 }
 
 export function scaleEnemy(base, tier) {
-  const { hpBase, hpGrowth, dmgBase, dmgGrowth, xpGrowth } = DUNGEON.scaling;
+  const { hpGrowth, dmgGrowth, xpGrowth } = DUNGEON.scaling;
   const step = tier - 1;
+  const levelMult = DUNGEON.levelGrowth ** (DUNGEON.level - 1);
+  const { hp, damage } = DUNGEON_ENEMIES[base.id];
   return {
     ...base,
-    hp: Math.round(base.hp * hpBase * Math.pow(hpGrowth, step)),
-    damage: Math.round(base.damage * dmgBase * Math.pow(dmgGrowth, step)),
+    level: DUNGEON.level,
+    hp: Math.round(hp * levelMult * Math.pow(hpGrowth, step)),
+    damage: Math.round(damage * levelMult * Math.pow(dmgGrowth, step)),
     xp: Math.round(base.xp * Math.pow(xpGrowth, step)),
     gold: [0, 0],
     dropChance: 0,
@@ -56,8 +60,8 @@ function spawnNext(game) {
 function resetHero(game, at) {
   const hero = game.hero;
   Object.assign(hero, {
-    x: at.x, y: at.y, angle: -Math.PI / 2, dead: false, respawnTimer: 0, buffTimer: 0, buffPower: 0,
-    order: null, moveTarget: null, attackTarget: null, dash: null, shield: 0, shieldTime: 0, shieldCd: 0, combatTimer: 0,
+    x: at.x, y: at.y, angle: -Math.PI / 2, dead: false, respawnTimer: 0,
+    order: null, moveTarget: null, attackTarget: null, combatTimer: 0, ...freshCombatState(),
   });
   for (const id of Object.keys(game.skillCd)) game.skillCd[id] = 0;
   refreshHeroStats(game);

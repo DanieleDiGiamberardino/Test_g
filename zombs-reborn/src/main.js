@@ -9,7 +9,7 @@ import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
 import { toggleAuto } from './game/AutoPilot.js';
-import { castSkill, upgradeSkill } from './game/SkillSystem.js';
+import { castSkill, selectVariant } from './game/SkillSystem.js';
 import {
   equipItem, unequipItem, sellItem, salvageItem, sellCommons, toggleLock, toggleAutoSalvage,
 } from './game/InventorySystem.js';
@@ -67,7 +67,7 @@ const ACTIONS = {
   quest: () => game.setPanel('quest'),
   auto: () => toggleAuto(game),
   cast: (id) => castSkill(game, id),
-  upgrade: (id) => upgradeSkill(game, id),
+  rune: (arg) => selectVariant(game, ...arg.split(':')),
   select: (uid) => game.setOverlay({ type: 'item', uid: Number(uid) }),
   closeoverlay: () => game.setOverlay(null),
   stats: () => game.setOverlay({ type: 'stats', stat: null }),
@@ -76,14 +76,14 @@ const ACTIONS = {
   sellcommons: () => sellCommons(game),
   psave: (i) => savePreset(game, Number(i)),
   papply: (i) => applyPreset(game, Number(i)),
-  equip: (uid) => equipItem(game, Number(uid)),
+  equip: (uid) => { equipItem(game, Number(uid)); game.setOverlay(null); },
   unequip: (slot) => unequipItem(game, slot),
   sell: (uid) => { sellItem(game, Number(uid)); game.setOverlay(null); },
   salvage: (uid) => { salvageItem(game, Number(uid)); game.setOverlay(null); },
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
   tab: (id) => { selectTab(id); game.emitHud(); },
   enhance: (slot) => enhanceSlot(game, slot),
-  learn: (id) => learnTalent(game, id),
+  learn: (arg) => learnTalent(game, ...arg.split(':')),
   respec: () => resetTalents(game),
   draft: () => openRelicDraft(game),
   pick: (id) => pickRelic(game, id),

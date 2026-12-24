@@ -1,11 +1,10 @@
 import {
-  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, TALENT_NODES, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY,
+  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY,
 } from '../data/config.js';
 
 const BONUS_KEYS = [
   'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'thorns', 'manaOnKill',
-  'hpPct', 'defensePct', 'maxManaPct', 'speedPct', 'manaRegen', 'bleedChance', 'executeDamage',
-  'shieldPct', 'whirlwindRadiusPct', 'chargeStun', 'chargeExplode',
+  'hpPct', 'defensePct', 'maxManaPct', 'speedPct', 'manaRegen',
   'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage',
   ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
 ];
@@ -36,10 +35,10 @@ export function getStars(entry, kills) {
   return entry.tiers.filter((t) => kills >= t).length;
 }
 
-// Somma affissi, set, Risvegli, talenti, Stelle e Bestiario in un unico oggetto
+// Somma affissi, set, Risvegli, Stelle e Bestiario in un unico oggetto
 export function collectBonuses(game) {
   const total = Object.fromEntries(BONUS_KEYS.map((k) => [k, 0]));
-  const effects = { cleaveBleed: false, whirlwindPull: false, whirlwindCostMult: 1 };
+  const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1 };
 
   for (const item of Object.values(game.equipped)) {
     for (const { key, value } of item?.affixes || []) {
@@ -55,10 +54,6 @@ export function collectBonuses(game) {
     const tiers = getAwakeningCount(level);
     if (!tiers) continue;
     for (const [k, v] of Object.entries(AWAKENINGS[slot].bonus)) total[k] += v * tiers;
-  }
-  for (const [id, rank] of Object.entries(game.talents)) {
-    const def = TALENT_NODES[id];
-    if (def) total[def.bonus.key] += def.bonus.perRank * rank;
   }
   for (const n of PARAGON_NODES) total[n.key] += n.perRank * (game.paragon.ranks[n.id] || 0);
   for (const entry of BESTIARY) {

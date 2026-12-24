@@ -22,6 +22,7 @@ const { damageMob } = await import('../src/game/CombatSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
 const { orderAt } = await import('../src/game/InteractionSystem.js');
 const { toggleAuto } = await import('../src/game/AutoPilot.js');
+const { computeSkillRefund } = await import('../src/game/Migration3b.js');
 const config = await import('../src/data/config.js');
 
 const sound = new Proxy({ muted: false }, { get: (t, k) => (k in t ? t[k] : () => {}) });
@@ -196,6 +197,8 @@ test('Dungeon: sconfitta, timeout e abbandono senza penalità', () => {
   const game = newGame();
   game.gold = 500;
   const inventory = game.inventory.length;
+  game.hero.level = config.DUNGEON.unlockLevel;
+  refreshHeroStats(game);
   const check = () => {
     assert.equal(game.dungeon, null);
     assert.equal(game.bestTier, 0);
@@ -226,6 +229,8 @@ test('Dungeon: sconfitta, timeout e abbandono senza penalità', () => {
 test('Dungeon: scala, modificatori e salvataggio a metà run', () => {
   const game = newGame();
   const wolf = config.ENEMY_TYPES.wolf;
+  assert.equal(enterDungeon(game, 1), false, 'sotto il Lv. 25 il portale è chiuso');
+  game.hero.level = config.DUNGEON.unlockLevel;
   assert.ok(scaleEnemy(wolf, 5).hp > scaleEnemy(wolf, 1).hp * 2);
   assert.ok(scaleEnemy(wolf, 5).damage > scaleEnemy(wolf, 1).damage);
   assert.equal(getDungeonModifiers(game.worldSeed, 4).length, 1);
@@ -256,6 +261,7 @@ test('Dungeon: ogni modificatore ha effetto', () => {
   run(game, 0.1);
   assert.ok(second.frenzied);
   assert.ok(second.def.speed > config.ENEMY_TYPES.ratkin.speed);
+  assert.equal(second.def.level, config.DUNGEON.level);
   const hp = game.hero.hp;
   Object.assign(game.hero, { x: first.x, y: first.y });
   game.mobs.forEach((m) => { m.stun = 99; });
@@ -278,17 +284,17 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   // La nuova curva richiede meno XP: quella già accumulata vale un livello in più
   assert.equal(game.hero.level, old.hero.level + 1);
   assert.equal(game.hero.xp, old.hero.xp - config.getXpForLevel(old.hero.level));
-  assert.equal(game.gold, old.gold);
-  assert.equal(game.fragments, old.fragments);
+  const refund = computeSkillRefund(old.skillLevels);
+  assert.equal(game.gold, old.gold + refund.gold);
+  assert.equal(game.fragments, old.fragments + refund.fragments);
   // Dallo Step 3 ogni oggetto caricato ha anche `locked: false`
   const unlocked = (item) => item && { ...item, locked: false };
   assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.enhance, old.enhance);
-  assert.deepEqual(game.talents, old.talents);
+  assert.deepEqual(game.talents, {}, 'vecchi talenti azzerati');
   assert.deepEqual(game.autoSalvage, old.autoSalvage);
   assert.deepEqual(game.quest, old.quest);
-  assert.deepEqual(game.skillLevels, old.skillLevels);
   assert.deepEqual(game.paragon, { level: 0, ranks: {} });
   assert.deepEqual(game.bestiary, { ratkin_king: old.bossKills });
   assert.equal(game.bestTier, 0);

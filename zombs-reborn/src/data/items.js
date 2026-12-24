@@ -102,8 +102,8 @@ export const ITEM_SETS = {
       boots: 'Zampe del Re dei Ratkin',
     },
     bonuses: [
-      { count: 2, desc: 'Fendente applica Sanguinamento per 4s.', effects: { cleaveBleed: true } },
-      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici vicini.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true } },
+      { count: 2, desc: 'Fendente fa sempre sanguinare e le tue emorragie infliggono +50% danni.', effects: { cleaveBleed: true, bleedBonus: 0.5 } },
+      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Con Vortice: attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
     ],
   },
 };

@@ -10,15 +10,25 @@ export const DUNGEON = {
     [['wolf', 4]],
     [['ratkin', 4], ['wolf', 3]],
   ],
-  scaling: { hpBase: 1.6, hpGrowth: 1.22, dmgBase: 1.2, dmgGrowth: 1.14, xpGrowth: 1.08 },
+  // Tutti i nemici del dungeon hanno questo livello
+  level: 30,
+  unlockLevel: 25,
+  dangerBelow: 30, // sotto questo livello il pannello avvisa del pericolo
+  levelGrowth: 1.12, // crescita di HP e danno per livello, a partire dai valori di DUNGEON_ENEMIES
+  scaling: { hpGrowth: 1.22, dmgGrowth: 1.15, xpGrowth: 1.08 },
   secondModifierTier: 5,
-  // Indicazione mostrata nel pannello (dalle simulazioni)
-  recommendedLevel: (tier) => Math.min(30, 13 + 2 * tier),
+};
+
+// HP e danno al livello 1 dei nemici del dungeon (tarati con le simulazioni)
+export const DUNGEON_ENEMIES = {
+  ratkin: { hp: 60, damage: 0.95 },
+  wolf: { hp: 112, damage: 1.7 },
+  mythic_boss: { hp: 1050, damage: 3.6 },
 };
 
 export const MYTHIC_BOSS = {
   id: 'mythic_boss', shape: 'ratkin_king', name: 'Boss Mitico', level: 30, isBoss: true, radius: 44, speed: 105,
-  hp: 2200, damage: 30, attackRate: 1.3, aggro: 2000, xp: 300, gold: [0, 0], dropChance: 0,
+  attackRate: 1.3, aggro: 2000, xp: 300, gold: [0, 0], dropChance: 0,
   color: '#4c1d95', accent: '#f0abfc',
   slam: { radius: 140, cooldown: 6, windup: 0.9, mult: 1.6 },
 };

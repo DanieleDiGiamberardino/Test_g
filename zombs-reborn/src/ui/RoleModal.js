@@ -1,5 +1,7 @@
 import { $, setHtml, show } from './dom.js';
-import { getAvailablePoints } from '../game/TalentSystem.js';
+import { MAX_HERO_LEVEL } from '../data/config.js';
+import { UI_SVGS } from './icons.js';
+import { getPendingRows } from '../game/TalentSystem.js';
 import { inventoryTabHtml } from './role/InventoryTab.js';
 import { enhanceTabHtml } from './role/EnhanceTab.js';
 import { talentTabHtml } from './role/TalentTab.js';
@@ -13,7 +15,7 @@ const TABS = [
   { id: 'skills', label: 'Skill', render: skillTabHtml },
   { id: 'enhance', label: 'Enhance', render: enhanceTabHtml },
   { id: 'talents', label: 'Talenti', render: talentTabHtml },
-  { id: 'stars', label: 'Stelle', render: starTabHtml },
+  { id: 'stars', label: 'Stelle', render: starTabHtml, unlockLevel: MAX_HERO_LEVEL },
 ];
 
 let activeTab = 'gear';
@@ -27,7 +29,7 @@ function signature(game) {
   return JSON.stringify([
     activeTab, game.overlay?.uid, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
-    game.skillLevels, game.enhance, game.talents, game.autoSalvage, game.paragon,
+    game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon,
   ]);
 }
 
@@ -35,13 +37,17 @@ export function renderRoleModal(game) {
   const el = $('role-panel');
   show(el, game.panel === 'role');
   if (game.panel !== 'role') return;
+  const isLocked = (t) => game.hero.level < (t.unlockLevel || 0);
+  // Una nuova partita può trovare selezionato un tab ora bloccato
+  if (isLocked(TABS.find((t) => t.id === activeTab))) activeTab = 'gear';
 
   setHtml(el, signature(game), () => {
-    const badges = { talents: getAvailablePoints(game), stars: getStarPoints(game) };
-    const tabs = TABS.map((t) => `
-      <button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="tab" data-arg="${t.id}">
+    const badges = { talents: getPendingRows(game), stars: getStarPoints(game) };
+    const tabs = TABS.map((t) => (isLocked(t)
+      ? `<button class="role-tab" disabled title="Si sblocca al Lv. ${t.unlockLevel}"><i class="tab-lock">${UI_SVGS.lock}</i>${t.label} Lv. ${t.unlockLevel}</button>`
+      : `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="tab" data-arg="${t.id}">
         ${t.label}${badges[t.id] ? ` <b>${badges[t.id]}</b>` : ''}
-      </button>`).join('');
+      </button>`)).join('');
     const tab = TABS.find((t) => t.id === activeTab);
     return `
       <header><h2>SCHEDA PERSONAGGIO</h2><span>${game.gold} Oro • ${game.fragments} ◆</span><button class="close-btn" data-action="battle">✕</button></header>

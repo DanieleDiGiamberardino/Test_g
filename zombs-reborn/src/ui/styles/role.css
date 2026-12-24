@@ -23,12 +23,22 @@
 .stat-list em.up { color: var(--accent); }
 .stat-list em.down { color: #f87171; }
 
-.skill-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
-.skill-list li { display: flex; align-items: center; gap: 8px; font-size: 12px; }
-.skill-list div { flex: 1; display: flex; flex-direction: column; }
-.skill-list span, .skill-list small, .hint { font-size: 11px; color: var(--muted); }
+.skill-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+.skill-list li { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+.skill-list header { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; }
+.skill-list header div { flex: 1; display: flex; flex-direction: column; }
+.skill-list header span, .skill-list small, .hint { font-size: 11px; color: var(--muted); }
 .skill-list .skill-ico { width: 30px; height: 30px; color: var(--text); }
-.skill-list .game-btn { padding: 5px 8px; font-size: 11px; }
+
+/* Scelte esclusive: rune e talenti */
+.choices { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
+.choice { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: #1e293b; text-align: left; font-size: 12px; }
+.choice span { font-size: 10px; color: var(--muted); }
+.choice.on { border-color: var(--gold); background: #334155; }
+.choice.on strong { color: var(--gold); }
+.choice[aria-disabled] { cursor: default; }
+.choice[aria-disabled]:not(.on) { opacity: 0.55; }
 
 .detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -59,14 +69,18 @@
 .talent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .talent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .talent-grid section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.talent-grid h3 { font-size: 12px; color: var(--branch); }
 .talent-node { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: #1e293b; text-align: left; font-size: 12px; }
 .talent-node span, .talent-node small { font-size: 10px; color: var(--muted); }
 .talent-node strong b { float: right; color: var(--branch); }
 .talent-node.learned { border-color: var(--branch); }
-.talent-node.locked { opacity: 0.45; }
 .talent-node[aria-disabled] { cursor: default; }
 
+.talent-rows { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.talent-row { display: flex; align-items: stretch; gap: 8px; }
+.talent-row > b { width: 46px; align-self: center; font-size: 12px; color: var(--muted); }
+.talent-row.locked { opacity: 0.5; }
+.role-tab .tab-lock { display: inline-block; width: 11px; height: 11px; margin-right: 4px; vertical-align: -1px; }
+
 @media (max-width: 760px) {
-  .talent-grid { grid-template-columns: 1fr; }
+  .talent-grid, .choices, .choices.three { grid-template-columns: 1fr; }
 }

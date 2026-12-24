@@ -8,15 +8,20 @@ export const XP_CURVE = { base: 90, growth: 1.42, softFrom: 10, softGrowth: 1.1 
 
 export const CRIT_MULT = 1.6;
 export const DAMAGE_ROLL = { min: 0.9, spread: 0.2 }; // ±10% su ogni colpo
-export const DEFENSE_SOFTCAP = 60; // riduzione = def / (def + SOFTCAP)
-export const MAX_DEFENSE_REDUCTION = 0.7;
+// Riduzione = DEF / (DEF + base + perLevel × livello dell’attaccante): mai 100%
+export const DEFENSE = { base: 50, perLevel: 15 };
+// Nemici oltre `grace` livelli sopra l’eroe: meno danno inflitto, più danno subito
+export const LEVEL_DELTA = { grace: 3, dealtPerLevel: 0.12, dealtMin: 0.15, takenPerLevel: 0.1 };
+
+// Economia: l’oro cresce col livello del nemico, l’Enhance col livello dello slot
+export const GOLD_GROWTH = 1.1;
+export const ENHANCE_COST = { gold: 40, growth: 1.22 };
 
 // Tetti ai bonus da gear e talenti
 export const STAT_CAPS = { crit: 0.75, cdr: 0.4, lifesteal: 0.1 };
-export const EXECUTE_THRESHOLD = 0.4; // Esecuzione: nemici sotto questa frazione di HP
 export const BLEED = { duration: 4, tick: 0.5, attackPctPerSec: 0.25 };
 export const PULL = { radiusMult: 1.6, distance: 70 };
-export const CHARGE_IMPACT = { radius: 60, stunRadius: 80, explodeRadius: 120 };
+export const CHARGE_IMPACT = { radius: 60 };
 
 export const INVENTORY_SIZE = 40;
 export const AUTOSAVE_SECONDS = 10;

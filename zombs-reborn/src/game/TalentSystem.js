@@ -1,27 +1,19 @@
-import { TALENT_BRANCHES, TALENT_NODES, getTalentResetCost } from '../data/config.js';
+import { TALENT_ROWS, getTalentResetCost } from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 
-export function getSpentPoints(talents, branchId = null) {
-  return Object.entries(talents).reduce(
-    (sum, [id, rank]) => (!branchId || TALENT_NODES[id]?.branch === branchId ? sum + rank : sum),
-    0,
-  );
+// Stato: { idRiga: idTalento }
+const rowById = (id) => TALENT_ROWS.find((r) => r.id === id);
+
+export const hasTalent = (game, id) => Object.values(game.talents).includes(id);
+
+export function getPendingRows(game) {
+  return TALENT_ROWS.filter((r) => game.hero.level >= r.level && !game.talents[r.id]).length;
 }
 
-// Derivati dal livello: valgono subito anche sui salvataggi precedenti
-export function getAvailablePoints(game) {
-  return Math.max(0, game.hero.level - 1 - getSpentPoints(game.talents));
-}
-
-export function isUnlocked(game, nodeId) {
-  const def = TALENT_NODES[nodeId];
-  return getSpentPoints(game.talents, def.branch) >= def.requires;
-}
-
-export function canLearn(game, nodeId) {
-  const def = TALENT_NODES[nodeId];
-  return Boolean(def) && getAvailablePoints(game) > 0 && (game.talents[nodeId] || 0) < def.ranks && isUnlocked(game, nodeId);
+export function canLearn(game, rowId, talentId) {
+  const row = rowById(rowId);
+  return Boolean(row) && game.hero.level >= row.level && !game.talents[rowId] && row.options.some((o) => o.id === talentId);
 }
 
 function changed(game) {
@@ -30,36 +22,34 @@ function changed(game) {
   game.emitHud();
 }
 
-export function learnTalent(game, nodeId) {
-  if (!canLearn(game, nodeId)) return false;
-  game.talents[nodeId] = (game.talents[nodeId] || 0) + 1;
+export function learnTalent(game, rowId, talentId) {
+  if (!canLearn(game, rowId, talentId)) return false;
+  game.talents[rowId] = talentId;
   game.sound.playUpgrade();
   changed(game);
   return true;
 }
 
 export function canResetTalents(game) {
-  return getSpentPoints(game.talents) > 0 && game.gold >= getTalentResetCost(game.hero.level);
+  return Object.keys(game.talents).length > 0 && game.gold >= getTalentResetCost(game.hero.level);
 }
 
 export function resetTalents(game) {
   if (!canResetTalents(game)) return false;
   game.gold -= getTalentResetCost(game.hero.level);
   game.talents = {};
-  game.hero.shield = 0;
+  Object.assign(game.hero, { shield: 0, lastStand: 0, empowered: false, sweep: false });
   game.sound.playSell();
   changed(game);
   return true;
 }
 
-// Salvataggi alterati o talenti cambiati: si scarta ciò che non torna
+// Salvataggi alterati o di versioni precedenti: si scarta ciò che non torna
 export function sanitizeTalents(data, level) {
   const talents = {};
-  for (const branch of TALENT_BRANCHES) {
-    for (const n of branch.nodes) {
-      const rank = Math.min(n.ranks, Math.floor(Number(data?.[n.id]) || 0));
-      if (rank > 0) talents[n.id] = rank;
-    }
+  for (const row of TALENT_ROWS) {
+    const pick = data?.[row.id];
+    if (level >= row.level && row.options.some((o) => o.id === pick)) talents[row.id] = pick;
   }
-  return getSpentPoints(talents) > level - 1 ? {} : talents;
+  return talents;
 }

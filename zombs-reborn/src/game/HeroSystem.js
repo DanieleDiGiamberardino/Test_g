@@ -1,21 +1,32 @@
 import {
-  HERO, SKILLS, ZONE, AFFIXES, STAT_CAPS, CHARGE_IMPACT,
-  DEFENSE_SOFTCAP, MAX_DEFENSE_REDUCTION,
+  HERO, SKILLS, SKILL_BY_ID, ZONE, AFFIXES, STAT_CAPS, DUNGEON,
 } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
-import { arcAttack, chargeImpact } from './CombatSystem.js';
+import { arcAttack } from './CombatSystem.js';
+import { chargeImpact, updateSpin } from './SkillEffects.js';
+import { takeBasicAttack, afterBasicAttack, tryLastStand, updateTalentTimers } from './TalentEffects.js';
 import { collectBonuses, scaledStats } from './BonusSystem.js';
-import { absorbWithShield, tryTriggerShield, reflectThorns, updateShield } from './CombatEffects.js';
+import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
 import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 import { applyXp } from './ParagonSystem.js';
 import { onHeroHit } from './DungeonModifiers.js';
+import { defenseReduction, levelPenalty } from './DamageSystem.js';
+
+// Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
+export const freshCombatState = () => ({
+  dash: null, spin: null, shield: 0, shieldTime: 0, shieldCd: 0, lastStand: 0, reflexCd: 0,
+  empowered: false, sweep: false, swings: 0, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
+});
 
 export function computeHeroStats(game) {
   const lv = game.hero.level - 1;
   const rs = game.prog.getStats();
   const b = collectBonuses(game);
+  // Effetti attivi delle varianti di Grido e Turbine
+  const cry = (game.hero.buffTimer > 0 && SKILL_BY_ID.warcry.variants.find((v) => v.id === game.hero.buffVariant)) || {};
+  const spinSpeed = game.hero.spin?.speedPct || 0;
   const total = {};
   for (const k of Object.keys(HERO.base)) total[k] = HERO.base[k] + HERO.perLevel[k] * lv;
   total.speed = 0;
@@ -26,22 +37,26 @@ export function computeHeroStats(game) {
 
   const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
   const maxHp = Math.round((total.hp + rs.bonusHp) * (1 + b.hpPct) * game.prog.getMods().hpMult);
-  const attack = Math.round(total.attack * rs.heroDmgMult * buff * (1 + b.attackPct));
+  // Bucket Bonus%: artefatti, attackPct e Grido si sommano
+  const basePct = rs.heroDmgBonus + b.attackPct;
+  const damagePct = basePct + buff - 1;
+  const attack = Math.round(total.attack * (1 + damagePct));
   const defense = Math.round(total.defense * (1 + b.defensePct));
   const maxMana = Math.round(total.mana * (1 + b.maxManaPct));
   const crit = Math.min(STAT_CAPS.crit, total.crit + b.crit);
-  const skillPower = Object.values(game.skillLevels).reduce((s, l) => s + l, 0);
   const affixPower = Object.entries(AFFIXES).reduce((s, [k, a]) => s + b[k] * a.power, 0);
   // La Potenza non include il bonus temporaneo del Grido di Guerra
-  const cp = Math.round((attack / buff) * 6 + defense * 4 + maxHp * 0.5 + maxMana * 0.3 + crit * 500 + skillPower * 15 + affixPower);
+  const cp = Math.round(total.attack * (1 + basePct) * 6 + defense * 4 + maxHp * 0.5 + maxMana * 0.3 + crit * 500 + affixPower);
 
   return {
     ...b,
-    maxHp, maxMana, attack, defense, crit, cp,
-    speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct)),
-    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed)),
+    maxHp, maxMana, attack, defense, crit, cp, damagePct,
+    baseAttack: total.attack,
+    speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct + (cry.speedPct || 0) + spinSpeed)),
+    attackCooldown: HERO.attackCooldown / (rs.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0))),
     cooldownMult: rs.cooldownMult * (1 - b.cdr),
     manaRegen: HERO.manaRegen + b.manaRegen,
+    thorns: b.thorns + (cry.thorns || 0),
   };
 }
 
@@ -63,9 +78,10 @@ export function healHero(game, amount) {
 export function damageHero(game, raw, source = null) {
   const hero = game.hero;
   if (hero.dead) return;
-  const def = hero.stats.defense;
-  const reduction = Math.min(MAX_DEFENSE_REDUCTION, def / (def + DEFENSE_SOFTCAP));
-  const dmg = Math.max(1, Math.round(raw * (1 - reduction)));
+  // Veleno ed esplosioni non hanno una fonte: nel dungeon contano al suo livello
+  const level = source?.def.level ?? (game.dungeon ? DUNGEON.level : hero.level);
+  const reduction = defenseReduction(hero.stats.defense, level);
+  const dmg = Math.max(1, Math.round(raw * levelPenalty(level, hero.level).taken * (1 - reduction)));
   const taken = absorbWithShield(game, dmg);
   hero.hp = Math.max(0, hero.hp - taken);
   hero.hitFlash = 1;
@@ -76,7 +92,7 @@ export function damageHero(game, raw, source = null) {
   reflectThorns(game, source, dmg);
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
-  else tryTriggerShield(game);
+  else tryLastStand(game);
 }
 
 function killHero(game) {
@@ -85,8 +101,8 @@ function killHero(game) {
   hero.respawnTimer = HERO.respawnDelay;
   hero.moveTarget = null;
   hero.attackTarget = null;
-  hero.dash = null;
-  hero.shield = 0;
+  Object.assign(hero, freshCombatState());
+  refreshHeroStats(game);
   clearOrder(game);
   spawnParticles(game, hero.x, hero.y, '#ef4444', 24);
   // Nel dungeon la sconfitta la gestisce DungeonSystem
@@ -143,6 +159,8 @@ function updateTimers(game, dt) {
   const s = hero.stats;
   hero.mana = Math.min(s.maxMana, hero.mana + s.manaRegen * dt);
   updateShield(game, dt);
+  updateTalentTimers(game, dt);
+  updateSpin(game, dt);
   if (isInVillage(hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt);
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt);
 }
@@ -157,7 +175,7 @@ function updateDash(game, dt) {
   spawnParticles(game, hero.x, hero.y, '#7dd3fc', 1);
   if (dash.time <= 0) {
     hero.dash = null;
-    chargeImpact(game, CHARGE_IMPACT, dash.mult);
+    chargeImpact(game, dash);
     addShake(game, 6);
   }
 }
@@ -226,7 +244,12 @@ function autoAttack(game, moving) {
   hero.swingCooldown = hero.stats.attackCooldown;
   hero.combatTimer = 4;
   game.sound.playSwordSlash();
-  arcAttack(game, { range: HERO.attackRange, arc: HERO.attackArc, mult: 1, color: '#e2e8f0', basic: true });
+  const { sweep, situational, bleed } = takeBasicAttack(game);
+  arcAttack(game, {
+    range: HERO.attackRange, arc: sweep ? Math.PI * 2 : HERO.attackArc, mult: 1, color: '#e2e8f0',
+    situational, bleed: bleed ? 1 : 0,
+  });
+  afterBasicAttack(game);
 }
 
 export function updateHero(game, dt) {

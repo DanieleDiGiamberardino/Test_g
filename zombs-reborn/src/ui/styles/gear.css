@@ -36,6 +36,11 @@
 /* Overlay: confronto e statistiche */
 #item-modal, #stats-modal { position: relative; text-align: left; }
 #item-modal > .close-btn, #stats-modal > .close-btn { position: absolute; top: 8px; right: 8px; }
+/* Il dettaglio oggetto è fatto solo di card: niente cornice esterna */
+#item-modal { padding: 0; border: 0; background: none; box-shadow: none; }
+#item-modal > .close-btn { top: 0; right: 0; }
+#item-modal .compare { margin-top: 36px; }
+#item-modal .item-card { background: var(--panel); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); }
 .compare { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 14px; margin-top: 16px; }
 .item-card { width: 330px; max-width: 100%; display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 2px solid var(--rar, var(--line)); border-radius: 12px; }
 .item-card.rar-epic, .item-card.rar-legendary { border-style: double; border-width: 4px; }

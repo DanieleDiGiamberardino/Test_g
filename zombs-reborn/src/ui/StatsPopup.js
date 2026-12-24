@@ -1,10 +1,11 @@
 import { $, setHtml, show } from './dom.js';
-import { STAT_INFO, HERO, CRIT_MULT, DAMAGE_ROLL, MAX_DEFENSE_REDUCTION, DEFENSE_SOFTCAP } from '../data/config.js';
+import { STAT_INFO, HERO, CRIT_MULT, DAMAGE_ROLL } from '../data/config.js';
+import { defenseReduction } from '../game/DamageSystem.js';
 import { percent } from './role/shared.js';
 
-function values(s) {
+function values(s, level) {
   const attack = (mult) => Math.round(s.attack * mult);
-  const reduction = Math.min(MAX_DEFENSE_REDUCTION, s.defense / (s.defense + DEFENSE_SOFTCAP));
+  const reduction = defenseReduction(s.defense, level);
   return {
     hp: s.maxHp,
     mana: s.maxMana,
@@ -39,7 +40,7 @@ export function renderStatsPopup(game) {
   const open = game.panel === 'role' && !game.inMenu && !game.paused && game.overlay?.type === 'stats';
   show($('stats-overlay'), open);
   if (!open) return;
-  const shown = values(game.hero.stats);
+  const shown = values(game.hero.stats, game.hero.level);
   const active = game.overlay.stat;
 
   setHtml($('stats-modal'), JSON.stringify([shown, active]), () => {

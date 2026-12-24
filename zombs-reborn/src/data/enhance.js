@@ -1,3 +1,5 @@
+import { ENHANCE_COST } from './balance.js';
+
 // Potenziamento degli slot: il livello resta allo slot anche cambiando oggetto
 export const ENHANCE = {
   maxLevel: 20,
@@ -7,7 +9,7 @@ export const ENHANCE = {
 
 export function getEnhanceCost(level) {
   return {
-    gold: Math.round(40 * Math.pow(1.28, level)),
+    gold: Math.round(ENHANCE_COST.gold * Math.pow(ENHANCE_COST.growth, level)),
     fragments: 2 + Math.floor(level * 1.2),
   };
 }

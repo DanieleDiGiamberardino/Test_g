@@ -20,6 +20,7 @@ function handleKey(game, e) {
   }
   if (k === 'escape') {
     if (game.offlineSummary) game.closeOffline();
+    else if (game.panel === 'role' && game.overlay) game.setOverlay(null);
     else if (game.panel) game.setPanel(game.panel);
     else game.togglePause();
     return;

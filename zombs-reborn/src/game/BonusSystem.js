@@ -7,6 +7,7 @@ const BONUS_KEYS = [
   'hpPct', 'defensePct', 'maxManaPct', 'speedPct', 'manaRegen', 'bleedChance', 'executeDamage',
   'shieldPct', 'whirlwindRadiusPct', 'chargeStun', 'chargeExplode',
   'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage',
+  ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
 ];
 
 export function getSetCounts(equipped) {
@@ -67,7 +68,12 @@ export function collectBonuses(game) {
     for (const [k, v] of Object.entries(BESTIARY_MASTERY.bonus)) total[k] += v;
   }
 
+  // Livelli extra dal gear, per id di skill
+  const skillBonus = Object.fromEntries(
+    Object.entries(AFFIXES).filter(([, a]) => a.skill).map(([key, a]) => [a.skill, total[key]])
+  );
+
   total.cdr = Math.min(STAT_CAPS.cdr, total.cdr);
   total.lifesteal = Math.min(STAT_CAPS.lifesteal, total.lifesteal);
-  return { ...total, ...effects };
+  return { ...total, ...effects, skillBonus };
 }

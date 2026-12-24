@@ -8,6 +8,10 @@ export const UI_SVGS = {
   role: svg('<circle cx="16" cy="10" r="5"/><path d="M6 27c1-7 5-10 10-10s9 3 10 10"/>'),
   quest: svg('<path d="M8 5h16v22H8zM12 11h8M12 16h8M12 21h5"/>'),
   dungeon: svg('<path d="M7 27V14a9 9 0 0 1 18 0v13M4 27h24M16 12v15"/>'),
+  lock: svg('<path d="M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10 0v4M16 19v3"/>'),
+  unlock: svg('<path d="M8 14h16v13H8zM11 14v-4a5 5 0 0 1 10-1M16 19v3"/>'),
+  upgrade: svg('<path d="M16 4l11 12h-6v11H11V16H5z" fill="currentColor"/>'),
+  hammer: svg('<path d="M14 6l12 12-4 4-12-12zM16 16L5 27"/>'),
   auto: svg('<path d="M25 12a10 10 0 0 0-18-1M7 20a10 10 0 0 0 18 1M7 5v6h6M25 27v-6h-6"/>'),
 };
 
@@ -18,11 +22,21 @@ export const SKILL_SVGS = {
   warcry: svg('<path d="M6 13v6h5l9 6V7l-9 6z"/><path d="M24 11l4-3M25 16h4M24 21l4 3"/>'),
 };
 
+// Parti piene in trasparenza: la sagoma resta leggibile anche a 30px
+const tint = (d) => `<path d="${d}" fill="currentColor" fill-opacity="0.25"/>`;
+
+// Un'icona per slot; per usare sprite esterni basta sostituire il markup qui
 export const SLOT_SVGS = {
-  weapon: svg('<path d="M10 22L26 6v4L14 24zM7 19l6 6M5 27l4-4"/>'),
-  helm: svg('<path d="M6 25V15a10 10 0 0 1 20 0v10h-7v-8h-6v8z"/>'),
-  armor: svg('<path d="M10 5l6 4 6-4 6 6-4 5v11H8V16l-4-5z"/>'),
-  pants: svg('<path d="M9 5h14l2 22h-7l-2-14-2 14H7z"/>'),
-  boots: svg('<path d="M10 5h9v13l8 4v5H10z"/>'),
-  ring: svg('<circle cx="16" cy="20" r="8"/><path d="M12 8l4-4 4 4-4 4z"/>'),
+  // Spada con guardia e pomolo
+  weapon: svg(`${tint('M26 4h2v2L14 22l-4-4z')}<path d="M7 17l8 8M11 21l-5 5"/><circle cx="5" cy="27" r="1.6"/>`),
+  // Elmo con fessura per gli occhi e cimiero
+  helm: svg(`${tint('M6 27V16a10 10 0 0 1 20 0v11h-6v-8h-8v8z')}<path d="M9 16h14M16 6V3"/>`),
+  // Corazza con spallacci
+  armor: svg(`${tint('M11 5c1 4 9 4 10 0l7 4-2 8-3-1v11H9V16l-3 1-2-8z')}<path d="M16 9v18"/>`),
+  // Gambali con cintura
+  pants: svg(`${tint('M9 4h14l2 24h-7l-2-15-2 15H7z')}<path d="M9 9h14"/>`),
+  // Stivale di profilo con risvolto
+  boots: svg(`${tint('M9 4h11v14l7 4c2 1 2 3 2 5H9z')}<path d="M9 9h11M9 23h20"/>`),
+  // Anello con gemma
+  ring: svg(`<circle cx="16" cy="21" r="8"/>${tint('M16 3l6 5-6 6-6-6z')}`),
 };

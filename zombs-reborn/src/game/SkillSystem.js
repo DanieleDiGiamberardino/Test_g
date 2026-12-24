@@ -7,8 +7,13 @@ import { pullMobs } from './CombatEffects.js';
 import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 
+// Livello effettivo: quello comprato più i +N del gear (può superare il massimo)
+export function getSkillLevel(game, id) {
+  return game.skillLevels[id] + (game.hero.stats?.skillBonus[id] || 0);
+}
+
 export function getSkillPower(game, id) {
-  return 1 + (game.skillLevels[id] - 1) * SKILL_POWER_PER_LEVEL;
+  return 1 + (getSkillLevel(game, id) - 1) * SKILL_POWER_PER_LEVEL;
 }
 
 export function getSkillCost(game, id) {

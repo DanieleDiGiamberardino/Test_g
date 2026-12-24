@@ -21,8 +21,44 @@ export function isProtected(item) {
   return Boolean(item.setId) || PROTECTED_RARITIES.includes(item.rarity);
 }
 
+// Mai venduto né smontato in automatico: protetto per rarità/set, o bloccato dal giocatore
+const isKept = (item) => isProtected(item) || Boolean(item.locked);
+
 export function shouldAutoSalvage(game, item) {
-  return !isProtected(item) && Boolean(game.autoSalvage[item.rarity]);
+  return !isKept(item) && Boolean(game.autoSalvage[item.rarity]);
+}
+
+export function findOwnedItem(game, uid) {
+  return Object.values(game.equipped).find((i) => i?.uid === uid) || game.inventory.find((i) => i.uid === uid) || null;
+}
+
+export function isUpgrade(game, item) {
+  const current = game.equipped[item.slot];
+  return getItemPower(item) > (current ? getItemPower(current) : 0);
+}
+
+export function toggleLock(game, uid) {
+  const item = findOwnedItem(game, uid);
+  if (!item) return;
+  item.locked = !item.locked;
+  game.sound.playPlace();
+  saveGame(game);
+  game.emitHud();
+}
+
+export function getSellableCommons(game) {
+  return game.inventory.filter((i) => i.rarity === 'common' && !i.setId && !i.locked);
+}
+
+export function sellCommons(game) {
+  const items = getSellableCommons(game);
+  if (!items.length) return;
+  const value = items.reduce((sum, i) => sum + getSellValue(i), 0);
+  game.gold += value;
+  game.inventory = game.inventory.filter((i) => !items.includes(i));
+  addFloatingText(game, game.hero.x, game.hero.y - 46, `Venduti ${items.length} Comuni: +${value}G`, '#facc15');
+  game.sound.playSell();
+  changed(game);
 }
 
 export function toggleAutoSalvage(game, rarity) {
@@ -33,7 +69,7 @@ export function toggleAutoSalvage(game, rarity) {
 }
 
 export function canAcceptItem(game, item) {
-  return game.inventory.length < INVENTORY_SIZE || !isProtected(item) || game.inventory.some((i) => !isProtected(i));
+  return game.inventory.length < INVENTORY_SIZE || !isProtected(item) || game.inventory.some((i) => !isKept(i));
 }
 
 const weakestFirst = (a, b) =>
@@ -46,7 +82,7 @@ export function addItem(game, item) {
     game.inventory.push(item);
     return true;
   }
-  const candidates = [item, ...game.inventory].filter((i) => !isProtected(i)).sort(weakestFirst);
+  const candidates = [item, ...game.inventory].filter((i) => !isKept(i)).sort(weakestFirst);
   const victim = item.rarity === 'common' && !item.setId ? item : candidates[0];
   if (!victim) return false;
   if (victim !== item) game.inventory[game.inventory.indexOf(victim)] = item;
@@ -83,8 +119,9 @@ export function unequipItem(game, slot) {
   changed(game);
 }
 
+// Vendita e smontaggio: gli oggetti bloccati restano dove sono
 function takeItem(game, uid) {
-  const idx = game.inventory.findIndex((i) => i.uid === uid);
+  const idx = game.inventory.findIndex((i) => i.uid === uid && !i.locked);
   return idx === -1 ? null : game.inventory.splice(idx, 1)[0];
 }
 

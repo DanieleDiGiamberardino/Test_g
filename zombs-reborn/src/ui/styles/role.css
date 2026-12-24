@@ -1,11 +1,6 @@
 #role-panel { width: 720px; }
-.role-body { display: grid; grid-template-columns: 290px 1fr; gap: 16px; }
-.role-body section { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
-.role-body h3 { font-size: 12px; color: var(--muted); }
-
-.equip-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .equip-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); }
-.equip-cell .item-slot { width: 54px; }
+.equip-cell .item-slot { width: 52px; }
 
 .item-slot {
   position: relative;
@@ -35,20 +30,7 @@
 .skill-list .skill-ico { width: 30px; height: 30px; color: var(--text); }
 .skill-list .game-btn { padding: 5px 8px; font-size: 11px; }
 
-.item-detail {
-  min-height: 128px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-}
 .detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-
-@media (max-width: 760px) {
-  .role-body { grid-template-columns: 1fr; }
-}
 
 .role-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
 .role-tab { flex: 1; padding: 6px; border: 2px solid var(--line); border-radius: 8px; background: #1e293b; font-size: 12px; }
@@ -58,7 +40,6 @@
 .item-slot.set { box-shadow: inset 0 0 9px var(--rar); }
 .item-plus { position: absolute; left: 2px; top: 0; font-size: 9px; color: var(--gold); }
 
-.affix-list { grid-template-columns: 1fr; color: #7dd3fc; }
 .set-box { font-size: 11px; color: #f59e0b; }
 .set-box ul { list-style: none; color: var(--muted); }
 .set-box li.on { color: var(--accent); }

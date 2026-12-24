@@ -1,11 +1,8 @@
 import { AFFIXES, REFORGE } from '../data/config.js';
-import { rollAffix } from './LootSystem.js';
+import { affixPool, rollAffix } from './AffixSystem.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
-
-export function findOwnedItem(game, uid) {
-  return Object.values(game.equipped).find((i) => i?.uid === uid) || game.inventory.find((i) => i.uid === uid) || null;
-}
+import { findOwnedItem } from './InventorySystem.js';
 
 export function isReforgeable(item) {
   return Boolean(REFORGE.costs[item.rarity] && item.affixes.length);
@@ -38,7 +35,7 @@ export function startReforge(game, uid, index) {
   game.gold -= cost.gold;
   game.fragments -= cost.fragments;
   const taken = item.affixes.filter((_, i) => i !== index).map((a) => a.key);
-  const pool = Object.keys(AFFIXES).filter((k) => !taken.includes(k));
+  const pool = affixPool(item.rarity, taken);
   const pending = rollAffix(pool[Math.floor(Math.random() * pool.length)]);
   item.reforge = { index, count: (item.reforge?.count || 0) + 1, pending };
   game.sound.playUpgrade();

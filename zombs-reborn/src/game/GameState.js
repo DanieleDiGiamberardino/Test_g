@@ -3,6 +3,7 @@ import { RNG } from '../core/RNG.js';
 import { createAutoState } from './AutoPilot.js';
 import { createItem } from './LootSystem.js';
 import { createEnhanceState } from './EnhanceSystem.js';
+import { createPresets } from './PresetSystem.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
@@ -30,6 +31,8 @@ export function initState(game, seed = null) {
   game.dungeon = null;
   game.toasts = [];
   game.autoSalvage = { common: false, uncommon: false };
+  game.presets = createPresets();
+  game.overlay = null;
   game.auto = createAutoState();
   game.keys = {};
   game.relicDraft = null;

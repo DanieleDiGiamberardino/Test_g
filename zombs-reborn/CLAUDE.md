@@ -7,15 +7,16 @@
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
 
 ## Il gioco
-Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zona "Lightshire"), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip con affissi e set, Skill, Enhance degli slot, Talenti, Stelle Paragon; Riforgia affissi), livello massimo 30 con Paragon infiniti, Dungeon Mitici a tier, Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
+Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su mappa aperta (zona "Lightshire"), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, scheda "ROLE" (Equip a paperdoll con affissi a tier, set, lucchetto, preset e popup Statistiche, Skill, Enhance degli slot, Talenti, Stelle Paragon; Riforgia affissi), livello massimo 30 con Paragon infiniti, Dungeon Mitici a tier, Bestiario, reliquie dopo i boss, ricompense offline (cap 8h).
 
 ## Architettura dei moduli (`src/`)
 - `src/core/` — `RNG.js`, `Save.js` (localStorage con backup), `SpatialGrid.js`.
-- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi, set), `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js`, `reforge.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents.js`, `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js`, `reforge.js`.
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`
   - `HeroSystem.js`, `SkillSystem.js`, `AutoPilot.js`, `CombatSystem.js`
   - `MobAI.js`, `SpawnSystem.js`, `WorldSystem.js`
+  - `AffixSystem.js` (tiri, qualità e tier derivati dal valore), `PresetSystem.js`
   - `LootSystem.js`, `InventorySystem.js`, `QuestSystem.js`, `RelicSystem.js`
   - `ParagonSystem.js`, `BestiarySystem.js`, `ReforgeSystem.js`
   - `DungeonSystem.js` (istanza: mette da parte il mondo di Lightshire in `game.dungeon.world`), `DungeonModifiers.js`
@@ -24,7 +25,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: **un solo eroe** (guerriero) su
   - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`
 - `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `renderUtils.js`.
 - `src/systems/` — `Progression.js` (reliquie e trasformazioni).
-- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `dom.js`, `icons.js`, `styles/`.
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `dom.js`, `icons.js`, `styles/`.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
 ## Convenzioni rigorose

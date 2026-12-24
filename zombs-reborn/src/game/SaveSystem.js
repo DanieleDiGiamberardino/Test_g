@@ -9,11 +9,13 @@ import { sanitizeTalents } from './TalentSystem.js';
 import { applyXp, sanitizeParagon } from './ParagonSystem.js';
 import { sanitizeBestiary } from './BestiarySystem.js';
 import { sanitizeReforge } from './ReforgeSystem.js';
+import { sanitizePresets } from './PresetSystem.js';
 import { dropItem } from './LootSystem.js';
 import { isProtected } from './InventorySystem.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
+const PRE_3_KEY = 'idle_rpg_save_v1_pre3';
 
 export function saveGame(game) {
   if (!game.started) return;
@@ -44,6 +46,7 @@ export function saveGame(game) {
     bestiary: game.bestiary,
     dungeon: { bestTier: game.bestTier },
     autoSalvage: game.autoSalvage,
+    presets: game.presets,
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
     groundLoot: (outside?.drops || game.drops).filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
     quest: game.quest,
@@ -63,6 +66,7 @@ const normalizeItem = (item) => {
   const { setId, reforge, ...rest } = item;
   const clean = {
     ...rest,
+    locked: Boolean(item.locked),
     affixes: (Array.isArray(item.affixes) ? item.affixes : []).filter((a) => AFFIXES[a?.key] && Number.isFinite(a.value)),
     ...(ITEM_SETS[setId] ? { setId } : {}),
   };
@@ -78,6 +82,7 @@ export function loadGame(game) {
   // Copia di sicurezza, una volta sola, prima di convertire un salvataggio di Fase 1
   if (d.enhance === undefined) Save.preserve(PRE_2A_KEY, d);
   if (d.paragon === undefined) Save.preserve(PRE_2B_KEY, d);
+  if (d.presets === undefined) Save.preserve(PRE_3_KEY, d);
   try {
     initState(game, d.worldSeed);
     game.gold = num(d.gold, 0);
@@ -110,6 +115,7 @@ export function loadGame(game) {
     game.enhance = sanitizeEnhance(d.enhance);
     game.talents = sanitizeTalents(d.talents, h.level);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
+    game.presets = sanitizePresets(d.presets);
     h.stats = null;
     refreshHeroStats(game);
     h.hp = Math.min(h.stats.maxHp, num(d.hero.hp, h.stats.maxHp, 1));

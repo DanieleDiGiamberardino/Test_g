@@ -84,6 +84,13 @@ export class Game {
   setPanel(panel) {
     if (this.inMenu) return;
     this.panel = this.panel === panel ? null : panel;
+    this.overlay = null;
+    this.emitHud();
+  }
+
+  // Popup sopra la scheda: confronto oggetto o statistiche
+  setOverlay(overlay) {
+    this.overlay = overlay;
     this.emitHud();
   }
 

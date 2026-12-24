@@ -7,6 +7,7 @@ export const MAX_HERO_LEVEL = 30;
 export const XP_CURVE = { base: 90, growth: 1.42, softFrom: 10, softGrowth: 1.1 };
 
 export const CRIT_MULT = 1.6;
+export const DAMAGE_ROLL = { min: 0.9, spread: 0.2 }; // ±10% su ogni colpo
 export const DEFENSE_SOFTCAP = 60; // riduzione = def / (def + SOFTCAP)
 export const MAX_DEFENSE_REDUCTION = 0.7;
 

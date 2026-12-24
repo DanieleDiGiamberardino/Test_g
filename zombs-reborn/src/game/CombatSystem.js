@@ -1,4 +1,4 @@
-import { CRIT_MULT, EXECUTE_THRESHOLD } from '../data/config.js';
+import { CRIT_MULT, DAMAGE_ROLL, EXECUTE_THRESHOLD } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
@@ -13,7 +13,7 @@ import { onDungeonKill } from './DungeonModifiers.js';
 export function rollDamage(game, mult = 1) {
   const { attack, crit, critDamage } = game.hero.stats;
   const isCrit = Math.random() < crit;
-  const base = attack * mult * (0.9 + Math.random() * 0.2);
+  const base = attack * mult * (DAMAGE_ROLL.min + Math.random() * DAMAGE_ROLL.spread);
   return { dmg: Math.max(1, Math.round(base * (isCrit ? CRIT_MULT + critDamage : 1))), isCrit };
 }
 

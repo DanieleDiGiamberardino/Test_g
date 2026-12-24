@@ -6,7 +6,7 @@ import { talentTabHtml } from './role/TalentTab.js';
 import { skillTabHtml } from './role/SkillTab.js';
 import { starTabHtml } from './role/StarTab.js';
 import { getStarPoints } from '../game/ParagonSystem.js';
-import { findOwnedItem } from '../game/ReforgeSystem.js';
+import { drawHeroPreview } from './HeroPreview.js';
 
 const TABS = [
   { id: 'gear', label: 'Equip', render: inventoryTabHtml },
@@ -16,12 +16,7 @@ const TABS = [
   { id: 'stars', label: 'Stelle', render: starTabHtml },
 ];
 
-let selected = null; // uid dell'oggetto selezionato
 let activeTab = 'gear';
-
-export function selectItem(uid) {
-  selected = uid;
-}
 
 export function selectTab(id) {
   if (TABS.some((t) => t.id === id)) activeTab = id;
@@ -29,12 +24,10 @@ export function selectTab(id) {
 
 function signature(game) {
   const s = game.hero.stats;
-  const item = findOwnedItem(game, selected);
   return JSON.stringify([
-    activeTab, selected, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
-    game.inventory.map((i) => i.uid),
-    Object.values(game.equipped).map((i) => i?.uid),
-    game.skillLevels, game.enhance, game.talents, game.autoSalvage, game.paragon, item?.affixes, item?.reforge,
+    activeTab, game.overlay?.uid, game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
+    game.inventory, game.equipped, game.presets, s.skillBonus,
+    game.skillLevels, game.enhance, game.talents, game.autoSalvage, game.paragon,
   ]);
 }
 
@@ -53,6 +46,7 @@ export function renderRoleModal(game) {
     return `
       <header><h2>SCHEDA PERSONAGGIO</h2><span>${game.gold} Oro • ${game.fragments} ◆</span><button class="close-btn" data-action="battle">✕</button></header>
       <nav class="role-tabs">${tabs}</nav>
-      ${tab.render(game, selected)}`;
+      ${tab.render(game)}`;
   });
+  if (activeTab === 'gear') drawHeroPreview(el.querySelector('.hero-preview'), game);
 }

@@ -1,16 +1,28 @@
 import {
-  ITEM_SLOTS, INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES, AFFIXES,
+  ITEM_SLOTS, INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES, GEAR_PRESETS,
 } from '../../data/config.js';
-import { slotButton, percent, formatAffix } from './shared.js';
-import { detailHtml } from './ItemDetail.js';
+import { isUpgrade, getSellableCommons, getSellValue } from '../../game/InventorySystem.js';
+import { slotButton } from './shared.js';
 
-function statsHtml(s) {
-  const rows = [
-    ['Potenza (CP)', s.cp], ['HP', s.maxHp], ['Mana', s.maxMana],
-    ['Attacco', s.attack], ['Difesa', s.defense], ['Critico', percent(s.crit)],
-    ...Object.keys(AFFIXES).filter((k) => s[k] > 0).map((k) => [AFFIXES[k].name, formatAffix(k, s[k])]),
-  ];
-  return rows.map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('');
+// Disposizione del paperdoll: tre slot per lato
+const LEFT_SLOTS = ['helm', 'armor', 'pants'];
+const RIGHT_SLOTS = ['weapon', 'ring', 'boots'];
+
+function dollColumn(game, ids) {
+  const cells = ids.map((id) => {
+    const name = ITEM_SLOTS.find((s) => s.id === id).name;
+    const button = slotButton(game.equipped[id], id, { selected: game.overlay?.uid, enhanceLevel: game.enhance[id] });
+    return `<div class="equip-cell">${button}<span>${name}</span></div>`;
+  }).join('');
+  return `<div class="doll-column">${cells}</div>`;
+}
+
+function presetsHtml(game) {
+  return GEAR_PRESETS.map((name, i) => `
+    <div class="preset">
+      <button class="game-btn" data-action="papply" data-arg="${i}" ${game.presets[i] ? '' : 'disabled'} title="Indossa il preset">${name}</button>
+      <button class="preset-save" data-action="psave" data-arg="${i}" title="Salva l’equipaggiamento attuale in ${name}">Salva</button>
+    </div>`).join('');
 }
 
 function salvageFilters(game) {
@@ -20,22 +32,31 @@ function salvageFilters(game) {
     </button>`).join('');
 }
 
-export function inventoryTabHtml(game, selected) {
-  const equipment = ITEM_SLOTS.map((slot) => `
-    <div class="equip-cell">${slotButton(game.equipped[slot.id], slot.id, selected, game.enhance[slot.id])}<span>${slot.name}</span></div>`).join('');
-  const grid = Array.from({ length: INVENTORY_SIZE }, (_, i) => slotButton(game.inventory[i], null, selected)).join('');
+export function inventoryTabHtml(game) {
+  const grid = Array.from({ length: INVENTORY_SIZE }, (_, i) => {
+    const item = game.inventory[i];
+    return slotButton(item, null, { selected: game.overlay?.uid, upgrade: Boolean(item) && isUpgrade(game, item) });
+  }).join('');
+  const commons = getSellableCommons(game);
+  const value = commons.reduce((sum, i) => sum + getSellValue(i), 0);
 
   return `
-    <div class="role-body">
-      <section>
-        <div class="equip-grid">${equipment}</div>
-        <ul class="stat-list">${statsHtml(game.hero.stats)}</ul>
-      </section>
-      <section>
-        <h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>
-        <div class="inv-grid">${grid}</div>
-        <div class="salvage-bar"><span title="Set, Epici e Leggendari sono sempre protetti">Auto-Smonta:</span>${salvageFilters(game)}</div>
-        <div class="item-detail">${detailHtml(game, selected)}</div>
-      </section>
-    </div>`;
+    <div class="paperdoll">
+      ${dollColumn(game, LEFT_SLOTS)}
+      <div class="doll-center">
+        <button class="game-btn" data-action="stats">STATS</button>
+        <canvas class="hero-preview" width="170" height="170"></canvas>
+        <span class="cp">CP <b>${game.hero.stats.cp}</b></span>
+      </div>
+      ${dollColumn(game, RIGHT_SLOTS)}
+    </div>
+    <div class="preset-bar">${presetsHtml(game)}</div>
+    <div class="bag-head">
+      <h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>
+      <div class="salvage-bar">
+        <span title="Set, Epici, Leggendari e oggetti bloccati sono sempre protetti">Auto-Smonta:</span>${salvageFilters(game)}
+        <button class="game-btn btn-gold" data-action="sellcommons" ${commons.length ? '' : 'disabled'}>Vendi Comuni${commons.length ? ` (${value}G)` : ''}</button>
+      </div>
+    </div>
+    <div class="inv-grid">${grid}</div>`;
 }

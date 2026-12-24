@@ -1,8 +1,9 @@
 import {
   ITEM_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
-  AFFIXES, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE,
+  BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
+import { rollAffixes } from './AffixSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
 import { addItem, canAcceptItem, isProtected, shouldAutoSalvage } from './InventorySystem.js';
 import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
@@ -12,22 +13,6 @@ const PICKUP_RANGE = 24;
 
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 
-export function rollAffix(key) {
-  const { min, max, flat } = AFFIXES[key];
-  const value = min + Math.random() * (max - min);
-  return { key, value: flat ? Math.round(value) : Math.round(value * 1000) / 1000 };
-}
-
-export function rollAffixes(count) {
-  const pool = Object.keys(AFFIXES);
-  const affixes = [];
-  while (affixes.length < count && pool.length > 0) {
-    const [key] = pool.splice(Math.floor(Math.random() * pool.length), 1);
-    affixes.push(rollAffix(key));
-  }
-  return affixes;
-}
-
 export function createItem(game, { slot = null, rarity = 'common', level = 1, setId = null }) {
   const set = setId ? ITEM_SETS[setId] : null;
   const slotId = slot || pickRandom(set ? Object.keys(set.pieces) : ITEM_SLOTS.map((s) => s.id));
@@ -36,7 +21,7 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
   const scale = rar.mult * (1 + ITEM_LEVEL_SCALING * (level - 1));
   const stats = {};
   for (const [key, base] of Object.entries(SLOT_STATS[slotId])) {
-    const value = base * scale * (0.9 + Math.random() * 0.2);
+    const value = base * scale * (BASE_ROLL.min + Math.random() * BASE_ROLL.spread);
     // Il critico è una frazione e la velocità non scala con il livello
     if (key === 'crit') stats[key] = Math.round(base * rar.mult * 1000) / 1000;
     else if (key === 'speed') stats[key] = Math.round(base * rar.mult);
@@ -49,7 +34,8 @@ export function createItem(game, { slot = null, rarity = 'common', level = 1, se
     level,
     name: set ? set.pieces[slotId] : ITEM_NAMES[slotId][RARITY_ORDER.indexOf(rarity)],
     stats,
-    affixes: rollAffixes(rar.affixes),
+    affixes: rollAffixes(rar.affixes, rarity),
+    locked: false,
     ...(set ? { setId } : {}),
   };
 }

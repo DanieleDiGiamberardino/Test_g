@@ -3,13 +3,17 @@ import './ui/styles/hud.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/endgame.css';
+import './ui/styles/gear.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
 import { toggleAuto } from './game/AutoPilot.js';
 import { castSkill, upgradeSkill } from './game/SkillSystem.js';
-import { equipItem, unequipItem, sellItem, salvageItem, toggleAutoSalvage } from './game/InventorySystem.js';
+import {
+  equipItem, unequipItem, sellItem, salvageItem, sellCommons, toggleLock, toggleAutoSalvage,
+} from './game/InventorySystem.js';
+import { savePreset, applyPreset } from './game/PresetSystem.js';
 import { enhanceSlot } from './game/EnhanceSystem.js';
 import { learnTalent, resetTalents } from './game/TalentSystem.js';
 import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/RelicSystem.js';
@@ -23,7 +27,7 @@ import { UI_SVGS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
 import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
-import { renderRoleModal, selectItem, selectTab } from './ui/RoleModal.js';
+import { renderRoleModal, selectTab } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
 
@@ -64,11 +68,18 @@ const ACTIONS = {
   auto: () => toggleAuto(game),
   cast: (id) => castSkill(game, id),
   upgrade: (id) => upgradeSkill(game, id),
-  select: (uid) => { selectItem(Number(uid)); game.emitHud(); },
+  select: (uid) => game.setOverlay({ type: 'item', uid: Number(uid) }),
+  closeoverlay: () => game.setOverlay(null),
+  stats: () => game.setOverlay({ type: 'stats', stat: null }),
+  stat: (stat) => game.setOverlay({ type: 'stats', stat }),
+  lock: (uid) => toggleLock(game, Number(uid)),
+  sellcommons: () => sellCommons(game),
+  psave: (i) => savePreset(game, Number(i)),
+  papply: (i) => applyPreset(game, Number(i)),
   equip: (uid) => equipItem(game, Number(uid)),
   unequip: (slot) => unequipItem(game, slot),
-  sell: (uid) => sellItem(game, Number(uid)),
-  salvage: (uid) => salvageItem(game, Number(uid)),
+  sell: (uid) => { sellItem(game, Number(uid)); game.setOverlay(null); },
+  salvage: (uid) => { salvageItem(game, Number(uid)); game.setOverlay(null); },
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
   tab: (id) => { selectTab(id); game.emitHud(); },
   enhance: (slot) => enhanceSlot(game, slot),

@@ -280,8 +280,10 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   assert.equal(game.hero.xp, old.hero.xp - config.getXpForLevel(old.hero.level));
   assert.equal(game.gold, old.gold);
   assert.equal(game.fragments, old.fragments);
-  assert.deepEqual(game.equipped, old.equipped);
-  assert.deepEqual(game.inventory, old.inventory);
+  // Dallo Step 3 ogni oggetto caricato ha anche `locked: false`
+  const unlocked = (item) => item && { ...item, locked: false };
+  assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
+  assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.enhance, old.enhance);
   assert.deepEqual(game.talents, old.talents);
   assert.deepEqual(game.autoSalvage, old.autoSalvage);

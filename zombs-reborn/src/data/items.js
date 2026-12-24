@@ -38,6 +38,9 @@ export const ITEM_NAMES = {
   ring:   ['Anello di Rame', 'Anello d’Argento', 'Anello di Zaffiro', 'Sigillo Arcano', 'Occhio del Vuoto'],
 };
 
+// Configurazioni di equipaggiamento salvabili
+export const GEAR_PRESETS = ['Farm', 'Dungeon', 'Boss'];
+
 export const STARTER_ITEM = { slot: 'weapon', rarity: 'common', level: 1 };
 
 // Affissi casuali. `power` = peso nel calcolo della Potenza; `flat` = valore intero, non percentuale
@@ -49,6 +52,42 @@ export const AFFIXES = {
   bossDamage: { name: 'Danno ai Boss', min: 0.05, max: 0.14, power: 150 },
   thorns:     { name: 'Spine (riflesso danni)', min: 0.05, max: 0.12, power: 150 },
   manaOnKill: { name: 'Mana per Uccisione', min: 1, max: 4, power: 5, flat: true },
+  // Affissi di classe: +N livelli skill, solo dalla rarità `minRarity` in su
+  skillCleave:    { name: 'Fendente', min: 1, max: 2, power: 100, flat: true, skill: 'cleave', minRarity: 'epic' },
+  skillCharge:    { name: 'Carica', min: 1, max: 2, power: 100, flat: true, skill: 'charge', minRarity: 'epic' },
+  skillWhirlwind: { name: 'Turbine', min: 1, max: 2, power: 100, flat: true, skill: 'whirlwind', minRarity: 'epic' },
+  skillWarcry:    { name: 'Grido di Guerra', min: 1, max: 2, power: 100, flat: true, skill: 'warcry', minRarity: 'epic' },
+};
+
+export const SKILL_AFFIX = {
+  maxPerItem: 1,
+  maxRollChance: 0.25, // probabilità di +2 invece di +1
+  quality: { 1: 0.5, 2: 1 },
+};
+
+// Tier di un singolo tiro in base alla qualità (dal più alto); colori presi da RARITIES
+export const AFFIX_TIERS = [
+  { min: 0.85, rarity: 'legendary' },
+  { min: 0.65, rarity: 'epic' },
+  { min: 0.4, rarity: 'rare' },
+  { min: 0.2, rarity: 'uncommon' },
+  { min: 0, rarity: 'common' },
+];
+
+// Stat base con un tiro casuale: ±10% attorno al valore nominale
+export const BASE_ROLL = { min: 0.9, spread: 0.2, fixedStats: ['crit', 'speed'] };
+
+export const ITEM_LORE = {
+  'Mietitrice di Stelle': 'Forgiata dal ferro caduto dal cielo sopra Lightshire. Di notte la lama ronza piano.',
+  'Elmo del Primo Re': 'Il primo sovrano lo indossò il giorno in cui tracciò i confini delle campagne.',
+  'Corazza dell’Aurora': 'Si dice che scaldi chi la porta finché il sole non torna a sorgere.',
+  'Gambali del Colosso': 'Ricavati dalle piastre di un guardiano di pietra che nessuno ha più visto muoversi.',
+  'Orme del Fulmine': 'Chi li calza arriva sempre un istante prima del tuono.',
+  'Occhio del Vuoto': 'Una gemma che non riflette nulla. A volte sembra ricambiare lo sguardo.',
+  'Corona del Re dei Ratkin': 'Posate saldate con la pece: per la sua corte valeva più dell’oro.',
+  'Manto del Re dei Ratkin': 'Cucito con stendardi rubati ai villaggi. Puzza ancora di cantina.',
+  'Brache del Re dei Ratkin': 'Larghe e piene di tasche, perché un re non lascia mai il formaggio incustodito.',
+  'Zampe del Re dei Ratkin': 'Calzature silenziose come chi ha passato la vita a sgattaiolare nei granai.',
 };
 
 export const ITEM_SETS = {

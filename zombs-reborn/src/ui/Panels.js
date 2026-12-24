@@ -4,6 +4,8 @@ import { showBanner } from './Banner.js';
 import { renderToasts } from './Toast.js';
 import { renderDungeonPanel } from './DungeonPanel.js';
 import { renderDungeonHud } from './DungeonHud.js';
+import { renderItemCompare } from './ItemCompare.js';
+import { renderStatsPopup } from './StatsPopup.js';
 
 let lastBannerSeq = 0;
 
@@ -72,6 +74,8 @@ export function renderPanels(game) {
   renderToasts(game);
   renderDungeonPanel(game);
   renderDungeonHud(game);
+  renderItemCompare(game);
+  renderStatsPopup(game);
 
   const banner = game.lastBanner;
   if (banner && !game.inMenu && banner.seq !== lastBannerSeq) {

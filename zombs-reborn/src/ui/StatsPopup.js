@@ -1,0 +1,59 @@
+import { $, setHtml, show } from './dom.js';
+import { STAT_INFO, HERO, CRIT_MULT, DAMAGE_ROLL, MAX_DEFENSE_REDUCTION, DEFENSE_SOFTCAP } from '../data/config.js';
+import { percent } from './role/shared.js';
+
+function values(s) {
+  const attack = (mult) => Math.round(s.attack * mult);
+  const reduction = Math.min(MAX_DEFENSE_REDUCTION, s.defense / (s.defense + DEFENSE_SOFTCAP));
+  return {
+    hp: s.maxHp,
+    mana: s.maxMana,
+    attack: `${attack(DAMAGE_ROLL.min)}–${attack(DAMAGE_ROLL.min + DAMAGE_ROLL.spread)}`,
+    defense: `${s.defense} (−${percent(reduction)})`,
+    speed: s.speed,
+    cp: s.cp,
+    crit: percent(s.crit),
+    critDamage: percent(CRIT_MULT + s.critDamage),
+    atkSpeed: `+${percent(HERO.attackCooldown / s.attackCooldown - 1)}`,
+    cdr: percent(1 - s.cooldownMult),
+    lifesteal: percent(s.lifesteal),
+    thorns: percent(s.thorns),
+    bossDamage: `+${percent(s.bossDamage)}`,
+    dungeonDamage: `+${percent(s.dungeonDamage)}`,
+    dropRate: `+${percent(s.dropRate)}`,
+    goldPct: `+${percent(s.goldPct)}`,
+    afkGoldPct: `+${percent(s.afkGoldPct)}`,
+    manaRegen: `${s.manaRegen.toFixed(1)}/s`,
+  };
+}
+
+function section(title, defs, shown, active) {
+  const rows = Object.entries(defs).map(([key, def]) => `
+    <li><button class="stat-row ${key === active ? 'on' : ''}" data-action="stat" data-arg="${key}">
+      <span>${def.label}</span><b>${shown[key]}</b>
+    </button></li>`).join('');
+  return `<section><h3>${title}</h3><ul>${rows}</ul></section>`;
+}
+
+export function renderStatsPopup(game) {
+  const open = game.panel === 'role' && !game.inMenu && !game.paused && game.overlay?.type === 'stats';
+  show($('stats-overlay'), open);
+  if (!open) return;
+  const shown = values(game.hero.stats);
+  const active = game.overlay.stat;
+
+  setHtml($('stats-modal'), JSON.stringify([shown, active]), () => {
+    const def = STAT_INFO.base[active] || STAT_INFO.advanced[active];
+    const box = def
+      ? `<p class="stat-help"><b>${def.label}:</b> ${def.desc} <span>Fonte: ${def.source}</span>${def.cap ? ` <span>Cap: ${def.cap}</span>` : ''}</p>`
+      : '<p class="stat-help hint">Clicca una statistica per la spiegazione.</p>';
+    return `
+      <button class="close-btn" data-action="closeoverlay" title="Chiudi [Esc]">✕</button>
+      <h2>STATISTICHE</h2>
+      <div class="stats-columns">
+        ${section('BASE', STAT_INFO.base, shown, active)}
+        ${section('AVANZATE', STAT_INFO.advanced, shown, active)}
+      </div>
+      ${box}`;
+  });
+}

@@ -43,7 +43,7 @@ function trace(ctx, t, k = 1) {
   }
 }
 
-function drawShape(ctx, t, progress) {
+export function drawShape(ctx, t, progress) {
   ctx.fillStyle = t.color;
   ctx.globalAlpha = 0.14;
   trace(ctx, t);
@@ -58,9 +58,9 @@ function drawShape(ctx, t, progress) {
   ctx.stroke();
 }
 
-export function drawDungeonTelegraphs(ctx, game) {
-  const d = game.dungeon;
-  for (const p of d.pools) {
+// Pozze persistenti, di spedizione e di mondo aperto
+export function drawPools(ctx, pools) {
+  for (const p of pools) {
     // Il riempimento a strisce si ritira con la durata
     ctx.fillStyle = 'rgba(63, 98, 18, 0.25)';
     ctx.beginPath();
@@ -76,6 +76,11 @@ export function drawDungeonTelegraphs(ctx, game) {
     ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
     ctx.stroke();
   }
+}
+
+export function drawDungeonTelegraphs(ctx, game) {
+  const d = game.dungeon;
+  drawPools(ctx, d.pools);
   for (const t of d.telegraphs) {
     if (t.shape === 'none') continue;
     const progress = Math.max(0, Math.min(1, 1 - t.time / t.windup));

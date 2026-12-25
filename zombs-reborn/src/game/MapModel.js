@@ -1,22 +1,14 @@
 import { ENEMY_TYPES, WORLD_SIZE } from '../data/config.js';
 import { getZone } from './ZoneSystem.js';
-import { getDifficulty, getSpawnLevel } from './DifficultySystem.js';
-import { getActiveQuest, getQuestExit, getQuestMobType } from './QuestSystem.js';
+import { areaLevels, riskOf } from './DifficultySystem.js';
+import { getObjectiveMobType, getObjectiveExit } from './ObjectiveGuide.js';
 
 // Fascia di livello di uno o più spawn dello stesso tipo
 export function formatLevels(spawns, def, game = null) {
-  // Oltre Normale il livello segue l'eroe
-  const scaled = game && getDifficulty(game).floor ? spawns.map((s) => getSpawnLevel(game, s)) : null;
-  const lo = Math.min(...(scaled || spawns.map((s) => s.levels?.[0] ?? def.level)));
-  const hi = Math.max(...(scaled || spawns.map((s) => s.levels?.[1] ?? def.level)));
+  const bands = spawns.map((s) => (game ? areaLevels(game, s) : s.levels || [def.level, def.level]));
+  const lo = Math.min(...bands.map((b) => b[0]));
+  const hi = Math.max(...bands.map((b) => b[1]));
   return lo === hi ? `${lo}` : `${lo}–${hi}`;
-}
-
-// 'primary' = dove andare adesso, 'secondary' = altri bersagli ancora aperti
-function questMark(game, q, type) {
-  if (type === getQuestMobType(game)) return 'primary';
-  const open = q.type === 'multi' && q.targets[type] && (game.quest.counts?.[type] || 0) < q.targets[type];
-  return open ? 'secondary' : null;
 }
 
 function pointsOfInterest(zone, exitId) {
@@ -33,7 +25,7 @@ function pointsOfInterest(zone, exitId) {
 export function getTacticalMap(game) {
   if (game.dungeon) return null;
   const zone = getZone(game);
-  const q = getActiveQuest(game);
+  const target = getObjectiveMobType(game);
   const areas = zone.spawns.map((s) => {
     const def = ENEMY_TYPES[s.type];
     return {
@@ -45,7 +37,8 @@ export function getTacticalMap(game) {
       x: s.x,
       y: s.y,
       radius: s.radius,
-      quest: questMark(game, q, s.type),
+      quest: s.type === target ? 'primary' : null,
+      risk: riskOf(game.hero.level, areaLevels(game, s)),
     };
   });
   return {
@@ -54,7 +47,7 @@ export function getTacticalMap(game) {
     size: WORLD_SIZE,
     safe: zone.village,
     areas,
-    pois: pointsOfInterest(zone, getQuestExit(game)?.id),
+    pois: pointsOfInterest(zone, getObjectiveExit(game)?.id),
     hero: { x: game.hero.x, y: game.hero.y, angle: game.hero.angle },
   };
 }

@@ -1,6 +1,7 @@
 import { WORLD_SIZE, DUNGEON, EXPEDITION_BY_ID } from '../../data/config.js';
 import { getZone } from '../ZoneSystem.js';
-import { getQuestSpawn, getQuestExit } from '../QuestSystem.js';
+import { difficultyLook, sceneTheme } from './DifficultyScenery.js';
+import { getObjectiveSpawn, getObjectiveExit } from '../ObjectiveGuide.js';
 
 function dot(ctx, x, y, r, color) {
   ctx.fillStyle = color;
@@ -14,11 +15,16 @@ function rebuildBackground(renderer, game, size) {
   bg.width = size;
   bg.height = size;
   const ctx = bg.getContext('2d');
-  const theme = game.chapter.theme;
+  const theme = sceneTheme(game);
   const s = size / WORLD_SIZE;
   const zone = getZone(game);
   ctx.fillStyle = theme.minimapBg;
   ctx.fillRect(0, 0, size, size);
+  const look = difficultyLook(game);
+  if (look) {
+    ctx.fillStyle = look.minimapWash;
+    ctx.fillRect(0, 0, size, size);
+  }
   ctx.strokeStyle = theme.road?.[1] || '#b69367';
   ctx.lineWidth = 2.5;
   for (const road of zone.roads) {
@@ -48,8 +54,8 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
   } else ctx.drawImage(renderer.minimapBg, 0, 0);
 
   // Cerchio giallo sull'obiettivo, o sul varco che porta alla sua zona
-  const exit = game.dungeon ? null : getQuestExit(game);
-  const spawn = game.dungeon ? null : getQuestSpawn(game) || (exit && { ...exit, radius: 0 });
+  const exit = game.dungeon ? null : getObjectiveExit(game);
+  const spawn = game.dungeon ? null : getObjectiveSpawn(game) || (exit && { ...exit, radius: 0 });
   if (spawn) {
     ctx.strokeStyle = '#facc15';
     ctx.lineWidth = 2;
@@ -65,7 +71,14 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     for (const e of exits) dot(ctx, e.x * s, e.y * s, 3.2, '#fdba74');
   }
   for (const m of game.mobs) {
-    if (m.dead) continue;
+    if (m.dead || m.def.dummy) continue;
+    if (m.def.hunter) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(m.x * s, m.y * s, 8 + Math.sin(performance.now() * 0.008) * 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     dot(ctx, m.x * s, m.y * s, m.def.isBoss ? 4.5 : 1.8, m.def.mapColor || (m.def.isBoss ? '#c084fc' : m.def.id === 'wolf' ? '#e2e8f0' : '#ef4444'));
   }
 

@@ -9,7 +9,7 @@ import { sanitizeTalents } from './TalentSystem.js';
 import { applyXp, sanitizeParagon } from './ParagonSystem.js';
 import { sanitizeBestiary } from './BestiarySystem.js';
 import { isValidItem, normalizeItem } from './ItemData.js';
-import { isDifficultyUnlocked, profileOf } from './DifficultySystem.js';
+import { isDifficultyUnlocked, profileOf, recordUnlocks } from './DifficultySystem.js';
 import { needsMigration7b, backup7b } from './Migration7b.js';
 import { reconcileWithStash } from './StashSystem.js';
 import { initSpawns } from './SpawnSystem.js';
@@ -21,11 +21,14 @@ import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
 import { writeSummary } from './SlotStore.js';
 import { cleanName } from './heroName.js';
+import { refreshMilestones } from './MilestoneSystem.js';
+import { fillBounties } from './BountySystem.js';
 import { needsMigration6, backup6, migrate6 } from './Migration6.js';
 import { needsMigration9, backup9, migrate9 } from './Migration9.js';
 import { needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
-import { SAVE_SCHEMA, needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js';
+import { needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js';
 import { sanitizeLoadout } from './LoadoutRules.js';
+import { SAVE_SCHEMA, needsMigrationT4, backupT4, sanitizeHeroExtras, migrateT4 } from './MigrationTappa4.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
@@ -77,9 +80,15 @@ export function saveGame(game) {
     relicSeen: game.relicSeen,
     relicRolls: game.relicRolls,
     auto: game.auto.enabled,
+    milestones: game.milestones,
+    bounties: game.bounties,
+    warmth: Math.round(game.warmth),
+    syncMax: game.syncMax,
+    threat: game.threat,
   });
   if (!ok) return false;
   writeSummary(Save.slot, game);
+  game.camp = recordUnlocks(profileOf(game), game.camp.unlocked) || game.camp;
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
   return true;
@@ -113,6 +122,7 @@ export function loadGame(game) {
   if (needsMigration9(d)) backup9(d);
   if (needsMigrationT2(d)) backupT2(d);
   if (needsMigrationT3b(d)) backupT3b(d);
+  if (needsMigrationT4(d)) backupT4(d);
   try {
     initState(game, d.worldSeed, d.classId);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
@@ -129,6 +139,7 @@ export function loadGame(game) {
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
     if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
     if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
+    Object.assign(game, sanitizeHeroExtras(d));
     game.relicSeen = Boolean(d.relicSeen);
     game.relicRolls = num(d.relicRolls, 0);
     game.auto.enabled = Boolean(d.auto);
@@ -176,6 +187,9 @@ export function loadGame(game) {
       migrateT3b(game);
       refreshHeroStats(game);
     }
+    if (needsMigrationT4(d)) migrateT4(game);
+    refreshMilestones(game, { silent: true });
+    fillBounties(game);
     repairUids(game);
     return d;
   } catch (e) {

@@ -188,7 +188,7 @@ test('migrazione 8 → 9: artefatti in Reliquie, talenti rimborsati, backup una 
 
   game.started = true;
   assert.ok(saveGame(game));
-  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 11);
+  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 12);
   assert.ok(loadGame(game));
   assert.equal(relicsOf(game).length, 3, 'nessuna doppia conversione');
   assert.equal(store.get('idle_rpg_save_v1_pre9'), backup);

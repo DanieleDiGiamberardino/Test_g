@@ -1,48 +1,47 @@
-import { $, setHtml, show, pct } from './dom.js';
-import { QUEST_CHAIN } from '../data/config.js';
-import { getActiveQuest, getQuestDetail } from '../game/QuestSystem.js';
+import { $, setHtml, show } from './dom.js';
+import { MILESTONES } from '../data/milestones.js';
+import { milestoneState } from '../game/MilestoneSystem.js';
 import { bestiaryHtml } from './BestiaryTab.js';
+import { bountiesHtml, bountySig } from './BountyList.js';
+import { rewardText } from './rewardText.js';
 import { renderQuestTracker } from './QuestTracker.js';
 
-const TABS = [{ id: 'quest', label: 'Diario' }, { id: 'bestiary', label: 'Bestiario' }];
-let activeTab = 'quest';
+const TABS = [{ id: 'campaign', label: 'Campagna' }, { id: 'bounties', label: 'Taglie' }, { id: 'bestiary', label: 'Bestiario' }];
+let activeTab = 'campaign';
 
 export function selectQuestTab(id) {
   if (TABS.some((t) => t.id === id)) activeTab = id;
 }
 
-const rewardText = (r) => `${r.xp} XP • ${r.gold} Oro • 1 oggetto`;
+function campaignHtml(game) {
+  const rows = MILESTONES.map((m, i) => {
+    const state = milestoneState(game, m.id);
+    const look = { claimed: 'done', claimable: 'active', open: '' }[state];
+    const side = state === 'claimable'
+      ? `<button class="game-btn btn-green" data-action="claimm" data-arg="${m.id}">RISCATTA</button>`
+      : `<span class="quest-count">${state === 'claimed' ? '✔' : '◇'}</span>`;
+    return `
+      <li class="quest-row ${look}">
+        <div><strong>${i + 1}. ${m.title}</strong><span>${m.desc}</span></div>
+        ${side}
+        <small>${rewardText(game, m)}</small>
+      </li>`;
+  }).join('');
+  return `<ul>${rows}</ul>`;
+}
 
 export function renderQuestHud(game) {
-  const q = getActiveQuest(game);
-  const { index, progress } = game.quest;
-  const detail = getQuestDetail(game);
-
   renderQuestTracker(game);
 
   show($('quest-panel'), game.panel === 'quest');
   if (game.panel !== 'quest') return;
 
-  const sig = `${activeTab}|${index}|${progress}|${detail}|${JSON.stringify(game.bestiary)}`;
+  const sig = `${activeTab}|${JSON.stringify([game.milestones, game.bestiary])}|${bountySig(game)}`;
   setHtml($('quest-panel'), sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="qtab" data-arg="${t.id}">${t.label}</button>`).join('');
-    const head = `
-      <header><h2>DIARIO DELLE QUEST</h2><button class="close-btn" data-action="battle">✕</button></header>
-      <nav class="role-tabs">${tabs}</nav>`;
-    if (activeTab === 'bestiary') return `${head}${bestiaryHtml(game)}`;
-    const list = QUEST_CHAIN.map((item, i) => {
-      const state = i < index ? 'done' : i === index ? 'active' : 'locked';
-      const count = i < index ? item.count : i === index ? progress : 0;
-      return `
-        <li class="quest-row ${state}">
-          <div><strong>${i + 1}. ${item.title}</strong><span>${i === index ? detail : item.desc}</span></div>
-          <span class="quest-count">${state === 'done' ? '✔' : `${count}/${item.count}`}</span>
-          <small>${rewardText(item.rewards)}</small>
-        </li>`;
-    }).join('');
-    const hunt = index >= QUEST_CHAIN.length
-      ? `<li class="quest-row active"><div><strong>${q.title}</strong><span>${q.desc}</span></div><span class="quest-count">${progress}/${q.count}</span><small>${rewardText(q.rewards)}</small></li>`
-      : '';
-    return `${head}<ul>${list}${hunt}</ul>`;
+    const body = { campaign: campaignHtml, bounties: bountiesHtml, bestiary: bestiaryHtml }[activeTab](game);
+    return `
+      <header><h2>DIARIO</h2><span>Sigilli della Gilda: ${game.camp.sigils}</span><button class="close-btn" data-action="battle">✕</button></header>
+      <nav class="role-tabs">${tabs}</nav>${body}`;
   });
 }

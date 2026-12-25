@@ -4,7 +4,8 @@ import { autoCast } from './AutoCast.js';
 import { findKitePoint } from './Kiting.js';
 import { getZone } from './ZoneSystem.js';
 import { canCollect } from './LootSystem.js';
-import { getQuestMobType, getQuestSpawn } from './QuestSystem.js';
+import { areaLevels } from './DifficultySystem.js';
+import { getObjectiveMobType, getObjectiveSpawn } from './ObjectiveGuide.js';
 
 // Secondi in cui l'AFK lascia il comando dopo un input manuale
 const MANUAL_HOLD = 2.2;
@@ -46,19 +47,18 @@ function canFightBoss(game, bossLevel) {
 
 function pickGoal(game) {
   const hero = game.hero;
-  const questType = getQuestMobType(game);
+  const questType = getObjectiveMobType(game);
   const dist = (o) => Math.hypot(o.x - hero.x, o.y - hero.y);
   const nearest = (list) => list.reduce((best, m) => (!best || dist(m) < dist(best) ? m : best), null);
   if (game.dungeon) {
-    const foe = nearest(game.mobs.filter((m) => !m.dead));
+    const foe = nearest(game.mobs.filter((m) => !m.dead && !m.def.dummy));
     return foe ? { mob: foe } : null;
   }
-  const boss = getZone(game).spawns.map((s) => ENEMY_TYPES[s.type]).find((def) => def.isBoss);
-  const bossLevel = getZone(game).spawns.find((s) => s.type === boss?.id)?.levels?.[0] ?? boss?.level;
-  const bossOk = Boolean(boss) && canFightBoss(game, bossLevel);
+  const boss = getZone(game).spawns.find((s) => ENEMY_TYPES[s.type].isBoss);
+  const bossOk = Boolean(boss) && canFightBoss(game, areaLevels(game, boss)[0]);
   // Da solo non va a cercare nemici troppo forti; chi aggredisce viene comunque affrontato
   const reachable = (m) => m.state === 'chase' || m.def.level <= hero.level + LEVEL_DELTA.grace;
-  const mobs = game.mobs.filter((m) => !m.dead && (m.def.isBoss ? bossOk : reachable(m)));
+  const mobs = game.mobs.filter((m) => !m.dead && !m.def.dummy && (m.def.isBoss ? bossOk : reachable(m)));
 
   // Chi ci sta addosso ha la precedenza, poi i drop vicini, poi la quest
   const threat = nearest(mobs.filter((m) => m.state === 'chase' && dist(m) < 130));
@@ -71,7 +71,7 @@ function pickGoal(game) {
 
   const blockedBoss = ENEMY_TYPES[questType]?.isBoss && !bossOk;
   if (!blockedBoss) {
-    const spawn = getQuestSpawn(game);
+    const spawn = getObjectiveSpawn(game);
     if (spawn && dist(spawn) > spawn.radius) return { point: spawn };
   }
   const any = nearest(mobs.filter((m) => !m.def.isBoss));

@@ -33,15 +33,16 @@ export function renderHeroHud(game) {
 
 // Barra Stagger: piena spezza il Boss; il testo avvisa del lancio da interrompere
 function renderStagger(game, boss) {
-  const stagger = boss && game.dungeon ? boss.stagger : null;
+  const stagger = boss?.stagger || null;
   show($('boss-stagger'), Boolean(stagger));
   if (!stagger) return;
   const broken = boss.broken > 0;
-  const casting = Boolean(boss.cast?.interruptible);
+  const cast = game.dungeon ? boss.cast : boss.telegraph;
+  const casting = Boolean(cast?.interruptible);
   const el = $('boss-stagger');
   el.classList.toggle('broken', broken);
   el.classList.toggle('casting', casting);
   $('boss-stagger-fill').style.width = broken ? pct(boss.broken, STAGGER.window) : pct(stagger.value, getCapacity(game, boss));
   setText($('boss-stagger-text'), broken ? `VULNERABILE +${STAGGER.damageBonus * 100}%`
-    : casting ? `⚡ INTERROMPI: ${boss.cast.name}` : 'Stagger');
+    : casting ? `⚡ INTERROMPI: ${cast.name || 'Raggio del Vuoto'}` : 'Stagger');
 }

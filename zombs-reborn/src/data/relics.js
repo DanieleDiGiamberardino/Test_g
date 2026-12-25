@@ -16,7 +16,7 @@ export const RELIC_GRADES = {
 };
 
 export const RELIC_DROP = {
-  chance: { boss: 0.12, elite: 0.02, dungeon: 0.1 },
+  chance: { boss: 0.12, elite: 0.02, dungeon: 0.1, hunter: 0.5 },
   // Quando si possiedono già tutte: il doppione diventa Frammenti
   duplicateFragments: 30,
   // Riciclare rende questi Frammenti, più metà dei Frammenti spesi in Gradi

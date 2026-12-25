@@ -1,0 +1,46 @@
+/* Campo Base: finestra delle stazioni */
+#camp-panel { width: 620px; overflow: hidden; display: flex; flex-direction: column; }
+#camp-panel.hidden { display: none; }
+#camp-panel .camp-wallet { margin-left: auto; font-size: 12px; color: var(--gold); }
+#camp-panel .camp-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 9px; padding-right: 4px; font-size: 13px; }
+#camp-panel .camp-body > * { flex-shrink: 0; }
+#camp-panel ul { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+#camp-panel h3 { font-size: 13px; letter-spacing: 1px; color: var(--gold); }
+.station-head, .forge-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+.station-head { border-color: var(--bronze); }
+.station-head div, .forge-row div { flex: 1; display: flex; flex-direction: column; }
+.station-head span, .forge-row span, .forge-row small { font-size: 11px; color: var(--muted); }
+.station-head .game-btn, .forge-row .game-btn { display: flex; flex-direction: column; align-items: center; min-width: 108px; }
+.station-head small, .forge-row .game-btn small { font-size: 10px; color: inherit; }
+.forge-row .slot-ico { flex: none; width: 36px; height: 36px; border: 2px solid var(--rar); border-radius: 8px; }
+.forge-row .slot-ico svg, .forge-row .slot-ico img { width: 100%; height: 100%; }
+.forge-row .slot-ico.empty { opacity: 0.45; }
+.sub-tabs { display: flex; gap: 6px; }
+/* Il contenitore del Forziere resta quello del Diario (in colonna) */
+#camp-panel .guild-chest { margin: 0; }
+#camp-panel .guild-chest .bar-track { height: 8px; }
+#camp-panel .chest-choice { display: flex; gap: 8px; width: 100%; }
+#camp-panel .chest-choice .game-btn { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+#camp-panel .chest-choice small { font-size: 10px; }
+
+/* Manichino DPS, sotto la minimappa */
+#dummy-panel { width: 100%; padding: 8px 10px; font-size: 11px; }
+#dummy-panel header { display: flex; justify-content: space-between; color: var(--gold); margin-bottom: 4px; }
+#dummy-panel dl { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; }
+#dummy-panel dt { color: var(--muted); }
+#dummy-panel dd { text-align: right; font-weight: 800; }
+#dummy-panel ol { list-style: none; margin: 4px 0; min-height: 42px; color: #cdc6d6; font-size: 10px; line-height: 14px; }
+#dummy-panel .dm-bar { height: 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+#dummy-panel .dm-bar div { height: 100%; width: 0; background: var(--gold); }
+#dummy-panel .dm-actions { display: flex; flex-direction: column; gap: 3px; }
+#dummy-panel .dm-actions .game-btn { font-size: 10px; padding: 3px 4px; }
+
+/* Le finestre si fermano sopra la barra delle abilità */
+#camp-panel, #quest-panel { max-height: calc(100vh - 212px); }

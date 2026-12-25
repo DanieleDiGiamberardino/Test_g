@@ -3,7 +3,8 @@ import { Save } from '../core/Save.js';
 import { SpatialGrid } from '../core/SpatialGrid.js';
 import { initState } from './GameState.js';
 import { saveGame, loadGame } from './SaveSystem.js';
-import { ensureIndex, setActiveSlot, writeSummary, removeSlot } from './SlotStore.js';
+import { ensureIndex, setActiveSlot, writeSummary, removeSlot, listSlots } from './SlotStore.js';
+import { recordUnlocks } from './DifficultySystem.js';
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
 import { updateBuffs } from './BuffSystem.js';
@@ -13,6 +14,9 @@ import { updateMobs } from './MobAI.js';
 import { updateBlasts } from './MobAttacks.js';
 import { canOpenStash } from './StashSystem.js';
 import { updateSpawns } from './SpawnSystem.js';
+import { updateDummy } from './DummySystem.js';
+import { updateCamp } from './CampSystem.js';
+import { updateThreat } from './ThreatSystem.js';
 import { updateDrops } from './LootSystem.js';
 import { updateLootFeed } from './LootFeedSystem.js';
 import { updateEffects } from './Effects.js';
@@ -20,7 +24,8 @@ import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
 import { updateProjectiles, updateAreas } from './ProjectileSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
-import { checkQuestState } from './QuestSystem.js';
+import { refreshMilestones } from './MilestoneSystem.js';
+import { fillBounties } from './BountySystem.js';
 import { updateDungeon, updateRerun, abandonDungeon } from './DungeonSystem.js';
 import { processCommands, clearCommands } from './CommandQueue.js';
 
@@ -41,6 +46,8 @@ export class Game {
     this.started = false;
 
     Save.slot = ensureIndex().active;
+    // Gli sblocchi degli eroi già creati valgono per tutto l'account
+    for (const { profile } of listSlots()) if (profile) recordUnlocks(profile);
     this.loadedSlot = null;
     this.hasSave = false;
     if (!this.load()) initState(this);
@@ -72,8 +79,9 @@ export class Game {
     this.loadedSlot = Save.slot;
     this.inMenu = false;
     this.paused = false;
-    // Obiettivi già raggiunti (livello o zona) si chiudono subito
-    checkQuestState(this);
+    // Le tappe già raggiunte si segnano senza avvisi
+    refreshMilestones(this, { silent: true });
+    fillBounties(this);
     saveGame(this);
     this.emitHud();
   }
@@ -177,6 +185,7 @@ export class Game {
     this.tick += 1;
     this.time += dt;
 
+    updateDummy(this, dt);
     this.mobGrid.rebuild(this.mobs);
     processCommands(this);
     updateOrder(this);
@@ -184,6 +193,7 @@ export class Game {
     updateManualAutoCast(this, dt);
     updateHero(this, dt);
     updateBuffs(this, dt);
+    updateCamp(this, dt);
     updateMobs(this, dt);
     updateBlasts(this, dt);
     updateProjectiles(this, dt);
@@ -194,6 +204,7 @@ export class Game {
     else {
       updateSpawns(this, dt);
       updateRerun(this, dt);
+      updateThreat(this);
     }
     updateEffects(this, dt);
     updateLootFeed(this, dt);
@@ -213,6 +224,7 @@ export class Game {
     this.hudTick += dt;
     if (this.hudTick >= 0.1) {
       this.hudTick = 0;
+      refreshMilestones(this);
       this.emitHud();
     }
   }
@@ -221,7 +233,7 @@ export class Game {
     if (!this.hero) return;
     // La selezione dello zaino vive solo finché la scheda è aperta
     if (this.panel !== 'role') this.batch = null;
-    const boss = this.mobs.find((m) => !m.dead && m.def.isBoss && m.state === 'chase') || null;
+    const boss = this.mobs.find((m) => !m.dead && m.def.isBoss && !m.def.dummy && m.state === 'chase') || null;
     this.sound.setAmbience(this.inMenu || this.paused ? 'menu' : boss ? 'boss' : 'day');
     this.boss = boss;
     this.onHudUpdate(this);

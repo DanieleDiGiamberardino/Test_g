@@ -52,7 +52,7 @@ export function relicRng(game) {
   return new RNG(game.worldSeed).fork(`relic_${game.relicRolls}`);
 }
 
-// `source`: 'boss' | 'elite' | 'dungeon'. Ritorna la Reliquia da consegnare, o null
+// `source`: 'boss' | 'elite' | 'dungeon' | 'hunter'. Ritorna la Reliquia da consegnare, o null
 export function rollRelicDrop(game, source) {
   const rng = relicRng(game);
   const first = source === 'boss' && !game.relicSeen;
@@ -71,7 +71,7 @@ export function rollRelicDrop(game, source) {
 }
 
 export function dropRelic(game, mob) {
-  const item = rollRelicDrop(game, mob.def.isBoss ? 'boss' : 'elite');
+  const item = rollRelicDrop(game, mob.def.hunter ? 'hunter' : mob.def.isBoss ? 'boss' : 'elite');
   if (item) dropItem(game, mob, item, { spread: 0 });
 }
 

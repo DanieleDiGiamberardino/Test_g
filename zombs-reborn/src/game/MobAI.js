@@ -47,6 +47,8 @@ export function updateMobs(game, dt) {
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt * 4.5);
     if (m.attackCooldown > 0) m.attackCooldown -= dt;
     if (m.broken > 0) m.broken -= dt;
+    // Gli Obelischi sono strutture: non si muovono e non attaccano
+    if (m.def.obelisk || m.def.dummy) continue;
     if (m.stun > 0) {
       m.stun -= dt;
       if (game.dungeon) onMobStunned(game, m);
@@ -59,7 +61,7 @@ export function updateMobs(game, dt) {
     const homeDist = Math.hypot(m.x - m.homeX, m.y - m.homeY);
 
     if (m.state === 'idle' && !heroSafe && dist < m.def.aggro) provokePack(game, m);
-    if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > LEASH)) m.state = 'return';
+    if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > (m.def.leash || LEASH))) m.state = 'return';
 
     if (m.state !== 'chase') m.telegraph = null;
     if (m.state === 'chase') {

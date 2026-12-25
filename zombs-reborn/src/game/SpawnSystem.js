@@ -3,7 +3,9 @@ import { createAttackTimers } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
 import { swapPop } from './gameUtils.js';
 import { spawnParticles } from './Effects.js';
-import { getDifficulty, getSpawnLevel, scaleMob } from './DifficultySystem.js';
+import { getDifficulty, variantRng } from './DifficultySystem.js';
+import { planPack, packMember } from './VariantSystem.js';
+import { initObelisks, spawnObelisk } from './ObeliskSystem.js';
 import { rollElite } from './EliteSystem.js';
 
 export function scaleToLevel(base, level) {
@@ -43,16 +45,23 @@ export function createMob(def, pack, x, y) {
 
 function spawnPack(game, pack) {
   const { spawn } = pack;
+  if (spawn.obelisk) {
+    spawnObelisk(game, pack);
+    return;
+  }
   const difficulty = getDifficulty(game);
+  // Fuori da Normale livelli ed Élite vengono dal generatore delle varianti
+  const rand = difficulty.floor ? variantRng(game) : null;
+  const plan = rand ? planPack(spawn, difficulty, rand) : null;
   for (let i = 0; i < spawn.packSize; i++) {
     let def = ENEMY_TYPES[spawn.type];
-    if (difficulty.floor) def = scaleMob(def, getSpawnLevel(game, spawn), difficulty);
+    if (rand) def = packMember(game, spawn, difficulty, plan, i, rand);
     else if (spawn.levels) {
       const [lo, hi] = spawn.levels;
       def = scaleToLevel(def, lo + Math.floor(Math.random() * (hi - lo + 1)));
     }
     // Il primo del branco è il candidato capobranco
-    if (i === 0) def = rollElite(def, difficulty);
+    if (i === 0 && rand) def = rollElite(def, difficulty, rand);
     const spread = def.isBoss ? 0 : 45;
     const mob = createMob(def, pack, pack.x + (Math.random() - 0.5) * spread * 2, pack.y + (Math.random() - 0.5) * spread * 2);
     pack.alive += 1;
@@ -75,6 +84,7 @@ export function initSpawns(game) {
       else spawnPack(game, pack);
     }
   }
+  initObelisks(game);
   game.mobGrid.rebuild(game.mobs);
 }
 

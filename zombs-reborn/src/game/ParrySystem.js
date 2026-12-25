@@ -10,6 +10,7 @@ import { cutCooldowns } from './TalentProcs.js';
 import { addStagger } from './StaggerSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
+import { emitCombatEvent } from './CombatEvents.js';
 
 const REACH = 260;
 
@@ -71,6 +72,7 @@ export function resolveParry(game, dmg, source) {
   addFloatingText(game, hero.x, hero.y - 48, 'PARATA!', '#fde68a', 1.1);
   game.sound.playParry();
   game.hitstopSeq += 1;
+  if (!source?.def.dummy) emitCombatEvent(game, 'parry', { manual: p.manual });
   if (game.dungeon) {
     if (p.manual) game.dungeon.metrics.parries += 1;
     // La barra di Stagger è del Boss: la parata la spinge anche se ha parato un suo minion

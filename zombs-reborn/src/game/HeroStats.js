@@ -4,6 +4,7 @@ import { getRelicEffects } from './RelicSystem.js';
 import { sumBuffStats } from './BuffSystem.js';
 import { resolveSkill } from './SkillScaling.js';
 import { talentsOf } from './TalentSystem.js';
+import { WARMTH } from '../data/camp.js';
 
 // Stat dell'eroe: base della classe, gear, bonus permanenti e potenziamenti a tempo.
 // La Potenza (`cp`) usa solo ciò che è permanente, così Auto-Equip non oscilla in combattimento
@@ -20,6 +21,8 @@ export function computeHeroStats(game) {
     ? resolveSkill(game, buffSkill.id).variant
     : (game.hero.buffTimer > 0 && SKILL_BY_ID[buffSkill.id].variants.find((v) => v.id === game.hero.buffVariant)) || {};
   const spinSpeed = game.hero.spin?.speedPct || 0;
+  // Calore del Falò: solo XP e Oro, fuori dalla Potenza
+  const fire = game.warmth > 0 ? (game.camp?.stations.fire || 1) - 1 : null;
   const total = {};
   const growth = endgameScale(game.hero.level);
   for (const k of Object.keys(cls.base)) {
@@ -52,6 +55,8 @@ export function computeHeroStats(game) {
   return {
     ...b,
     dropRate: b.dropRate + relic.dropRate,
+    xpPct: b.xpPct + (fire === null ? 0 : WARMTH.xpPct[fire]),
+    goldPct: b.goldPct + (fire === null ? 0 : WARMTH.goldPct[fire]),
     maxHp, maxMana, attack, cp, damagePct,
     defense: Math.round(total.defense * (1 + b.defensePct + (temp.defensePct || 0))),
     crit: Math.min(STAT_CAPS.crit, rawCrit),

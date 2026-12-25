@@ -2,9 +2,11 @@ import {
   AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY, getClass,
 } from '../data/config.js';
 import { talentsOf } from './TalentSystem.js';
+import { BLESSING_BY_ID, blessingValue } from '../data/camp.js';
+import { Save } from '../core/Save.js';
 
 const BONUS_KEYS = [
-  'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'thorns', 'manaOnKill',
+  'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'eliteDamage', 'thorns', 'manaOnKill',
   'hpPct', 'defensePct', 'damageReduction', 'maxManaPct', 'speedPct', 'manaRegen',
   'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage', 'xpPct', 'fragmentPct',
   ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
@@ -65,6 +67,10 @@ export function collectBonuses(game) {
     if (stars < entry.tiers.length) continue;
     for (const [k, v] of Object.entries(BESTIARY_MASTERY.bonus)) total[k] += v;
   }
+
+  // Benedizione del Campo scelta da questo eroe
+  const blessing = BLESSING_BY_ID[game.camp?.blessings[Save.slot]];
+  if (blessing) for (const key of blessing.stats) total[key] += blessingValue(blessing, game.camp.stations.altar);
 
   // Talenti statici: nel bucket e sotto gli stessi tetti di tutto il resto
   let healPower = 0;

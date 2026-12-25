@@ -3,7 +3,7 @@ import { isDifficultyUnlocked } from '../game/DifficultySystem.js';
 import { UI_SVGS, difficultyIcon } from './icons.js';
 
 // Usato dalla Pre-Home e dalla Mappa. `blocked` = non si può cambiare adesso (dungeon)
-export function difficultyHtml(profile, active, action, { blocked = false } = {}) {
+export function difficultyHtml(profile, active, action, { blocked = false, sync = null } = {}) {
   const buttons = DIFFICULTIES.map((d) => {
     const open = isDifficultyUnlocked(profile, d.id);
     const tip = `${d.bonus}\n${open ? 'Sbloccata' : `Requisito: ${d.hint}`}`;
@@ -18,5 +18,6 @@ export function difficultyHtml(profile, active, action, { blocked = false } = {}
       <span class="diff-label">Difficoltà</span>
       <div class="diff-grid">${buttons}</div>
       <small class="hint">${current.bonus}${note ? ` — ${note}` : ''}</small>
+      ${sync ? `<button class="diff-sync ${sync.on ? 'on' : ''}" data-action="syncmax" aria-pressed="${sync.on}" ${blocked ? 'disabled' : ''}>${sync.on ? '☑' : '☐'} Scala Lightshire a Lv. 80</button>` : ''}
     </div>`;
 }

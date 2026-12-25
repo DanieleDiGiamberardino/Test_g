@@ -272,7 +272,7 @@ test('migrazione Step 9 → Tappa 2 sui 4 slot: punti restituiti e backup una vo
   }
   const backup = store.get('idle_rpg_save_v1_pre_t2');
   assert.ok(game.selectHero(1));
-  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 11);
+  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 12);
   assert.equal(store.get('idle_rpg_save_v1_pre_t2'), backup);
 });
 

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { store, newGame, resetWorld, restoreRandom, damageMob, config } from './helpers3b.js';
 
 const { getTacticalMap, toggleMap } = await import('../src/game/MapModel.js');
-const { getQuestGuide } = await import('../src/game/QuestGuide.js');
 const { travelTo } = await import('../src/game/ZoneSystem.js');
 const { healHero } = await import('../src/game/HeroSystem.js');
 const { updateEffects, addFloatingText, clearEffects } = await import('../src/game/Effects.js');
@@ -14,68 +13,60 @@ const { buildMapLabels } = await import('../src/ui/MapPanel.js');
 const { boxesOverlap, LAYOUT_SIZE } = await import('../src/ui/mapLayout.js');
 const { SLOT_SVGS, SKILL_SVGS, RELIC_SVGS, BEAST_SVGS, UI_SVGS } = await import('../src/ui/icons.js');
 
-const { ZONES, ENEMY_TYPES, QUEST_CHAIN, ITEM_SLOTS, SKILLS, RELICS, BESTIARY, TEXT_STYLES } = { ...config, ...(await import('../src/data/fx.js')) };
-const questIndex = (id) => QUEST_CHAIN.findIndex((q) => q.id === id);
-
+const { ZONES, ENEMY_TYPES, ITEM_SLOTS, SKILLS, RELICS, BESTIARY, TEXT_STYLES } = { ...config, ...(await import('../src/data/fx.js')) };
 beforeEach(resetWorld);
 afterEach(restoreRandom);
 
-function at(zoneId, questId, level = 24) {
+function at(zoneId, level = 24) {
   const game = newGame(level);
-  game.quest = { index: questIndex(questId), progress: 0, level };
-  if (zoneId !== 'lightshire') {
-    // La quest di visita si chiuderebbe entrando: si viaggia e poi si reimposta
-    assert.ok(travelTo(game, zoneId));
-    game.quest = { index: questIndex(questId), progress: 0, level };
-  }
+  if (zoneId !== 'lightshire') assert.ok(travelTo(game, zoneId));
   return game;
 }
 
 const marked = (model, mark = 'primary') => [...model.areas, ...model.pois].filter((a) => a.quest === mark).map((a) => a.id);
 
 test('Mappa: aree e luoghi di Lightshire vengono da zones.js ed enemies.js', () => {
-  const model = getTacticalMap(at('lightshire', 'q_ratkin', 1));
+  const model = getTacticalMap(at('lightshire', 1));
   const zone = ZONES.lightshire;
   assert.deepEqual(model.areas.map((a) => [a.id, a.x, a.y]), zone.spawns.map((s) => [s.id, s.x, s.y]));
   assert.deepEqual(model.areas.map((a) => a.label), ['Ratkin Lv. 1', 'Ratkin Lv. 1', 'Lupi Lv. 4', 'Re dei Ratkin Lv. 7']);
   assert.deepEqual(model.pois.map((p) => p.label), ['Villaggio', 'Portale Mitico', 'Varco di Valscura', 'Anziano Aldo', 'Guardia Brina']);
 });
 
-test('Mappa: Valscura con le fasce di livello, l’accampamento e senza portale', () => {
-  const model = getTacticalMap(at('valscura', 'q_threats'));
+test('Mappa: Valscura con le fasce di livello, l’accampamento e il portale del Campo', () => {
+  const model = getTacticalMap(at('valscura'));
   assert.deepEqual(model.areas.map((a) => a.label), [
     'Predoni Lv. 10–13', 'Predoni Lv. 10–13', 'Guardiani Lv. 15–18', 'Cultisti Lv. 20–23', 'Signore delle Ceneri Lv. 24',
   ]);
-  assert.deepEqual(model.pois.map((p) => p.kind), ['safe', 'exit', 'npc']);
+  assert.deepEqual(model.pois.map((p) => p.kind), ['safe', 'portal', 'exit', 'npc']);
   assert.equal(model.pois[0].label, 'Accampamento');
 });
 
 test('Mappa: le etichette non si sovrappongono e restano nel riquadro', () => {
   for (const zoneId of Object.keys(ZONES)) {
-    for (const q of QUEST_CHAIN) {
+    for (const level of [8, 12, 24]) {
       resetWorld();
-      const labels = buildMapLabels(getTacticalMap(at(zoneId, q.id)));
+      const labels = buildMapLabels(getTacticalMap(at(zoneId, level)));
       for (const [i, a] of labels.entries()) {
         assert.ok(a.x - a.w / 2 >= 0 && a.x + a.w / 2 <= LAYOUT_SIZE && a.y - a.h / 2 >= 0 && a.y + a.h / 2 <= LAYOUT_SIZE, a.label);
-        for (const b of labels.slice(i + 1)) assert.ok(!boxesOverlap(a, b), `${zoneId}/${q.id}: ${a.label} su ${b.label}`);
+        for (const b of labels.slice(i + 1)) assert.ok(!boxesOverlap(a, b), `${zoneId}/${level}: ${a.label} su ${b.label}`);
       }
     }
   }
 });
 
-test('Mappa: l’area della quest attiva per uccisioni, raccolta, boss e multipla', () => {
-  assert.deepEqual(marked(getTacticalMap(at('lightshire', 'q_ratkin'))), ['ratkin_warren', 'ratkin_fields']);
-  assert.deepEqual(marked(getTacticalMap(at('lightshire', 'q_fangs'))), ['wolf_woods']);
-  assert.deepEqual(marked(getTacticalMap(at('lightshire', 'q_king'))), ['king_lair']);
-  assert.deepEqual(marked(getTacticalMap(at('valscura', 'q_lord'))), ['lord_lair']);
-  const multi = getTacticalMap(at('valscura', 'q_threats'));
-  assert.deepEqual(marked(multi), ['cult_east']);
-  assert.deepEqual(marked(multi, 'secondary'), ['raider_east', 'raider_west', 'guard_west']);
+test('Mappa: il Boss della tappa quando l’eroe è pronto, altrimenti la tana più forte affrontabile', () => {
+  assert.deepEqual(marked(getTacticalMap(at('lightshire', 1))), ['wolf_woods']);
+  assert.deepEqual(marked(getTacticalMap(at('lightshire', 8))), ['king_lair']);
+  const game = at('valscura', 16);
+  game.milestones.done.m_king = game.milestones.claimed.m_king = true;
+  assert.deepEqual(marked(getTacticalMap(game)), ['guard_west']);
+  game.hero.level = 24;
+  assert.deepEqual(marked(getTacticalMap(game)), ['lord_lair']);
 });
 
 test('Mappa: se l’obiettivo è altrove si evidenzia il varco; nel Dungeon non c’è mappa', () => {
-  assert.deepEqual(marked(getTacticalMap(at('lightshire', 'q_gate'))), ['gate_valscura']);
-  assert.deepEqual(marked(getTacticalMap(at('valscura', 'q_wolves'))), ['gate_lightshire']);
+  assert.deepEqual(marked(getTacticalMap(at('valscura', 8))), ['gate_lightshire']);
   const game = newGame(30);
   game.dungeon = {};
   assert.equal(getTacticalMap(game), null);
@@ -89,21 +80,6 @@ test('Mappa: M e N aprono la scheda giusta e lo stesso tasto richiude', () => {
   assert.deepEqual([game.panel, game.mapTab], ['map', 'travel']);
   toggleMap(game, 'travel');
   assert.equal(game.panel, null);
-});
-
-test('Quest Tracker: sotto-obiettivi, zona consigliata e ricompense', () => {
-  const game = at('valscura', 'q_threats');
-  game.quest.counts = { ruin_raider: 15, bone_guardian: 3 };
-  game.quest.progress = 18;
-  const guide = getQuestGuide(game);
-  assert.deepEqual(guide.objectives.map((o) => [o.current, o.total, o.done]), [[15, 15, true], [3, 12, false], [0, 10, false]]);
-  assert.deepEqual(guide.places.map((p) => p.levels), ['15–18', '20–23']);
-  assert.equal(guide.places[0].zone, ZONES.valscura.name);
-  assert.equal(guide.rewards.item, 'Armatura (Epico)');
-  for (const q of [...QUEST_CHAIN.keys(), QUEST_CHAIN.length]) {
-    game.quest = { index: q, progress: 0, level: 24 };
-    assert.ok(getQuestGuide(game).rewards.xp > 0);
-  }
 });
 
 test('Quest Tracker: espandi e comprimi restano salvati, anche senza storage', () => {

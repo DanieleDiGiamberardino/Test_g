@@ -1,5 +1,5 @@
 import {
-  GEAR_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
+  GEAR_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING,
   BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale, getClass, AFFIXES,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
@@ -7,7 +7,6 @@ import { formatNumber } from '../core/format.js';
 import { rollAffixes } from './AffixSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
 import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, grantRecycle } from './InventorySystem.js';
-import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
 import { pushItem, pushCurrency } from './LootFeedSystem.js';
 
 const MAGNET_RANGE = 120;
@@ -94,9 +93,6 @@ export function pickSetSlot(game, setId, level = 0) {
 
 export function dropLoot(game, mob) {
   const { def } = mob;
-  if (def.questDrop && needsQuestDrop(game, def.questDrop.id) && Math.random() < def.questDrop.chance) {
-    pushDrop(game, mob, { kind: 'quest', id: def.questDrop.id, color: QUEST_ITEMS[def.questDrop.id].color });
-  }
   const { dropRate } = game.hero.stats;
   if (def.setDrop && Math.random() < def.setDrop.chance * (def.setMult || 1) * (1 + dropRate)) {
     const { setId } = def.setDrop;
@@ -110,16 +106,12 @@ export function dropLoot(game, mob) {
 
 // Zaino pieno di oggetti protetti: il drop resta a terra
 export function canCollect(game, drop) {
-  if (drop.kind === 'quest') return true;
   return shouldAutoSalvage(game, drop.item) || canAcceptItem(game, drop.item);
 }
 
 function collect(game, drop) {
   const hero = game.hero;
-  if (drop.kind === 'quest') {
-    addFloatingText(game, hero.x, hero.y - 34, `+1 ${QUEST_ITEMS[drop.id].name}`, drop.color);
-    onQuestItem(game, drop.id);
-  } else if (drop.item.slot === 'relic') {
+  if (drop.item.slot === 'relic') {
     addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color, 1.8);
     pushItem(game, drop.item);
     addItem(game, drop.item);

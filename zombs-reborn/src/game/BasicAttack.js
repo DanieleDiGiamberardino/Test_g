@@ -2,6 +2,8 @@ import { getClass } from '../data/config.js';
 import { arcAttack, areaAttack } from './CombatSystem.js';
 import { takeAttack } from './TalentEffects.js';
 import { spawnProjectile } from './ProjectileSystem.js';
+import { findDummy, dummyDistance } from './DummySystem.js';
+import { DUMMY } from '../data/dummy.js';
 import { isInVillage } from './WorldSystem.js';
 
 const PROJECTILE_COLORS = { bolt: '#a78bfa', arrow: '#e2e8f0', holy: '#fde68a' };
@@ -10,7 +12,12 @@ export const getAttack = (game) => getClass(game.hero.classId).attack;
 export const isRanged = (game) => getAttack(game).kind === 'projectile';
 
 // Dall'area sicura i mob non rispondono: a distanza da lì non si combatte
-export const isHoldingFire = (game) => isRanged(game) && !game.dungeon && isInVillage(game, game.hero.x, game.hero.y);
+// Fa eccezione il Manichino, se l'eroe gli è vicino o lo sta attaccando
+export const isHoldingFire = (game) => isRanged(game) && !game.dungeon && isInVillage(game, game.hero.x, game.hero.y)
+  && !(findDummy(game) && !game.auto.enabled && dummyDistance(game) <= DUMMY.panelRange);
+
+// Il Manichino si colpisce a mano: ordinato, o a ridosso
+const skipsDummy = (game, m, d) => m.def.dummy && (game.auto.enabled || (m !== game.hero.attackTarget && d > DUMMY.autoRange));
 
 // Distanza a cui l'eroe smette di avvicinarsi al bersaglio
 export function attackReach(game, target) {
@@ -47,6 +54,8 @@ export function updateBasicAttack(game, moving) {
   for (const m of game.mobs) {
     if (m.dead) continue;
     const d = Math.hypot(m.x - hero.x, m.y - hero.y) - m.radius;
+    // Dal villaggio le classi a distanza mirano solo al Manichino
+    if (skipsDummy(game, m, d) || (!m.def.dummy && isRanged(game) && !game.dungeon && isInVillage(game, hero.x, hero.y))) continue;
     if (d <= attack.range && (m === hero.attackTarget || d < bestD)) {
       best = m;
       bestD = m === hero.attackTarget ? -Infinity : d;

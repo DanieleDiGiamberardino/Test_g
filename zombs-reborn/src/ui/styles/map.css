@@ -76,3 +76,18 @@
 #difficulty-badge { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding: 3px 8px; border: 1px solid var(--diff); border-radius: 5px; background: color-mix(in srgb, var(--diff) 18%, var(--obsidian)); box-shadow: 0 0 0 1px #000, 0 0 10px color-mix(in srgb, var(--diff) 35%, transparent); color: var(--diff); font-family: var(--font-display); font-size: 13px; font-weight: 800; letter-spacing: 1px; }
 .item-note { font-size: 11px; color: #fde68a; }
 .item-note.warn { color: #fca5a5; }
+
+/* Fasce di livello e rischio */
+.risk-easy { --risk: #94a3b8; }
+.risk-ideal { --risk: #4ade80; }
+.risk-danger { --risk: #f87171; }
+.risk { color: var(--risk); font-weight: 800; }
+.area-bands { display: flex; flex-wrap: wrap; gap: 2px 12px; width: 100%; font-size: 11px; grid-column: 1 / -1; }
+.tmap-label.area[class*="risk-"] { border-bottom: 2px solid var(--risk); }
+.diff-sync { align-self: flex-start; padding: 3px 8px; font-size: 12px; background: none; border: 1px solid var(--gold); color: inherit; }
+.diff-sync.on { color: var(--gold); }
+
+/* Barra Minaccia di Zona */
+#threat-hud { width: 184px; margin-top: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; text-align: center; }
+#threat-hud .bar-fill.threat { background: linear-gradient(90deg, #4338ca, #fde047); }
+#threat-hud.hunting { border-color: #fde047; color: #fde047; }

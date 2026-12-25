@@ -2,6 +2,7 @@
 import { AUTO_CAST } from '../data/config.js';
 import { castSkill, isSkillReady, getSkills, getWhirlwindRadius } from './SkillSystem.js';
 import { resolveSkill } from './SkillScaling.js';
+import { isMeasuring } from './DpsMeter.js';
 import { isInVillage } from './WorldSystem.js';
 import { saveGame } from './SaveSystem.js';
 
@@ -96,7 +97,8 @@ export function updateManualAutoCast(game, dt) {
   if (game.auto.enabled || !game.skillAutoCast.some(Boolean)) return;
   const { hero } = game;
   if (hero.dead || hero.dash || game.manualCastHold > 0) return;
-  if (!game.dungeon && isInVillage(game, hero.x, hero.y)) return;
+  // Nel villaggio l'Auto-Cast lavora solo mentre si misura sul Manichino
+  if (!game.dungeon && isInVillage(game, hero.x, hero.y) && !isMeasuring(game.meter, game.time)) return;
   const skills = getSkills(game);
   for (const slot of CAST_ORDER) {
     const def = skills[slot];

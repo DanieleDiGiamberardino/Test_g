@@ -11,7 +11,7 @@ function distToSegment(px, py, [ax, ay], [bx, by]) {
 }
 
 // Alberi e rocce non nascono su villaggio, strade e aree di spawn
-function isReserved(zone, x, y, radius) {
+export function isReserved(zone, x, y, radius) {
   const v = zone.village;
   if (Math.hypot(x - v.x, y - v.y) < v.radius + radius + 30) return true;
   for (const road of zone.roads) {

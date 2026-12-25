@@ -4,7 +4,8 @@ import { INDEX_KEY, readIndex } from './SlotStore.js';
 import { STASH_KEY } from './StashSystem.js';
 import { isValidItem } from './ItemData.js';
 import { saveGame } from './SaveSystem.js';
-import { SAVE_SCHEMA } from './MigrationTappa3b.js';
+import { SCHEMA_T3B } from './MigrationTappa3b.js';
+import { CAMP_KEY, readAccount, isValidAccount, sanitizeAccount } from './AccountStore.js';
 import { sanitizeLoadout } from './LoadoutRules.js';
 import { LOADOUT_SIZE } from '../data/config.js';
 import { sanitizeTalents } from './TalentSystem.js';
@@ -14,7 +15,7 @@ export const TRANSFER_FORMAT = 'lightshire-save';
 export const TRANSFER_VERSION = 1;
 
 const SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => i + 1);
-const allKeys = () => [...SLOTS.flatMap(slotKeys), INDEX_KEY, STASH_KEY];
+const allKeys = () => [...SLOTS.flatMap(slotKeys), INDEX_KEY, STASH_KEY, CAMP_KEY];
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
 function readStashRaw(warnings) {
@@ -28,6 +29,12 @@ function readStashRaw(warnings) {
   }
   warnings.push('Il Baule Condiviso è illeggibile: non è stato incluso.');
   return null;
+}
+
+function readCamp(warnings) {
+  const camp = readAccount();
+  if (!camp) warnings.push('Il Campo Base è illeggibile: non è stato incluso.');
+  return camp;
 }
 
 // { ok, json, warnings } oppure { ok: false, error }
@@ -49,6 +56,7 @@ export function exportSave(game = null) {
       index: readIndex() || { active: 1, heroes: {} },
       slots,
       stash,
+      camp: readCamp(warnings),
     });
     return { ok: true, json, warnings };
   } catch (e) {
@@ -61,7 +69,7 @@ const isHeroSave = (d) => isObject(d) && isObject(d.hero) && Number.isFinite(d.h
   && (d.inventory === undefined || Array.isArray(d.inventory))
   && (d.equipped === undefined || isObject(d.equipped))
   && (!(d.schema >= 10) || isTappa2Save(d))
-  && (!(d.schema >= SAVE_SCHEMA) || isTappa3bSave(d));
+  && (!(d.schema >= SCHEMA_T3B) || isTappa3bSave(d));
 
 const sameEntries = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([k, v]) => a[k] === v);
 
@@ -105,6 +113,8 @@ export function validateImport(text) {
   if (stash !== null && !(isObject(stash) && Array.isArray(stash.items) && stash.items.every(isValidItem))) {
     return fail('Il Baule Condiviso è mancante o corrotto.');
   }
+  // I file precedenti la Tappa 4 non hanno il Campo Base: si riparte da zero
+  if (data.camp !== undefined && data.camp !== null && !isValidAccount(data.camp)) return fail('Il Campo Base è corrotto.');
   const heroes = SLOTS.filter((s) => data.slots[s]).length;
   if (!heroes) return fail('Il file non contiene nessun eroe.');
   return { ok: true, data, heroes, stashed: stash?.items.length || 0 };
@@ -119,7 +129,7 @@ function restore(snapshot) {
 export function importSave(text) {
   const checked = validateImport(text);
   if (!checked.ok) return checked;
-  const { slots, index, stash } = checked.data;
+  const { slots, index, stash, camp } = checked.data;
 
   let snapshot;
   try {
@@ -140,6 +150,7 @@ export function importSave(text) {
     }
     localStorage.setItem(INDEX_KEY, JSON.stringify({ active: index.active, heroes: isObject(index.heroes) ? index.heroes : {} }));
     if (stash) localStorage.setItem(STASH_KEY, JSON.stringify(stash));
+    if (camp) localStorage.setItem(CAMP_KEY, JSON.stringify(sanitizeAccount(camp)));
   } catch {
     try {
       restore(snapshot);

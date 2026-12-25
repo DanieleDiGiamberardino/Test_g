@@ -3,8 +3,8 @@ import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
-import { checkQuestState } from './QuestSystem.js';
 import { saveGame } from './SaveSystem.js';
+import { zoneLevels } from './DifficultySystem.js';
 import { clearEffects } from './Effects.js';
 
 export const getZone = (game) => ZONES[game.currentZone] || ZONES.lightshire;
@@ -54,9 +54,8 @@ export function travelTo(game, id, { viaGate = false } = {}) {
   game.panel = null;
   clearEffects(game);
   game.onWorldChange();
-  game.pushBanner('chapter', `LIVELLO CONSIGLIATO ${zone.recommended}`, zone.name.toUpperCase(), '', game.chapter.accent, 2600);
+  game.pushBanner('chapter', `LIVELLO CONSIGLIATO ${zoneLevels(game, zone).join('–')}`, zone.name.toUpperCase(), '', game.chapter.accent, 2600);
   game.sound.playDawn();
-  checkQuestState(game);
   saveGame(game);
   game.emitHud();
   return true;

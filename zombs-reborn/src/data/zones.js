@@ -9,8 +9,13 @@ const LIGHTSHIRE = {
   treeRatio: 0.62,
   safeName: 'Villaggio',
   village: { x: 1440, y: 2320, radius: 330 },
-  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2465 },
-  stash: { id: 'stash', name: 'Baule Condiviso', x: 1548, y: 2322 },
+  // Anello del Campo Base attorno al Falò
+  camp: {
+    fire: { x: 1440, y: 2320 }, forge: { x: 1325, y: 2320 }, board: { x: 1440, y: 2205 }, altar: { x: 1555, y: 2320 },
+    dummy: { x: 1665, y: 2330 },
+  },
+  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2435 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1540, y: 2400 },
   // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
   exits: [{ id: 'gate_valscura', to: 'valscura', name: 'Varco di Valscura', x: 1440, y: 130, arrive: { x: 1440, y: 230 } }],
   // Sentieri aggiunti dopo: liberano gli ostacoli senza cambiare la disposizione del resto
@@ -29,7 +34,7 @@ const LIGHTSHIRE = {
     { x: 1565, y: 2395, w: 140, h: 100, roof: '#b45309' },
   ],
   npcs: [
-    { id: 'elder', name: 'Anziano Aldo', x: 1385, y: 2250, color: '#7c3aed', questGiver: true,
+    { id: 'elder', name: 'Anziano Aldo', x: 1362, y: 2232, color: '#7c3aed', questGiver: true,
       lines: ['Le terre contano su di te!', 'Ecco cosa serve al villaggio.', 'Il Re dei Ratkin trama nelle fogne…'] },
     { id: 'guard', name: 'Guardia Brina', x: 1495, y: 2045, color: '#0284c7', questGiver: false,
       lines: ['Occhio al Bosco dei Lupi.', 'Dentro le mura sei al sicuro.', 'Ho visto brillare qualcosa nella Tana del Re.'] },
@@ -56,7 +61,12 @@ const VALSCURA = {
   treeRatio: 0.45,
   safeName: 'Accampamento',
   village: { x: 1440, y: 2500, radius: 250 },
-  stash: { id: 'stash', name: 'Baule Condiviso', x: 1505, y: 2615 },
+  camp: {
+    fire: { x: 1440, y: 2500 }, forge: { x: 1335, y: 2500 }, board: { x: 1440, y: 2395 }, altar: { x: 1545, y: 2500 },
+    dummy: { x: 1610, y: 2660 },
+  },
+  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2605 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1545, y: 2578 },
   exits: [{ id: 'gate_lightshire', to: 'lightshire', name: 'Sentiero per Lightshire', x: 1440, y: 2790, arrive: { x: 1440, y: 2660 } }],
   trails: [],
   roads: [
@@ -72,7 +82,7 @@ const VALSCURA = {
     { x: 1270, y: 2550, w: 90, h: 70, roof: '#1e3a8a', tent: true },
   ],
   npcs: [
-    { id: 'scout', name: 'Esploratrice Nives', x: 1560, y: 2545, color: '#0f766e', questGiver: false,
+    { id: 'scout', name: 'Esploratrice Nives', x: 1375, y: 2665, color: '#0f766e', questGiver: false,
       lines: ['Più sali, più sono cattivi.', 'Il fuoco dell’accampamento cura in fretta.', 'Dicono che il Signore delle Ceneri non dorma mai.'] },
   ],
   spawns: [

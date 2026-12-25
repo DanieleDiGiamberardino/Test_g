@@ -1,4 +1,5 @@
 import { BUFFS, BUFF_CATEGORY_RANK, SET_TUNING, DUNGEON_MODIFIERS, SKILL_BY_ID, getClass } from '../data/config.js';
+import { WARMTH } from '../data/camp.js';
 import { refreshHeroStats } from './HeroStats.js';
 
 // Buff a tempo dei proc (`game.buffs`, mai salvati) più la lettura di quelli che vivono altrove
@@ -102,6 +103,15 @@ export function sumBuffStats(game) {
 
 // Buff che hanno già il loro stato altrove: si leggono e basta
 const ADAPTERS = {
+  // Il Calore del Falò vive in `game.warmth`: sopravvive a morte e viaggio
+  campfire(game) {
+    if (!(game.warmth > 0)) return null;
+    const level = game.camp.stations.fire;
+    return {
+      time: game.warmth, duration: WARMTH.duration,
+      desc: `+${Math.round(WARMTH.xpPct[level - 1] * 100)}% XP e +${Math.round(WARMTH.goldPct[level - 1] * 1000) / 10}% Oro. Scorre solo fuori dal villaggio.`,
+    };
+  },
   skill_buff(game) {
     const { hero } = game;
     if (!(hero.buffTimer > 0)) return null;

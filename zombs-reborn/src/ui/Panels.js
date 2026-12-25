@@ -10,6 +10,7 @@ import { renderDungeonPanel } from './DungeonPanel.js';
 import { renderDungeonHud } from './DungeonHud.js';
 import { renderItemCompare } from './ItemCompare.js';
 import { renderStatsPopup } from './StatsPopup.js';
+import { renderCampPanel } from './camp/CampPanel.js';
 import { difficultyIcon } from './icons.js';
 
 let lastBannerSeq = 0;
@@ -47,6 +48,7 @@ export function renderPanels(game) {
   renderOffline(game);
   renderToasts(game);
   renderDungeonPanel(game);
+  renderCampPanel(game);
   renderMapPanel(game);
   renderDungeonHud(game);
   renderItemCompare(game);

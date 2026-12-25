@@ -1,9 +1,9 @@
 import { ELITE, ELITE_AFFIXES } from '../data/config.js';
 
-function pickAffixes([min, max]) {
-  const count = min + Math.floor(Math.random() * (max - min + 1));
-  const pool = Object.keys(ELITE_AFFIXES);
-  return Array.from({ length: count }, () => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+function pickAffixes([min, max], rand, difficultyId) {
+  const count = min + Math.floor(rand() * (max - min + 1));
+  const pool = Object.keys(ELITE_AFFIXES).filter((id) => ELITE_AFFIXES[id].from?.includes(difficultyId) ?? true);
+  return Array.from({ length: count }, () => pool.splice(Math.floor(rand() * pool.length), 1)[0]);
 }
 
 // Def del capobranco a partire da quella già scalata dalla difficoltà
@@ -31,12 +31,14 @@ export function makeElite(def, affixes, difficulty) {
     if (a.attackRateMult) elite.attackRate *= a.attackRateMult;
     if (a.healPct) elite.healPct = a.healPct;
     if (a.blast) elite.blast = a.blast;
+    if (a.chill) elite.chill = a.chill;
+    if (a.mortar) elite.mortar = a.mortar;
   }
   return elite;
 }
 
 // Nessun tiro in Normale: la sequenza casuale resta quella di prima
-export function rollElite(def, difficulty) {
-  if (!difficulty.eliteChance || def.isBoss || Math.random() >= difficulty.eliteChance) return def;
-  return makeElite(def, pickAffixes(difficulty.eliteAffixes), difficulty);
+export function rollElite(def, difficulty, rand = Math.random) {
+  if (!difficulty.eliteChance || def.isBoss || rand() >= difficulty.eliteChance) return def;
+  return makeElite(def, pickAffixes(difficulty.eliteAffixes, rand, difficulty.id), difficulty);
 }

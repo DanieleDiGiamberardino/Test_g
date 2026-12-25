@@ -1,4 +1,5 @@
 import { RUIN_SHAPES } from './RuinMobShapes.js';
+import { registerVariantSprites } from './VariantOrnaments.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { COMBO_STATES, ELITE, ELITE_AFFIXES } from '../../data/config.js';
 
@@ -59,6 +60,7 @@ function drawKing(ctx, r, m, color, accent, step) {
 }
 
 registerSprites('mob', { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES });
+registerVariantSprites();
 
 // Micro-spinta lontano dall'eroe e tremolio finché dura il flash: solo disegno
 function hitOffset(m, hero, now) {
@@ -135,6 +137,23 @@ export function drawEliteTag(ctx, m) {
   ctx.fill();
 }
 
+// Alone degli Obelischi: chi ci sta dentro è potenziato
+export function drawObeliskAuras(ctx, mobs, now) {
+  for (const o of mobs) {
+    if (!o.def.obelisk || o.dead) continue;
+    ctx.fillStyle = 'rgba(244, 63, 94, 0.07)';
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.45)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([10, 12]);
+    ctx.lineDashOffset = -now * 14;
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.def.buffRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
 export function drawMob(ctx, m, now, hero) {
   const { def, radius: r } = m;
   const step = m.state === 'idle' ? Math.sin(now * 2 + m.homeX) * 0.3 : Math.sin(now * 14 + m.homeX);
@@ -152,9 +171,9 @@ export function drawMob(ctx, m, now, hero) {
   ctx.translate(m.x + hit.x, m.y + hit.y);
   ctx.rotate(m.angle);
   ctx.translate(lunge, 0);
-  getSprite(`mob/${def.shape || def.id}`)(ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
+  getSprite(`mob/${def.sprite || def.shape || def.id}`)(ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
   ctx.fillStyle = '#ef4444';
-  for (const side of [-1, 1]) {
+  for (const side of def.obelisk ? [] : [-1, 1]) {
     ctx.beginPath();
     ctx.arc(r * 0.95, side * r * 0.22, Math.max(2, r * 0.09), 0, Math.PI * 2);
     ctx.fill();
@@ -202,5 +221,6 @@ export function drawMob(ctx, m, now, hero) {
   ctx.font = '700 11px Rubik, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';
-  if (!def.elite) ctx.fillText(def.isBoss ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
+  const named = def.isBoss || def.variant || def.obelisk || def.dummy;
+  if (!def.elite) ctx.fillText(named ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
 }

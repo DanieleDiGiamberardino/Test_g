@@ -8,7 +8,6 @@ export * from './classes.js';
 export * from './combos.js';
 export * from './items.js';
 export * from './dungeonSets.js';
-export * from './quests.js';
 export * from './relics.js';
 export * from './enhance.js';
 export * from './talents/index.js';

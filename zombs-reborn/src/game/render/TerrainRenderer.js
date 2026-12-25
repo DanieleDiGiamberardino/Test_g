@@ -4,6 +4,7 @@ import { RNG } from '../../core/RNG.js';
 import { drawVillageGround, drawHouses } from './VillageRenderer.js';
 import { drawRuinNode } from './RuinsRenderer.js';
 import { getZone } from '../ZoneSystem.js';
+import { sceneTheme, drawDifficultyGround, drawDifficultyProps } from './DifficultyScenery.js';
 
 function drawRoads(ctx, zone, theme) {
   ctx.lineCap = 'round';
@@ -22,7 +23,7 @@ function drawRoads(ctx, zone, theme) {
 
 export function rebuildTerrainCache(renderer, game) {
   const ctx = renderer.terrainCanvas.getContext('2d');
-  const theme = game.chapter.theme;
+  const theme = sceneTheme(game);
   const zone = getZone(game);
   const rng = new RNG(game.worldSeed).fork('terrain');
 
@@ -73,9 +74,11 @@ export function rebuildTerrainCache(renderer, game) {
     }
   }
 
+  drawDifficultyGround(ctx, game);
   drawVillageGround(ctx, zone, theme);
   drawRoads(ctx, zone, theme);
   drawHouses(ctx, zone);
+  drawDifficultyProps(ctx, game);
 
   ctx.strokeStyle = theme.border;
   ctx.lineWidth = 14;

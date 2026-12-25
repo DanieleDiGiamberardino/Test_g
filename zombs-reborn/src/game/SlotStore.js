@@ -1,6 +1,7 @@
 import { Save, SAVE_KEY, SLOT_COUNT } from '../core/Save.js';
 import { getClass, ZONES } from '../data/config.js';
 import { cleanName } from './heroName.js';
+import { clearBlessing, readAccount } from './AccountStore.js';
 
 // Indice degli slot: quale è attivo e il riassunto mostrato sulle card
 export const INDEX_KEY = 'idle_rpg_slots';
@@ -56,6 +57,7 @@ export function writeSummary(slot, game) {
 export function removeSlot(slot) {
   if (!validSlot(slot)) return;
   Save.clear(slot);
+  clearBlessing(slot);
   const index = ensureIndex();
   delete index.heroes[slot];
   writeIndex(index);
@@ -64,6 +66,7 @@ export function removeSlot(slot) {
 // Le card leggono il salvataggio vero; dall'indice arriva solo il CP, che andrebbe ricalcolato
 export function listSlots() {
   const heroes = readIndex()?.heroes || {};
+  const account = readAccount();
   return Array.from({ length: SLOT_COUNT }, (_, i) => {
     const slot = i + 1;
     const data = Save.load(slot);
@@ -78,7 +81,7 @@ export function listSlots() {
       cp: heroes[slot]?.cp ?? null,
       difficulty: data.difficulty || 'normal',
       // Quel che serve a sapere quali difficoltà sono sbloccate
-      profile: { level: data.hero.level, bestiary: data.bestiary || {}, dungeonClears: data.dungeon?.cleared || {} },
+      profile: { level: data.hero.level, bestiary: data.bestiary || {}, dungeonClears: data.dungeon?.cleared || {}, account },
       equipped: data.equipped || {},
     };
   });

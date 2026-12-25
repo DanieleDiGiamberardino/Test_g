@@ -1,3 +1,4 @@
+import { emitCombatEvent } from './CombatEvents.js';
 import {
   DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
   ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, WAVE_ARCHETYPES, INVENTORY_SIZE,
@@ -182,6 +183,7 @@ function win(game) {
   const first = !isCleared(game, id);
   game.dungeonClears[id] = (game.dungeonClears[id] || 0) + 1;
   const rewards = grantRewards(game, expedition, metrics);
+  emitCombatEvent(game, 'expedition');
   victorySummary(game, id, metrics, rewards);
   const { gold, fragments, xp, drops } = rewards;
   const items = drops.map((d) => d.item);

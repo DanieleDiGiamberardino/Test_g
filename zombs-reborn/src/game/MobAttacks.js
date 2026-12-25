@@ -1,16 +1,25 @@
+import { resolveParry } from './ParrySystem.js';
 import { angleDiff } from './gameUtils.js';
 import { damageHero } from './HeroSystem.js';
 import { addRing, addShake } from './Effects.js';
 import { checkPerfectDodge } from './DodgeSystem.js';
+import { shapeContains } from './telegraphShapes.js';
 
-// Attacchi speciali con preavviso a terra, definiti in enemies.js:
-// `slam` = cerchio attorno al nemico, `cone` = soffio frontale, `cast` = cerchio sull'eroe
+// Attacchi speciali con preavviso a terra, definiti sul nemico:
+// `slam` = cerchio attorno al nemico, `cone` = soffio frontale, `cast` = cerchio sull'eroe,
+// `line` = raggio mirato, `ring` = anello con centro sicuro, `mortar` = cerchio che lascia una pozza
+const toward = (m, hero) => Math.atan2(hero.y - m.y, hero.x - m.x);
 const KINDS = {
   slam: (a, m, dist) => (dist < a.radius * 0.8 ? { shape: 'circle', x: m.x, y: m.y } : null),
   cone: (a, m, dist, hero) => (dist < a.radius * 0.85
-    ? { shape: 'cone', x: m.x, y: m.y, angle: Math.atan2(hero.y - m.y, hero.x - m.x), arc: a.arc }
+    ? { shape: 'cone', x: m.x, y: m.y, angle: toward(m, hero), arc: a.arc }
     : null),
   cast: (a, m, dist, hero) => (dist < a.range ? { shape: 'circle', x: hero.x, y: hero.y } : null),
+  line: (a, m, dist, hero) => (dist < a.length * 0.9
+    ? { shape: 'line', x: m.x, y: m.y, angle: toward(m, hero), length: a.length, width: a.width }
+    : null),
+  ring: (a, m, dist) => (dist < a.radius * 0.9 && dist > a.inner * 0.8 ? { shape: 'donut', x: m.x, y: m.y, inner: a.inner } : null),
+  mortar: (a, m, dist, hero) => (dist < a.range ? { shape: 'circle', x: hero.x, y: hero.y } : null),
 };
 
 export const createAttackTimers = (def) => Object.fromEntries(
@@ -18,6 +27,8 @@ export const createAttackTimers = (def) => Object.fromEntries(
 );
 
 export function isInTelegraph(t, ent) {
+  // Raggio e anello usano la stessa geometria delle spedizioni
+  if (t.shape === 'line' || t.shape === 'donut') return shapeContains(t, ent.x, ent.y);
   const d = Math.hypot(ent.x - t.x, ent.y - t.y);
   if (d > t.radius + ent.radius) return false;
   if (t.shape !== 'cone') return true;
@@ -30,7 +41,22 @@ export function addBlast(game, m) {
   game.blasts.push({ shape: 'circle', x: m.x, y: m.y, radius, time: windup, windup, damage: m.def.damage * mult, source: m });
 }
 
+// Pozze dei mortai: danni nel tempo, né schivata perfetta né parata
+function updatePools(game, dt) {
+  for (let i = game.pools.length - 1; i >= 0; i--) {
+    const p = game.pools[i];
+    p.time -= dt;
+    p.next -= dt;
+    if (p.next <= 0) {
+      p.next += p.tick;
+      if (Math.hypot(game.hero.x - p.x, game.hero.y - p.y) <= p.radius - 5) damageHero(game, p.damage, null, { label: 'Pozza corrotta' });
+    }
+    if (p.time <= 0) game.pools.splice(i, 1);
+  }
+}
+
 export function updateBlasts(game, dt) {
+  updatePools(game, dt);
   for (let i = game.blasts.length - 1; i >= 0; i--) {
     const blast = game.blasts[i];
     blast.time -= dt;
@@ -40,6 +66,11 @@ export function updateBlasts(game, dt) {
     addShake(game, 8);
     game.sound.playExplosion();
     checkPerfectDodge(game, blast, (p) => isInTelegraph(blast, { x: p.x, y: p.y, radius: game.hero.radius }));
+    // Attacco di prova del Manichino: nessun danno, ma la Parata risponde
+    if (blast.harmless) {
+      if (game.hero.parry && isInTelegraph(blast, game.hero)) resolveParry(game, 0, blast.source);
+      continue;
+    }
     if (isInTelegraph(blast, game.hero)) damageHero(game, blast.damage, blast.source);
   }
 }
@@ -47,11 +78,15 @@ export function updateBlasts(game, dt) {
 function resolve(game, m) {
   const t = m.telegraph;
   m.telegraph = null;
-  addRing(game, t.x, t.y, t.radius, '#ef4444', 0.35);
+  addRing(game, t.x, t.y, t.radius || t.width, '#ef4444', 0.35);
   addShake(game, m.def.isBoss ? 12 : 6);
   game.sound.playExplosion();
   checkPerfectDodge(game, t, (p) => isInTelegraph(t, { x: p.x, y: p.y, radius: game.hero.radius }));
   if (isInTelegraph(t, game.hero)) damageHero(game, m.def.damage * t.mult, m);
+  if (t.pool) {
+    const { duration, tick, mult } = t.pool;
+    game.pools.push({ x: t.x, y: t.y, radius: t.radius, time: duration, duration, next: tick, tick, damage: m.def.damage * mult });
+  }
 }
 
 // Ritorna true se il nemico è impegnato nel preavviso e non si muove
@@ -69,7 +104,11 @@ export function updateAttacks(game, m, dist, dt) {
     const aim = KINDS[kind](attack, m, dist, game.hero);
     if (!aim) continue;
     m.timers[kind] = attack.cooldown;
-    m.telegraph = { ...aim, radius: attack.radius, mult: attack.mult, time: attack.windup, windup: attack.windup };
+    m.telegraph = {
+      ...aim, ux: Math.cos(aim.angle || 0), uy: Math.sin(aim.angle || 0), radius: attack.radius, mult: attack.mult,
+      time: attack.windup, windup: attack.windup,
+      ...(attack.pool ? { pool: attack.pool } : {}), ...(attack.interruptible ? { interruptible: true } : {}),
+    };
     if (m.def.isBoss) game.sound.playRoar();
     return true;
   }

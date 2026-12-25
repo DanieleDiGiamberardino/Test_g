@@ -5,7 +5,7 @@ import { castSkill, isSkillReady, getWhirlwindRadius, getSkills } from './SkillS
 const LOW_HP = 0.65;
 const CAST_ORDER = [3, 1, 2, 0, 4];
 
-const around = (game, center, radius) => game.mobs.filter((m) => !m.dead && Math.hypot(m.x - center.x, m.y - center.y) - m.radius < radius);
+const around = (game, center, radius) => game.mobs.filter((m) => !m.dead && !(game.auto.enabled && m.def.dummy) && Math.hypot(m.x - center.x, m.y - center.y) - m.radius < radius);
 
 const WANTS = {
   target: ({ d, def }) => d < def.range,

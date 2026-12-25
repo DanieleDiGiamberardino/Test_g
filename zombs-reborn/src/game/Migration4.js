@@ -1,4 +1,4 @@
-import { QUEST_CHAIN } from '../data/config.js';
+import { LEGACY_QUEST_IDS } from '../data/milestones.js';
 import { Save } from '../core/Save.js';
 
 // Salvataggi precedenti lo Step 4: una sola zona e catena di quest che finiva col Re
@@ -10,6 +10,6 @@ export const backup4 = (data) => Save.preserve(PRE_4_KEY, data);
 
 // Chi era già nella Caccia Continua riparte dalla prima quest nuova, senza saltarne
 export function migrate4(game) {
-  const firstNew = QUEST_CHAIN.findIndex((q) => q.id === 'q_king') + 1;
+  const firstNew = LEGACY_QUEST_IDS.indexOf('q_king') + 1;
   if (game.quest.index > firstNew) game.quest = { index: firstNew, progress: 0 };
 }

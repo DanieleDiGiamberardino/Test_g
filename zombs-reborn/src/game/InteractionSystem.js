@@ -1,6 +1,8 @@
+import { STATIONS } from '../data/camp.js';
 import { ZONES } from '../data/config.js';
 import { getZone, canTravel, travelTo } from './ZoneSystem.js';
 import { holdAuto } from './AutoPilot.js';
+import { openStation } from './CampSystem.js';
 import { canCollect } from './LootSystem.js';
 import { addFloatingText } from './Effects.js';
 
@@ -8,6 +10,7 @@ const MOB_PICK_PAD = 10;
 const DROP_PICK_RADIUS = 20;
 const NPC_PICK_RADIUS = 28;
 const PORTAL_PICK_RADIUS = 40;
+const STATION_PICK_RADIUS = 34;
 export const INTERACT_RANGE = 70;
 
 export function clearOrder(game) {
@@ -22,6 +25,8 @@ function findTarget(game, x, y) {
   if (drop) return { kind: 'drop', target: drop };
   if (game.dungeon) return null;
   const zone = getZone(game);
+  const station = Object.keys(STATIONS).find((id) => near(zone.camp[id], STATION_PICK_RADIUS));
+  if (station) return { kind: 'station', target: { id: station, ...zone.camp[station] } };
   if (near(zone.stash, PORTAL_PICK_RADIUS)) return { kind: 'stash', target: zone.stash };
   if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
   const exit = zone.exits.find((e) => near(e, PORTAL_PICK_RADIUS));
@@ -40,6 +45,33 @@ function interact(game, npc) {
 function useExit(game, exit) {
   if (canTravel(game, exit.to)) travelTo(game, exit.to, { viaGate: true });
   else addFloatingText(game, exit.x, exit.y + 50, ZONES[exit.to].unlock.hint, '#fca5a5', 2.8);
+}
+
+function arrive(game, { kind, target }) {
+  if (kind === 'portal' || kind === 'stash') {
+    game.panel = kind === 'portal' ? 'dungeon' : 'stash';
+    game.emitHud();
+  } else if (kind === 'station') openStation(game, target.id);
+  else if (kind === 'exit') useExit(game, target);
+  else interact(game, target);
+}
+
+// Tasto E: la stazione, il Baule, il Portale o l'NPC più vicino, se a portata
+export function interactNearby(game) {
+  if (game.dungeon || game.hero.dead) return false;
+  const zone = getZone(game);
+  const spots = [
+    ...Object.keys(STATIONS).map((id) => ({ kind: 'station', target: { id, ...zone.camp[id] } })),
+    { kind: 'stash', target: zone.stash },
+    ...(zone.portal ? [{ kind: 'portal', target: zone.portal }] : []),
+    ...zone.npcs.map((npc) => ({ kind: 'npc', target: npc })),
+  ];
+  const range = ({ target }) => Math.hypot(target.x - game.hero.x, target.y - game.hero.y);
+  const found = spots.filter((s) => range(s) <= INTERACT_RANGE).sort((a, b) => range(a) - range(b))[0];
+  if (!found) return false;
+  clearOrder(game);
+  arrive(game, found);
+  return true;
 }
 
 // Clic sul mondo (coordinate di gioco). Sul terreno vuoto non succede nulla.
@@ -82,14 +114,7 @@ export function updateOrder(game) {
   if (Math.hypot(target.x - hero.x, target.y - hero.y) <= INTERACT_RANGE) {
     clearOrder(game);
     hero.moveTarget = null;
-    if (kind === 'portal') {
-      game.panel = 'dungeon';
-      game.emitHud();
-    } else if (kind === 'stash') {
-      game.panel = 'stash';
-      game.emitHud();
-    } else if (kind === 'exit') useExit(game, target);
-    else interact(game, target);
+    arrive(game, order);
     return;
   }
   hero.moveTarget = { x: target.x, y: target.y };

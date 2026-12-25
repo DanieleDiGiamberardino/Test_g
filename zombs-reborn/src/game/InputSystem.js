@@ -4,7 +4,7 @@ import { dodgeDirection } from './DodgeSystem.js';
 import { closeSummary } from './DungeonSystem.js';
 import { toggleAuto, holdAuto } from './AutoPilot.js';
 import { saveGame } from './SaveSystem.js';
-import { orderAt } from './InteractionSystem.js';
+import { orderAt, interactNearby } from './InteractionSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 import { toggleMap } from './MapModel.js';
 import { toggleSkillAutoCast, holdManualCast } from './ManualAutoCast.js';
@@ -56,6 +56,7 @@ function handleKey(game, e) {
   }
   if (e.repeat) return;
   if (k === 'f') toggleAuto(game);
+  else if (k === 'e') interactNearby(game);
   else if (k === 'c') game.setPanel('role');
   else if (k === 'j') game.setPanel('quest');
   else if (k === 'g') game.setPanel('dungeon');

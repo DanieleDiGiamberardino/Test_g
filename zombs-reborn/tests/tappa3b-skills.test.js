@@ -191,7 +191,7 @@ test('migrazione Tappa 3B: backup una volta, ranghi via, barra e Auto-Cast estes
   assert.deepEqual(JSON.parse(backup).skillRanks, { cleave: 5 });
   saveGame(game);
   const saved = JSON.parse(store.get(key));
-  assert.equal(saved.schema, 11);
+  assert.equal(saved.schema, 12);
   assert.equal(saved.skillRanks, undefined);
   assert.ok(loadGame(game));
   assert.equal(store.get(`${key}_pre_t3b`), backup);

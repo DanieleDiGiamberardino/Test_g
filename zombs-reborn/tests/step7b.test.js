@@ -5,7 +5,7 @@ import {
   castSkill, enterDungeon, config, Game,
 } from './helpers3b.js';
 
-const { setDifficulty, isDifficultyUnlocked, getSpawnLevel, scaleMob } = await import('../src/game/DifficultySystem.js');
+const { setDifficulty, isDifficultyUnlocked, areaLevels, scaleMob } = await import('../src/game/DifficultySystem.js');
 const { makeElite, rollElite } = await import('../src/game/EliteSystem.js');
 const { travelTo } = await import('../src/game/ZoneSystem.js');
 const { scaleToLevel } = await import('../src/game/SpawnSystem.js');
@@ -52,17 +52,17 @@ test('sblocco: basta uno dei requisiti di ogni difficoltà', () => {
   assert.equal(game.difficulty, 'normal');
 });
 
-test('i nemici seguono l’eroe tra floor e cap, fino al Lv. 80, con Difesa lineare', () => {
-  for (const [id, level, expected] of [['heroic', 25, 25], ['heroic', 60, 40], ['nightmare', 30, 42], ['torment', 70, 70], ['torment', 80, 80]]) {
+test('i nemici stanno nella fascia della loro sotto-area, con Difesa lineare', () => {
+  for (const [id, level] of [['heroic', 25], ['heroic', 60], ['nightmare', 45], ['torment', 70], ['torment', 80]]) {
     const game = newGame(level);
     game.bestiary.ash_lord = 1;
     game.dungeonClears.citadel = 1;
     assert.ok(setDifficulty(game, id), id);
     assert.ok(travelTo(game, 'valscura') || (game.hero.level = 8));
-    for (const m of game.mobs) {
-      const tier = m.def.isBoss ? 2 : m.pack.spawn.tier;
-      assert.equal(m.def.level, Math.min(80, expected + tier), `${id} ${m.def.id}`);
-      assert.ok(defenseReduction(m.def.defense, level) < 0.45, `${m.def.id}: difesa ${m.def.defense}`);
+    for (const m of game.mobs.filter((x) => !x.def.obelisk)) {
+      const [lo, hi] = areaLevels(game, m.pack.spawn);
+      assert.ok(m.def.level >= lo && m.def.level <= hi, `${id} ${m.def.id} ${m.def.level}`);
+      assert.ok(defenseReduction(m.def.defense, m.def.level) < 0.45, `${m.def.id}: difesa ${m.def.defense}`);
     }
   }
   const def = scaleMob(ENEMY_TYPES.wolf, 30, DIFFICULTY_BY_ID.heroic);
@@ -250,7 +250,8 @@ test('Ripeti: a zaino pieno va in pausa; lo smontaggio dei premi lo tiene attivo
 // Duello in campo aperto, uscendo dai preavvisi
 function duel(game, type, elite) {
   const difficulty = DIFFICULTY_BY_ID[game.difficulty];
-  let def = scaleMob(ENEMY_TYPES[type], getSpawnLevel(game, { type, tier: 1 }), difficulty);
+  const level = Math.min(80, game.hero.level + (ENEMY_TYPES[type].isBoss ? 2 : 1));
+  let def = scaleMob(ENEMY_TYPES[type], level, difficulty);
   if (elite) def = makeElite(def, ['armored'], difficulty);
   const mob = game.mobs.find((m) => Boolean(m.def.isBoss) === Boolean(def.isBoss));
   Object.assign(mob, { def, hp: def.hp, maxHp: def.hp, radius: def.radius, x: 1440, y: 900, homeX: 1440, homeY: 900 });
@@ -282,7 +283,7 @@ function duel(game, type, elite) {
 }
 
 test('TTK: a ogni difficoltà i nemici reggono pochi secondi, gli Élite di più, i Boss si battono', () => {
-  for (const [difficulty, level] of [['heroic', 25], ['heroic', 40], ['nightmare', 42], ['nightmare', 60], ['torment', 55], ['torment', 80]]) {
+  for (const [difficulty, level] of [['heroic', 25], ['heroic', 40], ['nightmare', 41], ['nightmare', 60], ['torment', 61], ['torment', 80]]) {
     for (const [type, elite, max] of [['ruin_raider', false, 6], ['bone_guardian', false, 8], ['ruin_raider', true, 20], ['ash_lord', false, 60]]) {
       const result = duel(hero(level, difficulty), type, elite);
       const label = `${difficulty} Lv.${level} ${type}${elite ? ' élite' : ''}: ${result.t.toFixed(1)}s`;
@@ -296,7 +297,7 @@ test('le spedizioni e la mappa: etichette con i livelli veri fuori da Normale', 
   const { getTacticalMap } = await import('../src/game/MapModel.js');
   const game = newGame(70);
   assert.ok(setDifficulty(game, 'torment'));
-  assert.ok(getTacticalMap(game).areas.every((a) => /Lv\. (70|71|72)/.test(a.label)), getTacticalMap(game).areas[0].label);
+  assert.ok(getTacticalMap(game).areas.every((a) => /Lv\. [67]\d/.test(a.label)), getTacticalMap(game).areas[0].label);
   assert.equal(EXPEDITIONS.length, 10);
   assert.ok(store.size > 0);
 });

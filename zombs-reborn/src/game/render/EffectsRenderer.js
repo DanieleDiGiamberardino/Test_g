@@ -1,3 +1,4 @@
+import { drawShape } from './TelegraphRenderer.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 function telegraphPath(ctx, t, radius) {
   ctx.beginPath();
@@ -11,6 +12,10 @@ function telegraphPath(ctx, t, radius) {
 // `blasts` = esplosioni degli Élite, che restano dopo la morte
 export function drawTelegraphs(ctx, mobs, blasts = []) {
   for (const t of [...mobs.filter((m) => !m.dead && m.telegraph).map((m) => m.telegraph), ...blasts]) {
+    if (t.shape === 'line' || t.shape === 'donut') {
+      drawShape(ctx, { ...t, color: '#ef4444' }, 1 - t.time / t.windup);
+      continue;
+    }
     ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';
     ctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
     ctx.lineWidth = 3;
@@ -117,15 +122,11 @@ export function drawDrops(ctx, drops, now) {
     ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 2.5;
     ctx.beginPath();
-    if (d.kind === 'quest') {
-      ctx.arc(d.x, d.y + bob, 6, 0, Math.PI * 2);
-    } else {
-      ctx.moveTo(d.x, d.y - 9 + bob);
-      ctx.lineTo(d.x + 8, d.y + bob);
-      ctx.lineTo(d.x, d.y + 9 + bob);
-      ctx.lineTo(d.x - 8, d.y + bob);
-      ctx.closePath();
-    }
+    ctx.moveTo(d.x, d.y - 9 + bob);
+    ctx.lineTo(d.x + 8, d.y + bob);
+    ctx.lineTo(d.x, d.y + 9 + bob);
+    ctx.lineTo(d.x - 8, d.y + bob);
+    ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }

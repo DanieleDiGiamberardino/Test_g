@@ -1,3 +1,4 @@
+import { createMeter } from './DpsMeter.js';
 import { HERO, ITEM_SLOTS, ZONES, STARTER_ITEM, getChapter, getClass } from '../data/config.js';
 import { RNG } from '../core/RNG.js';
 import { createAutoState } from './AutoPilot.js';
@@ -14,6 +15,8 @@ import { createBuffState } from './BuffSystem.js';
 import { createTalentState } from './TalentRules.js';
 import { createDodgeState } from './DodgeSystem.js';
 import { createLootFeed } from './LootFeedSystem.js';
+import { createHeroExtras } from './MigrationTappa4.js';
+import { loadAccount } from './AccountStore.js';
 
 export function initState(game, seed = null, classId = 'warrior') {
   const cls = getClass(classId);
@@ -46,6 +49,10 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
   game.difficulty = 'normal';
+  game.variantRolls = 0;
+  Object.assign(game, { meter: createMeter(), dummyMode: 'normal', dummyPractice: false, practiceTimer: 0 });
+  Object.assign(game, createHeroExtras());
+  loadAccount(game);
   game.bossHold = {};
   game.enhance = createEnhanceState();
   game.talents = createTalentState();

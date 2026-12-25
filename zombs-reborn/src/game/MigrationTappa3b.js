@@ -3,9 +3,9 @@ import { Save, slotKeys } from '../core/Save.js';
 import { createLoadout, isSkillUnlocked } from './LoadoutRules.js';
 
 // Tappa 3B: barra a 5 skill al posto dei 4 slot fissi; i Punti Abilità spariscono
-export const SAVE_SCHEMA = 11;
+export const SCHEMA_T3B = 11;
 
-export const needsMigrationT3b = (data) => !(data.schema >= SAVE_SCHEMA);
+export const needsMigrationT3b = (data) => !(data.schema >= SCHEMA_T3B);
 
 export const backupT3b = (data, slot = Save.slot) => Save.preserve(`${slotKeys(slot)[0]}_pre_t3b`, data);
 

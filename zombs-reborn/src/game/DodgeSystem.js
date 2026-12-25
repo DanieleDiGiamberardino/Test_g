@@ -5,6 +5,7 @@ import { holdAuto } from './AutoPilot.js';
 import { applyBuff, flushBuffs } from './BuffSystem.js';
 import { refreshHeroStats } from './HeroStats.js';
 import { addRing } from './Effects.js';
+import { emitCombatEvent } from './CombatEvents.js';
 
 const EPS = 1e-6;
 const TRAIL = 6;
@@ -95,7 +96,8 @@ export function updateDodgeCharges(game, dt) {
   }
 }
 
-export function awardPerfectDodge(game) {
+// `practice`: preavviso innocuo del Manichino, non conta per gli obiettivi
+export function awardPerfectDodge(game, { practice = false } = {}) {
   const state = game.dodgeState;
   if (state.icd > EPS) return false;
   const { icd, buff, duration, mods, refund, staggerBonus } = DODGE.perfect;
@@ -110,6 +112,7 @@ export function awardPerfectDodge(game) {
   addRing(game, x, y, 62, '#fbbf24', 0.45);
   game.sound.playPerfectDodge();
   if (game.dungeon) game.dungeon.metrics.perfectDodges += 1;
+  if (!practice) emitCombatEvent(game, 'perfectDodge');
   return true;
 }
 
@@ -124,6 +127,6 @@ export function checkPerfectDodge(game, threat, contains) {
     && contains(state.last) && (!inside || isInvulnerable(game));
   if (!standing && !lastMoment) return false;
   threat.pdConsumed = true;
-  return awardPerfectDodge(game);
+  return awardPerfectDodge(game, { practice: threat.harmless === true });
 }
 

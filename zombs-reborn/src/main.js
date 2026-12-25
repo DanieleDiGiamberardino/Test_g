@@ -21,6 +21,7 @@ import './ui/styles/settings.css';
 import './ui/styles/bag.css';
 import './ui/styles/stars.css';
 import './ui/styles/tappa3.css';
+import './ui/styles/camp.css';
 import { Game } from './game/Game.js';
 import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
@@ -43,7 +44,7 @@ import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
 import { travelTo } from './game/ZoneSystem.js';
-import { setDifficulty } from './game/DifficultySystem.js';
+import { setDifficulty, toggleSyncMax } from './game/DifficultySystem.js';
 import { depositItem, withdrawItem, canOpenStash } from './game/StashSystem.js';
 import { selectStashItem } from './ui/StashPanel.js';
 import { toggleMap } from './game/MapModel.js';
@@ -54,6 +55,7 @@ import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
 import { renderDodgeHud } from './ui/DodgeHud.js';
+import { renderThreatHud } from './ui/ThreatHud.js';
 import { renderLootFeed } from './ui/LootFeedHud.js';
 import { renderDungeonSummary } from './ui/DungeonSummaryModal.js';
 import { summaryActions } from './ui/summaryActions.js';
@@ -62,9 +64,15 @@ import { renderRoleModal } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
 import { toggleQuestTracker } from './ui/QuestTracker.js';
+import { claimMilestone } from './game/MilestoneSystem.js';
+import { claimBounty, openChest } from './game/BountySystem.js';
 import { lobbyActions } from './ui/lobby/lobbyActions.js';
 import { animatePreviews } from './ui/previews.js';
 import { settingsActions } from './ui/settings/settingsActions.js';
+import { renderDummyPanel } from './ui/DummyPanel.js';
+import { setDummyMode, togglePractice, resetMeter } from './game/DummySystem.js';
+import { getCapacity } from './game/StaggerSystem.js';
+import { campActions } from './ui/camp/campActions.js';
 import { bagActions } from './ui/bagActions.js';
 
 // Gradienti delle icone: una copia sola, prima di qualsiasi ridisegno
@@ -80,6 +88,8 @@ function updateHud(game) {
   renderSkillHud(game);
   renderDodgeHud(game);
   renderBuffHud(game);
+  renderThreatHud(game);
+  renderDummyPanel(game, getCapacity);
   renderQuestHud(game);
   renderRoleModal(game);
   renderMenuBar(game);
@@ -103,6 +113,10 @@ const ACTIONS = {
   ...summaryActions(game),
   ...buildActions(game),
   ...loadoutActions(game),
+  ...campActions(game),
+  dummymode: (mode) => setDummyMode(game, mode),
+  dummypractice: () => togglePractice(game),
+  dummyreset: () => resetMeter(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },
@@ -132,11 +146,16 @@ const ACTIONS = {
   rkeep: (uid) => resolveReforge(game, Number(uid), true),
   rdiscard: (uid) => resolveReforge(game, Number(uid), false),
   qtab: (id) => { selectQuestTab(id); game.emitHud(); },
+  bounties: () => { selectQuestTab('bounties'); if (game.panel !== 'quest') game.setPanel('quest'); else game.emitHud(); },
+  claimm: (id) => claimMilestone(game, id),
+  claimb: (id) => claimBounty(game, id),
+  chest: (id) => openChest(game, id),
   dungeon: () => game.setPanel('dungeon'),
   map: () => toggleMap(game, 'zone'),
   mtab: (tab) => { game.mapTab = tab; game.emitHud(); },
   travel: (id) => travelTo(game, id),
   diff: (id) => setDifficulty(game, id),
+  syncmax: () => toggleSyncMax(game),
   stash: () => { if (canOpenStash(game)) game.setPanel('stash'); },
   stsel: (arg) => { selectStashItem(arg); game.emitHud(); },
   stput: (uid) => depositItem(game, Number(uid)),

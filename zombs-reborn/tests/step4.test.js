@@ -11,7 +11,7 @@ const { isInTelegraph } = await import('../src/game/MobAttacks.js');
 const { isSkillReady } = await import('../src/game/SkillSystem.js');
 const { dropLoot } = await import('../src/game/LootSystem.js');
 const { damageHero } = await import('../src/game/HeroSystem.js');
-const { onMobKilled, getActiveQuest, checkQuestState, getQuestMobType } = await import('../src/game/QuestSystem.js');
+const { LEGACY_QUEST_IDS } = await import('../src/data/milestones.js');
 const { isInVillage } = await import('../src/game/WorldSystem.js');
 
 const SLOTS = ['weapon', 'helm', 'armor', 'pants', 'boots', 'ring'];
@@ -179,30 +179,6 @@ test('Set delle Ceneri 2/4 e 4/4', () => {
   near(game.hero.stats.critDamage, base + 0.35);
 });
 
-test('quest di Valscura: visita, tre minacce, boss e livello', () => {
-  const game = newGame(16);
-  const king = config.QUEST_CHAIN.findIndex((q) => q.id === 'q_king');
-  game.quest = { index: king + 1, progress: 0 };
-  checkQuestState(game);
-  assert.equal(getActiveQuest(game).id, 'q_gate');
-  travelTo(game, 'valscura');
-  assert.equal(getActiveQuest(game).id, 'q_threats');
-  assert.equal(getQuestMobType(game), 'bone_guardian', 'il bersaglio più forte che si può affrontare');
-
-  const { targets } = getActiveQuest(game);
-  for (let i = 0; i < targets.ruin_raider + 5; i++) onMobKilled(game, 'ruin_raider');
-  assert.equal(game.quest.progress, targets.ruin_raider, 'le uccisioni in eccesso non contano');
-  for (let i = 0; i < targets.bone_guardian; i++) onMobKilled(game, 'bone_guardian');
-  assert.equal(getQuestMobType(game), null, 'i Cultisti sono ancora troppo forti');
-  for (let i = 0; i < targets.shadow_cultist; i++) onMobKilled(game, 'shadow_cultist');
-  assert.equal(getActiveQuest(game).id, 'q_lord');
-  onMobKilled(game, 'ash_lord');
-  assert.equal(getActiveQuest(game).id, 'q_abyss');
-  game.hero.level = 25;
-  checkQuestState(game);
-  assert.ok(game.quest.index > config.QUEST_CHAIN.findIndex((q) => q.id === 'q_abyss'));
-});
-
 test('Bestiario: le quattro voci di Valscura con i loro bonus', () => {
   const ids = ['ruin_raider', 'bone_guardian', 'shadow_cultist', 'ash_lord'];
   for (const id of ids) assert.ok(BESTIARY.some((e) => e.id === id), id);
@@ -251,7 +227,7 @@ test('salvataggio: la zona si ricarica e un save 3B viene convertito con backup 
   store.set('idle_rpg_save_v1', old);
   assert.ok(loadGame(loaded));
   assert.equal(loaded.currentZone, 'lightshire');
-  assert.equal(loaded.quest.index, config.QUEST_CHAIN.findIndex((q) => q.id === 'q_king') + 1);
+  assert.equal(loaded.quest.index, LEGACY_QUEST_IDS.indexOf('q_king') + 1);
   assert.equal(loaded.gold, 4321);
   assert.equal(loaded.bestiary.wolf, 12);
   const backup = store.get('idle_rpg_save_v1_pre4');

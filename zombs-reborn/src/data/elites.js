@@ -16,6 +16,12 @@ export const ELITE_AFFIXES = {
   frenzied: { id: 'frenzied', name: 'Frenetico', color: '#fb923c', attackRateMult: 0.65 },
   vampiric: { id: 'vampiric', name: 'Vampirico', color: '#f43f5e', healPct: 0.06 },
   explosive: { id: 'explosive', name: 'Esplosivo', color: '#f97316', blast: { radius: 110, windup: 1.2, mult: 2 } },
+  // `from`: solo in queste difficoltà
+  chill: { id: 'chill', name: 'Gelo', color: '#7dd3fc', from: ['nightmare', 'torment'], chill: { speed: -0.25, duration: 3 } },
+  mortar: {
+    id: 'mortar', name: 'Mortaio', color: '#a3e635', from: ['nightmare', 'torment'],
+    mortar: { range: 420, radius: 80, cooldown: 7, windup: 1.3, mult: 1.3 },
+  },
 };
 
 // Frammenti diretti nel mondo aperto dove la difficoltà non ne prevede già

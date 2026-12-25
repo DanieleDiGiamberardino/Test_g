@@ -1,14 +1,13 @@
 import { HERO, getClass } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
 import { getZone } from './ZoneSystem.js';
-import { checkQuestState } from './QuestSystem.js';
+import { refreshMilestones } from './MilestoneSystem.js';
 import { updateBasicAttack, attackReach } from './BasicAttack.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
 import { dashImpact } from './skills/shapes.js';
 import { resolveParry, updateParry } from './ParrySystem.js';
 import { onDamaged, updateTalentTimers, guardFactor, onShieldedHit, onShieldEnd, onOverheal } from './TalentDefense.js';
 import { refreshHeroStats } from './HeroStats.js';
-import { clearBuffs } from './BuffSystem.js';
 import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
 import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
@@ -18,6 +17,9 @@ import { applyXp } from './ParagonSystem.js';
 import { onHeroHit } from './DungeonModifiers.js';
 import { updateSetTimers } from './SetEffects.js';
 import { defenseReduction, levelPenalty } from './DamageSystem.js';
+import { obeliskNear } from './ObeliskSystem.js';
+import { OBELISK } from '../data/variants.js';
+import { applyBuff, flushBuffs, clearBuffs } from './BuffSystem.js';
 import { formatNumber } from '../core/format.js';
 import { isInvulnerable, updateDodge, updateDodgeCharges, createDodgeState } from './DodgeSystem.js';
 
@@ -52,7 +54,8 @@ export function damageHero(game, raw, source = null, { dodgeable = true, label =
   const level = source?.def.level ?? (game.dungeon ? game.dungeon.level : hero.level);
   const reduction = defenseReduction(hero.stats.defense, level);
   const weaken = source?.weaken?.time > 0 ? 1 - source.weaken.pct : 1;
-  let dmg = Math.max(1, Math.round(raw * weaken * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
+  const empowered = source && !game.dungeon && obeliskNear(game, source) ? 1 + OBELISK.damageBonus : 1;
+  let dmg = Math.max(1, Math.round(raw * empowered * weaken * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
   if (dodgeable && isInvulnerable(game)) {
     if (game.dungeon) game.dungeon.metrics.avoided += dmg;
     return;
@@ -76,6 +79,11 @@ export function damageHero(game, raw, source = null, { dodgeable = true, label =
   reflectThorns(game, source, dmg);
   // Élite Vampirico: ogni colpo a segno lo cura
   if (source?.def.healPct && !source.dead && taken > 0) source.hp = Math.min(source.maxHp, source.hp + source.maxHp * source.def.healPct);
+  // Élite Gelo: ogni colpo a segno rallenta
+  if (source?.def.chill && taken > 0) {
+    applyBuff(game, 'chill', { duration: source.def.chill.duration, mods: { speedPct: source.def.chill.speed } });
+    flushBuffs(game);
+  }
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
   else onDamaged(game);
@@ -130,7 +138,7 @@ export function gainXp(game, amount) {
   addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8', 1.5, 'level');
   spawnFx(game, 'levelup', hero.x, hero.y);
   if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), barKey ? `Tasto ${barKey}` : 'Montala dal Libro Abilità', null, 3000);
-  checkQuestState(game);
+  refreshMilestones(game);
   saveGame(game);
   return gained;
 }

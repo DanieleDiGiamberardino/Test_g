@@ -6,9 +6,10 @@ import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
 import { drawDodgeFx, drawParry } from './render/DodgeFxRenderer.js';
-import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks } from './render/TelegraphRenderer.js';
+import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
+import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
-import { drawMob, drawEliteTag } from './render/MobRenderer.js';
+import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
@@ -16,6 +17,7 @@ import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
 import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js';
 import { renderMinimap } from './render/MinimapRenderer.js';
 import { renderTacticalMap } from './render/TacticalMapRenderer.js';
+import { sceneTheme, drawDifficultyMotes, drawDifficultyVignette } from './render/DifficultyScenery.js';
 
 // Durata del fermo immagine dopo una schivata perfetta: solo disegno, la simulazione prosegue
 const HITSTOP_MS = 45;
@@ -85,6 +87,10 @@ export class Renderer {
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     drawTelegraphs(ctx, game.mobs, game.blasts);
+    if (!game.dungeon) {
+      drawObeliskAuras(ctx, game.mobs, now);
+      drawPools(ctx, game.pools);
+    }
     if (game.dungeon) {
       drawHazards(ctx, game.dungeon.hazards);
       drawDungeonTelegraphs(ctx, game);
@@ -94,6 +100,7 @@ export class Renderer {
     drawDrops(ctx, game.drops, now);
     if (!game.dungeon) {
       drawPortals(ctx, game, now);
+      drawCamp(ctx, game, now);
       drawNpcs(ctx, game, now);
     }
     for (const m of game.mobs) {
@@ -107,8 +114,9 @@ export class Renderer {
       drawHero(ctx, game, now);
       drawParry(ctx, game.hero);
     }
+    const theme = sceneTheme(game);
     for (const n of game.nodes) {
-      if (visible(n, n.radius + 20)) drawNode(ctx, n, game.chapter.theme);
+      if (visible(n, n.radius + 20)) drawNode(ctx, n, theme);
     }
     drawProjectiles(ctx, game, now);
     if (game.dungeon) {
@@ -122,7 +130,11 @@ export class Renderer {
     drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings));
     ctx.restore();
 
-    if (!settings.reducedFx) drawAmbientWeather(ctx, this.weatherMotes, game.chapter.id, w, h, now);
+    if (!settings.reducedFx) {
+      drawAmbientWeather(ctx, this.weatherMotes, game.chapter.id, w, h, now);
+      drawDifficultyMotes(ctx, game, this.weatherMotes, w, h, now);
+    }
+    drawDifficultyVignette(ctx, game, w, h);
     drawVignette(ctx, w, h, game.hero.dead ? 1 : 0);
     renderMinimap(this, game, camX, camY, w, h);
     renderTacticalMap(this, game, now);

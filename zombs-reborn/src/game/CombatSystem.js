@@ -5,7 +5,6 @@ import { gainXp, healHero } from './HeroSystem.js';
 import { dropRelic, getRelicEffects } from './RelicSystem.js';
 import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
-import { onMobKilled } from './QuestSystem.js';
 import { applyBleed, applyStun } from './CombatEffects.js';
 import { rollHit, levelPenalty, defenseReduction } from './DamageSystem.js';
 import { targetModifiers, onHit, onKill } from './TalentEffects.js';
@@ -21,6 +20,12 @@ import { pushCurrency } from './LootFeedSystem.js';
 import { riderModifiers, afflict } from './skills/riders.js';
 import { addBlast } from './MobAttacks.js';
 import { withFragmentBonus } from './InventorySystem.js';
+import { destroyObelisk } from './ObeliskSystem.js';
+import { recordHit } from './DpsMeter.js';
+import { findDummy } from './DummySystem.js';
+import { isRanged } from './BasicAttack.js';
+import { isInVillage } from './WorldSystem.js';
+import { emitCombatEvent } from './CombatEvents.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -38,7 +43,9 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   const marked = m.mark > 0 || m.breach > 0 ? 1 + SET_TUNING.mark.bonus : 1;
   dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt * damageFactor(game, m)));
   const dealt = Math.min(dmg, m.hp);
-  m.hp -= dmg;
+  // Il Manichino misura e non perde vita
+  if (m.def.dummy) recordHit(game.meter, game.time, dmg, game.meterSource || 'other');
+  else m.hp -= dmg;
   m.hitFlash = 1;
   provokePack(game, m);
   addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${formatNumber(dmg)}!` : formatNumber(dmg), isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
@@ -66,6 +73,10 @@ function killMob(game, m, depth) {
   const { def } = m;
   const relic = getRelicEffects(game);
   m.dead = true;
+  if (def.obelisk) {
+    destroyObelisk(game, m);
+    return;
+  }
   game.kills += 1;
   addDecal(game, m.x, m.y, def.isBoss ? 30 : 12 + Math.random() * 5);
   spawnParticles(game, m.x, m.y, def.color, def.isBoss ? 32 : 10);
@@ -96,8 +107,8 @@ function killMob(game, m, depth) {
   if (!game.dungeon) {
     dropLoot(game, m);
     if (def.isBoss || def.elite) dropRelic(game, m);
-    onMobKilled(game, def.id);
   }
+  emitCombatEvent(game, 'kill', { mob: m });
 
   if (def.isBoss) {
     addShake(game, 16);
@@ -133,12 +144,18 @@ export function teslaChain(game, source, baseDmg, jumps) {
   }
 }
 
+// L'AFK ignora il Manichino. Accanto a lui le classi a distanza sparano dal villaggio, ma solo a lui
+function canStrike(game, m) {
+  if (m.def.dummy) return !game.auto.enabled;
+  return !(findDummy(game) && isRanged(game) && !game.dungeon && isInVillage(game, game.hero.x, game.hero.y));
+}
+
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
 export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null, stun = 0, echo = false, rider = null } = {}) {
-  if (m.dead) return;
+  if (m.dead || !canStrike(game, m)) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m, skillId);
-  const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
+  const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (m.def.elite ? stats.eliteDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
   const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
   const own = rider ? riderModifiers(game, m, rider) : { bonus: 0, situational: 1 };
   // Passo d'Ombra: il primo colpo dopo la parata è critico
@@ -153,7 +170,9 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   // Prima del danno: un colpo di grazia interrompe e riempie comunque la barra
   onHeroStrike(game, m, skillId);
   if (bleed) applyBleed(m, bleed);
+  game.meterSource = skillId || 'basic';
   const dealt = damageMob(game, m, dmg, { isCrit });
+  game.meterSource = null;
   if (mark) m.ash = ASH_MARK.duration;
   if (stun) applyStun(m, stun);
   const lifesteal = getLifesteal(game);

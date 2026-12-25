@@ -1,4 +1,7 @@
-import { castSkill, getSkills } from './SkillSystem.js';
+import { getSkills } from './SkillSystem.js';
+import { pushCommand } from './CommandQueue.js';
+import { dodgeDirection } from './DodgeSystem.js';
+import { closeSummary } from './DungeonSystem.js';
 import { toggleAuto, holdAuto } from './AutoPilot.js';
 import { saveGame } from './SaveSystem.js';
 import { orderAt } from './InteractionSystem.js';
@@ -21,7 +24,8 @@ function handleKey(game, e) {
   if (game.inMenu) return;
 
   if (k === 'escape') {
-    if (game.offlineSummary) game.closeOffline();
+    if (game.dungeonSummary) closeSummary(game);
+    else if (game.offlineSummary) game.closeOffline();
     else if (game.panel === 'role' && game.overlay) game.setOverlay(null);
     else if (game.panel === 'role' && game.batch) cancelSelection(game);
     else if (game.panel) game.setPanel(game.panel);
@@ -45,6 +49,11 @@ function handleKey(game, e) {
     holdAuto(game);
     return;
   }
+  if (k === ' ' || k === 'shift') {
+    e.preventDefault();
+    if (!e.repeat) pushCommand(game, 'dodge', dodgeDirection(game));
+    return;
+  }
   if (e.repeat) return;
   if (k === 'f') toggleAuto(game);
   else if (k === 'c') game.setPanel('role');
@@ -54,10 +63,12 @@ function handleKey(game, e) {
   else if (k === 'n') toggleMap(game, 'travel');
   else if (k === 'u') { game.sound.toggleMute(); game.emitHud(); }
   else {
-    const skill = getSkills(game).find((s) => s.key === k);
+    // Con Shift premuto il tasto numerico diventa un simbolo: vale il tasto fisico
+    const digit = /^Digit([1-4])$/.exec(e.code || '')?.[1];
+    const skill = getSkills(game).find((s) => s.key === k || s.key === digit);
     if (skill) {
       holdManualCast(game);
-      castSkill(game, skill.id);
+      pushCommand(game, 'cast', { skillId: skill.id });
     }
   }
 }
@@ -83,6 +94,8 @@ export function bindInputs(game, canvas) {
     if (e.button === 0) handleWorldClick(game, canvas, e);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // La schivata senza WASD va verso il cursore
+  window.addEventListener('pointermove', (e) => { game.aim = { x: e.clientX - canvas.width / 2, y: e.clientY - canvas.height / 2 }; });
   // Clic destro su una skill: Auto-Cast al posto del menu del browser
   document.getElementById('skill-bar')?.addEventListener('contextmenu', (e) => {
     const slot = e.target.closest('[data-slot]');

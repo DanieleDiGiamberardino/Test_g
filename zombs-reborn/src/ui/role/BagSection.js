@@ -1,7 +1,7 @@
-// Zaino: azioni, riepilogo Auto-Equip, barra di selezione e griglia
+// Zaino: azioni, barra di selezione e griglia
 import { INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES } from '../../data/config.js';
 import { isUpgrade, getSellableCommons, getSellValue } from '../../game/InventorySystem.js';
-import { planAutoEquip, canUndoAutoEquip } from '../../game/AutoEquipSystem.js';
+import { planAutoEquip } from '../../game/AutoEquipSystem.js';
 import { getSelection, previewBatch } from '../../game/BatchInventorySystem.js';
 import { slotButton } from './shared.js';
 import { formatNumber } from '../../core/format.js';
@@ -17,23 +17,11 @@ const toggle = (action, on, label, title) => `
   <button class="check-btn ${on ? 'on' : ''}" data-action="${action}" aria-pressed="${on}" title="${title}">${on ? '☑' : '☐'} ${label}</button>`;
 
 function toolsHtml(game) {
-  const upgrades = planAutoEquip(game, { preserveSets: game.autoEquipKeepSets }).changes.length;
+  const upgrades = planAutoEquip(game).changes.length;
   return `
     <div class="bag-tools">
       <button class="game-btn btn-green" data-action="autoequip" ${upgrades ? '' : 'disabled title="Nessun miglioramento nello zaino"'}>Auto-Equip</button>
-      ${toggle('aesets', game.autoEquipKeepSets, 'Mantieni Set', 'Non rompe i bonus Set attivi (2/4 e 4/4)')}
       <button class="game-btn bag-select" data-action="bstart" ${game.batch || !game.inventory.length ? 'disabled' : ''}>Seleziona Inferiori</button>
-    </div>`;
-}
-
-function undoHtml(game) {
-  if (!canUndoAutoEquip(game)) return '';
-  const { changes, cpBefore, cpAfter } = game.lastAutoEquipUndo;
-  const diff = cpAfter - cpBefore;
-  return `
-    <div class="ae-banner">
-      <span>Auto-Equip: <b>${changes.length} slot</b> · CP ${formatNumber(cpBefore)} → <b>${formatNumber(cpAfter)}</b> <em>(+${formatNumber(diff)})</em></span>
-      <button class="game-btn" data-action="aeundo">Annulla</button>
     </div>`;
 }
 
@@ -76,7 +64,6 @@ export function bagHtml(game) {
       </div>
     </div>
     ${toolsHtml(game)}
-    ${undoHtml(game)}
     ${batchHtml(game, uids)}
     <div class="inv-grid ${game.batch ? 'selecting' : ''}">${grid}</div>`;
 }

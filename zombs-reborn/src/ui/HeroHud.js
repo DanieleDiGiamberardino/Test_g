@@ -1,6 +1,7 @@
 import { $, setHtml, setText, show, pct } from './dom.js';
 import { UI_SVGS } from './icons.js';
-import { PARAGON_UNLOCK_LEVEL } from '../data/config.js';
+import { PARAGON_UNLOCK_LEVEL, STAGGER } from '../data/config.js';
+import { getCapacity } from '../game/StaggerSystem.js';
 import { getXpProgress } from '../game/ParagonSystem.js';
 import { formatNumber } from '../core/format.js';
 
@@ -24,7 +25,23 @@ export function renderHeroHud(game) {
     setText($('boss-hp-text'), `${formatNumber(Math.max(0, Math.ceil(boss.hp)))} / ${formatNumber(boss.maxHp)}`);
     $('boss-hp-fill').style.width = pct(boss.hp, boss.maxHp);
   }
+  renderStagger(game, boss);
 
   show($('death-note'), hero.dead);
   if (hero.dead) setText($('death-note'), `Rinasci tra ${Math.max(1, Math.ceil(hero.respawnTimer))}…`);
+}
+
+// Barra Stagger: piena spezza il Boss; il testo avvisa del lancio da interrompere
+function renderStagger(game, boss) {
+  const stagger = boss && game.dungeon ? boss.stagger : null;
+  show($('boss-stagger'), Boolean(stagger));
+  if (!stagger) return;
+  const broken = boss.broken > 0;
+  const casting = Boolean(boss.cast?.interruptible);
+  const el = $('boss-stagger');
+  el.classList.toggle('broken', broken);
+  el.classList.toggle('casting', casting);
+  $('boss-stagger-fill').style.width = broken ? pct(boss.broken, STAGGER.window) : pct(stagger.value, getCapacity(game, boss));
+  setText($('boss-stagger-text'), broken ? `VULNERABILE +${STAGGER.damageBonus * 100}%`
+    : casting ? `⚡ INTERROMPI: ${boss.cast.name}` : 'Stagger');
 }

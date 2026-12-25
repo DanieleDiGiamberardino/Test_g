@@ -64,7 +64,7 @@ test('dungeon: la Cripta usa nemici di Lv. 30 sulla curva ×1,12', () => {
   const { crypt } = config.EXPEDITION_BY_ID;
   const boss = scaleEnemy(config.MYTHIC_BOSS, crypt);
   assert.equal(boss.level, 30);
-  assert.equal(boss.hp, Math.round(config.DUNGEON_ENEMIES.mythic_boss.hp * 1.12 ** 29));
+  assert.equal(boss.hp, Math.round(config.DUNGEON_ENEMIES.mythic_boss.hp * 1.12 ** 29 * crypt.bossHpMult));
 });
 
 // Run completa in AFK. L'eroe sotto il 25 entra per forzatura: qui si prova il contenuto, non il cancello
@@ -79,13 +79,14 @@ function dungeonRun({ level, rarity, enhance, modifier, seed }) {
   refill(game);
   game.dungeon.modifiers = [modifier];
   toggleAuto(game, true);
-  run(game, 100, () => !game.dungeon);
+  run(game, config.EXPEDITION_BY_ID.crypt.duration, () => !game.dungeon);
   return Boolean(game.dungeonClears.crypt);
 }
 
 test('Lv. 30 equipaggiato batte la Cripta, Lv. 15 no', () => {
   for (const modifier of Object.keys(config.DUNGEON_MODIFIERS)) {
-    const strong = { level: 30, rarity: 'epic', enhance: 8, modifier, seed: 11 };
+    // Leggendario +15: ben sopra la fascia AFK sicura, anche con un modificatore che la Cripta non ha
+    const strong = { level: 30, rarity: 'legendary', enhance: 15, modifier, seed: 11 };
     assert.ok(dungeonRun(strong), `Lv.30 ${modifier}`);
     assert.equal(dungeonRun({ ...strong, level: 15 }), false, `Lv.15 ${modifier}`);
   }

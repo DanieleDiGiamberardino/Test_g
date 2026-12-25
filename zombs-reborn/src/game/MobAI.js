@@ -3,6 +3,7 @@ import { steerToward, isInVillage } from './WorldSystem.js';
 import { damageHero } from './HeroSystem.js';
 import { updateAttacks } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
+import { updateDungeonMob, onMobStunned } from './MinionSystem.js';
 
 const LEASH = 520;
 
@@ -45,8 +46,10 @@ export function updateMobs(game, dt) {
     if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt * 6);
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt * 4.5);
     if (m.attackCooldown > 0) m.attackCooldown -= dt;
+    if (m.broken > 0) m.broken -= dt;
     if (m.stun > 0) {
       m.stun -= dt;
+      if (game.dungeon) onMobStunned(game, m);
       keepOutOfVillage(game, m);
       continue;
     }
@@ -60,6 +63,7 @@ export function updateMobs(game, dt) {
 
     if (m.state !== 'chase') m.telegraph = null;
     if (m.state === 'chase') {
+      if (game.dungeon && updateDungeonMob(game, m, dist, dt)) continue;
       if (updateAttacks(game, m, dist, dt)) continue;
       const reach = m.radius + hero.radius + 6;
       // Chi attacca da lontano si ferma alla sua distanza

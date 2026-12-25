@@ -14,6 +14,7 @@ import { updateBlasts } from './MobAttacks.js';
 import { canOpenStash } from './StashSystem.js';
 import { updateSpawns } from './SpawnSystem.js';
 import { updateDrops } from './LootSystem.js';
+import { updateLootFeed } from './LootFeedSystem.js';
 import { updateEffects } from './Effects.js';
 import { updateOrder } from './InteractionSystem.js';
 import { updateStatusEffects } from './CombatEffects.js';
@@ -21,6 +22,7 @@ import { updateProjectiles, updateAreas } from './ProjectileSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 import { checkQuestState } from './QuestSystem.js';
 import { updateDungeon, updateRerun, abandonDungeon } from './DungeonSystem.js';
+import { processCommands, clearCommands } from './CommandQueue.js';
 
 // Orchestratore della simulazione: nessun accesso a DOM o canvas
 export class Game {
@@ -134,6 +136,7 @@ export class Game {
     if (this.paused) {
       this.panel = null;
       this.keys = {};
+      clearCommands(this);
     }
     this.emitHud();
   }
@@ -165,15 +168,17 @@ export class Game {
     this.lastBanner = { seq: ++this.bannerSeq, kind, eyebrow, title, sub, accent, duration };
   }
 
-  pushToast(title, sub = '') {
-    this.toasts = [...this.toasts.slice(-4), { seq: ++this.toastSeq, title, sub }];
+  pushToast(title, sub = '', ms = undefined) {
+    this.toasts = [...this.toasts.slice(-4), { seq: ++this.toastSeq, title, sub, ms }];
   }
 
   update(dt) {
     if (this.isBlocked()) return;
+    this.tick += 1;
     this.time += dt;
 
     this.mobGrid.rebuild(this.mobs);
+    processCommands(this);
     updateOrder(this);
     updateAutoPilot(this, dt);
     updateManualAutoCast(this, dt);
@@ -191,6 +196,7 @@ export class Game {
       updateRerun(this, dt);
     }
     updateEffects(this, dt);
+    updateLootFeed(this, dt);
     // Il Baule si richiude uscendo dall'area sicura
     if (this.panel === 'stash' && !canOpenStash(this)) this.panel = null;
 

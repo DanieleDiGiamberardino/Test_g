@@ -1,6 +1,7 @@
 import { DUNGEON_MODIFIERS } from '../data/config.js';
 import { damageHero } from './HeroSystem.js';
 import { addRing, addShake } from './Effects.js';
+import { checkPerfectDodge } from './DodgeSystem.js';
 
 const has = (game, id) => Boolean(game.dungeon?.modifiers.includes(id));
 
@@ -27,7 +28,9 @@ function updateHazards(game, dt) {
     addRing(game, h.x, h.y, h.radius, '#fb923c', 0.35);
     addShake(game, 8);
     game.sound.playExplosion();
-    if (Math.hypot(game.hero.x - h.x, game.hero.y - h.y) <= h.radius + game.hero.radius) damageHero(game, h.damage);
+    const contains = (p) => Math.hypot(p.x - h.x, p.y - h.y) <= h.radius + game.hero.radius;
+    checkPerfectDodge(game, h, contains);
+    if (contains(game.hero)) damageHero(game, h.damage, null, { label: 'Esplosione' });
   }
 }
 
@@ -38,7 +41,7 @@ function updatePoison(game, dt) {
   poison.tick -= dt;
   if (poison.tick <= 0) {
     poison.tick += DUNGEON_MODIFIERS.poison.tick;
-    damageHero(game, poison.damage);
+    damageHero(game, poison.damage, null, { dodgeable: false, label: 'Veleno' });
   }
   if (poison.time <= 0) game.dungeon.poison = null;
 }

@@ -178,7 +178,7 @@ test('Dungeon: vittoria, premi e mondo ripristinato', () => {
   assert.notEqual(game.mobs, world.mobs);
   assert.equal(game.nodes.length, 0);
   toggleAuto(game, true);
-  run(game, 95, () => !game.dungeon);
+  run(game, crypt.duration, () => !game.dungeon);
   assert.equal(game.dungeon, null);
   assert.deepEqual(game.dungeonClears, { crypt: 1 });
   assert.equal(game.mobs, world.mobs);

@@ -12,12 +12,27 @@ import { initSpawns } from './SpawnSystem.js';
 import { clearEffects } from './Effects.js';
 import { createBuffState } from './BuffSystem.js';
 import { createTalentState } from './TalentRules.js';
+import { createDodgeState } from './DodgeSystem.js';
+import { createLootFeed } from './LootFeedSystem.js';
 
 export function initState(game, seed = null, classId = 'warrior') {
   const cls = getClass(classId);
   game.heroName = cls.name;
   game.worldSeed = seed ?? RNG.createSeed();
   game.time = 0;
+  game.tick = 0;
+  game.accumulator = 0;
+  game.commands = [];
+  game.skillSource = {};
+  game.dungeonAttempts = 0;
+  game.hitstopSeq = 0;
+  game.dodgeState = createDodgeState();
+  game.lastManualInput = -Infinity;
+  game.aim = null;
+  game.lastHit = null;
+  game.lootFeed = createLootFeed();
+  game.dungeonSummary = null;
+  game.summarySeq = 0;
   game.kills = 0;
   game.bossKills = 0;
   game.gold = 0;
@@ -55,8 +70,6 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.skillAutoCast = [false, false, false, false];
   createBuffState(game);
   game.manualCastHold = 0;
-  game.autoEquipKeepSets = true;
-  game.lastAutoEquipUndo = null;
   game.batch = null;
   game.lastBanner = null;
   game.panel = null;

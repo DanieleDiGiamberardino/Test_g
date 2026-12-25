@@ -7,6 +7,7 @@ import {
 } from './helpers3b.js';
 
 const { gainXp } = await import('../src/game/HeroSystem.js');
+const { playDungeon } = await import('./helpers-tappa3.js');
 const { isUnlocked, toggleRepeat, abandonDungeon } = await import('../src/game/DungeonSystem.js');
 const { salvageItem } = await import('../src/game/InventorySystem.js');
 const { affixPool } = await import('../src/game/AffixSystem.js');
@@ -301,7 +302,7 @@ test('migrazione Step 6: backup una sola volta, tier → spedizioni, XP al 30 �
   assert.equal(store.get('idle_rpg_save_v1_pre6'), backup);
 });
 
-// Bilanciamento: gear Epico +8 adeguato vince in AFK, eroe e gear 10 livelli sotto no
+// Bilanciamento: al 115% della Potenza consigliata l'AFK vince, eroe e gear 10 livelli sotto no
 function attempt(e, level) {
   seedRandom(11);
   const game = newGame(level);
@@ -319,7 +320,7 @@ function attempt(e, level) {
 
 test('ogni spedizione è vincibile a livello e proibitiva 10 livelli sotto', () => {
   for (const e of EXPEDITIONS) {
-    assert.ok(attempt(e, e.level), `${e.id} a livello`);
+    assert.ok(playDungeon(e, 1.15, 11, 'afk').won, `${e.id} al 115%`);
     assert.equal(attempt(e, Math.max(20, e.level - 10)), false, `${e.id} sotto livello`);
   }
 });

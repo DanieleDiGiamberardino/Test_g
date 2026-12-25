@@ -47,7 +47,10 @@ export function orderAt(game, x, y) {
   const order = findTarget(game, x, y);
   if (!order) return false;
   holdAuto(game);
+  game.lastManualInput = game.time;
   const hero = game.hero;
+  // Un attacco ordinato chiude la schivata, i-frame compresi
+  if (order.kind === 'attack') hero.dodge = null;
   hero.order = order;
   hero.attackTarget = order.kind === 'attack' ? order.target : null;
   hero.moveTarget = null;

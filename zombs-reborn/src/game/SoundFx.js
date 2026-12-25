@@ -148,6 +148,19 @@ export const SoundFx = {
     this.tone({ type: 'sine', freq: 190, endFreq: 340, dur: 0.12, vol: 0.09 });
   },
 
+  playDodge() {
+    if (!this.canPlay('dodge', 90)) return;
+    this.noise({ dur: 0.14, vol: 0.14, attack: 0.01, filterType: 'bandpass', freq: 900, endFreq: 320 });
+  },
+
+  // Schivata perfetta: due rintocchi acuti
+  playPerfectDodge() {
+    if (!this.canPlay('perfect', 300)) return;
+    this.tone({ type: 'sine', freq: 1318.5, dur: 0.22, vol: 0.18, attack: 0.004 });
+    this.tone({ type: 'sine', freq: 1975.5, dur: 0.34, vol: 0.14, attack: 0.006, delay: 0.06 });
+    this.noise({ dur: 0.2, vol: 0.08, filterType: 'highpass', freq: 3200 });
+  },
+
   playShockwave() {
     if (!this.canPlay('shock', 180)) return;
     this.tone({ type: 'sine', freq: 120, endFreq: 26, dur: 0.44, vol: 0.38, attack: 0.008 });

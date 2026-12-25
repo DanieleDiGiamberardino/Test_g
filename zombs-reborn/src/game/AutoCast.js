@@ -30,7 +30,7 @@ function warriorCast(game, target, d) {
 export function autoCast(game) {
   const hero = game.hero;
   const target = hero.attackTarget;
-  if (!target) return;
+  if (!target || hero.dodge) return;
   const d = Math.hypot(target.x - hero.x, target.y - hero.y);
   if (hero.classId === 'warrior') {
     warriorCast(game, target, d);

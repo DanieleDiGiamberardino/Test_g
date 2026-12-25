@@ -1,12 +1,11 @@
 import {
-  DUNGEON_BOSSES, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
-  RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID, getClass } from '../../data/config.js';
+  DUNGEON_BOSSES, TELEGRAPHS, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
+  RARITIES, CP_BANDS, MASTERY, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID, getClass } from '../../data/config.js';
 import { drawMob } from '../../game/render/MobRenderer.js';
 import { itemIcon, crestIcon } from '../icons.js';
 import { STAT_LABELS, formatStat, percent } from '../role/shared.js';
 import { formatNumber } from '../../core/format.js';
 
-const ATTACK_NAMES = { slam: 'Schianto ad area', cone: 'Soffio a cono', cast: 'Cerchio sotto i tuoi piedi' };
 const slotName = (id) => ITEM_SLOTS.find((s) => s.id === id).name;
 
 // Forbice delle stat base di un pezzo di quel livello (stessa formula di createItem)
@@ -58,6 +57,21 @@ function lootHtml(game, e, piece) {
     </section>`;
 }
 
+// Tre fasce di Potenza: quelle già raggiunte sono accese
+function cpHtml(game, e) {
+  const { cp } = game.hero.stats;
+  const rows = CP_BANDS.map((b) => {
+    const need = Math.round(e.recommendedCp * b.ratio);
+    return `<li class="${cp >= need ? 'reached' : ''}"><b>${b.name}</b><span>CP ${formatNumber(need)} (${Math.round(b.ratio * 100)}%)</span><small>${b.desc}</small></li>`;
+  }).join('');
+  return `
+    <section class="cp-bands">
+      <h3>POTENZA CONSIGLIATA ${formatNumber(e.recommendedCp)} • la tua ${formatNumber(cp)}</h3>
+      <ul>${rows}</ul>
+      <p class="hint">Maestria Attiva (+${MASTERY.bonus * 100}% Oro e ◆, un oggetto in più): ${Math.round(MASTERY.ratio * 100)}% giocato a mano, ${MASTERY.perfectDodges} schivate perfette, ${MASTERY.interrupts} interruzione.</p>
+    </section>`;
+}
+
 function partyHtml(game) {
   const empty = Array.from({ length: PARTY.maxSize - 1 }, () => `
     <div class="party-slot"><span>Slot libero</span><span title="Co-op online in arrivo"><button class="game-btn" disabled>Invita</button></span></div>`).join('');
@@ -70,7 +84,7 @@ function partyHtml(game) {
 
 export function detailHtml(game, e, { piece, state }) {
   const boss = DUNGEON_BOSSES[e.id];
-  const attacks = Object.keys(ATTACK_NAMES).filter((k) => boss[k]).map((k) => ATTACK_NAMES[k]).join(' • ');
+  const attacks = [...new Set(boss.moves)].map((k) => `${TELEGRAPHS[k].name}${TELEGRAPHS[k].interruptible ? ' (interrompibile)' : ''}`).join(' • ');
   const mods = e.modifiers.map((id) => `<li><b>${DUNGEON_MODIFIERS[id].name}</b><span>${DUNGEON_MODIFIERS[id].desc}</span></li>`).join('');
   const danger = game.hero.level < e.level ? `<b class="danger-badge">PERICOLO — Lv. consigliato ${e.level}</b>` : '';
   const enter = game.dungeon
@@ -87,6 +101,7 @@ export function detailHtml(game, e, { piece, state }) {
         <canvas class="boss-preview" width="120" height="110"></canvas>
         <div><strong>${boss.name}</strong><span>${attacks}</span><ul class="modifier-list">${mods}</ul></div>
       </div>
+      ${cpHtml(game, e)}
       ${e.mode === 'team' ? partyHtml(game) : ''}
       ${lootHtml(game, e, piece)}
     </div>

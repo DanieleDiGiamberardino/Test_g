@@ -17,6 +17,7 @@ import { onHeroHit } from './DungeonModifiers.js';
 import { updateSetTimers } from './SetEffects.js';
 import { defenseReduction, levelPenalty } from './DamageSystem.js';
 import { formatNumber } from '../core/format.js';
+import { isInvulnerable, updateDodge, updateDodgeCharges, createDodgeState } from './DodgeSystem.js';
 
 const KITE_SPEED = 0.7;
 
@@ -24,7 +25,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
-  dash: null, spin: null, shield: 0, shieldTime: 0,
+  dash: null, dodge: null, spin: null, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
   hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null,
 });
@@ -41,13 +42,20 @@ export function healHero(game, amount, { show = true } = {}) {
   if (show) game.healPool = (game.healPool || 0) + hero.hp - before;
 }
 
-export function damageHero(game, raw, source = null) {
+// `dodgeable: false` per i danni nel tempo, che gli i-frame non fermano
+export function damageHero(game, raw, source = null, { dodgeable = true, label = null, heavy = false } = {}) {
   const hero = game.hero;
   if (hero.dead) return;
   // Veleno ed esplosioni non hanno una fonte: nel dungeon contano al suo livello
   const level = source?.def.level ?? (game.dungeon ? game.dungeon.level : hero.level);
   const reduction = defenseReduction(hero.stats.defense, level);
   const dmg = Math.max(1, Math.round(raw * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
+  if (dodgeable && isInvulnerable(game)) {
+    if (game.dungeon) game.dungeon.metrics.avoided += dmg;
+    return;
+  }
+  game.lastHit = { label: label || source?.def.name || 'Effetto', damage: dmg };
+  if (game.dungeon) game.dungeon.metrics[heavy ? 'heavy' : 'chip'] += dmg;
   const shielded = hero.shield > 0;
   const taken = absorbWithShield(game, dmg);
   if (shielded) {
@@ -75,6 +83,7 @@ function killHero(game) {
   hero.moveTarget = null;
   hero.attackTarget = null;
   Object.assign(hero, freshCombatState());
+  game.dodgeState = createDodgeState();
   clearBuffs(game);
   refreshHeroStats(game);
   clearOrder(game);
@@ -169,6 +178,7 @@ function moveHero(game, dt) {
   if (game.keys.d || game.keys.arrowright) mx += 1;
 
   if (mx || my) {
+    game.lastManualInput = game.time;
     clearOrder(game);
     hero.moveTarget = null;
     hero.attackTarget = null;
@@ -214,6 +224,12 @@ export function updateHero(game, dt) {
     return;
   }
   updateTimers(game, dt);
+  updateDodgeCharges(game, dt);
+  // Durante la schivata niente passi né attacco base
+  if (hero.dodge) {
+    updateDodge(game, dt);
+    return;
+  }
   if (hero.dash) {
     updateDash(game, dt);
     return;

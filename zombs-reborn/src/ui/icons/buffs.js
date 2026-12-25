@@ -9,7 +9,7 @@ const MOTIFS = {
   thunder_avatar: 'bolt', windrunner: 'wind', deluge: 'quiver', divine_sentence: 'hammer', light_aegis: 'cross', sanctuary: 'sun',
   frenzy: 'claw', ferocity: 'drop', last_stand: 'hands', retaliation: 'sword', momentum: 'wind', combustion: 'burst',
   frost_ward: 'snow', static_charge: 'bolt', focus: 'target', perfect_aim: 'arrow', dodge: 'shield', tailwind: 'wings',
-  agility: 'boot', barrage: 'arrow', zeal: 'sun', penance: 'burst', grace: 'leaf', fervor: 'fire',
+  perfect_reflex: 'wind', corrosion: 'drop', agility: 'boot', barrage: 'arrow', zeal: 'sun', penance: 'burst', grace: 'leaf', fervor: 'fire',
 };
 
 export const buffIcon = (buff) => (buff.iconKey.startsWith('skill:') ? skillIcon(buff.iconKey.slice(6)) : talentIcon(MOTIFS[buff.id], buff.color));

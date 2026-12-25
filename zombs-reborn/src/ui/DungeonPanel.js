@@ -75,7 +75,7 @@ export function renderDungeonPanel(game) {
     .filter((i) => i?.setId).map((i) => `${i.setId}:${i.slot}:${i.level}`).join();
   const sig = JSON.stringify([
     mode, selected, piece, game.hero.level, game.dungeonClears, game.dungeonRepeat,
-    Boolean(game.dungeon), canEnterDungeon(game, selected), owned,
+    Boolean(game.dungeon), canEnterDungeon(game, selected), owned, game.hero.stats.cp,
   ]);
   // Il ridisegno non deve riportare le colonne in cima
   const scrolls = ['.dlist', '.ddetail-body'].map((s) => [s, el.querySelector(s)?.scrollTop || 0]);

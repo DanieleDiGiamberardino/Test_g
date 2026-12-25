@@ -13,7 +13,6 @@ import { starTabHtml } from './role/StarTab.js';
 import { getStarPoints } from '../game/ParagonSystem.js';
 import { drawHeroPreview } from './HeroPreview.js';
 import { canOpenStash } from '../game/StashSystem.js';
-import { canUndoAutoEquip } from '../game/AutoEquipSystem.js';
 import { getSelection } from '../game/BatchInventorySystem.js';
 import { formatNumber } from '../core/format.js';
 
@@ -49,7 +48,6 @@ function signature(game) {
     activeTab, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
     game.skillVariants, game.skillRanks, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
-    game.autoEquipKeepSets, canUndoAutoEquip(game) && game.lastAutoEquipUndo,
     game.batch && [getSelection(game), game.batch.protectSpecial, game.batch.confirm],
     // La barra Paragon cambia a ogni uccisione: ridisegna solo dove si vede
     activeTab === 'stars' && Math.floor(game.paragon.xp),

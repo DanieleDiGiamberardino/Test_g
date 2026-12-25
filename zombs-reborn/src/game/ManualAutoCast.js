@@ -73,6 +73,7 @@ export function holdManualCast(game) {
 }
 
 export function updateManualAutoCast(game, dt) {
+  if (game.hero.dodge) return;
   if (game.manualCastHold > 0) game.manualCastHold -= dt;
   if (game.auto.enabled || !game.skillAutoCast.some(Boolean)) return;
   const { hero } = game;

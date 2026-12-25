@@ -8,6 +8,7 @@ import { rollAffixes } from './AffixSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
 import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
 import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
+import { pushItem, pushCurrency } from './LootFeedSystem.js';
 
 const MAGNET_RANGE = 120;
 const PICKUP_RANGE = 24;
@@ -120,13 +121,17 @@ function collect(game, drop) {
     onQuestItem(game, drop.id);
   } else if (drop.item.slot === 'relic') {
     addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color, 1.8);
+    pushItem(game, drop.item);
     addItem(game, drop.item);
   } else if (shouldAutoSalvage(game, drop.item)) {
     const fragments = getSalvageValue(game, drop.item);
     game.fragments += fragments;
+    pushItem(game, drop.item, { salvaged: true });
+    pushCurrency(game, 'fragments', fragments);
     addFloatingText(game, hero.x, hero.y - 34, `Smontato +${formatNumber(fragments)}◆`, '#c084fc');
   } else {
     addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color);
+    pushItem(game, drop.item);
     addItem(game, drop.item);
   }
   spawnParticles(game, drop.x, drop.y, drop.color, 8);

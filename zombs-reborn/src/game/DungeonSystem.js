@@ -1,17 +1,21 @@
-import { rollRelicDrop } from './RelicSystem.js';
 import {
-  DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_REWARDS, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
-  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, RARITIES, INVENTORY_SIZE,
+  DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
+  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, WAVE_ARCHETYPES, INVENTORY_SIZE,
 } from '../data/config.js';
 import { formatNumber } from '../core/format.js';
+import { RNG } from '../core/RNG.js';
+import { clearCommands } from './CommandQueue.js';
+import { createDodgeState } from './DodgeSystem.js';
+import { createRunMetrics, updateRunMetrics } from './RunMetrics.js';
+import { grantRewards, victorySummary, defeatSummary } from './DungeonRewards.js';
 import { getZone } from './ZoneSystem.js';
-import { createMob } from './SpawnSystem.js';
-import { createItem, dropItem, pickSetSlot, isJackpot } from './LootSystem.js';
-import { addItem, withFragmentBonus, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
-import { gainXp, refreshHeroStats, freshCombatState } from './HeroSystem.js';
+import { spawnDungeonMob, archetypeDef } from './MinionSystem.js';
+import { updateTelegraphs } from './TelegraphSystem.js';
+import { updateDebuffs } from './BossDirector.js';
+import { isJackpot } from './LootSystem.js';
+import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
 import { updateModifiers } from './DungeonModifiers.js';
-import { getXpForLevel } from '../data/hero.js';
 import { clearEffects, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 import { swapPop } from './gameUtils.js';
@@ -37,7 +41,7 @@ export function scaleEnemy(base, expedition, partySize = 1) {
   return {
     ...base,
     level,
-    hp: Math.round(hp * power * expedition.hpMult * (1 + PARTY.hpPerMember * extra)),
+    hp: Math.round(hp * power * expedition.hpMult * (base.isBoss ? expedition.bossHpMult : expedition.mobHpMult) * (1 + PARTY.hpPerMember * extra)),
     damage: Math.round(damage * power * expedition.dmgMult * (1 + PARTY.dmgPerMember * extra)),
     defense: Math.round((base.defense || 0) * (1 + DUNGEON_DEFENSE_PER_LEVEL * (level - 1))),
     xp: Math.round(base.xp * ENEMY_XP_GROWTH ** (level - 1) * DUNGEON.killXpFactor),
@@ -46,16 +50,10 @@ export function scaleEnemy(base, expedition, partySize = 1) {
   };
 }
 
-function spawn(game, base, at, spread) {
+const spawn = (game, base, at, spread) => {
   const { id, partySize } = game.dungeon;
-  const pack = { x: at.x, y: at.y, alive: 0 };
-  const x = at.x + (Math.random() - 0.5) * spread;
-  const y = at.y + (Math.random() - 0.5) * spread;
-  const mob = createMob(scaleEnemy(base, EXPEDITION_BY_ID[id], partySize), pack, x, y);
-  mob.state = 'chase';
-  game.mobs.push(mob);
-  spawnParticles(game, x, y, EXPEDITION_BY_ID[id].theme.accent, 6);
-}
+  spawnDungeonMob(game, scaleEnemy(base, EXPEDITION_BY_ID[id], partySize), at, spread);
+};
 
 function spawnNext(game) {
   const d = game.dungeon;
@@ -65,6 +63,7 @@ function spawnNext(game) {
     for (const [type, count] of waves[d.wave]) {
       for (let i = 0; i < count; i++) spawn(game, ENEMY_TYPES[type], at, 170);
     }
+    for (const key of WAVE_ARCHETYPES[d.wave] || []) spawnDungeonMob(game, archetypeDef(game, key), at, 170, () => d.rng.next());
     d.wave += 1;
   } else {
     d.boss = true;
@@ -84,6 +83,7 @@ function resetHero(game, at) {
     order: null, moveTarget: null, attackTarget: null, combatTimer: 0, ...freshCombatState(),
   });
   clearBuffs(game);
+  game.dodgeState = createDodgeState();
   for (const id of Object.keys(game.skillCd)) game.skillCd[id] = 0;
   refreshHeroStats(game);
   hero.hp = hero.stats.maxHp;
@@ -98,6 +98,8 @@ function resetHero(game, at) {
 export function enterDungeon(game, id, { partySize = 1 } = {}) {
   if (!canEnterDungeon(game, id)) return false;
   game.rerun = null;
+  game.dungeonSummary = null;
+  game.lastHit = null;
   saveGame(game);
   const { level, duration, modifiers } = EXPEDITION_BY_ID[id];
   const { mobs, packs, nodes, drops, hero } = game;
@@ -106,10 +108,17 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
     level,
     partySize: Math.max(1, Math.min(PARTY.maxSize, Math.floor(partySize) || 1)),
     time: duration,
+    // Flusso a parte per gli schemi nuovi: Math.random resta com'era
+    rng: new RNG(game.worldSeed).fork(`dungeon:${id}:${game.dungeonAttempts++}`),
     wave: 0,
     boss: false,
     modifiers: [...modifiers],
     hazards: [],
+    telegraphs: [],
+    pools: [],
+    shots: [],
+    corrosionTick: 1,
+    metrics: createRunMetrics(),
     poison: null,
     world: { mobs, packs, nodes, drops, x: hero.x, y: hero.y },
   };
@@ -119,6 +128,7 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
   game.drops = [];
   game.nodeGrid.rebuild(game.nodes);
   clearEffects(game);
+  clearCommands(game);
   resetHero(game, DUNGEON.entry);
   game.panel = null;
   spawnNext(game);
@@ -137,9 +147,17 @@ function leaveDungeon(game) {
   resetHero(game, getZone(game).village);
 }
 
-function fail(game, reason) {
-  const { name } = EXPEDITION_BY_ID[game.dungeon.id];
+function fail(game, reason, { summary = true } = {}) {
+  const { id, metrics } = game.dungeon;
+  const { name } = EXPEDITION_BY_ID[id];
+  const wasAfk = game.auto.enabled && game.auto.hold <= 0;
+  // Caduto in AFK: il Ripeti si ferma, senza perdite
+  if (game.hero.dead && wasAfk) {
+    game.dungeonRepeat = false;
+    game.rerun = null;
+  }
   leaveDungeon(game);
+  if (summary) defeatSummary(game, id, metrics, { reason, wasAfk });
   game.pushBanner('boss', `${name.toUpperCase()}: FALLITO`, reason, 'Nessuna perdita', null, 3000);
   saveGame(game);
   game.emitHud();
@@ -147,33 +165,7 @@ function fail(game, reason) {
 
 export function abandonDungeon(game) {
   game.rerun = null;
-  if (game.dungeon) fail(game, 'ABBANDONATO');
-}
-
-function rollRewardRarity(level, dropRate) {
-  const entries = Object.entries(DUNGEON_REWARDS.weights(level))
-    .map(([id, w]) => [id, id === 'rare' ? w : w * (1 + dropRate)]);
-  let roll = Math.random() * entries.reduce((s, [, w]) => s + w, 0);
-  for (const [id, w] of entries) {
-    roll -= w;
-    if (roll <= 0) return id;
-  }
-  return entries[0][0];
-}
-
-function rewardItems(game, { level, setId, setChance }) {
-  const { dropRate } = game.hero.stats;
-  const items = [];
-  for (let i = 0; i < DUNGEON_REWARDS.items; i++) {
-    const data = Math.random() < setChance * (1 + dropRate)
-      ? { slot: pickSetSlot(game, setId, level), setId }
-      : { rarity: rollRewardRarity(level, dropRate) };
-    items.push(createItem(game, { ...data, level, fromDungeon: true }));
-    if (shouldAutoSalvage(game, items[i])) game.fragments += getSalvageValue(game, items[i]);
-    // Il pezzo appena ottenuto non deve uscire di nuovo nello stesso bottino
-    else if (!addItem(game, items[i])) dropItem(game, game.hero, items[i]);
-  }
-  return items;
+  if (game.dungeon) fail(game, 'ABBANDONATO', { summary: false });
 }
 
 // Con lo zaino pieno il Ripeti si ferma, per non perdere bottino: la spunta resta
@@ -184,30 +176,40 @@ function pauseIfFull(game) {
 }
 
 function win(game) {
-  const { id, partySize } = game.dungeon;
+  const { id, partySize, metrics } = game.dungeon;
   const expedition = EXPEDITION_BY_ID[id];
   leaveDungeon(game);
   const first = !isCleared(game, id);
   game.dungeonClears[id] = (game.dungeonClears[id] || 0) + 1;
-  const { goldPct, afkGoldPct } = game.hero.stats;
-  const gold = Math.round(expedition.gold * (1 + goldPct + (game.auto.enabled ? afkGoldPct : 0)));
-  const fragments = withFragmentBonus(game, expedition.fragments);
-  game.gold += gold;
-  game.fragments += fragments;
-  // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
-  const items = rewardItems(game, expedition);
-  const relic = rollRelicDrop(game, 'dungeon');
-  if (relic && !addItem(game, relic)) dropItem(game, game.hero, relic);
+  const rewards = grantRewards(game, expedition, metrics);
+  victorySummary(game, id, metrics, rewards);
+  const { gold, fragments, xp, drops } = rewards;
+  const items = drops.map((d) => d.item);
   if (items.some(isJackpot)) game.sound.playLegendaryDrop();
-  const xp = gainXp(game, getXpForLevel(expedition.level) * expedition.xpShare);
   const next = EXPEDITIONS[EXPEDITIONS.findIndex((e) => e.id === id) + 1];
   game.pushBanner('dawn', `${expedition.name.toUpperCase()} COMPLETATA`, first && next ? `${next.name.toUpperCase()} SBLOCCATA` : 'VITTORIA',
     `+${formatNumber(gold)} Oro • +${formatNumber(fragments)} ◆ • +${formatNumber(xp)} XP`, null, first ? 4200 : 2200);
-  game.pushToast(items.some(isJackpot) ? '★ BOTTINO LEGGENDARIO ★' : 'Bottino della spedizione',
-    items.map((i) => `${i.name} (${RARITIES[i.rarity].name}${shouldAutoSalvage(game, i) ? ', smontato' : ''})`).join(', '));
   game.sound.playDawn();
-  if (game.dungeonRepeat && !pauseIfFull(game)) game.rerun = { id, partySize, zone: game.currentZone, timer: DUNGEON.repeatDelay };
+  // Chi ha giocato a mano ha più tempo per guardare il bottino prima del rientro
+  const timer = metrics.active > 0 ? DUNGEON.summaryDelay : DUNGEON.repeatDelay;
+  if (game.dungeonRepeat && !pauseIfFull(game)) game.rerun = { id, partySize, zone: game.currentZone, timer };
+  // Tutto è già accreditato e scritto prima che il Riepilogo compaia
   saveGame(game);
+  game.emitHud();
+}
+
+// "Ripeti Dungeon" dal Riepilogo: stesso conto alla rovescia, annullabile, senza cambiare modalità
+export function repeatFromSummary(game) {
+  const summary = game.dungeonSummary;
+  if (!summary || game.dungeon || pauseIfFull(game)) return false;
+  game.rerun = { id: summary.id, partySize: 1, zone: game.currentZone, timer: DUNGEON.repeatDelay, keepMode: true };
+  game.emitHud();
+  return true;
+}
+
+export function closeSummary(game) {
+  game.dungeonSummary = null;
+  game.rerun = null;
   game.emitHud();
 }
 
@@ -232,7 +234,7 @@ export function updateRerun(game, dt) {
   if (rerun.timer > 0) return;
   game.rerun = null;
   if (pauseIfFull(game)) return;
-  if (enterDungeon(game, rerun.id, { partySize: rerun.partySize })) game.auto.enabled = true;
+  if (enterDungeon(game, rerun.id, { partySize: rerun.partySize }) && !rerun.keepMode) game.auto.enabled = true;
 }
 
 export function updateDungeon(game, dt) {
@@ -245,6 +247,10 @@ export function updateDungeon(game, dt) {
   if (game.hero.dead) { fail(game, 'SEI CADUTO'); return; }
   d.time -= dt;
   if (d.time <= 0) { fail(game, 'TEMPO SCADUTO'); return; }
+  updateRunMetrics(game, dt);
   updateModifiers(game, dt);
+  updateTelegraphs(game, dt);
+  updateDebuffs(game, dt);
+  if (game.hero.dead) return;
   if (cleared) spawnNext(game);
 }

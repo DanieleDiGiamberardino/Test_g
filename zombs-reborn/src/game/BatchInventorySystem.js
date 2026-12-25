@@ -109,7 +109,6 @@ function execute(game, uids, apply) {
   const message = apply(previewBatch(game, uids), items.length);
   game.inventory = game.inventory.filter((i) => !items.includes(i));
   game.batch = null;
-  game.lastAutoEquipUndo = null;
   addFloatingText(game, game.hero.x, game.hero.y - 46, message, '#facc15');
   game.sound.playSell();
   saveGame(game);

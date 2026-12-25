@@ -105,8 +105,7 @@ export function addItem(game, item) {
 }
 
 function changed(game) {
-  // Zaino o equipaggiamento toccati a mano: l'Annulla dell'Auto-Equip e la selezione non valgono più
-  game.lastAutoEquipUndo = null;
+  // Zaino o equipaggiamento toccati a mano: la selezione non vale più
   game.batch = null;
   refreshHeroStats(game);
   saveGame(game);

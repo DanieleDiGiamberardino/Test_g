@@ -20,7 +20,9 @@ import './ui/styles/stash.css';
 import './ui/styles/settings.css';
 import './ui/styles/bag.css';
 import './ui/styles/stars.css';
+import './ui/styles/tappa3.css';
 import { Game } from './game/Game.js';
+import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
@@ -50,6 +52,10 @@ import { $ } from './ui/dom.js';
 import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
+import { renderDodgeHud } from './ui/DodgeHud.js';
+import { renderLootFeed } from './ui/LootFeedHud.js';
+import { renderDungeonSummary } from './ui/DungeonSummaryModal.js';
+import { summaryActions } from './ui/summaryActions.js';
 import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
 import { renderRoleModal } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
@@ -71,11 +77,14 @@ function updateHud(game) {
   if (!ready) return;
   renderHeroHud(game);
   renderSkillHud(game);
+  renderDodgeHud(game);
   renderBuffHud(game);
   renderQuestHud(game);
   renderRoleModal(game);
   renderMenuBar(game);
   renderPanels(game);
+  renderLootFeed(game);
+  renderDungeonSummary(game);
   refreshTooltip();
 }
 
@@ -90,6 +99,7 @@ const ACTIONS = {
   ...lobbyActions(game),
   ...settingsActions(game),
   ...bagActions(game),
+  ...summaryActions(game),
   ...buildActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
@@ -160,9 +170,9 @@ game.emitHud();
 let lastTime = performance.now();
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+  const dt = (now - lastTime) / 1000;
   lastTime = now;
-  game.update(dt);
+  advance(game, dt);
   renderer.render(game);
   animatePreviews(game, now / 1000);
 }

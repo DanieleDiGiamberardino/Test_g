@@ -1,9 +1,9 @@
 // Azioni dello zaino, delle schede e della barra abilità (vedi ACTIONS in main.js)
-import { applyAutoEquip, undoAutoEquip, toggleKeepSets } from '../game/AutoEquipSystem.js';
+import { applyAutoEquip } from '../game/AutoEquipSystem.js';
 import {
   startSelection, cancelSelection, togglePin, toggleProtectSpecial, requestBatch,
 } from '../game/BatchInventorySystem.js';
-import { castSkill } from '../game/SkillSystem.js';
+import { pushCommand } from '../game/CommandQueue.js';
 import { holdManualCast, toggleSkillAutoCast } from '../game/ManualAutoCast.js';
 import { selectTab } from './RoleModal.js';
 
@@ -16,13 +16,11 @@ export const bagActions = (game) => ({
   },
   tab: (id) => { game.batch = null; selectTab(id); game.emitHud(); },
   autoequip: () => applyAutoEquip(game),
-  aeundo: () => undoAutoEquip(game),
-  aesets: () => toggleKeepSets(game),
   bstart: () => startSelection(game),
   bcancel: () => cancelSelection(game),
   bprotect: () => toggleProtectSpecial(game),
   bsell: () => requestBatch(game, 'sell'),
   bsalvage: () => requestBatch(game, 'salvage'),
-  cast: (id) => { holdManualCast(game); castSkill(game, id); },
+  cast: (id) => { holdManualCast(game); pushCommand(game, 'cast', { skillId: id }); },
   acast: (slot) => toggleSkillAutoCast(game, Number(slot)),
 });

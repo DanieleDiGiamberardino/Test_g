@@ -16,6 +16,8 @@ import { spawnFx } from './VisualFx.js';
 import { onSetHit, onSetKill } from './SetEffects.js';
 import { onComboHit } from './ComboSystem.js';
 import { formatNumber } from '../core/format.js';
+import { damageFactor, onHeroStrike } from './StaggerSystem.js';
+import { pushCurrency } from './LootFeedSystem.js';
 import { addBlast } from './MobAttacks.js';
 import { withFragmentBonus } from './InventorySystem.js';
 
@@ -33,7 +35,7 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   const defense = m.def.defense * (m.sunder > 0 ? 1 - COMBOS.shatter.sunder.amount : 1);
   const armor = defense ? 1 - defenseReduction(defense, game.hero.level) : 1;
   const marked = m.mark > 0 || m.breach > 0 ? 1 + SET_TUNING.mark.bonus : 1;
-  dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt));
+  dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt * damageFactor(game, m)));
   const dealt = Math.min(dmg, m.hp);
   m.hp -= dmg;
   m.hitFlash = 1;
@@ -55,6 +57,7 @@ function dropGold(game, m) {
   const levelMult = GOLD_GROWTH ** (m.def.level - 1);
   const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * (1 + getRelicEffects(game).goldDrop) * bonus);
   game.gold += gold;
+  pushCurrency(game, 'gold', gold);
   addFloatingText(game, m.x, m.y + 6, `+${formatNumber(gold)}G`, '#facc15', 0.95, 'gold');
 }
 
@@ -76,6 +79,7 @@ function killMob(game, m, depth) {
     if (base) {
       const fragments = withFragmentBonus(game, base);
       game.fragments += fragments;
+      pushCurrency(game, 'fragments', fragments);
       addFloatingText(game, m.x, m.y - 18, `+${formatNumber(fragments)}◆`, '#c084fc');
     }
     if (def.blast) addBlast(game, m);
@@ -137,6 +141,8 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
   const { dmg, isCrit } = rollHit(stats, { mult, bonus, forceCrit, critBonus, situational: situational * target.situational });
   const bleeding = Boolean(m.bleed);
+  // Prima del danno: un colpo di grazia interrompe e riempie comunque la barra
+  onHeroStrike(game, m, skillId);
   if (bleed) applyBleed(m, bleed);
   const dealt = damageMob(game, m, dmg, { isCrit });
   if (mark) m.ash = ASH_MARK.duration;

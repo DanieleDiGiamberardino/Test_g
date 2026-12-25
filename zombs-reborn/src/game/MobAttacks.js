@@ -1,6 +1,7 @@
 import { angleDiff } from './gameUtils.js';
 import { damageHero } from './HeroSystem.js';
 import { addRing, addShake } from './Effects.js';
+import { checkPerfectDodge } from './DodgeSystem.js';
 
 // Attacchi speciali con preavviso a terra, definiti in enemies.js:
 // `slam` = cerchio attorno al nemico, `cone` = soffio frontale, `cast` = cerchio sull'eroe
@@ -38,6 +39,7 @@ export function updateBlasts(game, dt) {
     addRing(game, blast.x, blast.y, blast.radius, '#f97316', 0.35);
     addShake(game, 8);
     game.sound.playExplosion();
+    checkPerfectDodge(game, blast, (p) => isInTelegraph(blast, { x: p.x, y: p.y, radius: game.hero.radius }));
     if (isInTelegraph(blast, game.hero)) damageHero(game, blast.damage, blast.source);
   }
 }
@@ -48,6 +50,7 @@ function resolve(game, m) {
   addRing(game, t.x, t.y, t.radius, '#ef4444', 0.35);
   addShake(game, m.def.isBoss ? 12 : 6);
   game.sound.playExplosion();
+  checkPerfectDodge(game, t, (p) => isInTelegraph(t, { x: p.x, y: p.y, radius: game.hero.radius }));
   if (isInTelegraph(t, game.hero)) damageHero(game, m.def.damage * t.mult, m);
 }
 

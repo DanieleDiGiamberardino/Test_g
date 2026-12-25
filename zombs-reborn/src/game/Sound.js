@@ -1,5 +1,9 @@
 import { SoundFx } from './SoundFx.js';
 import { musicLevel, sfxLevel } from './soundMix.js';
+import { RNG } from '../core/RNG.js';
+
+// Rumore e variazioni dei suoni: fuori dal flusso casuale della simulazione
+const noise = new RNG(0xa0d10);
 
 export class Sound {
   constructor() {
@@ -95,7 +99,7 @@ export class Sound {
       for (let i = 0; i < len; i++) {
         const env = Math.pow(1 - i / len, decay);
         // Dark-filtered impulse tail
-        lp = lp * 0.72 + (Math.random() * 2 - 1) * 0.28;
+        lp = lp * 0.72 + (noise.next() * 2 - 1) * 0.28;
         data[i] = lp * env;
       }
     }
@@ -109,14 +113,14 @@ export class Sound {
     this.noiseBuf = this.ctx.createBuffer(1, len, sr);
     const white = this.noiseBuf.getChannelData(0);
     for (let i = 0; i < len; i++) {
-      white[i] = Math.random() * 2 - 1;
+      white[i] = noise.next() * 2 - 1;
     }
 
     this.brownBuf = this.ctx.createBuffer(1, len, sr);
     const brown = this.brownBuf.getChannelData(0);
     let acc = 0;
     for (let i = 0; i < len; i++) {
-      acc = (acc + 0.04 * (Math.random() * 2 - 1)) / 1.04;
+      acc = (acc + 0.04 * (noise.next() * 2 - 1)) / 1.04;
       brown[i] = Math.max(-1, Math.min(1, acc * 4.5));
     }
   }
@@ -243,7 +247,7 @@ export class Sound {
   }
 
   jitter(val, pct = 0.08) {
-    return val * (1 + (Math.random() * 2 - 1) * pct);
+    return val * (1 + (noise.next() * 2 - 1) * pct);
   }
 
   // --- SYNTHESIS PRIMITIVES ---
@@ -320,7 +324,7 @@ export class Sound {
     gain.connect(this.sfxBus);
 
     const maxStart = Math.max(0, src.buffer.duration - dur - 0.05);
-    src.start(t, Math.random() * maxStart, dur + 0.03);
+    src.start(t, noise.next() * maxStart, dur + 0.03);
   }
 }
 

@@ -51,6 +51,10 @@
     <div id="boss-bar" class="panel hidden">
       <div class="boss-head"><strong id="boss-name"></strong><span id="boss-hp-text"></span></div>
       <div class="bar-track"><div id="boss-hp-fill" class="bar-fill boss"></div></div>
+      <div id="boss-stagger" class="hidden">
+        <div class="stagger-track"><div id="boss-stagger-fill"></div></div>
+        <small id="boss-stagger-text"></small>
+      </div>
     </div>
 
     <div id="death-note" class="hidden"></div>
@@ -64,6 +68,7 @@
         <div id="skill-frame" class="panel">
           <div id="buff-bar"></div>
           <div id="skill-bar"></div>
+          <div id="dodge-pips"><i></i><i></i><span class="keycap">SPC</span></div>
           <nav id="menu-bar"></nav>
         </div>
         <div class="orb mana">
@@ -109,6 +114,12 @@
         <button class="game-btn" data-action="settings">IMPOSTAZIONI</button>
         <button class="game-btn btn-red" data-action="menu">CAMBIA EROE</button>
       </div>
+    </div>
+
+    <div id="loot-feed"></div>
+
+    <div id="summary-overlay" class="overlay hidden">
+      <div id="summary-modal" class="panel modal"></div>
     </div>
 
     <div id="ui-tooltip" class="hidden" role="tooltip"></div>

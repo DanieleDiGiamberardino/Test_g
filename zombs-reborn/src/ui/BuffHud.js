@@ -40,7 +40,7 @@ export function renderBuffHud(game) {
 
 function bonusLines(buff) {
   const lines = Object.entries(buff.mods).filter(([k, v]) => v && LABELS[k])
-    .map(([k, v]) => `<span>${LABELS[k]} +${k === 'manaRegen' ? v.toFixed(1) : `${Math.round(v * 1000) / 10}%`}</span>`);
+    .map(([k, v]) => `<span>${LABELS[k]} ${v > 0 ? '+' : ''}${k === 'manaRegen' ? v.toFixed(1) : `${Math.round(v * 1000) / 10}%`}</span>`);
   if (buff.amount) lines.push(`<span>Assorbe ${formatNumber(buff.amount)} danni</span>`);
   return lines.join('');
 }

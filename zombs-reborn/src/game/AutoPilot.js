@@ -6,7 +6,9 @@ import { getZone } from './ZoneSystem.js';
 import { canCollect } from './LootSystem.js';
 import { getQuestMobType, getQuestSpawn } from './QuestSystem.js';
 
-const MANUAL_HOLD = 1.5;
+// Secondi in cui l'AFK lascia il comando dopo un input manuale
+const MANUAL_HOLD = 2.2;
+const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 const RETREAT_HP = 0.25;
 const DEFEAT_WINDOW = 120;
 
@@ -90,6 +92,8 @@ export function updateAutoPilot(game, dt) {
     if (hero.order.kind === 'attack') autoCast(game);
     return;
   }
+  // Tasto di movimento tenuto premuto: il comando resta al giocatore
+  if (MOVE_KEYS.some((k) => game.keys[k])) holdAuto(game);
   if (auto.hold > 0) {
     auto.hold -= dt;
     return;

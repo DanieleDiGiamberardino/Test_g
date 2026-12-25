@@ -70,22 +70,23 @@ test('Auto-Equip: il Critico oltre il 75% non conta', () => {
 
 const setPiece = (game, slot, setId, defense) => make(game, slot, { defense }, { setId, rarity: 'legendary' });
 
-test('Auto-Equip: i Set 2/4 e 4/4 restano, con scambi incrociati', () => {
+test('Auto-Equip: un Set si rompe solo se il CP sale, con scambi incrociati', () => {
   const slots = ['helm', 'armor', 'pants', 'boots'];
   const four = bare();
   wear(four, ...slots.map((s) => setPiece(four, s, 'ashen', 10)));
-  carry(four, make(four, 'helm', { defense: 500 }));
-  assert.equal(auto.planAutoEquip(four).changes.length, 0, 'non rompe il 4/4');
-  assert.equal(auto.planAutoEquip(four, { preserveSets: false }).changes.length, 1);
+  const [strong] = carry(four, make(four, 'helm', { defense: 500 }));
+  assert.ok(auto.applyAutoEquip(four));
+  assert.equal(four.equipped.helm, strong);
+  assert.equal(getSetCounts(four.equipped).ashen, 3);
+});
 
-  // 2/4 su elmo e armatura: il nuovo pezzo di Set sui pantaloni libera l'elmo per quello forte
-  const two = bare();
-  wear(two, setPiece(two, 'helm', 'ashen', 10), setPiece(two, 'armor', 'ashen', 10), make(two, 'pants', { defense: 10 }));
-  const [strongHelm, setPants] = carry(two, make(two, 'helm', { defense: 400 }), setPiece(two, 'pants', 'ashen', 30));
-  assert.ok(auto.applyAutoEquip(two));
-  assert.equal(two.equipped.helm, strongHelm);
-  assert.equal(two.equipped.pants, setPants);
-  assert.equal(getSetCounts(two.equipped).ashen, 2);
+test('Auto-Equip: due pezzi di Set che valgono solo in coppia entrano insieme', () => {
+  const game = bare();
+  wear(game, make(game, 'helm', { defense: 100 }), make(game, 'armor', { defense: 100 }));
+  const pair = carry(game, setPiece(game, 'helm', 'conqueror', 99), setPiece(game, 'armor', 'conqueror', 99));
+  assert.ok(auto.applyAutoEquip(game));
+  assert.deepEqual([game.equipped.helm, game.equipped.armor], pair);
+  assert.equal(auto.planAutoEquip(game).changes.length, 0, 'un solo clic basta');
 });
 
 test('Auto-Equip: Reliquia intoccata, fromStash sotto livello escluso, locked indossabile', () => {
@@ -103,34 +104,22 @@ test('Auto-Equip: Reliquia intoccata, fromStash sotto livello escluso, locked in
   assert.ok(game.inventory.includes(stash));
 });
 
-test('Auto-Equip: applica e annulla, i preset restano validi', () => {
+test('Auto-Equip: applica subito con un toast breve, i preset restano validi', () => {
   const game = bare();
   wear(game, make(game, 'weapon', { attack: 10 }));
   carry(game, make(game, 'weapon', { attack: 50 }), make(game, 'boots', { defense: 5 }));
   savePreset(game, 0);
   const before = uids(game);
-  const bag = game.inventory.map((i) => i.uid);
   const cp = game.hero.stats.cp;
 
   assert.ok(auto.applyAutoEquip(game));
   assert.ok(game.hero.stats.cp > cp);
-  assert.equal(game.lastAutoEquipUndo.changes.length, 2);
-  assert.ok(auto.undoAutoEquip(game));
-  assert.deepEqual(uids(game), before);
-  assert.deepEqual(game.inventory.map((i) => i.uid).sort(), bag.sort());
-  assert.equal(game.hero.stats.cp, cp);
-  assert.equal(auto.undoAutoEquip(game), false);
+  assert.equal(game.toasts.at(-1).ms, 2000);
+  assert.equal(auto.applyAutoEquip(game), false);
 
   // Il preset salvato trova ancora i suoi pezzi dopo uno scambio
-  auto.applyAutoEquip(game);
   applyPreset(game, 0);
   assert.equal(game.equipped.weapon.uid, before.weapon);
-  assert.equal(game.lastAutoEquipUndo, null);
-
-  // Una modifica manuale toglie l'Annulla
-  auto.applyAutoEquip(game);
-  equipItem(game, bag[0] === before.weapon ? bag[1] : before.weapon);
-  assert.equal(auto.canUndoAutoEquip(game), false);
 });
 
 // --- Selezione e azioni di massa ---
@@ -308,14 +297,12 @@ test('Auto-Cast: l’AFK non cambia', () => {
 test('Auto-Cast: salvato per slot, compatibile coi vecchi save e con l’esportazione', () => {
   const game = newGame();
   toggleSkillAutoCast(game, 2);
-  game.autoEquipKeepSets = false;
   saveGame(game);
   game.createHero(2, { classId: 'mage' });
   assert.deepEqual(game.skillAutoCast, [false, false, false, false]);
   toggleSkillAutoCast(game, 0);
   game.selectHero(1);
   assert.deepEqual(game.skillAutoCast, [false, false, true, false]);
-  assert.equal(game.autoEquipKeepSets, false);
 
   const { json } = exportSave(game);
   store.clear();
@@ -326,11 +313,10 @@ test('Auto-Cast: salvato per slot, compatibile coi vecchi save e con l’esporta
   // Salvataggio dello Step 9: senza le voci nuove, valgono i default
   const old = JSON.parse(store.get('idle_rpg_save_v1'));
   delete old.skillAutoCast;
-  delete old.autoEquipKeepSets;
+  old.autoEquipKeepSets = false; // voce di un salvataggio precedente: ignorata
   store.clear();
   store.set('idle_rpg_save_v1', JSON.stringify(old));
   assert.ok(loadGame(game));
   assert.deepEqual(game.skillAutoCast, [false, false, false, false]);
-  assert.equal(game.autoEquipKeepSets, true);
   assert.equal(INVENTORY_SIZE, 40);
 });

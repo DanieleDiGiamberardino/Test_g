@@ -6,10 +6,6 @@
 .check-btn.on { border-color: var(--bronze); color: var(--text); }
 .check-btn:hover { border-color: var(--gold); }
 
-.ae-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 7px; padding: 6px 10px; border: 2px solid var(--accent); border-radius: 9px; background: var(--slate-deep); font-size: 12px; }
-.ae-banner em { font-style: normal; color: var(--accent); }
-.ae-banner .game-btn { padding: 4px 12px; font-size: 11px; }
-
 /* Resta a vista mentre si scorre lo zaino */
 .batch-bar { position: sticky; top: 0; z-index: 4; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 7px; padding: 8px 10px; border: 2px solid #d97706; border-radius: 9px; background: var(--obsidian); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.6); font-size: 12px; }
 .batch-actions { display: flex; flex-wrap: wrap; gap: 16px; margin-left: auto; }

@@ -14,6 +14,6 @@ export function renderToasts(game) {
     el.children[0].textContent = toast.title;
     el.children[1].textContent = toast.sub;
     $('toast-stack').append(el);
-    setTimeout(() => el.remove(), LIFE_MS);
+    setTimeout(() => el.remove(), toast.ms ?? LIFE_MS);
   }
 }

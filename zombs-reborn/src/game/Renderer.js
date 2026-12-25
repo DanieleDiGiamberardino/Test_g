@@ -1,9 +1,12 @@
 import { WORLD_SIZE, EXPEDITION_BY_ID } from '../data/config.js';
 import { getSettings } from '../core/Settings.js';
+import { RNG } from '../core/RNG.js';
 import { visibleTexts, visibleParticles } from './render/fxFilters.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
+import { drawDodgeFx } from './render/DodgeFxRenderer.js';
+import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks } from './render/TelegraphRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob, drawEliteTag } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
@@ -13,6 +16,11 @@ import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
 import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js';
 import { renderMinimap } from './render/MinimapRenderer.js';
 import { renderTacticalMap } from './render/TacticalMapRenderer.js';
+
+// Durata del fermo immagine dopo una schivata perfetta: solo disegno, la simulazione prosegue
+const HITSTOP_MS = 45;
+// Caso solo visivo: non deve toccare il flusso di Math.random della simulazione
+const fxRng = new RNG(0x5eed);
 
 // Solo lettura dello stato: nessuna mutazione di gioco qui o in render/
 export class Renderer {
@@ -26,13 +34,15 @@ export class Renderer {
     this.terrainCanvas.width = WORLD_SIZE;
     this.terrainCanvas.height = WORLD_SIZE;
     this.invalidateWorldCache();
+    this.hitstopSeq = 0;
+    this.frozenUntil = 0;
 
     this.weatherMotes = Array.from({ length: 30 }, () => ({
-      x: Math.random(),
-      y: Math.random(),
-      size: 1.5 + Math.random() * 2.5,
-      speed: 0.4 + Math.random() * 0.9,
-      phase: Math.random() * Math.PI * 2,
+      x: fxRng.next(),
+      y: fxRng.next(),
+      size: 1.5 + fxRng.next() * 2.5,
+      speed: 0.4 + fxRng.next() * 0.9,
+      phase: fxRng.next() * Math.PI * 2,
     }));
     this.resize();
   }
@@ -54,9 +64,14 @@ export class Renderer {
     const h = this.canvas.height;
     const now = performance.now() * 0.001;
     const settings = getSettings();
+    if (game.hitstopSeq !== this.hitstopSeq) {
+      this.hitstopSeq = game.hitstopSeq;
+      if (!settings.reducedFx && game.hitstopSeq > 0) this.frozenUntil = now + HITSTOP_MS / 1000;
+    }
+    if (now < this.frozenUntil) return;
     const shake = !settings.reducedFx && game.shake > 0.2 ? game.shake : 0;
-    const camX = game.camera.x - w / 2 + (Math.random() - 0.5) * shake;
-    const camY = game.camera.y - h / 2 + (Math.random() - 0.5) * shake;
+    const camX = game.camera.x - w / 2 + (fxRng.next() - 0.5) * shake;
+    const camY = game.camera.y - h / 2 + (fxRng.next() - 0.5) * shake;
     const visible = (o, pad) => inViewCircle(o.x, o.y, pad, camX, camY, w, h);
 
     if (this.terrainDirty) rebuildTerrainCache(this, game);
@@ -70,7 +85,10 @@ export class Renderer {
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     drawTelegraphs(ctx, game.mobs, game.blasts);
-    if (game.dungeon) drawHazards(ctx, game.dungeon.hazards);
+    if (game.dungeon) {
+      drawHazards(ctx, game.dungeon.hazards);
+      drawDungeonTelegraphs(ctx, game);
+    }
     drawAreas(ctx, game, now);
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
@@ -84,11 +102,18 @@ export class Renderer {
     for (const m of game.mobs) {
       if (m.def.elite && !m.dead && visible(m, m.radius + 60)) drawEliteTag(ctx, m);
     }
-    if (!game.hero.dead) drawHero(ctx, game, now);
+    if (!game.hero.dead) {
+      drawDodgeFx(ctx, game, now);
+      drawHero(ctx, game, now);
+    }
     for (const n of game.nodes) {
       if (visible(n, n.radius + 20)) drawNode(ctx, n, game.chapter.theme);
     }
     drawProjectiles(ctx, game, now);
+    if (game.dungeon) {
+      drawHostileShots(ctx, game.dungeon.shots);
+      drawDungeonMarks(ctx, game, now);
+    }
     drawCombatEffects(ctx, game);
     drawParticles(ctx, visibleParticles(game.particles, settings));
     drawFx(ctx, game, settings.reducedFx);

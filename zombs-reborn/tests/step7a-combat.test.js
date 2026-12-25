@@ -1,13 +1,15 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  sound, seedRandom, resetWorld, restoreRandom, refill, createItem, castSkill, enterDungeon, toggleAuto, hitMob, config, Game, store,
+  sound, seedRandom, resetWorld, restoreRandom, refill, createItem, castSkill, toggleAuto, hitMob, config, Game, store,
 } from './helpers3b.js';
 
 const { initState } = await import('../src/game/GameState.js');
 const { applyState, hasState } = await import('../src/game/ComboSystem.js');
 const { travelTo } = await import('../src/game/ZoneSystem.js');
 const { CLASS_IDS, COMBOS, JUDGEMENT } = config;
+
+const { playDungeon } = await import('./helpers-tappa3.js');
 
 beforeEach(resetWorld);
 afterEach(restoreRandom);
@@ -211,16 +213,9 @@ test('equilibrio Solo: le 4 classi abbattono il boss di Lightshire in tempi vici
   }
 });
 
-test('ogni classe vince la prima spedizione a livello', () => {
+// Giocando a mano: l'AFK a pari livello non è più garantito (Tappa 3)
+test('ogni classe vince la prima spedizione giocando a mano', () => {
   for (const classId of CLASS_IDS) {
-    seedRandom(11);
-    const game = classGame(classId, 30);
-    for (const { id } of config.GEAR_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level: 30 });
-    for (const id of Object.keys(game.enhance)) game.enhance[id] = 8;
-    refill(game);
-    assert.ok(enterDungeon(game, 'crypt'));
-    toggleAuto(game, true);
-    for (let t = 0; t < 95 && game.dungeon; t += 0.05) step(game, 0.05);
-    assert.ok(game.dungeonClears.crypt, classId);
+    assert.ok(playDungeon(config.EXPEDITION_BY_ID.crypt, 1, 11, 'manual', classId).won, classId);
   }
 });

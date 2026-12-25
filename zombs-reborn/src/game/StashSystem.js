@@ -52,7 +52,6 @@ function refuse(game, message) {
 }
 
 function done(game) {
-  game.lastAutoEquipUndo = null;
   game.batch = null;
   refreshHeroStats(game);
   game.sound.playPlace();

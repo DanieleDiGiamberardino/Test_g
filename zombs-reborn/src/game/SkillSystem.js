@@ -1,6 +1,6 @@
-import { SKILL_BY_ID, getClass } from '../data/config.js';
+import { SKILL_BY_ID, CLEANSE_SKILLS, CLEANSABLE, getClass } from '../data/config.js';
 import { resolveSkill, getEffectiveSkillRank, getSkillEffectiveness } from './SkillRankSystem.js';
-import { applyBuff, flushBuffs } from './BuffSystem.js';
+import { applyBuff, removeBuff, flushBuffs } from './BuffSystem.js';
 import { SKILL_EFFECTS } from './SkillEffects.js';
 import { MAGE_EFFECTS } from './kits/MageSkills.js';
 import { ARCHER_EFFECTS } from './kits/ArcherSkills.js';
@@ -9,6 +9,7 @@ import { isHoldingFire } from './BasicAttack.js';
 import { onSkillCast } from './TalentEffects.js';
 import { onSetSkill } from './SetEffects.js';
 import { saveGame } from './SaveSystem.js';
+import { cancelIframes } from './DodgeSystem.js';
 
 export { getWhirlwindRadius } from './SkillEffects.js';
 
@@ -63,7 +64,8 @@ export function isSkillReady(game, id) {
   return !hero.dead && !hero.dash && hero.level >= def.unlockLevel && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
 }
 
-export function castSkill(game, id) {
+// `manual`: lanciata dal giocatore (conta per interruzioni e Stagger)
+export function castSkill(game, id, { manual = false } = {}) {
   if (game.isBlocked() || !ownsSkill(game, id) || !isSkillReady(game, id)) return false;
   const { def, variant } = resolveSkill(game, id);
   if (!def.buff && isHoldingFire(game)) return false;
@@ -72,10 +74,22 @@ export function castSkill(game, id) {
   const cooldown = getSkillCooldown(game, id);
   game.hero.mana = mana - getSkillCost(game, id);
   game.skillCd[id] = cooldown;
+  game.skillSource[id] = { manual, staggered: false };
   if (!effectOf(id)(game, def, variant, getSkillPower(game, id))) {
     game.hero.mana = mana;
     game.skillCd[id] = 0;
     return false;
+  }
+  if (manual) {
+    game.lastManualInput = game.time;
+    cancelIframes(game);
+    // La Carica prende il posto della schivata
+    if (game.hero.dash) game.hero.dodge = null;
+  }
+  // Onda Curativa e Benedizione purificano
+  if (CLEANSE_SKILLS.includes(id)) {
+    for (const debuff of CLEANSABLE) removeBuff(game, debuff);
+    if (game.dungeon) game.dungeon.poison = null;
   }
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);

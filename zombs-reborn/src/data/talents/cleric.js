@@ -1,28 +1,65 @@
-import { node, branch, buildTree } from './index.js';
+import { node, choice, branch, buildTree, fx, stat, proc } from './index.js';
 
-export const CLERIC_TREE = buildTree(
-  node('cl_root', 'Zelo', 'Dopo un’abilità il prossimo lampo fa +50% danni.', 'empower', { bonus: 0.5 }),
-  [
-    branch('inquisitor', 'Inquisitore', '#f87171', [
-      node('ci_brand', 'Marchio Sacro', 'I lampi hanno il 25% di Marchiare.', 'basicState', { state: 'mark', chance: 0.25 }),
-      node('ci_condemn', 'Condanna', 'Contro i nemici Consacrati o Marchiati: +20% danni, e curi il 3% del danno.', 'stateBonus', { states: ['consecrated', 'mark'], bonus: 0.2, healPct: 0.03 }),
-      node('ci_verdict', 'Verdetto', '+40% danni ai nemici sotto il 35% HP.', 'execute', { threshold: 0.35, bonus: 0.4 }),
-      node('ci_wrathhammer', 'Martello Furente', 'Il Martello Sacro Stordisce per 1s.', 'skillStun', { slot: 0, seconds: 1 }),
-      node('ci_judgement', 'Doppio Giudizio', 'Il Martello chiama un secondo colpo dal cielo sul bersaglio.', 'echoStrike', { slot: 0, delay: 0.6, radius: 100, mult: 1.4 }),
-    ]),
-    branch('priest', 'Sacerdote', '#4ade80', [
-      node('cs_mercy', 'Misericordia', 'Ogni uccisione ti cura il 4% degli HP.', 'killRestore', { healPct: 0.04 }),
-      node('cs_ward', 'Cura Protettiva', 'L’Onda Curativa dà uno scudo del 12% degli HP.', 'castShield', { slot: 2, pct: 0.12, duration: 6 }),
-      node('cs_miracle', 'Miracolo', 'Sotto il 35% HP: grande scudo per 6s, ogni 30s.', 'lastStand', { threshold: 0.35, shieldPct: 0.3, duration: 6, cooldown: 30 }),
-      node('cs_grace', 'Grazia', 'I critici riducono le ricariche di 0,5s (al massimo ogni 0,5s).', 'critCdr', { reduce: 0.5, cooldown: 0.5 }),
-      node('cs_overflow', 'Grazia Traboccante', 'Le cure in eccesso diventano scudo (fino al 30% degli HP).', 'overheal', { cap: 0.3, duration: 8 }),
-    ]),
-    branch('herald', 'Araldo', '#facc15', [
-      node('ch_lasting', 'Suolo Duraturo', 'Il Cerchio Consacrato dura il 50% in più.', 'areaDuration', { slot: 1, mult: 1.5 }),
-      node('ch_font', 'Fonte Sacra', 'Dentro il tuo Cerchio recuperi il 2% del Mana a ogni impulso.', 'areaMana', { slot: 1, pct: 0.02 }),
-      node('ch_devotion', 'Devozione', 'Durante la Benedizione ogni uccisione la prolunga di 1s (massimo +6s).', 'buffExtend', { seconds: 1, max: 6 }),
-      node('ch_wrath', 'Ira Divina', 'I nemici che muoiono Consacrati esplodono.', 'killBlast', { state: 'consecrated', radius: 100, mult: 1.5 }),
-      node('ch_wandering', 'Cerchio Errante', 'Il Cerchio Consacrato ti segue.', 'followArea', { slot: 1 }),
-    ]),
-  ],
-);
+export const CLERIC_TREE = buildTree([
+  branch('inquisitor', 'Inquisitore', '#f87171', [
+    node('Marchio Sacro', 'target', '{chance%} Marchio', 'I lampi hanno il {chance%} di Marchiare. +{critDamage%} Danno Critico.',
+      fx('basicState', { state: 'mark', per: { chance: 0.07 } }), stat({ critDamage: 0.02 })),
+    node('Ira', 'fire', '+{attackPct%} Danno', '+{attackPct%} Danno.', stat({ attackPct: 0.01 })),
+    node('Condanna', 'eye', '+{bonus%} su Marchiati', '+{bonus%} danni ai nemici Marchiati o Consacrati.',
+      fx('stateBonus', { states: ['mark', 'consecrated'], per: { bonus: 0.03 } })),
+    node('Martello Furente', 'hammer', '+{bonus%} Martello', 'Il Martello Sacro fa +{bonus%} danni.', fx('skillDamage', { slot: 0, per: { bonus: 0.03 } })),
+    choice(
+      node('Folgorazione', 'bolt', 'Martello stordisce', 'Il Martello Sacro Stordisce per 1s.', fx('skillStun', { slot: 0, seconds: 1 })),
+      node('Verdetto', 'skull', '+{bonus%} sotto 35% HP', '+{bonus%} danni ai nemici sotto il 35% HP.', fx('execute', { threshold: 0.35, bonus: 0.035 })),
+    ),
+    node('Zelo', 'sun', 'Proc: Zelo', 'Il Martello ti dà Zelo: +{damagePct%} Danno e +{atkSpeed%} Vel. Attacco per 6s.',
+      proc('cast', 'buff', { slot: 0, buff: 'zeal', mods: { damagePct: 0.01, atkSpeed: 0.01 } })),
+    node('Fanatismo', 'star', '+{crit%} Critico', '+{crit%} Critico. Il Critico oltre il 75% diventa Danno Critico (1,5×).',
+      stat({ crit: 0.04 }), fx('overcap', { rate: 1.5 })),
+    node('Purificazione', 'hourglass', '-{seconds}s su Combo', 'Ogni Detonazione riduce le ricariche di {seconds}s (ogni 0,8s).',
+      proc('combo', 'cdr', { per: { seconds: 0.2 }, icd: 0.8 }), stat({ attackPct: 0.01 })),
+    node('Sentenza Divina', 'crown', 'Keystone', 'Il Martello chiama un secondo Giudizio dal cielo e ti riempie di Fervore punitivo: +{damagePct%} Danno.',
+      fx('echoStrike', { slot: 0, delay: 0.6, radius: 100, mult: 0.4 }),
+      proc('cast', 'buff', { slot: 0, buff: 'divine_sentence', mods: { damagePct: 0.015 } })),
+  ]),
+  branch('priest', 'Sacerdote', '#4ade80', [
+    node('Devozione', 'cross', '+{healPower%} Cure', 'Le tue cure valgono +{healPower%}. +{attackPct%} Danno.', stat({ healPower: 0.035, attackPct: 0.025 })),
+    node('Tunica Benedetta', 'heart', '+{hpPct%} HP', '+{hpPct%} HP massimi.', stat({ hpPct: 0.03 })),
+    node('Cura Protettiva', 'shield', 'Onda: scudo {pct%}', 'L’Onda Curativa dà uno scudo del {pct%} degli HP.',
+      proc('cast', 'shield', { slot: 2, per: { pct: 0.025 }, duration: 6 })),
+    node('Misericordia', 'hands', 'Cura su uccisione', 'Ogni uccisione ti cura il {healPct%} degli HP.', proc('kill', 'heal', { per: { healPct: 0.0075 } })),
+    choice(
+      node('Miracolo', 'wings', 'Scudo d’emergenza', 'Sotto il 35% HP (ogni 30s): scudo del {pct%} per 6s.',
+        proc('lowHp', 'shield', { threshold: 0.35, icd: 30, pct: 0.19, duration: 6 })),
+      node('Penitenza', 'burst', 'Onda: +{damagePct%} Danno', 'Dopo l’Onda Curativa: +{damagePct%} Danno per 6s.',
+        proc('cast', 'buff', { slot: 2, buff: 'penance', mods: { damagePct: 0.19 } })),
+    ),
+    node('Grazia', 'leaf', 'Proc: Grazia', 'Sotto il 60% HP (ogni 12s): -{damageReduction%} danni subiti per 6s.',
+      proc('lowHp', 'buff', { buff: 'grace', threshold: 0.6, icd: 12, mods: { damageReduction: 0.03, lifesteal: 0.005 } })),
+    node('Luce Traboccante', 'orb', 'Scudo {cap%}', 'La cura in eccesso diventa scudo, fino al {cap%} degli HP.',
+      fx('overheal', { duration: 8, per: { cap: 0.1 } })),
+    node('Fede Incrollabile', 'wall', '+{defensePct%} Difesa', '+{defensePct%} Difesa e +{attackPct%} Danno.', stat({ defensePct: 0.05, attackPct: 0.04 })),
+    node('Egida della Luce', 'crown', 'Keystone', 'Tutta la cura in eccesso diventa uno scudo persistente (fino al 35% HP) che ti dà +{damagePct%} Danno e -{damageReduction%} danni subiti.',
+      fx('overheal', { cap: 0.35, duration: 30 }),
+      proc('overheal', 'buff', { buff: 'light_aegis', duration: 8, mods: { damagePct: 0.1, damageReduction: 0.06 } })),
+  ]),
+  branch('herald', 'Araldo', '#facc15', [
+    node('Suolo Vasto', 'circle', '+{radius%} raggio Cerchio', 'Cerchio Consacrato: raggio +{radius%}. +{attackPct%} Danno.',
+      fx('areaRadius', { slot: 1, per: { radius: 0.05 } }), stat({ attackPct: 0.0175 })),
+    node('Voce dell’Araldo', 'horn', '+{hpPct%} HP', '+{hpPct%} HP e +{maxManaPct%} Mana massimo.', stat({ hpPct: 0.03, maxManaPct: 0.05 })),
+    node('Suolo Duraturo', 'hourglass', '+{extend%} durata', 'Il Cerchio Consacrato dura il {extend%} in più.', fx('areaDuration', { slot: 1, per: { extend: 0.17 } })),
+    node('Fonte Sacra', 'mana', 'Mana nel Cerchio', 'Dentro il tuo Cerchio recuperi il {pct%} del Mana a ogni impulso.',
+      fx('areaMana', { slot: 1, per: { pct: 0.01 } })),
+    choice(
+      node('Inno', 'banner', 'Benedizione più lunga', 'Durante la Benedizione ogni uccisione la prolunga di 1s (massimo +6s).', fx('buffExtend', { seconds: 1, max: 6 })),
+      node('Ira Divina', 'burst', 'Consacrati esplodono', 'I nemici che muoiono Consacrati esplodono.', fx('killBlast', { state: 'consecrated', radius: 100, mult: 1.1 })),
+    ),
+    node('Fervore', 'fire', 'Proc: Fervore', 'Il Cerchio ti dà Fervore: +{damagePct%} Danno e +{atkSpeed%} Vel. Attacco per 8s.',
+      proc('cast', 'buff', { slot: 1, buff: 'fervor', duration: 8, mods: { damagePct: 0.025, atkSpeed: 0.0175 } })),
+    node('Giudizio Ardente', 'sun', '+{bonus%} Giudizio', 'Il Giudizio Sacro fa +{bonus%} danni.', fx('comboBoost', { combo: 'judgement', per: { bonus: 0.11 } })),
+    node('Baluardo Sacro', 'wall', '+{defensePct%} Difesa', '+{defensePct%} Difesa e +{hpPct%} HP.', stat({ defensePct: 0.055, hpPct: 0.03 })),
+    node('Santuario Mobile', 'crown', 'Keystone', 'Il Cerchio Consacrato ti segue. Mentre dura: +{damagePct%} Danno e -{damageReduction%} danni subiti.',
+      fx('followArea', { slot: 1 }),
+      proc('cast', 'buff', { slot: 1, buff: 'sanctuary', duration: 9, mods: { damagePct: 0.09, damageReduction: 0.12 } })),
+  ]),
+]);

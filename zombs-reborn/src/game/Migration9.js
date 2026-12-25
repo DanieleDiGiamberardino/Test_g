@@ -4,10 +4,8 @@ import { createRelic, pickNewRelic, relicRng } from './RelicSystem.js';
 import { addItem } from './InventorySystem.js';
 import { dropItem } from './LootSystem.js';
 import { refreshHeroStats } from './HeroSystem.js';
-import { getTalentPoints } from './TalentSystem.js';
 
 // Salvataggi precedenti lo Step 9: artefatti scelti da popup e talenti a righe
-export const SAVE_SCHEMA = 9;
 export const needsMigration9 = (data) => data.schema === undefined;
 
 // Lo slot 1 ha la chiave storica `idle_rpg_save_v1_pre9`, gli altri il loro suffisso
@@ -36,14 +34,7 @@ function convertRelics(game, data) {
   game.pushToast('Reliquie', `I tuoi artefatti sono ora Reliquie (${total}): indossane una nella Scheda.`);
 }
 
-// I vecchi talenti non esistono più: i punti si ricalcolano dal livello
-function announceTalents(game) {
-  const points = getTalentPoints(game.hero.level);
-  if (points) game.pushToast('Nuovo albero talenti', `Hai ${points} punti da spendere in ROLE → Talenti.`);
-}
-
 export function migrate9(game, data) {
-  announceTalents(game);
   convertRelics(game, data);
   refreshHeroStats(game);
 }

@@ -37,7 +37,7 @@ export function slotHit(game, def) {
 // Set del Re dei Ratkin sulla terza abilità: attira e, con la prima runa, colpisce più forte
 export function thirdSlotMods(game, def, variant, center, radius) {
   const { stats } = game.hero;
-  const boosted = def.slot === 2 && stats.whirlwindPull && variant === def.variants[0];
+  const boosted = def.slot === 2 && stats.whirlwindPull && variant.id === def.variants[0].id;
   if (def.slot === 2 && stats.whirlwindPull) pullMobs(game, radius * 1.6 * (boosted ? stats.vortexRadiusMult : 1), center);
   return boosted ? stats.vortexDamageMult : 1;
 }

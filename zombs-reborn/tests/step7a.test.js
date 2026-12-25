@@ -14,11 +14,10 @@ beforeEach(resetWorld);
 afterEach(restoreRandom);
 
 const KINDS = [
-  'empower', 'basicBleed', 'basicState', 'critHeal', 'execute', 'killBlast', 'carnage', 'lastStand', 'shieldReflect', 'nthStun',
-  'castShield', 'shieldBurst', 'critCdr', 'buffExtend', 'chargeReset', 'comboBoost', 'ultimateCdr', 'stateBonus', 'nth',
-  'spreadBurn', 'freezeAttacker', 'skillExtra', 'killRestore', 'castReset', 'nthChain', 'farBoss', 'critPierce', 'castTrap',
-  'castGuard', 'killCdr', 'killHaste', 'crowd', 'nthVolley', 'skillStun', 'echoStrike', 'overheal', 'areaDuration', 'areaMana',
-  'followArea',
+  'stat', 'proc', 'overcap', 'basicBleed', 'basicState', 'execute', 'stateBonus', 'burnStack', 'skillDamage', 'farBoss', 'rangeBonus',
+  'crowd', 'killBlast', 'critBleed', 'healOnHit', 'critPierce', 'shieldReflect', 'shieldBurst', 'freezeAttacker', 'overheal', 'spreadBurn',
+  'nth', 'nthStun', 'nthChain', 'nthVolley', 'skillExtra', 'skillStun', 'echoStrike', 'areaRadius', 'areaDuration', 'areaMana',
+  'followArea', 'castReset', 'castTrap', 'chargeReset', 'comboBoost', 'buffExtend',
 ];
 
 test('migrazione: il vecchio salvataggio diventa lo Slot 1 Guerriero, con copia pre7a una volta sola', () => {
@@ -102,14 +101,16 @@ test('le 4 classi sono complete: skill, rune, talenti, icone', () => {
       assert.ok(SKILL_SVGS[s.id], `icona ${s.id}`);
       skillIds.add(s.id);
     });
-    assert.equal(cls.talents.nodes.length, 16);
+    assert.equal(cls.talents.nodes.length, 27);
     for (const t of cls.talents.nodes) {
       talentIds.add(t.id);
-      assert.ok(KINDS.includes(t.kind), `${t.id}: ${t.kind}`);
+      for (const source of t.choices ? Object.values(t.choices) : [t]) {
+        for (const e of source.effects) assert.ok(KINDS.includes(e.kind), `${t.id}: ${e.kind}`);
+      }
     }
   }
   assert.equal(skillIds.size, 16);
-  assert.equal(talentIds.size, 64);
+  assert.equal(talentIds.size, 108);
 });
 
 test('gli affissi +Skill valgono sulla skill dello stesso slot della classe', () => {
@@ -182,8 +183,11 @@ test('ogni ramo di ogni classe si apprende e regge un combattimento', () => {
   for (const cls of Object.values(CLASSES)) {
     for (const branch of cls.talents.branches) {
       seedRandom(5);
-      const game = classGame(cls.id);
-      for (const id of [cls.talents.nodes[0].id, ...branch.ids]) assert.ok(learnTalent(game, id), id);
+      const game = classGame(cls.id, 80);
+      for (const id of branch.ids) {
+        const node = cls.talents.byId[id];
+        for (let i = 0; i < node.max; i++) assert.ok(learnTalent(game, id, 'a'), id);
+      }
       const mobs = pack(game, 3);
       mobs.forEach((m) => { m.hp = m.maxHp = 400; m.state = 'chase'; });
       game.auto.enabled = true;
@@ -199,6 +203,6 @@ test('le skill di un’altra classe non si lanciano', () => {
   pack(game);
   assert.equal(castSkill(game, 'cleave'), false);
   assert.equal(selectVariant(game, 'cleave', 'bleed'), false);
-  assert.equal(learnTalent(game, 'wa_root'), false);
+  assert.equal(learnTalent(game, 'berserker_1a'), false);
   assert.equal(SKILL_BY_ID.fireball.slot, 0);
 });

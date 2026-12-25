@@ -186,7 +186,8 @@ test('Dungeon: vittoria, premi e mondo ripristinato', () => {
   assert.equal(game.gold, gold + crypt.gold);
   assert.ok(game.fragments >= fragments + crypt.fragments);
   assert.ok(game.inventory.length >= 2);
-  assert.ok(game.inventory.every((i) => ['rare', 'epic', 'legendary'].includes(i.rarity)));
+  // La Reliquia che a volte accompagna il premio ha una sua scala di rarità
+  assert.ok(game.inventory.filter((i) => i.slot !== 'relic').every((i) => ['rare', 'epic', 'legendary'].includes(i.rarity)));
   assert.equal(game.bestiary.mythic_boss, 1);
   assert.equal(game.bossKills, bossKills);
   assert.equal(game.pendingDrafts, pendingDrafts);
@@ -288,7 +289,7 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   assert.deepEqual(game.equipped, { ...Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])), relic: null });
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.enhance, old.enhance);
-  assert.deepEqual(game.talents, {}, 'vecchi talenti azzerati');
+  assert.deepEqual(game.talents, { ranks: {}, choices: {} }, 'vecchi talenti azzerati');
   assert.deepEqual(game.autoSalvage, { ...old.autoSalvage, rare: false, epic: false });
   assert.deepEqual(game.quest, old.quest);
   assert.deepEqual(game.paragon, { level: 0, ranks: {}, xp: 0 });
@@ -305,7 +306,7 @@ test('migrazione: eroe oltre il 30 e Fase 1', () => {
   // Col cap a 80 un eroe oltre il 30 conserva il suo livello
   assert.equal(game.hero.level, 33);
   assert.equal(game.hero.xp, 100);
-  assert.deepEqual(game.talents, {}, 'punti restituiti');
+  assert.deepEqual(game.talents, { ranks: {}, choices: {} }, 'punti restituiti');
 
   const fase1 = loadRaw(fixture('save-fase1'));
   assert.equal(fase1.hasSave, true);

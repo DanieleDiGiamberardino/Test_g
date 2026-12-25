@@ -32,7 +32,7 @@ export const CLERIC_EFFECTS = {
   },
   consecrate(game, def, variant, power) {
     const { x, y } = game.hero;
-    const radius = def.radius * (variant.radiusMult || 1);
+    const radius = def.radius * (variant.radiusMult || 1) * (1 + (slotTalent(game, 'areaRadius', def.slot)?.radius || 0));
     const ticks = Math.round(def.duration / def.interval);
     // Il danno per impulso non cambia: un cerchio più lungo colpisce più volte
     spawnArea(game, {

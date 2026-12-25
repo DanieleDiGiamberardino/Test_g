@@ -52,7 +52,8 @@ export const getAffixTier = (affix) => getQualityTier(getAffixQuality(affix));
 
 function baseQualities(item) {
   const scale = RARITIES[item.rarity].mult * (1 + ITEM_LEVEL_SCALING * (item.level - 1));
-  return Object.entries(SLOT_STATS[item.slot]).flatMap(([key, base]) => {
+  // Le Reliquie non hanno stat base: niente tiri da valutare
+  return Object.entries(SLOT_STATS[item.slot] || {}).flatMap(([key, base]) => {
     if (BASE_ROLL.fixedStats.includes(key) || item.stats[key] === undefined) return [];
     const full = base * scale * (key === 'hp' || key === 'attack' ? endgameScale(item.level) : 1);
     const lo = Math.round(full * BASE_ROLL.min);

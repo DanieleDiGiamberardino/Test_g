@@ -16,6 +16,8 @@ function values(s, level, classId) {
     cp: formatNumber(s.cp),
     crit: percent(s.crit),
     critDamage: percent(CRIT_MULT + s.critDamage),
+    // Compare solo quando un talento la converte davvero
+    overcapDamage: s.overcapDamage > 0 ? `+${percent(s.overcapDamage)}` : null,
     atkSpeed: `+${percent(getClass(classId).attack.cooldown / s.attackCooldown - 1)}`,
     cdr: percent(1 - s.cooldownMult),
     lifesteal: percent(s.lifesteal),
@@ -32,7 +34,7 @@ function values(s, level, classId) {
 }
 
 function section(title, defs, shown, active) {
-  const rows = Object.entries(defs).map(([key, def]) => `
+  const rows = Object.entries(defs).filter(([key]) => shown[key] !== null).map(([key, def]) => `
     <li><button class="stat-row ${key === active ? 'on' : ''}" data-action="stat" data-arg="${key}">
       <span>${def.label}</span><b>${shown[key]}</b>
     </button></li>`).join('');

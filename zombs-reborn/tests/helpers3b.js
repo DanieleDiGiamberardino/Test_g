@@ -53,6 +53,20 @@ export function refill(game) {
   game.hero.mana = game.hero.stats.maxMana;
 }
 
+// Attiva i nodi senza passare dai punti, per provare una meccanica alla volta.
+// 'id' = 1 grado, 'id:3' = tre gradi, 'id:a' = metà della Scelta
+export function talentState(...specs) {
+  const state = { ranks: {}, choices: {} };
+  for (const spec of specs) {
+    const [id, value] = spec.split(':');
+    state.ranks[id] = Number(value) || 1;
+    if (value === 'a' || value === 'b') state.choices[id] = value;
+  }
+  return state;
+}
+
+export const emptyTalents = { ranks: {}, choices: {} };
+
 // Un solo nemico immortale accanto all'eroe
 export function dummy(game, distance = 45, boss = false) {
   const mob = game.mobs.find((m) => m.def.isBoss === (boss || undefined));

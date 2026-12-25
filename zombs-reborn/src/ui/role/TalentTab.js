@@ -1,65 +1,70 @@
 import {
-  canResetTalents, getTalentTree, getNodeState, getBuildName, getBranchPoints, getFreePoints, getSpentPoints, getTalentPoints,
+  getTalentTree, getRank, getNodeState, canLearn, canRefund, canResetTalents, getBuildName, getBranchPoints,
+  getFreePoints, getSpentPoints, getTalentPoints, pointsBelow, describe,
 } from '../../game/TalentSystem.js';
-import { TALENT_POINTS } from '../../data/config.js';
+import { TIER_GATES, BRANCH_MAX_POINTS, MAX_HERO_LEVEL } from '../../data/config.js';
+import { talentIcon } from '../icons/talents.js';
+import { buildUi } from '../buildState.js';
 
-// Altezza del grafo e quota di ogni gradino, in px; in orizzontale si ragiona in percentuale
-const HEIGHT = 376;
-const TIER_Y = [24, 104, 178, 260, 338];
-const SIDE_OFFSET = 8.4;
-const LABEL_Y = 64;
-
-function position(tree, node) {
-  const column = node.branch ? tree.branches.findIndex((b) => b.id === node.branch) : 1;
-  const x = ((column + 0.5) / tree.branches.length) * 100 + (node.side || 0) * SIDE_OFFSET;
-  return { x, y: TIER_Y[node.tier], column };
+function nextPointLevel(level) {
+  const total = getTalentPoints(level);
+  for (let lv = level + 1; lv <= MAX_HERO_LEVEL; lv++) if (getTalentPoints(lv) > total) return lv;
+  return null;
 }
 
-const colorOf = (tree, node) => tree.branches.find((b) => b.id === node.branch)?.color || 'var(--gold)';
-
-function links(game, tree) {
-  return tree.nodes.flatMap((node) => node.parents.map((id) => {
-    const a = position(tree, tree.byId[id]);
-    const b = position(tree, node);
-    const on = game.talents[id] && game.talents[node.id];
-    return `<line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="${on ? 'on' : ''}" style="--branch:${colorOf(tree, node)}" />`;
-  })).join('');
+// Riga sotto il nome: l'effetto, oppure la soglia che manca
+function subline(game, tree, node, source, rank) {
+  const gate = TIER_GATES[node.tier];
+  if (!rank && pointsBelow(tree, game.talents, node.branch, node.tier) < gate) return `<small class="gate">Serve ${gate} pt ramo</small>`;
+  return `<small>${describe(source.short, source.effects, Math.max(1, rank))}</small>`;
 }
 
-const STATE_TEXT = { learned: 'Appreso', available: 'Disponibile: clicca per apprendere', locked: 'Bloccato' };
+const rankBadge = (rank, max) => `<i class="rank">${rank >= max ? 'MAX' : `${rank}/${max}`}</i>`;
 
-function tooltip(game, tree, node, state) {
-  const needs = node.parents.length ? `Richiede: ${node.parents.map((id) => tree.byId[id].name).join(' o ')}` : 'Nodo Radice';
-  const reason = state !== 'locked' ? '' : (getFreePoints(game) ? '' : ' • nessun punto libero');
-  return `<span class="tip"><strong>${node.name}${node.keystone ? ' — Keystone' : ''}</strong><span>${node.desc}</span><small>${needs}</small><small class="tip-state">${STATE_TEXT[state]}${reason}</small></span>`;
-}
-
-function nodeHtml(game, tree, node) {
-  const { x, y, column } = position(tree, node);
+function nodeHtml(game, tree, branch, node) {
+  const rank = getRank(game, node.id);
   const state = getNodeState(game, node.id);
-  const classes = ['talent-node', state, node.keystone && 'keystone', !node.branch && 'root', `col-${column}`, node.tier > 2 && 'tip-up'];
+  const classes = [state, state === 'partial' && canLearn(game, node.id) && 'can', node.keystone && 'keystone'].filter(Boolean).join(' ');
+  const minus = canRefund(game, node.id)
+    ? `<button class="talent-minus" data-action="refund" data-arg="${node.id}" title="Rimborsa un punto" aria-label="Rimborsa un punto">−</button>` : '';
+  const cell = (body) => `<div class="talent-cell tier-${node.tier} col-${node.col}" data-node="${node.id}" data-parents="${node.parents.join(' ')}" data-on="${rank ? 1 : ''}" data-refund="${node.id}">${body}${minus}</div>`;
+
+  if (node.choices) {
+    const halves = Object.entries(node.choices).map(([side, source]) => {
+      const on = game.talents.choices[node.id] === side;
+      return `<button class="half ${on ? 'on' : ''}" data-action="learn" data-arg="${node.id}:${side}" data-tip="talent:${node.id}:${side}" aria-pressed="${on}">
+        <span class="talent-ico">${talentIcon(source.icon, branch.color)}</span><b>${source.name}</b></button>`;
+    }).join('');
+    return cell(`<div class="talent-node choice-node ${classes}">${halves}</div>${rankBadge(rank, node.max)}`);
+  }
+  return cell(`
+    <button class="talent-node ${classes}" data-action="learn" data-arg="${node.id}" data-tip="talent:${node.id}" ${canLearn(game, node.id) ? '' : 'aria-disabled="true"'}>
+      <span class="talent-ico">${talentIcon(node.icon, branch.color)}</span>
+      <span class="talent-text"><b>${node.name}</b>${subline(game, tree, node, node, rank)}</span>
+    </button>${rankBadge(rank, node.max)}`);
+}
+
+function branchHtml(game, tree, branch) {
+  const marks = [5, 10, 15, 20].map((m) => `<span class="mark ${branch.points >= m ? 'on' : ''}" style="left:${(m / BRANCH_MAX_POINTS) * 100}%">${m}</span>`).join('');
   return `
-    <button class="${classes.filter(Boolean).join(' ')}" style="left:${x}%;top:${y}px;--branch:${colorOf(tree, node)}"
-      data-action="learn" data-arg="${node.id}" ${state === 'available' ? '' : 'aria-disabled="true"'}>
-      <b>${node.name}</b>${tooltip(game, tree, node, state)}
-    </button>`;
+    <section class="talent-branch" style="--branch:${branch.color}">
+      <header><b>${branch.name}</b><span>${branch.points}/${BRANCH_MAX_POINTS}</span></header>
+      <div class="branch-bar"><i style="width:${(branch.points / BRANCH_MAX_POINTS) * 100}%"></i>${marks}</div>
+      <div class="talent-grid">
+        <svg class="talent-links" aria-hidden="true"></svg>
+        ${tree.nodes.filter((n) => n.branch === branch.id).map((n) => nodeHtml(game, tree, branch, n)).join('')}
+      </div>
+    </section>`;
 }
 
 export function talentTabHtml(game) {
   const tree = getTalentTree(game);
-  const total = getTalentPoints(game.hero.level);
-  const labels = getBranchPoints(game).map((b, i) =>
-    `<span class="branch-label" style="left:${((i + 0.5) / tree.branches.length) * 100}%;top:${LABEL_Y}px;--branch:${b.color}">${b.name} <i>${b.points}</i></span>`).join('');
-  const nextPoint = total < TALENT_POINTS.max ? ` • prossimo punto al Lv. ${(total + 1) * TALENT_POINTS.everyLevels}` : '';
+  const next = nextPointLevel(game.hero.level);
   return `
     <div class="talent-head">
       <strong class="build-badge">${getBuildName(game)}</strong>
-      <span>Punti: <b>${getFreePoints(game)}</b> liberi • ${getSpentPoints(game)}/${total} spesi${nextPoint}</span>
-      <button class="game-btn btn-red" data-action="respec" ${canResetTalents(game) ? '' : 'disabled'} title="Gratuito, fuori dalle Spedizioni">Azzera Talenti</button>
+      <span>Punti: <b>${getFreePoints(game)}</b> liberi • ${getSpentPoints(game)}/${getTalentPoints(game.hero.level)} spesi${next ? ` • prossimo al Lv. ${next}` : ''}</span>
+      <button class="game-btn btn-red" data-action="respec" ${canResetTalents(game) ? '' : 'disabled'} title="Gratuito, fuori dalle Spedizioni">${buildUi.confirm === 'talents' ? 'Confermi? Azzera tutto' : 'Azzera Talenti'}</button>
     </div>
-    <div class="talent-graph" style="height:${HEIGHT}px">
-      <svg viewBox="0 0 100 ${HEIGHT}" preserveAspectRatio="none" aria-hidden="true">${links(game, tree)}</svg>
-      ${labels}
-      ${tree.nodes.map((n) => nodeHtml(game, tree, n)).join('')}
-    </div>`;
+    <div class="talent-columns">${getBranchPoints(game).map((b) => branchHtml(game, tree, b)).join('')}</div>`;
 }

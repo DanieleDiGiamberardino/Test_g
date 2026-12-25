@@ -22,11 +22,11 @@ export function attackReach(game, target) {
 
 function shoot(game, attack) {
   const hero = game.hero;
-  const { situational, explode, states, chain, volley } = takeAttack(game);
+  const { situational, bonus, explode, states, chain, volley } = takeAttack(game);
   const shot = {
     angle: hero.angle, speed: attack.speed, range: attack.range + 60, style: attack.style,
     color: PROJECTILE_COLORS[attack.style], mult: 1, splash: attack.splash, explode, chain,
-    hit: { situational, states, basic: true },
+    hit: { situational, bonus, states, basic: true },
   };
   spawnProjectile(game, shot);
   if (!volley) return;
@@ -65,10 +65,10 @@ export function updateBasicAttack(game, moving) {
     shoot(game, attack);
     return;
   }
-  const { sweep, situational, bleed, stun, explode, states } = takeAttack(game);
+  const { sweep, situational, bonus, bleed, stun, explode, states } = takeAttack(game);
   arcAttack(game, {
     range: attack.range, arc: sweep ? Math.PI * 2 : attack.arc, mult: 1, color: '#e2e8f0',
-    situational, bleed, stun, states,
+    situational, bonus, bleed, stun, states,
   });
-  if (explode) areaAttack(game, hero.x, hero.y, explode, 1, { situational });
+  if (explode) areaAttack(game, hero.x, hero.y, explode, 1, { situational, bonus });
 }

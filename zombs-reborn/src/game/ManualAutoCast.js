@@ -1,6 +1,7 @@
 // Auto-Cast per singola abilità mentre si gioca a mano. L'AFK usa AutoCast.js
 import { AUTO_CAST } from '../data/config.js';
-import { castSkill, isSkillReady, getSkills, getVariant, getWhirlwindRadius } from './SkillSystem.js';
+import { castSkill, isSkillReady, getSkills, getWhirlwindRadius } from './SkillSystem.js';
+import { resolveSkill } from './SkillRankSystem.js';
 import { isInVillage } from './WorldSystem.js';
 import { saveGame } from './SaveSystem.js';
 
@@ -19,7 +20,10 @@ function nearest(game) {
 }
 
 const ranged = (game, def) => anyWithin(game, def.range);
-const area = (game, def) => anyWithin(game, def.radius * (getVariant(game, def.id).radiusMult || 1) * AUTO_CAST.areaFactor);
+const area = (game, def) => {
+  const skill = resolveSkill(game, def.id);
+  return anyWithin(game, skill.def.radius * (skill.variant.radiusMult || 1) * AUTO_CAST.areaFactor);
+};
 const buff = (game, def) => game.hero.buffTimer <= 0 && anyWithin(game, AUTO_CAST.buffRange[def.id]);
 
 const RULES = {

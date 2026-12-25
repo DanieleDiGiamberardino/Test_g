@@ -132,7 +132,7 @@ export function teslaChain(game, source, baseDmg, jumps) {
 export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null, stun = 0, echo = false } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
-  const target = targetModifiers(game, m);
+  const target = targetModifiers(game, m, skillId);
   const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
   const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
   const { dmg, isCrit } = rollHit(stats, { mult, bonus, forceCrit, critBonus, situational: situational * target.situational });

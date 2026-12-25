@@ -18,12 +18,14 @@ import { loadZone } from './ZoneSystem.js';
 import { needsMigration4, backup4, migrate4 } from './Migration4.js';
 import { dropItem } from './LootSystem.js';
 import { sanitizeSkillVariants } from './SkillSystem.js';
+import { sanitizeSkillRanks } from './SkillRankSystem.js';
 import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
 import { writeSummary } from './SlotStore.js';
 import { cleanName } from './heroName.js';
 import { needsMigration6, backup6, migrate6 } from './Migration6.js';
-import { SAVE_SCHEMA, needsMigration9, backup9, migrate9 } from './Migration9.js';
+import { needsMigration9, backup9, migrate9 } from './Migration9.js';
+import { SAVE_SCHEMA, needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
@@ -60,6 +62,7 @@ export function saveGame(game) {
     inventory: game.inventory,
     equipped: game.equipped,
     skillVariants: game.skillVariants,
+    skillRanks: game.skillRanks,
     enhance: game.enhance,
     talents: game.talents,
     paragon: game.paragon,
@@ -85,6 +88,17 @@ export function saveGame(game) {
 
 const num = (v, fallback, min = 0) => (Number.isFinite(v) ? Math.max(min, v) : fallback);
 
+// Un uid mancante o doppio renderebbe il pezzo incliccabile. Il primo conserva il suo, così i preset valgono
+function repairUids(game) {
+  const items = [...Object.values(game.equipped), ...game.inventory, ...game.drops.map((d) => d.item)].filter(Boolean);
+  game.nextUid = items.reduce((next, i) => (Number.isInteger(i.uid) ? Math.max(next, i.uid + 1) : next), game.nextUid);
+  const seen = new Set();
+  for (const item of items) {
+    if (!Number.isInteger(item.uid) || seen.has(item.uid)) item.uid = game.nextUid++;
+    seen.add(item.uid);
+  }
+}
+
 // Ritorna il salvataggio caricato, o null se non c'è (o è illeggibile)
 export function loadGame(game) {
   const d = Save.load();
@@ -98,6 +112,7 @@ export function loadGame(game) {
   if (needsMigration6(d)) backup6(d);
   if (needsMigration7b(d)) backup7b(d);
   if (needsMigration9(d)) backup9(d);
+  if (needsMigrationT2(d)) backupT2(d);
   try {
     initState(game, d.worldSeed, d.classId);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
@@ -135,6 +150,7 @@ export function loadGame(game) {
       game.dungeonRepeat = Boolean(d.dungeon.repeat);
     }
     applyXp(h, game.paragon);
+    game.skillRanks = sanitizeSkillRanks(d.skillRanks, h.level, h.classId);
     game.bestiary = sanitizeBestiary(d.bestiary, game.bossKills);
     game.enhance = sanitizeEnhance(d.enhance);
     game.talents = sanitizeTalents(d.talents, h.level, h.classId);
@@ -157,6 +173,8 @@ export function loadGame(game) {
     for (const item of (d.groundLoot || []).filter(isValidItem)) dropItem(game, h, normalizeItem(item), { spread: 40, silent: true });
     if (needsMigration3b(d)) migrate3b(game, d);
     if (needsMigration9(d)) migrate9(game, d);
+    if (needsMigrationT2(d)) migrateT2(game);
+    repairUids(game);
     return d;
   } catch (e) {
     console.warn('Errore caricamento salvataggio:', e);

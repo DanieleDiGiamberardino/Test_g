@@ -5,6 +5,8 @@ import { drawMage } from './heroes/mage.js';
 import { drawArcher } from './heroes/archer.js';
 import { drawCleric } from './heroes/cleric.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
+import { drawBuffGround, drawBuffOver } from './BuffAuraRenderer.js';
+import { getSettings } from '../../core/Settings.js';
 
 // Un modello per classe: nel registro se ne può sostituire uno senza toccare gli altri
 registerSprites('hero', { warrior: drawWarrior, mage: drawMage, archer: drawArcher, cleric: drawCleric });
@@ -19,13 +21,8 @@ export function drawHero(ctx, game, now) {
   ctx.ellipse(p.x + 3, p.y + 7, p.radius, p.radius * 0.78, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (p.buffTimer > 0) {
-    ctx.strokeStyle = `rgba(245, 158, 11, ${0.55 + Math.sin(now * 9) * 0.25})`;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.radius + 9, 0, Math.PI * 2);
-    ctx.stroke();
-  }
+  const reduced = getSettings().reducedFx;
+  drawBuffGround(ctx, game, now, reduced);
 
   if (p.shield > 0) {
     ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
@@ -55,4 +52,5 @@ export function drawHero(ctx, game, now) {
   ctx.lineWidth = 3;
   (getSprite(`hero/${p.classId}`) || getSprite('hero/warrior'))(ctx, look);
   ctx.restore();
+  drawBuffOver(ctx, game, now, reduced);
 }

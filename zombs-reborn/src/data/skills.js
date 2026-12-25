@@ -1,10 +1,8 @@
 // Ogni abilità ha 3 varianti (rune) che ne cambiano il comportamento; la prima è il default.
-// Il livello viene solo dagli affissi +N del gear.
+// Il livello è il Rango (Punti Abilità, data/skillRanks/) più gli affissi +N del gear.
 import { MAGE_SKILLS } from './kits/mage.js';
 import { ARCHER_SKILLS } from './kits/archer.js';
 import { CLERIC_SKILLS } from './kits/cleric.js';
-
-export const SKILL_POWER_PER_LEVEL = 0.12;
 
 export const SKILLS = [
   {

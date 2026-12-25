@@ -7,6 +7,8 @@ import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/enhance.css';
 import './ui/styles/talents.css';
+import './ui/styles/skills.css';
+import './ui/styles/buffs.css';
 import './ui/styles/endgame.css';
 import './ui/styles/dungeon.css';
 import './ui/styles/gear.css';
@@ -29,7 +31,10 @@ import {
 } from './game/InventorySystem.js';
 import { savePreset, applyPreset } from './game/PresetSystem.js';
 import { enhanceSlot } from './game/EnhanceSystem.js';
-import { learnTalent, resetTalents } from './game/TalentSystem.js';
+import { buildActions } from './ui/buildActions.js';
+import { bindTooltips, registerTooltip, refreshTooltip } from './ui/Tooltip.js';
+import { talentTooltip } from './ui/role/TalentTooltip.js';
+import { renderBuffHud, buffTooltip } from './ui/BuffHud.js';
 import { upgradeRelic } from './game/RelicSystem.js';
 import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
@@ -66,10 +71,12 @@ function updateHud(game) {
   if (!ready) return;
   renderHeroHud(game);
   renderSkillHud(game);
+  renderBuffHud(game);
   renderQuestHud(game);
   renderRoleModal(game);
   renderMenuBar(game);
   renderPanels(game);
+  refreshTooltip();
 }
 
 const game = new Game({
@@ -83,6 +90,7 @@ const ACTIONS = {
   ...lobbyActions(game),
   ...settingsActions(game),
   ...bagActions(game),
+  ...buildActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },
@@ -107,8 +115,6 @@ const ACTIONS = {
   salvage: (uid) => { salvageItem(game, Number(uid)); game.setOverlay(null); },
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
   enhance: (slot) => enhanceSlot(game, slot),
-  learn: (id) => learnTalent(game, id),
-  respec: () => resetTalents(game),
   relicup: (uid) => upgradeRelic(game, Number(uid)),
   offline: () => game.closeOffline(),
   star: (id) => learnStar(game, id),
@@ -142,6 +148,9 @@ $('hud').addEventListener('click', (e) => {
   btn.blur();
 });
 
+registerTooltip('talent', talentTooltip);
+registerTooltip('buff', buffTooltip);
+bindTooltips(game);
 bindInputs(game, canvas);
 window.addEventListener('resize', () => renderer.resize());
 $('btn-pause').innerHTML = UI_SVGS.pause;

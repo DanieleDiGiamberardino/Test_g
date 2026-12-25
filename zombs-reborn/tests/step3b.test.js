@@ -5,8 +5,7 @@ import {
   store, sound, near, seedRandom, newGame, refill, dummy, run, resetWorld, restoreRandom,
   Game, refreshHeroStats, damageHero, createItem, defenseReduction, levelPenalty, rollHit, damageMob, hitMob,
   updateStatusEffects, applyBleed, castSkill, selectVariant, getSkillCooldown, getSkillCost, learnTalent,
-  enterDungeon, scaleEnemy, toggleAuto, saveGame, loadGame, computeSkillRefund, config,
-} from './helpers3b.js';
+  enterDungeon, scaleEnemy, toggleAuto, saveGame, loadGame, computeSkillRefund, config, talentState, emptyTalents } from './helpers3b.js';
 
 const { createRelic } = await import('../src/game/RelicSystem.js');
 
@@ -187,40 +186,23 @@ test('Grido: Furia, Bastione e Caccia', () => {
   assert.ok(game.hero.mana > 10);
 });
 
-test('talenti del colpo: Slancio, Colpo Stordente, Lacerazione, Inerzia', () => {
+test('talenti del colpo: Colpo Stordente, Lacerazione, Inerzia', () => {
   const game = newGame();
   const swing = () => { game.hero.swingCooldown = 0; run(game, 0.05); };
-  const hit = (talents) => {
-    game.talents = talents;
-    const mob = dummy(game);
-    mob.stun = 99;
-    Math.random = () => 0.5;
-    swing();
-    return 1e7 - mob.hp;
-  };
-  const plain = hit({});
-  game.hero.mana = game.hero.stats.maxMana;
-  game.talents = { wa_root: true };
-  castSkill(game, 'warcry');
-  assert.ok(game.hero.empowered);
-  game.hero.buffTimer = 0;
-  refreshHeroStats(game);
-  near(hit({ wa_root: true }), Math.round(plain * 1.5));
-  assert.equal(hit({ wa_root: true }), plain, 'si consuma');
 
-  game.talents = { wb_bash: true };
-  game.hero.counters = { wb_bash: 3 };
+  game.talents = talentState('bulwark_3a:a');
+  game.hero.counters = { 'bulwark_3a:0': 3 };
   const stunned = dummy(game);
   swing();
   assert.ok(stunned.stun > 0);
 
-  game.talents = { wa_lacerate: true };
+  game.talents = talentState('berserker_1b:4');
   const mob = dummy(game);
   Math.random = () => 0.1;
   swing();
   assert.ok(mob.bleed);
 
-  game.talents = { wc_inertia: true };
+  game.talents = talentState('warlord_3a:a');
   selectVariant(game, 'charge', 'tactic');
   dummy(game, 200);
   game.skillCd.charge = 0;
@@ -235,39 +217,35 @@ test('talenti di sopravvivenza e di uccisione', () => {
   const game = newGame();
   const bleeding = (mob) => { applyBleed(mob); return mob; };
 
-  game.talents = { wc_reflexes: true };
+  game.talents = talentState('warlord_2a:3');
   game.skillCd.whirlwind = 5;
   Math.random = () => 0;
   hitMob(game, dummy(game), 1);
   hitMob(game, game.mobs[0], 1);
-  near(game.skillCd.whirlwind, 4.5);
+  near(game.skillCd.whirlwind, 4.76);
 
-  game.talents = { wb_stand: true };
+  game.talents = talentState('bulwark_3b:3');
   game.hero.hp = game.hero.stats.maxHp * 0.36;
   damageHero(game, 40);
-  assert.ok(game.hero.shield > 0 && game.hero.lastStand > 0);
+  assert.ok(game.hero.stats.damageReduction > 0.2 && game.hero.stats.lifesteal > 0);
   const hp = game.hero.hp;
   Math.random = () => 0.5;
   hitMob(game, dummy(game), 1);
-  assert.ok(game.hero.hp > hp, 'rubavita minimo');
+  assert.ok(game.hero.hp > hp, 'rubavita di Ultima Difesa');
 
-  game.talents = { wa_thirst: true };
-  Object.assign(game.hero, { hp: 100, lastStand: 0, healCd: 0 });
+  game.buffs = {};
+  refill(game);
+  game.talents = talentState('berserker_3a:a');
+  Object.assign(game.hero, { hp: 100, procCd: {} });
   Math.random = () => 0;
   hitMob(game, dummy(game), 1);
-  near(game.hero.hp, 100 + game.hero.stats.maxHp * 0.03);
-
-  game.talents = { wa_corpse: true };
-  const corpse = bleeding(dummy(game));
-  const other = { ...corpse, x: corpse.x + 40, hp: 1e7, bleed: null };
-  game.mobs.push(other);
-  game.mobGrid.rebuild(game.mobs);
-  damageMob(game, corpse, 1e9);
-  assert.ok(other.hp < 1e7);
+  near(game.hero.hp, 100 + game.hero.stats.maxHp * 0.02);
 
   Math.random = () => 0.5;
   const damage = (talents, prepare) => {
     game.talents = talents;
+    game.buffs = {};
+    refill(game);
     const mob = dummy(game);
     prepare(mob);
     hitMob(game, mob, 1);
@@ -275,14 +253,14 @@ test('talenti di sopravvivenza e di uccisione', () => {
   };
   const low = (mob) => { mob.hp = mob.maxHp * 0.3; };
   const lost = (mob) => mob.maxHp * 0.3 - mob.hp;
-  assert.ok(lost(damage({ wa_execute: true }, low)) > lost(damage({}, low)));
-  const plain = 1e7 - damage({}, bleeding).hp;
-  assert.ok(1e7 - damage({ wa_carnage: true }, bleeding).hp > plain);
+  assert.ok(lost(damage(talentState('berserker_4b:3'), low)) > lost(damage(emptyTalents, low)));
+  const plain = 1e7 - damage(emptyTalents, bleeding).hp;
+  assert.ok(1e7 - damage(talentState('berserker_key'), bleeding).hp > plain);
 });
 
 test('talenti del Grido: Slancio di Guerra e Signore della Guerra', () => {
   const game = newGame();
-  game.talents = { wc_momentum: true, wc_command: true };
+  game.talents = talentState('warlord_2b:3', 'warlord_key');
   game.skillCd.whirlwind = 8;
   assert.ok(castSkill(game, 'warcry'));
   near(game.skillCd.whirlwind, 4);
@@ -292,7 +270,7 @@ test('talenti del Grido: Slancio di Guerra e Signore della Guerra', () => {
     mob.dead = false;
     damageMob(game, mob, 1e9);
   }
-  near(game.hero.buffTimer, time + 6);
+  near(game.hero.buffTimer, time + 3);
 });
 
 test('Set del Re: emorragie più forti', () => {
@@ -320,7 +298,7 @@ test('migrazione 3 → 3B: rimborso, talenti azzerati, backup una volta, nessun 
   const game = new Game({ sound });
   assert.equal(game.gold, old.gold + refund.gold);
   assert.equal(game.fragments, old.fragments + refund.fragments);
-  assert.deepEqual(game.talents, {});
+  assert.deepEqual(game.talents, emptyTalents);
   assert.deepEqual(game.skillVariants, { cleave: 'wide', charge: 'impact', whirlwind: 'vortex', warcry: 'fury' });
   assert.ok(game.toasts.some((t) => t.sub.includes(`${refund.gold} Oro`)));
   const backup = store.get('idle_rpg_save_v1_pre3b');
@@ -328,12 +306,12 @@ test('migrazione 3 → 3B: rimborso, talenti azzerati, backup una volta, nessun 
 
   game.started = true;
   selectVariant(game, 'cleave', 'brutal');
-  assert.ok(learnTalent(game, 'wa_root'));
+  assert.ok(learnTalent(game, 'berserker_1a'));
   saveGame(game);
   assert.ok(loadGame(game));
   assert.equal(game.gold, old.gold + refund.gold);
   assert.equal(game.skillVariants.cleave, 'brutal');
-  assert.deepEqual(game.talents, { wa_root: true });
+  assert.deepEqual(game.talents, talentState('berserker_1a'));
   assert.equal(store.get('idle_rpg_save_v1_pre3b'), backup);
   assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).skillLevels, undefined);
 });

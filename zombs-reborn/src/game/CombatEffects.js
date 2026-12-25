@@ -57,7 +57,6 @@ export function absorbWithShield(game, dmg) {
 
 export function updateShield(game, dt) {
   const hero = game.hero;
-  if (hero.shieldCd > 0) hero.shieldCd -= dt;
   if (hero.shieldTime <= 0) return;
   hero.shieldTime -= dt;
   if (hero.shieldTime > 0 || hero.shield <= 0) return;

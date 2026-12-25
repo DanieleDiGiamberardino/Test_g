@@ -6,9 +6,12 @@ import { createEnhanceState } from './EnhanceSystem.js';
 import { createPresets } from './PresetSystem.js';
 import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { createSkillVariants } from './SkillSystem.js';
+import { createSkillRanks } from './SkillRankSystem.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { clearEffects } from './Effects.js';
+import { createBuffState } from './BuffSystem.js';
+import { createTalentState } from './TalentRules.js';
 
 export function initState(game, seed = null, classId = 'warrior') {
   const cls = getClass(classId);
@@ -23,13 +26,14 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.inventory = [];
   game.equipped = Object.fromEntries(ITEM_SLOTS.map((s) => [s.id, null]));
   game.skillVariants = createSkillVariants(cls.id);
+  game.skillRanks = createSkillRanks();
   game.skillCd = Object.fromEntries(cls.skills.map((s) => [s.id, 0]));
   game.quest = { index: 0, progress: 0 };
   game.drops = [];
   game.difficulty = 'normal';
   game.bossHold = {};
   game.enhance = createEnhanceState();
-  game.talents = {};
+  game.talents = createTalentState();
   game.paragon = { level: 0, ranks: {}, xp: 0 };
   game.bestiary = {};
   game.dungeonClears = {};
@@ -49,6 +53,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.relicRolls = 0;
   game.offlineSummary = null;
   game.skillAutoCast = [false, false, false, false];
+  createBuffState(game);
   game.manualCastHold = 0;
   game.autoEquipKeepSets = true;
   game.lastAutoEquipUndo = null;

@@ -1,28 +1,63 @@
-import { node, branch, buildTree } from './index.js';
+import { node, choice, branch, buildTree, fx, stat, proc } from './index.js';
 
-export const WARRIOR_TREE = buildTree(
-  node('wa_root', 'Slancio', 'Dopo un’abilità il prossimo attacco base fa +50% danni.', 'empower', { bonus: 0.5 }),
-  [
-    branch('berserker', 'Berserker', '#f87171', [
-      node('wa_lacerate', 'Lacerazione', 'Gli attacchi base hanno il 30% di far sanguinare.', 'basicBleed', { chance: 0.3 }),
-      node('wa_thirst', 'Sete di Sangue', 'I critici ti curano il 3% degli HP (al massimo ogni secondo).', 'critHeal', { pct: 0.03, cooldown: 1 }),
-      node('wa_execute', 'Esecutore', '+40% danni ai nemici sotto il 35% HP.', 'execute', { threshold: 0.35, bonus: 0.4 }),
-      node('wa_corpse', 'Corpi Esplosivi', 'I nemici che muoiono sanguinando esplodono.', 'killBlast', { state: 'bleed', radius: 90, mult: 1.5 }),
-      node('wa_carnage', 'Carneficina', 'I critici fanno sanguinare (fino a 3 volte). Contro i sanguinanti: +25% danni e curi il 4% del danno.', 'carnage', { stacks: 3, bonus: 0.25, healPct: 0.04 }),
-    ]),
-    branch('bulwark', 'Baluardo', '#60a5fa', [
-      node('wb_stand', 'Ultima Difesa', 'Sotto il 35% HP: scudo e Rubavita raddoppiato (almeno 5%) per 6s, ogni 30s.', 'lastStand', { threshold: 0.35, shieldPct: 0.25, duration: 6, cooldown: 30, minLifesteal: 0.05, lifestealMult: 2 }),
-      node('wb_thorns', 'Scudo Chiodato', 'Finché hai uno scudo, chi ti colpisce subisce il 120% del tuo Attacco.', 'shieldReflect', { mult: 1.2 }),
-      node('wb_bash', 'Colpo Stordente', 'Ogni 4° attacco base Stordisce per 1,2s (non i boss).', 'nthStun', { every: 4, seconds: 1.2 }),
-      node('wb_taunt', 'Provocazione', 'Il Grido attira i nemici vicini e ti dà uno scudo del 12% degli HP.', 'castShield', { slot: 3, pct: 0.12, duration: 6, pull: 230 }),
-      node('wb_bastion', 'Bastione Esplosivo', 'Quando un tuo scudo finisce o si rompe, esplode e Stordisce.', 'shieldBurst', { radius: 140, mult: 2.2, stun: 1.5 }),
-    ]),
-    branch('warlord', 'Condottiero', '#facc15', [
-      node('wc_reflexes', 'Riflessi', 'I critici riducono le ricariche di 0,5s (al massimo ogni 0,5s).', 'critCdr', { reduce: 0.5, cooldown: 0.5 }),
-      node('wc_momentum', 'Slancio di Guerra', 'Durante il Grido ogni uccisione lo prolunga di 1s (massimo +6s).', 'buffExtend', { seconds: 1, max: 6 }),
-      node('wc_inertia', 'Inerzia', 'La Carica ricarica l’attacco base, che colpisce a 360°.', 'chargeReset'),
-      node('wc_tactics', 'Tattica di Squadra', 'Le Detonazioni delle Combo fanno +40% danni.', 'comboBoost', { bonus: 0.4 }),
-      node('wc_command', 'Signore della Guerra', 'Il Grido dimezza le ricariche delle altre abilità.', 'ultimateCdr', { mult: 0.5 }),
-    ]),
-  ],
-);
+export const WARRIOR_TREE = buildTree([
+  branch('berserker', 'Berserker', '#f87171', [
+    node('Lame Affilate', 'sword', '+{attackPct%} Danno', '+{attackPct%} Danno.', stat({ attackPct: 0.02 })),
+    node('Lacerazione', 'drop', '{chance%} Sanguinamento', 'Gli attacchi base hanno il {chance%} di far sanguinare.',
+      fx('basicBleed', { per: { chance: 0.08 } }), stat({ bleedBonus: 0.05 })),
+    node('Frenesia', 'claw', 'Proc: Frenesia', 'I critici danno Frenesia (fino a 5): +{atkSpeed%} Vel. Attacco e +{critDamage%} Danno Critico per carica.',
+      proc('crit', 'buff', { buff: 'frenzy', mods: { atkSpeed: 0.01, critDamage: 0.02 }, maxStacks: 5 })),
+    node('Fendente Feroce', 'blade', '+{bonus%} Fendente', 'Il Fendente fa +{bonus%} danni.', fx('skillDamage', { slot: 0, per: { bonus: 0.045 } })),
+    choice(
+      node('Sete di Sangue', 'heart', 'Cura sui critici', 'I critici ti curano il {healPct%} degli HP (ogni 1s).', proc('crit', 'heal', { per: { healPct: 0.02 }, icd: 1 })),
+      node('Scorticare', 'skull', 'Sanguinamento +{bleedBonus%}', 'Le tue emorragie infliggono +{bleedBonus%} danni.', stat({ bleedBonus: 0.22 })),
+    ),
+    node('Sangue Bollente', 'fire', 'Proc: Ferocia', 'Ogni uccisione dà Ferocia: +{damagePct%} Danno per 6s.',
+      proc('kill', 'buff', { buff: 'ferocity', mods: { damagePct: 0.02 } })),
+    node('Oltre il Limite', 'target', '+{crit%} Critico', '+{crit%} Critico. Il Critico oltre il 75% diventa Danno Critico (1,5×).',
+      stat({ crit: 0.04 }), fx('overcap', { rate: 1.5 })),
+    node('Esecutore', 'burst', '+{bonus%} sotto 35% HP', '+{bonus%} danni ai nemici sotto il 35% HP.', fx('execute', { threshold: 0.35, per: { bonus: 0.045 } })),
+    node('Carneficina', 'crown', 'Keystone', 'I critici fanno sanguinare (fino a 5) e scatenano la Carneficina. Contro i sanguinanti: +{bonus%} danni e curi il {pct%} del danno.',
+      fx('critBleed', { stacks: 5 }), fx('stateBonus', { states: ['bleed'], bonus: 0.085 }), fx('healOnHit', { state: 'bleed', pct: 0.02 }),
+      proc('crit', 'buff', { buff: 'carnage_fury', duration: 5, mods: { damagePct: 0.055 } })),
+  ]),
+  branch('bulwark', 'Baluardo', '#60a5fa', [
+    node('Tempra', 'heart', '+{hpPct%} HP', '+{hpPct%} HP massimi.', stat({ hpPct: 0.045 })),
+    node('Piastre', 'wall', '+{defensePct%} Difesa', '+{defensePct%} Difesa.', stat({ defensePct: 0.075 })),
+    node('Guardia Alzata', 'shield', 'Scudo {pct%}', 'In combattimento ogni 12s ottieni uno scudo del {pct%} degli HP.',
+      proc('timer', 'shield', { every: 12, per: { pct: 0.035 }, duration: 6 })),
+    node('Scudo Chiodato', 'spikes', 'Spine a scudo', 'Finché hai uno scudo, chi ti colpisce subisce il {mult%} del tuo Attacco.',
+      fx('shieldReflect', { per: { mult: 0.4 } })),
+    choice(
+      node('Colpo Stordente', 'hammer', 'Stordisce', 'Ogni 4° attacco base Stordisce per 1,2s (non i boss).', fx('nthStun', { every: 4, seconds: 1.2 })),
+      node('Provocazione', 'horn', 'Grido: scudo', 'Il Grido attira i nemici vicini e ti dà uno scudo del {pct%} degli HP.',
+        proc('cast', 'shield', { slot: 3, pct: 0.11, duration: 6, pull: 230 })),
+    ),
+    node('Ultima Difesa', 'hands', 'Proc: Ultima Difesa', 'Sotto il 35% HP (ogni 30s): -{damageReduction%} danni subiti per 6s.',
+      proc('lowHp', 'buff', { buff: 'last_stand', threshold: 0.35, icd: 30, mods: { damageReduction: 0.075, lifesteal: 0.0175 } })),
+    node('Rappresaglia', 'claw', 'Proc: Rappresaglia', 'Quando subisci un colpo: +{damagePct%} Danno per 6s.',
+      proc('damaged', 'buff', { buff: 'retaliation', mods: { damagePct: 0.025 } })),
+    node('Muro Vivente', 'star', '+{attackPct%} Danno', '+{attackPct%} Danno e +{thorns%} Spine.', stat({ attackPct: 0.015, thorns: 0.045 })),
+    node('Bastione Esplosivo', 'crown', 'Keystone', 'Quando un tuo scudo finisce o si rompe esplode, Stordisce e ti dà Bastione: -{damageReduction%} danni subiti e +{damagePct%} Danno.',
+      fx('shieldBurst', { radius: 140, mult: 0.8, stun: 1.5 }),
+      proc('shieldEnd', 'buff', { buff: 'bastion_guard', mods: { damageReduction: 0.18, damagePct: 0.035 } })),
+  ]),
+  branch('warlord', 'Condottiero', '#facc15', [
+    node('Comando', 'banner', '+{attackPct%} Danno', '+{attackPct%} Danno.', stat({ attackPct: 0.0175 })),
+    node('Resistenza', 'heart', '+{hpPct%} HP', '+{hpPct%} HP massimi e +{manaRegen} Mana al secondo.', stat({ hpPct: 0.045, manaRegen: 0.5 })),
+    node('Riflessi', 'hourglass', '-{seconds}s su critico', 'I critici riducono le ricariche di {seconds}s (ogni 0,8s).',
+      proc('crit', 'cdr', { per: { seconds: 0.08 }, icd: 0.8 })),
+    node('Slancio di Guerra', 'horn', '+{max}s al Grido', 'Durante il Grido ogni uccisione lo prolunga di 1s (massimo +{max}s).',
+      fx('buffExtend', { seconds: 1, per: { max: 1 } })),
+    choice(
+      node('Inerzia', 'boot', 'Carica a 360°', 'La Carica ricarica l’attacco base, che colpisce a 360°.', fx('chargeReset')),
+      node('Tattica di Squadra', 'burst', 'Combo +{bonus%}', 'Le Detonazioni delle Combo fanno +{bonus%} danni.', fx('comboBoost', { bonus: 0.22 })),
+    ),
+    node('Slancio', 'wind', 'Proc: Slancio', 'Dopo un’abilità: +{damagePct%} Danno e +{atkSpeed%} Vel. Attacco per 5s.',
+      proc('cast', 'buff', { buff: 'momentum', duration: 5, mods: { damagePct: 0.02, atkSpeed: 0.015 } })),
+    node('Stratega', 'eye', '+{bonus%} Combo', 'Le Detonazioni fanno +{bonus%} danni.', fx('comboBoost', { per: { bonus: 0.065 } })),
+    node('Veterano', 'star', '+{critDamage%} Danno Crit', '+{critDamage%} Danno Critico e -{damageReduction%} danni subiti.', stat({ critDamage: 0.045, damageReduction: 0.04 })),
+    node('Signore della Guerra', 'crown', 'Keystone', 'Il Grido dimezza le ricariche delle altre abilità e ti dà l’Aura di Comando: +{damagePct%} Danno per 8s.',
+      proc('cast', 'cdrMult', { slot: 3, mult: 0.5 }), proc('cast', 'buff', { slot: 3, buff: 'war_command', duration: 8, mods: { damagePct: 0.085 } })),
+  ]),
+]);

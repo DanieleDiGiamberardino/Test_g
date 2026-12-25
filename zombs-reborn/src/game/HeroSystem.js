@@ -1,14 +1,12 @@
-import {
-  HERO, SKILL_BY_ID, AFFIXES, STAT_CAPS, endgameScale, SET_TUNING, getClass,
-} from '../data/config.js';
+import { HERO, getClass } from '../data/config.js';
 import { steerToward, resolveCollisions, isInVillage } from './WorldSystem.js';
 import { getZone } from './ZoneSystem.js';
 import { checkQuestState } from './QuestSystem.js';
 import { updateBasicAttack, attackReach } from './BasicAttack.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
-import { tryLastStand, updateTalentTimers, guardFactor, onShieldedHit, onShieldEnd, onOverheal } from './TalentDefense.js';
-import { collectBonuses, scaledStats } from './BonusSystem.js';
-import { getRelicEffects } from './RelicSystem.js';
+import { onDamaged, updateTalentTimers, guardFactor, onShieldedHit, onShieldEnd, onOverheal } from './TalentDefense.js';
+import { refreshHeroStats } from './HeroStats.js';
+import { clearBuffs } from './BuffSystem.js';
 import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
 import { clearOrder } from './InteractionSystem.js';
 import { addFloatingText, addShake, spawnParticles } from './Effects.js';
@@ -22,76 +20,22 @@ import { formatNumber } from '../core/format.js';
 
 const KITE_SPEED = 0.7;
 
+export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
+
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
-  dash: null, spin: null, shield: 0, shieldTime: 0, shieldCd: 0, lastStand: 0, reflexCd: 0,
-  empowered: 0, sweep: false, counters: {}, healCd: 0, haste: 0, hasteTime: 0, guard: 0, guardTime: 0, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
+  dash: null, spin: null, shield: 0, shieldTime: 0,
+  empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
   hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null,
 });
-
-export function computeHeroStats(game) {
-  const lv = game.hero.level - 1;
-  const cls = getClass(game.hero.classId);
-  const relic = getRelicEffects(game);
-  const b = collectBonuses(game);
-  // Effetti attivi delle varianti di Grido e Turbine
-  const buffSkill = cls.skills[3];
-  const cry = (game.hero.buffTimer > 0 && SKILL_BY_ID[buffSkill.id].variants.find((v) => v.id === game.hero.buffVariant)) || {};
-  const spinSpeed = game.hero.spin?.speedPct || 0;
-  const total = {};
-  const growth = endgameScale(game.hero.level);
-  for (const k of Object.keys(cls.base)) {
-    total[k] = (cls.base[k] + cls.perLevel[k] * lv) * (k === 'hp' || k === 'attack' ? growth : 1);
-  }
-  total.speed = 0;
-  for (const [slot, item] of Object.entries(game.equipped)) {
-    if (!item) continue;
-    for (const [k, v] of Object.entries(scaledStats(item, game.enhance[slot]))) total[k] = (total[k] || 0) + v;
-  }
-
-  const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
-  const maxHp = Math.round((total.hp + relic.bonusHp * growth) * (1 + b.hpPct) * relic.hpMult);
-  // Bucket Bonus%: Reliquia, attackPct e Grido si sommano
-  const basePct = relic.heroDmgBonus + b.attackPct;
-  const { hunter, eclipse } = SET_TUNING;
-  const stacks = game.hero.hunterStacks || 0;
-  const damagePct = basePct + buff - 1 + stacks * hunter.attack + (game.hero.eclipseTime > 0 ? eclipse.attack : 0);
-  const attack = Math.round(total.attack * (1 + damagePct));
-  const defense = Math.round(total.defense * (1 + b.defensePct));
-  const maxMana = Math.round(total.mana * (1 + b.maxManaPct));
-  const crit = Math.min(STAT_CAPS.crit, total.crit + b.crit);
-  const affixPower = Object.entries(AFFIXES).reduce((s, [k, a]) => s + b[k] * a.power, 0);
-  // La Potenza non include il bonus temporaneo del Grido di Guerra
-  const cp = Math.round(total.attack * (1 + basePct) * 6 + defense * 4 + maxHp * 0.5 + maxMana * 0.3 + crit * 500 + affixPower);
-
-  return {
-    ...b,
-    dropRate: b.dropRate + relic.dropRate,
-    maxHp, maxMana, attack, defense, crit, cp, damagePct,
-    baseAttack: total.attack,
-    speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct + (cry.speedPct || 0) + spinSpeed)),
-    attackCooldown: cls.attack.cooldown / (relic.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0) + stacks * hunter.atkSpeed + (game.hero.hasteTime > 0 ? game.hero.haste : 0))),
-    cooldownMult: (1 - b.cdr) * (1 - b.setCdr),
-    manaRegen: HERO.manaRegen + b.manaRegen,
-    thorns: b.thorns + (cry.thorns || 0),
-    critDamage: b.critDamage + (game.hero.buffTimer > 0 ? b.cryCritDamage : 0),
-  };
-}
-
-export function refreshHeroStats(game) {
-  const hero = game.hero;
-  const prev = hero.stats;
-  hero.stats = computeHeroStats(game);
-  if (prev && hero.stats.maxHp > prev.maxHp) hero.hp += hero.stats.maxHp - prev.maxHp;
-  hero.hp = Math.min(hero.hp, hero.stats.maxHp);
-  hero.mana = Math.min(hero.mana, hero.stats.maxMana);
-}
 
 // `show: false` per la rigenerazione, che non produce numeri
 export function healHero(game, amount, { show = true } = {}) {
   const hero = game.hero;
   if (hero.dead) return;
   const before = hero.hp;
+  // I talenti di cura valgono sulle cure, non sulla rigenerazione
+  if (show) amount *= 1 + (hero.stats.healPower || 0);
   hero.hp = Math.min(hero.stats.maxHp, hero.hp + amount);
   if (show) onOverheal(game, Math.round(before + amount - hero.hp));
   if (show) game.healPool = (game.healPool || 0) + hero.hp - before;
@@ -121,7 +65,7 @@ export function damageHero(game, raw, source = null) {
   if (source?.def.healPct && !source.dead && taken > 0) source.hp = Math.min(source.maxHp, source.hp + source.maxHp * source.def.healPct);
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
-  else tryLastStand(game);
+  else onDamaged(game);
 }
 
 function killHero(game) {
@@ -131,6 +75,7 @@ function killHero(game) {
   hero.moveTarget = null;
   hero.attackTarget = null;
   Object.assign(hero, freshCombatState());
+  clearBuffs(game);
   refreshHeroStats(game);
   clearOrder(game);
   spawnParticles(game, hero.x, hero.y, '#ef4444', 24);

@@ -28,6 +28,7 @@
 .skill-btn .keycap { position: absolute; top: -5px; left: -5px; z-index: 2; }
 .skill-cost { position: absolute; right: 2px; bottom: 0; z-index: 2; font-size: 10px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
 .skill-btn.no-mana .skill-cost { color: #8ab4ff; }
+.skill-bonus.ultimate { border-color: var(--gold); color: var(--gold); box-shadow: 0 0 7px #a78bfa; }
 .skill-bonus { position: absolute; top: -5px; right: -5px; z-index: 2; padding: 0 3px; border: 1px solid #c4a1ff; border-radius: 5px; background: #4c1d95; font-size: 10px; }
 
 /* Ricarica: ombra radiale che si ritira in senso orario */

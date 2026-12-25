@@ -1,13 +1,23 @@
 import { ITEM_SLOTS, RARITIES, AFFIXES, ITEM_SETS, RELICS, RELIC_GRADES } from '../data/config.js';
 import { sanitizeReforge } from './ReforgeSystem.js';
 
+// Di una Reliquia contano `relicId` e Grado: il resto si ricostruisce dai dati
+function repairRelic(item) {
+  if (item?.slot !== 'relic' || !RELICS[item.relicId]) return item;
+  const { rarity, name } = RELICS[item.relicId];
+  return { ...item, rarity, name, level: 1, stats: {}, affixes: [] };
+}
+
 // Controlli sugli oggetti letti da localStorage (salvataggi e Baule)
-export const isValidItem = (i) => Boolean(i && i.stats && RARITIES[i.rarity] && ITEM_SLOTS.some((s) => s.id === i.slot)
-  && (i.slot !== 'relic' || RELICS[i.relicId]));
+export function isValidItem(item) {
+  const i = repairRelic(item);
+  return Boolean(i && i.stats && RARITIES[i.rarity] && ITEM_SLOTS.some((s) => s.id === i.slot)
+    && (i.slot !== 'relic' || RELICS[i.relicId]));
+}
 
 // I salvataggi precedenti non hanno affissi: restano senza, niente nuovo tiro
 export function normalizeItem(item) {
-  const { setId, reforge, ...rest } = item;
+  const { setId, reforge, ...rest } = repairRelic(item);
   const clean = {
     ...rest,
     locked: Boolean(item.locked),

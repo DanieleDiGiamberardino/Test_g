@@ -6,6 +6,7 @@ import { loadZone, getZone } from './ZoneSystem.js';
 import { dropItem } from './LootSystem.js';
 import { isProtected } from './InventorySystem.js';
 import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
+import { clearBuffs } from './BuffSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { clearEffects } from './Effects.js';
 
@@ -68,6 +69,7 @@ export function setDifficulty(game, id, { force = false } = {}) {
 
   const at = getZone(game).village;
   Object.assign(game.hero, { ...freshCombatState(), x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
+  clearBuffs(game);
   refreshHeroStats(game);
   game.camera = { x: at.x, y: at.y };
   game.auto.goal = null;

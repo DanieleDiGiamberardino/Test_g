@@ -1,10 +1,11 @@
 import {
   AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY, SKILL_BY_ID, getClass,
 } from '../data/config.js';
+import { talentsOf } from './TalentSystem.js';
 
 const BONUS_KEYS = [
   'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'thorns', 'manaOnKill',
-  'hpPct', 'defensePct', 'maxManaPct', 'speedPct', 'manaRegen',
+  'hpPct', 'defensePct', 'damageReduction', 'maxManaPct', 'speedPct', 'manaRegen',
   'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage', 'xpPct', 'fragmentPct',
   ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
 ];
@@ -65,6 +66,17 @@ export function collectBonuses(game) {
     for (const [k, v] of Object.entries(BESTIARY_MASTERY.bonus)) total[k] += v;
   }
 
+  // Talenti statici: nel bucket e sotto gli stessi tetti di tutto il resto
+  let healPower = 0;
+  for (const t of talentsOf(game, 'stat')) {
+    const { kind, key, name, ...stats } = t;
+    for (const [k, v] of Object.entries(stats)) {
+      if (k === 'bleedBonus') effects.bleedBonus += v;
+      else if (k === 'healPower') healPower += v;
+      else total[k] += v;
+    }
+  }
+
   // Livelli extra dal gear, per id di skill: l'affisso indica lo slot, la classe decide l'abilità
   const { skills } = getClass(game.hero.classId);
   const skillBonus = Object.fromEntries(
@@ -73,5 +85,5 @@ export function collectBonuses(game) {
 
   total.cdr = Math.min(STAT_CAPS.cdr, total.cdr);
   total.lifesteal = Math.min(STAT_CAPS.lifesteal, total.lifesteal);
-  return { ...total, ...effects, skillBonus };
+  return { ...total, ...effects, healPower, skillBonus };
 }

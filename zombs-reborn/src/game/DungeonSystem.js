@@ -9,6 +9,7 @@ import { createMob } from './SpawnSystem.js';
 import { createItem, dropItem, pickSetSlot, isJackpot } from './LootSystem.js';
 import { addItem, withFragmentBonus, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
 import { gainXp, refreshHeroStats, freshCombatState } from './HeroSystem.js';
+import { clearBuffs } from './BuffSystem.js';
 import { updateModifiers } from './DungeonModifiers.js';
 import { getXpForLevel } from '../data/hero.js';
 import { clearEffects, spawnParticles } from './Effects.js';
@@ -82,6 +83,7 @@ function resetHero(game, at) {
     x: at.x, y: at.y, angle: -Math.PI / 2, dead: false, respawnTimer: 0,
     order: null, moveTarget: null, attackTarget: null, combatTimer: 0, ...freshCombatState(),
   });
+  clearBuffs(game);
   for (const id of Object.keys(game.skillCd)) game.skillCd[id] = 0;
   refreshHeroStats(game);
   hero.hp = hero.stats.maxHp;

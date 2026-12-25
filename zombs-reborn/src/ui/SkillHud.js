@@ -1,6 +1,7 @@
 import { $, setHtml, setText } from './dom.js';
 import { skillIcon, UI_SVGS } from './icons.js';
 import { formatNumber } from '../core/format.js';
+import { SKILL_RANKS } from '../data/config.js';
 
 // Sotto questa quota di HP la sfera pulsa
 const LOW_HP = 0.25;
@@ -50,7 +51,8 @@ export function renderSkillHud(game) {
     const skills = list.map((s, i) => {
       const locked = hero.level < s.unlockLevel;
       const bonus = hero.stats.skillBonus[s.id];
-      const level = `Lv. ${levels[i]}${bonus ? ` (+${bonus})` : ''}`;
+      const level = `Lv. ${levels[i]}${bonus ? ` (+${Math.min(SKILL_RANKS.maxGear, bonus)} gear)` : ''}`;
+      const ultimate = levels[i] > SKILL_RANKS.softCap;
       const auto = game.skillAutoCast[i];
       const autoTip = `Auto-Cast: ${auto ? 'ON' : 'OFF'} — Clic destro o Alt+${s.key}`;
       // Badge e skill sono fratelli: un pulsante non può contenerne un altro
@@ -61,7 +63,7 @@ export function renderSkillHud(game) {
             <span class="skill-cd"></span>
             <span class="skill-cd-text"></span>
             <span class="keycap">${s.key}</span>
-            ${bonus ? `<span class="skill-bonus">+${bonus}</span>` : ''}
+            ${levels[i] > 1 ? `<span class="skill-bonus ${ultimate ? 'ultimate' : ''}">${levels[i]}</span>` : ''}
             <span class="skill-cost">${locked ? `Lv.${s.unlockLevel}` : costs[i]}</span>
           </button>
           <button class="auto-badge" data-action="acast" data-arg="${i}" aria-pressed="${auto}" title="${autoTip}">${auto ? 'AUTO' : '○'}</button>

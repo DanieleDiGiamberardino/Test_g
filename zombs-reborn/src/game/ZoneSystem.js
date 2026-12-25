@@ -2,6 +2,7 @@ import { ZONES, getChapter } from '../data/config.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
+import { clearBuffs } from './BuffSystem.js';
 import { checkQuestState } from './QuestSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { clearEffects } from './Effects.js';
@@ -45,6 +46,7 @@ export function travelTo(game, id, { viaGate = false } = {}) {
   const zone = getZone(game);
   const at = (viaGate && zone.exits.find((e) => e.to === from)?.arrive) || zone.village;
   Object.assign(hero, { ...freshCombatState(), x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
+  clearBuffs(game);
   refreshHeroStats(game);
   game.camera = { x: at.x, y: at.y };
   game.auto.goal = null;

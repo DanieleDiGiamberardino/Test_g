@@ -183,14 +183,14 @@ test('migrazione 8 → 9: artefatti in Reliquie, talenti rimborsati, backup una 
   assert.equal(game.equipped.relic.relicId, 'tesla_coil');
   assert.equal(relicsOf(game).length, 3, 'due artefatti più la scelta in sospeso');
   assert.equal(new Set(relicsOf(game).map((r) => r.relicId)).size, 3);
-  assert.deepEqual(game.talents, {});
-  assert.ok(game.toasts.some((t) => t.title === 'Nuovo albero talenti'));
+  assert.deepEqual(game.talents, { ranks: {}, choices: {} });
+  assert.ok(game.toasts.some((t) => t.title.startsWith('Nuovi Alberi Talenti')));
   const backup = store.get('idle_rpg_save_v1_pre9');
   assert.deepEqual(JSON.parse(backup).progression.relics, old.progression.relics);
 
   game.started = true;
   assert.ok(saveGame(game));
-  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 9);
+  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 10);
   assert.ok(loadGame(game));
   assert.equal(relicsOf(game).length, 3, 'nessuna doppia conversione');
   assert.equal(store.get('idle_rpg_save_v1_pre9'), backup);

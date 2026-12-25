@@ -1,24 +1,59 @@
-// Alberi a grafo: radice, poi per ogni ramo n1 → (n2a, n2b) → n3 → Keystone. Basta un genitore
-export const TALENT_POINTS = { everyLevels: 3, max: 10 };
-// Un ramo conta per il nome della build "ibrida" da questi punti in su
-export const HYBRID_MIN_POINTS = 2;
+// Alberi a specializzazione: 3 rami indipendenti da 9 nodi, 2 colonne × 5 gradini.
+// Ordine dei nodi di un ramo: 1a, 1b, 2a, 2b, Scelta, 3b, 4a, 4b, Keystone
 
-// `kind` dice la meccanica (game/TalentEffects.js e TalentDefense.js), i parametri sono i numeri
-export const node = (id, name, desc, kind, params = {}) => ({ id, name, desc, kind, ...params });
-export const branch = (id, name, color, nodes) => ({ id, name, color, nodes });
+export const TIER_GATES = [0, 0, 5, 10, 15, 20]; // indice = gradino
+export const HYBRID_MIN_POINTS = 5;
+export const BRANCH_MAX_POINTS = 25;
 
-const TIERS = [1, 2, 2, 3, 4];
+// Un punto su ogni livello pari fino al 30, poi altri 15 fino all'80
+export function getTalentPointsForLevel(level) {
+  if (level < 2) return 0;
+  if (level <= 30) return Math.floor(level / 2);
+  return 15 + Math.floor(((level - 30) * 15) / 50);
+}
 
-export function buildTree(root, branches) {
-  const nodes = [{ ...root, tier: 0, branch: null, parents: [] }];
-  for (const b of branches) {
-    const [n1, n2a, n2b, n3, key] = b.nodes;
-    const parents = [[root.id], [n1.id], [n1.id], [n2a.id, n2b.id], [n3.id]];
-    b.nodes.forEach((n, i) => {
-      // `side`: -1 e +1 per i due nodi affiancati del secondo gradino
-      nodes.push({ ...n, tier: TIERS[i], side: i === 1 ? -1 : i === 2 ? 1 : 0, branch: b.id, parents: parents[i], keystone: i === 4 });
+// Posizione di ogni nodo: gradino, colonna, gradi massimi e genitori (ne basta uno)
+const LAYOUT = [
+  { key: '1a', tier: 1, col: 0, max: 4, parents: [] },
+  { key: '1b', tier: 1, col: 1, max: 4, parents: [] },
+  { key: '2a', tier: 2, col: 0, max: 3, parents: ['1a'] },
+  { key: '2b', tier: 2, col: 1, max: 3, parents: ['1b'] },
+  { key: '3a', tier: 3, col: 0, max: 1, parents: ['2a', '2b'] },
+  { key: '3b', tier: 3, col: 1, max: 3, parents: ['2a', '2b'] },
+  { key: '4a', tier: 4, col: 0, max: 3, parents: ['3a'] },
+  { key: '4b', tier: 4, col: 1, max: 3, parents: ['3b'] },
+  { key: 'key', tier: 5, col: 0, max: 1, parents: ['4a', '4b'] },
+];
+
+// `short` e `desc` sono modelli: {chiave%} e {chiave} si riempiono con i numeri del grado
+export function node(name, icon, short, desc, ...effects) {
+  return { name, icon, short, desc, effects };
+}
+export function choice(a, b) {
+  return { choices: { a, b } };
+}
+// Numeri per grado in `per` (e in `mods` dei proc); il resto è fisso
+export function fx(kind, data = {}) {
+  return { kind, ...data };
+}
+export function stat(per) {
+  return { kind: 'stat', per };
+}
+export function proc(on, act, data = {}) {
+  return { kind: 'proc', on, act, ...data };
+}
+export function branch(id, name, color, nodes) {
+  return { id, name, color, nodes };
+}
+
+export function buildTree(branches) {
+  const nodes = branches.flatMap((b) => {
+    const list = b.nodes.map((n, i) => {
+      const { key, parents, ...spot } = LAYOUT[i];
+      return { ...n, ...spot, id: `${b.id}_${key}`, branch: b.id, parents: parents.map((p) => `${b.id}_${p}`), keystone: key === 'key' };
     });
-    Object.assign(b, { ids: [n1, n2a, n2b, n3, key].map((n) => n.id) });
-  }
+    b.ids = list.map((n) => n.id);
+    return list;
+  });
   return { nodes, branches, byId: Object.fromEntries(nodes.map((n) => [n.id, n])) };
 }

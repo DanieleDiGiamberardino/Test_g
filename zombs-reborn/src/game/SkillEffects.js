@@ -1,4 +1,5 @@
-import { SKILL_BY_ID, CHARGE_IMPACT, PULL } from '../data/config.js';
+import { CHARGE_IMPACT, PULL } from '../data/config.js';
+import { resolveSkill } from './SkillRankSystem.js';
 import { arcAttack, areaAttack, forEachMobInRadius } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
 import { applyStun, pullMobs } from './CombatEffects.js';
@@ -133,4 +134,4 @@ export function chargeImpact(game, { mult, variant, power }) {
   onChargeEnd(game);
 }
 
-export const getWhirlwindRadius = () => SKILL_BY_ID.whirlwind.radius;
+export const getWhirlwindRadius = (game) => resolveSkill(game, 'whirlwind').def.radius;

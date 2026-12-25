@@ -1,57 +1,105 @@
-import { TALENT_POINTS, HYBRID_MIN_POINTS, getClass } from '../data/config.js';
+import { HYBRID_MIN_POINTS, getTalentPointsForLevel, getClass } from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
+import { clearBuffs } from './BuffSystem.js';
+import {
+  createTalentState, spentIn, gateMet, hasParent, canRefundNode, refundedState, sanitizeTree, resolveEffect,
+} from './TalentRules.js';
 
-// Stato: { idNodo: true }
+export { createTalentState, isTreeStateValid, canRefundNode, pointsBelow, describe } from './TalentRules.js';
+
 export const getTalentTree = (game) => getClass(game.hero.classId).talents;
-
-export const hasTalent = (game, id) => Boolean(game.talents[id]);
-// Nodi appresi con quella meccanica
-export const talentsOf = (game, kind) => getTalentTree(game).nodes.filter((n) => n.kind === kind && game.talents[n.id]);
-// Nodo appreso che modifica l'abilità di quello slot
-export const slotTalent = (game, kind, slot) => talentsOf(game, kind).find((n) => n.slot === slot);
-
-export const getTalentPoints = (level) => Math.min(TALENT_POINTS.max, Math.floor(level / TALENT_POINTS.everyLevels));
-export const getSpentPoints = (game) => Object.keys(game.talents).length;
+export const getTalentPoints = getTalentPointsForLevel;
+export const getSpentPoints = (game) => spentIn(game.talents);
 export const getFreePoints = (game) => Math.max(0, getTalentPoints(game.hero.level) - getSpentPoints(game));
+export const getRank = (game, id) => game.talents.ranks[id] || 0;
 
-const linked = (talents, node) => !node.parents.length || node.parents.some((p) => talents[p]);
+// Effetti risolti per stato e classe: lo stato si sostituisce a ogni modifica, mai in place
+const cache = new WeakMap();
 
-// 'learned' | 'available' | 'locked'
+function collect(tree, state) {
+  const byKind = {};
+  for (const node of tree.nodes) {
+    const rank = state.ranks[node.id];
+    if (!rank) continue;
+    const source = node.choices ? node.choices[state.choices[node.id]] : node;
+    source?.effects.forEach((effect, i) => {
+      (byKind[effect.kind] ||= []).push({ ...resolveEffect(effect, rank), key: `${node.id}:${i}`, name: source.name });
+    });
+  }
+  return byKind;
+}
+
+const NONE = [];
+export function talentsOf(game, kind) {
+  const tree = getTalentTree(game);
+  let entry = cache.get(game.talents);
+  if (!entry || entry.tree !== tree) cache.set(game.talents, entry = { tree, byKind: collect(tree, game.talents) });
+  return entry.byKind[kind] || NONE;
+}
+// Effetto attivo che modifica l'abilità di quello slot
+export const slotTalent = (game, kind, slot) => talentsOf(game, kind).find((t) => t.slot === slot);
+
+// 'maxed' | 'partial' | 'available' | 'locked'. `partial` si può ancora alzare se `canLearn`
 export function getNodeState(game, id) {
   const node = getTalentTree(game).byId[id];
   if (!node) return 'locked';
-  if (game.talents[id]) return 'learned';
-  return linked(game.talents, node) && getFreePoints(game) > 0 ? 'available' : 'locked';
+  const rank = getRank(game, id);
+  if (rank >= node.max) return 'maxed';
+  if (rank > 0) return 'partial';
+  return canLearn(game, id) ? 'available' : 'locked';
 }
 
-export const canLearn = (game, id) => getNodeState(game, id) === 'available';
+export function canLearn(game, id) {
+  const tree = getTalentTree(game);
+  const node = tree.byId[id];
+  return Boolean(node) && getRank(game, id) < node.max && getFreePoints(game) > 0 && gateMet(tree, game.talents, node) && hasParent(game.talents, node);
+}
 
 export function getBranchPoints(game) {
   const { branches } = getTalentTree(game);
-  return branches.map((b) => ({ ...b, points: b.ids.filter((id) => game.talents[id]).length }));
+  return branches.map((b) => ({ ...b, points: b.ids.reduce((s, id) => s + getRank(game, id), 0) }));
 }
 
-// Nome del profilo: un ramo, due ("Ibrido") o nessuno
 export function getBuildName(game) {
   const { name } = getClass(game.hero.classId);
-  const ranked = getBranchPoints(game).filter((b) => b.points > 0).sort((a, b) => b.points - a.points);
-  const hybrid = ranked.filter((b) => b.points >= HYBRID_MIN_POINTS);
-  if (hybrid.length >= 2) return `${name} — Ibrido (${hybrid[0].name} / ${hybrid[1].name})`;
-  return `${name} — ${ranked[0]?.name || 'nessuna specializzazione'}`;
+  const [main, second] = getBranchPoints(game).filter((b) => b.points > 0).sort((a, b) => b.points - a.points);
+  if (!main) return `${name} — nessuna specializzazione`;
+  return second?.points >= HYBRID_MIN_POINTS ? `${name} — ${main.name} (Splash ${second.name})` : `${name} — ${main.name}`;
 }
 
-function changed(game) {
+function changed(game, state) {
+  game.talents = state;
+  // I proc del talento tolto non devono restare accesi
+  clearBuffs(game);
+  game.hero.procCd = {};
+  game.hero.counters = {};
   refreshHeroStats(game);
   saveGame(game);
   game.emitHud();
 }
 
-export function learnTalent(game, id) {
-  if (!canLearn(game, id)) return false;
-  game.talents[id] = true;
+// Un punto in un nodo; `side` ('a' | 'b') vale per la Scelta, che si può cambiare senza spendere altro
+export function learnTalent(game, id, side) {
+  const node = getTalentTree(game).byId[id];
+  if (!node || (node.choices && !node.choices[side])) return false;
+  const { ranks, choices } = game.talents;
+  const swap = node.choices && ranks[id] >= 1;
+  if (swap ? choices[id] === side : !canLearn(game, id)) return false;
   game.sound.playUpgrade();
-  changed(game);
+  changed(game, {
+    ranks: swap ? { ...ranks } : { ...ranks, [id]: (ranks[id] || 0) + 1 },
+    choices: node.choices ? { ...choices, [id]: side } : { ...choices },
+  });
+  return true;
+}
+
+export const canRefund = (game, id) => !game.dungeon && canRefundNode(getTalentTree(game), game.talents, id);
+
+export function refundTalent(game, id) {
+  if (!canRefund(game, id)) return false;
+  game.sound.playPlace();
+  changed(game, refundedState(game.talents, id));
   return true;
 }
 
@@ -60,22 +108,10 @@ export const canResetTalents = (game) => !game.dungeon && getSpentPoints(game) >
 
 export function resetTalents(game) {
   if (!canResetTalents(game)) return false;
-  game.talents = {};
-  Object.assign(game.hero, { shield: 0, shieldTime: 0, lastStand: 0, empowered: 0, sweep: false, haste: 0, hasteTime: 0, guard: 0, guardTime: 0, counters: {} });
+  Object.assign(game.hero, { shield: 0, shieldTime: 0, empowered: 0, sweep: false });
   game.sound.playSell();
-  changed(game);
+  changed(game, createTalentState());
   return true;
 }
 
-// Salvataggi alterati o di versioni precedenti: resta solo ciò che è raggiungibile e pagato
-export function sanitizeTalents(data, level, classId) {
-  const talents = {};
-  let points = getTalentPoints(level);
-  // I genitori precedono sempre i figli nell'elenco
-  for (const node of getClass(classId).talents.nodes) {
-    if (points <= 0 || data?.[node.id] !== true || !linked(talents, node)) continue;
-    talents[node.id] = true;
-    points -= 1;
-  }
-  return talents;
-}
+export const sanitizeTalents = (data, level, classId) => sanitizeTree(getClass(classId).talents, data, level);

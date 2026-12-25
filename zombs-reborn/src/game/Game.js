@@ -6,6 +6,7 @@ import { saveGame, loadGame } from './SaveSystem.js';
 import { ensureIndex, setActiveSlot, writeSummary, removeSlot } from './SlotStore.js';
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
+import { updateBuffs } from './BuffSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
 import { updateManualAutoCast } from './ManualAutoCast.js';
 import { updateMobs } from './MobAI.js';
@@ -177,6 +178,7 @@ export class Game {
     updateAutoPilot(this, dt);
     updateManualAutoCast(this, dt);
     updateHero(this, dt);
+    updateBuffs(this, dt);
     updateMobs(this, dt);
     updateBlasts(this, dt);
     updateProjectiles(this, dt);

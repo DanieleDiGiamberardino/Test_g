@@ -14,7 +14,8 @@ export const STAT_INFO = {
   },
   advanced: {
     crit: { label: 'Critico', desc: 'Probabilità di colpo critico.', source: 'Livello, anello, Risveglio dell’arma.', cap: pc(STAT_CAPS.crit) },
-    critDamage: { label: 'Danno Critico', desc: `Moltiplicatore dei colpi critici (base ${pc(CRIT_MULT)}).`, source: 'Affissi e Stelle.' },
+    critDamage: { label: 'Danno Critico', desc: `Moltiplicatore dei colpi critici (base ${pc(CRIT_MULT)}).`, source: 'Affissi, Stelle, talenti e proc.' },
+    overcapDamage: { label: 'Overcap Critico', desc: 'Il Critico oltre il tetto diventa Danno Critico, 1,5 per ogni punto. Già compreso nel Danno Critico.', source: 'Talenti dei rami Critico.' },
     atkSpeed: { label: 'Velocità d’Attacco', desc: 'Accelera gli attacchi base.', source: 'Affissi, Stelle, rune, Reliquia.' },
     cdr: { label: 'Riduzione Cooldown', desc: 'Accorcia la ricarica delle abilità.', source: 'Affissi, Risveglio dell’anello.', cap: pc(STAT_CAPS.cdr) },
     lifesteal: { label: 'Rubavita', desc: 'Recuperi HP in base al danno inflitto.', source: 'Affissi.', cap: pc(STAT_CAPS.lifesteal) },

@@ -100,7 +100,7 @@ test('+skill: livello effettivo oltre il massimo, danno di Fendente e CP', () =>
   game.equipped.ring = bare(game, 'ring', { stats: {}, affixes: [{ key: 'skillCleave', value: 2 }] });
   refreshHeroStats(game);
   assert.equal(getSkillLevel(game, 'cleave'), 3);
-  assert.ok(Math.abs(getSkillPower(game, 'cleave') - power - 2 * config.SKILL_POWER_PER_LEVEL) < 1e-9);
+  assert.ok(Math.abs(getSkillPower(game, 'cleave') - power - 2 * config.SKILL_RANKS.perGear) < 1e-9);
   assert.ok(game.hero.stats.cp > before.cp);
 
   const damage = () => {

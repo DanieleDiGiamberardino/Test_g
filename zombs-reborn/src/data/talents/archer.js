@@ -1,28 +1,64 @@
-import { node, branch, buildTree } from './index.js';
+import { node, choice, branch, buildTree, fx, stat, proc } from './index.js';
 
-export const ARCHER_TREE = buildTree(
-  node('ar_root', 'Occhio Fermo', 'Dopo un’abilità la prossima freccia fa +50% danni.', 'empower', { bonus: 0.5 }),
-  [
-    branch('sniper', 'Cecchino', '#f472b6', [
-      node('as_mark', 'Punta Marchiante', 'Le frecce hanno il 25% di Marchiare.', 'basicState', { state: 'mark', chance: 0.25 }),
-      node('as_predator', 'Predatore', '+30% danni ai nemici Marchiati.', 'stateBonus', { states: ['mark'], bonus: 0.3 }),
-      node('as_giant', 'Cacciatore di Giganti', '+30% danni ai boss colpiti da lontano.', 'farBoss', { distance: 200, bonus: 0.3 }),
-      node('as_finisher', 'Colpo di Grazia', '+40% danni ai nemici sotto il 35% HP.', 'execute', { threshold: 0.35, bonus: 0.4 }),
-      node('as_impale', 'Tiro Trapassante', 'I critici su bersagli lontani trafiggono chi sta dietro.', 'critPierce', { distance: 180, range: 240, mult: 0.9 }),
-    ]),
-    branch('ranger', 'Esploratore', '#4ade80', [
-      node('ae_step', 'Passo Rapido', 'Il Balzo ricarica l’arco, con freccia potenziata.', 'castReset', { slot: 3 }),
-      node('ae_snare', 'Tagliola', 'Il Balzo lascia una trappola che Stordisce.', 'castTrap', { slot: 3, radius: 80, mult: 1.4, stun: 1.5 }),
-      node('ae_dodge', 'Schivata', 'Dopo il Balzo subisci il 40% di danni in meno per 3s.', 'castGuard', { slot: 3, reduce: 0.4, duration: 3 }),
-      node('ae_forage', 'Cacciagione', 'Ogni uccisione ti cura il 3% degli HP.', 'killRestore', { healPct: 0.03 }),
-      node('ae_endless', 'Caccia Infinita', 'Ogni uccisione riduce di 1,5s la ricarica del Balzo.', 'killCdr', { slot: 3, seconds: 1.5 }),
-    ]),
-    branch('volley', 'Tempesta di Frecce', '#facc15', [
-      node('at_blast', 'Freccia Esplosiva', 'Ogni 3ª freccia esplode ad area.', 'nth', { every: 3, radius: 90, mult: 0.9 }),
-      node('at_quiver', 'Faretra Doppia', 'Il Tiro Rapido scocca 2 frecce in più.', 'skillExtra', { slot: 0, extra: 2 }),
-      node('at_frenzy', 'Frenesia', 'Dopo un’uccisione tiri il 20% più in fretta per 3s.', 'killHaste', { duration: 3, atkSpeed: 0.2 }),
-      node('at_crowd', 'Grandine', '+25% danni ai nemici in un gruppo di almeno 3.', 'crowd', { radius: 110, count: 3, bonus: 0.25 }),
-      node('at_fan', 'Raffica', 'Ogni 4° attacco è un ventaglio di frecce.', 'nthVolley', { every: 4, count: 4, spread: 0.9, mult: 0.6 }),
-    ]),
-  ],
-);
+export const ARCHER_TREE = buildTree([
+  branch('sniper', 'Cecchino', '#f472b6', [
+    node('Punta Marchiante', 'target', '{chance%} Marchio', 'Le frecce hanno il {chance%} di Marchiare. +{attackPct%} Danno.',
+      fx('basicState', { state: 'mark', per: { chance: 0.07 } }), stat({ attackPct: 0.01 })),
+    node('Mira Ferma', 'eye', '+{critDamage%} Danno Crit', '+{critDamage%} Danno Critico.', stat({ critDamage: 0.03 })),
+    node('Predatore', 'claw', '+{bonus%} su Marchiati', '+{bonus%} danni ai nemici Marchiati.', fx('stateBonus', { states: ['mark'], per: { bonus: 0.035 } })),
+    node('Freccia Pesante', 'arrow', '+{bonus%} Perforante', 'Il Tiro Perforante fa +{bonus%} danni.', fx('skillDamage', { slot: 1, per: { bonus: 0.04 } })),
+    choice(
+      node('Cacciatore di Giganti', 'skull', '+{bonus%} boss lontani', '+{bonus%} danni ai boss colpiti da lontano.', fx('farBoss', { distance: 200, bonus: 0.13 })),
+      node('Occhio d’Aquila', 'sun', '+{bonus%} da lontano', '+{bonus%} danni ai nemici lontani.', fx('rangeBonus', { distance: 200, bonus: 0.065 })),
+    ),
+    node('Concentrazione', 'orb', 'Proc: Concentrazione', 'Dopo il Tiro Rapido: +{critDamage%} Danno Critico per 6s.',
+      proc('cast', 'buff', { slot: 0, buff: 'focus', mods: { critDamage: 0.03 } })),
+    node('Punto Vitale', 'star', '+{crit%} Critico', '+{crit%} Critico. Il Critico oltre il 75% diventa Danno Critico (1,5×).',
+      stat({ crit: 0.04 }), fx('overcap', { rate: 1.5 })),
+    node('Colpo di Grazia', 'drop', '+{bonus%} sotto 35% HP', '+{bonus%} danni ai nemici sotto il 35% HP.', fx('execute', { threshold: 0.35, per: { bonus: 0.035 } })),
+    node('Colpo Letale', 'crown', 'Keystone', 'I critici lontani trafiggono e danno Mira Perfetta (fino a 5): +{damagePct%} Danno e +{critDamage%} Danno Critico per carica.',
+      fx('critPierce', { distance: 180, range: 240, mult: 0.4 }),
+      proc('crit', 'buff', { buff: 'perfect_aim', far: 180, maxStacks: 5, mods: { damagePct: 0.0125, critDamage: 0.02 } })),
+  ]),
+  branch('ranger', 'Esploratore', '#4ade80', [
+    node('Passo Lesto', 'boot', '+{speedPct%} Velocità', '+{speedPct%} Velocità e +{attackPct%} Danno.', stat({ speedPct: 0.02, attackPct: 0.03 })),
+    node('Fibra', 'heart', '+{hpPct%} HP', '+{hpPct%} HP massimi.', stat({ hpPct: 0.11 })),
+    node('Passo Rapido', 'bow', 'Balzo ricarica l’arco', 'Il Balzo ricarica l’arco, con freccia potenziata. +{attackPct%} Danno.',
+      fx('castReset', { slot: 3 }), stat({ attackPct: 0.04 })),
+    node('Tagliola', 'trap', 'Trappola al Balzo', 'Il Balzo lascia una trappola che Stordisce e infligge il {mult%} di danno.',
+      fx('castTrap', { slot: 3, radius: 80, stun: 1.5, per: { mult: 1 } })),
+    choice(
+      node('Schivata', 'shield', '-{damageReduction%} danni dopo Balzo', 'Dopo il Balzo subisci il {damageReduction%} di danni in meno per 3s.',
+        proc('cast', 'buff', { slot: 3, buff: 'dodge', duration: 3, mods: { damageReduction: 0.42 } })),
+      node('Vento in Poppa', 'wings', 'Slancio dopo Balzo', 'Dopo il Balzo: +{speedPct%} velocità e +{atkSpeed%} Vel. Attacco per 4s.',
+        proc('cast', 'buff', { slot: 3, buff: 'tailwind', duration: 4, mods: { speedPct: 0.25, atkSpeed: 0.4 } })),
+    ),
+    node('Agilità', 'wind', 'Proc: Agilità', 'Dopo il Balzo: -{damageReduction%} danni subiti per 5s.',
+      proc('cast', 'buff', { slot: 3, buff: 'agility', duration: 5, mods: { damageReduction: 0.08 } })),
+    node('Cacciagione', 'leaf', 'Cura su uccisione', 'Ogni uccisione ti cura il {healPct%} degli HP.', proc('kill', 'heal', { per: { healPct: 0.025 } })),
+    node('Istinto', 'star', '+{attackPct%} Danno', '+{attackPct%} Danno e -{damageReduction%} danni subiti.', stat({ attackPct: 0.09, damageReduction: 0.06 })),
+    node('Cacciatore Inafferrabile', 'crown', 'Keystone', 'Uccisioni e critici riducono di 1,5s la ricarica del Balzo. Dopo il Balzo: +{damagePct%} Danno e +{speedPct%} velocità.',
+      proc('kill', 'cdr', { target: 3, seconds: 1.5 }), proc('crit', 'cdr', { target: 3, seconds: 1.5, icd: 1 }),
+      proc('cast', 'buff', { slot: 3, buff: 'windrunner', mods: { damagePct: 0.3, speedPct: 0.2 } })),
+  ]),
+  branch('volley', 'Tempesta di Frecce', '#facc15', [
+    node('Dita Veloci', 'hands', '+{atkSpeed%} Vel. Attacco', '+{atkSpeed%} Velocità d’Attacco.', stat({ atkSpeed: 0.01 })),
+    node('Arco Teso', 'bow', '+{attackPct%} Danno', '+{attackPct%} Danno.', stat({ attackPct: 0.01 })),
+    node('Faretra Doppia', 'quiver', '+{extra} frecce', 'Il Tiro Rapido scocca {extra} frecce in più.', fx('skillExtra', { slot: 0, per: { extra: 1 } })),
+    node('Freccia Esplosiva', 'burst', 'Ogni 3ª esplode', 'Ogni 3ª freccia esplode ad area e fa +{bonus%} danni.',
+      fx('nth', { every: 3, radius: 90, per: { bonus: 0.03 } })),
+    choice(
+      node('Grandine', 'snow', '+{bonus%} nei gruppi', '+{bonus%} danni ai nemici in un gruppo di almeno 3.', fx('crowd', { radius: 110, count: 3, bonus: 0.05 })),
+      node('Pioggia Fitta', 'drop', '+{bonus%} Pioggia', 'La Pioggia di Frecce fa +{bonus%} danni.', fx('skillDamage', { slot: 2, bonus: 0.065 })),
+    ),
+    node('Raffica', 'arrow', 'Proc: Raffica', 'Ogni attacco dà Raffica (fino a 6): +{atkSpeed%} Vel. Attacco per carica.',
+      proc('basic', 'buff', { buff: 'barrage', maxStacks: 6, mods: { atkSpeed: 0.01 } })),
+    node('Punte Affilate', 'blade', '+{crit%} Critico', '+{crit%} Critico. Il Critico oltre il 75% diventa Danno Critico (1,5×).',
+      stat({ crit: 0.04 }), fx('overcap', { rate: 1.5 })),
+    node('Nembo', 'sun', '+{bonus%} Pioggia', 'La Pioggia di Frecce fa +{bonus%} danni. +{critDamage%} Danno Critico.',
+      fx('skillDamage', { slot: 2, per: { bonus: 0.03 } }), stat({ critDamage: 0.02 })),
+    node('Diluvio', 'crown', 'Keystone', 'Ogni 4° attacco scocca un ventaglio di 3 frecce e scatena il Diluvio: +{damagePct%} Danno.',
+      fx('nthVolley', { every: 4, count: 3, spread: 0.6, mult: 0.4 }),
+      proc('basic', 'buff', { buff: 'deluge', every: 4, mods: { damagePct: 0.025 } })),
+  ]),
+]);

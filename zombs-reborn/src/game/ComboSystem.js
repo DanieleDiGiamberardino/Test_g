@@ -2,6 +2,7 @@ import { COMBOS, COMBO_STATES, COMBO_COOLDOWN, JUDGEMENT, SKILL_BY_ID } from '..
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { rollHit } from './DamageSystem.js';
 import { comboModifiers, spreadBurn } from './TalentEffects.js';
+import { fireProcs } from './TalentProcs.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
 
@@ -36,6 +37,7 @@ function burst(game, mob, id, combo, holy) {
   if (holy) hero.mana = Math.min(hero.stats.maxMana, hero.mana + JUDGEMENT.mana);
   addFloatingText(game, mob.x, mob.y - mob.radius - 24, combo.name, combo.color, 1.3, 'combo');
   spawnFx(game, 'combo', mob.x, mob.y, combo.color);
+  fireProcs(game, 'combo');
   if (!combo.mult) return;
   const talent = comboModifiers(game, id);
   const mult = combo.mult * (holy ? 1 + JUDGEMENT.bonus : 1) * talent.damage;

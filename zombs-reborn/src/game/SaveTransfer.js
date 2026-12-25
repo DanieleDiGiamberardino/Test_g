@@ -4,6 +4,9 @@ import { INDEX_KEY, readIndex } from './SlotStore.js';
 import { STASH_KEY } from './StashSystem.js';
 import { isValidItem } from './ItemData.js';
 import { saveGame } from './SaveSystem.js';
+import { SAVE_SCHEMA } from './MigrationTappa2.js';
+import { sanitizeTalents } from './TalentSystem.js';
+import { sanitizeSkillRanks } from './SkillRankSystem.js';
 
 export const BACKUP_KEY = 'idle_rpg_import_backup';
 export const TRANSFER_FORMAT = 'lightshire-save';
@@ -55,7 +58,20 @@ export function exportSave(game = null) {
 
 const isHeroSave = (d) => isObject(d) && isObject(d.hero) && Number.isFinite(d.hero.level)
   && (d.inventory === undefined || Array.isArray(d.inventory))
-  && (d.equipped === undefined || isObject(d.equipped));
+  && (d.equipped === undefined || isObject(d.equipped))
+  && (!(d.schema >= SAVE_SCHEMA) || isTappa2Save(d));
+
+const sameEntries = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([k, v]) => a[k] === v);
+
+// Un file Tappa 2 è coerente solo se la sanificazione non avrebbe nulla da togliere.
+// I file precedenti si accettano: li converte il caricamento
+function isTappa2Save(d) {
+  const { skillRanks, talents } = d;
+  if (!Array.isArray(skillRanks) || skillRanks.length !== 4 || !isObject(talents) || !isObject(talents.ranks) || !isObject(talents.choices)) return false;
+  if (!sanitizeSkillRanks(skillRanks, d.hero.level, d.classId).every((r, i) => r === skillRanks[i])) return false;
+  const clean = sanitizeTalents(talents, d.hero.level, d.classId);
+  return sameEntries(talents.ranks, clean.ranks) && sameEntries(talents.choices, clean.choices);
+}
 
 const fail = (error) => ({ ok: false, error });
 
@@ -107,7 +123,12 @@ export function importSave(text) {
   try {
     // Via anche i backup rotanti: un vecchio eroe non deve riaffiorare in uno slot vuoto
     for (const key of allKeys()) localStorage.removeItem(key);
-    for (const slot of SLOTS) if (slots[slot]) localStorage.setItem(slotKeys(slot)[0], JSON.stringify(slots[slot]));
+    for (const slot of SLOTS) {
+      if (!slots[slot]) continue;
+      // I buff sono solo di sessione
+      const { buffs, buffIcds, ...hero } = slots[slot];
+      localStorage.setItem(slotKeys(slot)[0], JSON.stringify(hero));
+    }
     localStorage.setItem(INDEX_KEY, JSON.stringify({ active: index.active, heroes: isObject(index.heroes) ? index.heroes : {} }));
     if (stash) localStorage.setItem(STASH_KEY, JSON.stringify(stash));
   } catch {

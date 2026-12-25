@@ -1,0 +1,13 @@
+/* Ranghi delle abilità: pip con le tacche R5 e R10, badge del gear e Milestone */
+.rank-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; }
+.rank-btn { width: 24px; height: 22px; padding: 0; font-size: 14px; line-height: 1; }
+.pips { display: flex; gap: 3px; }
+.pips i { width: 13px; height: 10px; border: 1px solid var(--line); border-radius: 2px; background: var(--void); }
+.pips i.milestone { height: 14px; margin-top: -2px; border-color: var(--bronze-light); }
+.pips i.on { background: var(--gold); border-color: var(--gold); }
+.rank-badge { padding: 1px 6px; border: 1px solid #c4a1ff; border-radius: 6px; background: #4c1d95; color: var(--text); font-style: normal; font-size: 10px; }
+.rank-badge.ultimate { border-color: var(--gold); box-shadow: 0 0 8px #a78bfa; color: var(--gold); font-weight: 800; }
+.gear-over { font-style: normal; font-size: 10px; color: var(--muted); }
+.milestones { list-style: none; display: flex; flex-direction: column; gap: 2px; font-size: 11px; color: var(--muted); }
+.milestones li.on { color: var(--accent); }
+.milestones b { display: inline-block; width: 26px; color: var(--bronze-light); }

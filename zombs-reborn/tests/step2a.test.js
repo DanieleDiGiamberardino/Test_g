@@ -15,6 +15,7 @@ const { createItem, dropItem, updateDrops, canCollect, dropLoot } = await import
 const { addItem, equipItem, toggleAutoSalvage } = await import('../src/game/InventorySystem.js');
 const { enhanceSlot } = await import('../src/game/EnhanceSystem.js');
 const { learnTalent, resetTalents, getFreePoints } = await import('../src/game/TalentSystem.js');
+const { updateProcs } = await import('../src/game/TalentProcs.js');
 const { castSkill, getSkillCost, getSkillCooldown } = await import('../src/game/SkillSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
 const { orderAt } = await import('../src/game/InteractionSystem.js');
@@ -144,16 +145,13 @@ test('Enhance: costi, bonus sulle stat base, Risvegli e cambio oggetto', () => {
 test('Talenti: punti per livello, prerequisiti e reset gratuito', () => {
   const game = newGame();
   assert.equal(getFreePoints(game), 0);
-  assert.equal(learnTalent(game, 'wa_root'), false, 'nessun punto');
+  assert.equal(learnTalent(game, 'berserker_1a'), false, 'nessun punto');
   gainXp(game, 200000);
   const points = getFreePoints(game);
   assert.ok(points > 0);
-  const stats = JSON.stringify(game.hero.stats);
-  assert.equal(learnTalent(game, 'wa_lacerate'), false, 'prima la radice');
-  assert.ok(learnTalent(game, 'wa_root'));
-  assert.ok(learnTalent(game, 'wa_lacerate'));
-  assert.equal(learnTalent(game, 'wa_lacerate'), false, 'già appreso');
-  assert.equal(JSON.stringify(game.hero.stats), stats, 'i talenti non danno stat');
+  assert.equal(learnTalent(game, 'berserker_2a'), false, 'prima il gradino sotto');
+  assert.ok(learnTalent(game, 'berserker_1a'));
+  assert.equal(getFreePoints(game), points - 1);
   const { gold } = game;
   assert.ok(resetTalents(game));
   assert.equal(game.gold, gold);
@@ -162,14 +160,16 @@ test('Talenti: punti per livello, prerequisiti e reset gratuito', () => {
 
 test('scudo sotto il 35% e spine', () => {
   const game = newGame();
-  game.talents = { wb_stand: true };
+  game.talents = { ranks: { bulwark_2a: 3 }, choices: {} };
   game.equipped.ring = bare(game, 'ring', { affixes: [{ key: 'thorns', value: 0.12 }] });
   refreshHeroStats(game);
   const mob = game.mobs.find((m) => m.def.id === 'wolf');
   const hpBefore = mob.hp;
-  game.hero.hp = Math.round(game.hero.stats.maxHp * 0.4);
   damageHero(game, 20, mob);
-  assert.ok(mob.hp < hpBefore);
+  assert.ok(mob.hp < hpBefore, 'le spine del gear');
+  // Guardia Alzata: lo scudo arriva da solo in combattimento
+  game.hero.combatTimer = 4;
+  updateProcs(game, 0.05);
   assert.ok(game.hero.shield > 0);
   const { hp } = game.hero;
   damageHero(game, 10, mob);
@@ -225,7 +225,7 @@ test('migrazione di un salvataggio di Fase 1', () => {
   const relics = [game.equipped.relic, ...game.inventory.filter((i) => i.slot === 'relic')];
   assert.deepEqual(relics.map((r) => r.relicId), old.progression.relics);
   assert.equal(game.enhance.weapon, 0);
-  assert.deepEqual(game.talents, {});
+  assert.deepEqual(game.talents, { ranks: {}, choices: {} });
   assert.deepEqual(game.autoSalvage, { common: false, uncommon: false, rare: false, epic: false });
   assert.ok(store.has('idle_rpg_save_v1_pre2a'));
 });
@@ -236,7 +236,7 @@ test('salva e ricarica senza perdite', () => {
   game.gold = 5000;
   game.fragments = 500;
   enhanceSlot(game, 'armor');
-  learnTalent(game, 'wa_root');
+  assert.ok(learnTalent(game, 'berserker_1a'));
   game.equipped.ring = bare(game, 'ring', { affixes: [{ key: 'cdr', value: 0.05 }] });
   toggleAutoSalvage(game, 'uncommon');
   game.equipped.helm = createItem(game, { slot: 'helm', setId: 'ratkin_king' });
@@ -278,7 +278,7 @@ test('clic: terreno ignorato, mob inseguito, drop raccolto, NPC apre le quest', 
 test('dieci minuti di AFK con gear e talenti senza errori', () => {
   const game = newGame();
   gainXp(game, 20000);
-  game.talents = { wa_root: true, wa_lacerate: true, wa_corpse: true, wb_stand: true, wc_inertia: true };
+  game.talents = { ranks: { berserker_1a: 4, berserker_1b: 2, bulwark_1a: 2, warlord_1a: 2 }, choices: {} };
   for (const slot of ['helm', 'armor', 'pants', 'boots']) game.equipped[slot] = createItem(game, { slot, setId: 'ratkin_king', level: 7 });
   refreshHeroStats(game);
   toggleAuto(game, true);

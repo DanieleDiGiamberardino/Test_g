@@ -1,15 +1,45 @@
 import { $, setHtml, setText } from './dom.js';
-import { SKILL_SVGS, UI_SVGS } from './icons.js';
+import { skillIcon, UI_SVGS } from './icons.js';
 import { formatNumber } from '../core/format.js';
+
+// Sotto questa quota di HP la sfera pulsa
+const LOW_HP = 0.25;
 import { getSkillCost, getSkillCooldown, getSkillLevel, getVariant, getSkills } from '../game/SkillSystem.js';
+
+const ratio = (value, max) => Math.max(0, Math.min(1, value / max));
+
+function setLiquid(el, value) {
+  el.style.height = `${value * 100}%`;
+  el.classList.toggle('empty', value <= 0);
+}
+
+function renderOrbs(hero) {
+  const { maxHp, maxMana } = hero.stats;
+  const hp = ratio(hero.hp, maxHp);
+  setLiquid($('orb-hp-fill'), hp);
+  setLiquid($('orb-mana-fill'), ratio(hero.mana, maxMana));
+  const orb = $('orb-hp');
+  orb.classList.toggle('low', !hero.dead && hp < LOW_HP);
+  orb.style.setProperty('--shield', ratio(hero.shield, maxHp));
+  setText($('orb-hp-text'), `${formatNumber(Math.max(0, Math.ceil(hero.hp)))}/${formatNumber(maxHp)}`);
+  setText($('orb-shield-text'), hero.shield > 0 ? `+${formatNumber(Math.ceil(hero.shield))}` : '');
+  setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
+}
+
+// Lampo quando una ricarica finisce; la classe si toglie e rimette per ripartire
+function flashReady(btn, cooling) {
+  if (cooling) {
+    btn.dataset.cooling = '1';
+    btn.classList.remove('ready');
+  } else if (btn.dataset.cooling) {
+    delete btn.dataset.cooling;
+    btn.classList.add('ready');
+  }
+}
 
 export function renderSkillHud(game) {
   const hero = game.hero;
-  const { maxHp, maxMana } = hero.stats;
-  $('orb-hp-fill').style.height = `${(Math.max(0, hero.hp) / maxHp) * 100}%`;
-  $('orb-mana-fill').style.height = `${(hero.mana / maxMana) * 100}%`;
-  setText($('orb-hp-text'), `${formatNumber(Math.ceil(hero.hp))}/${formatNumber(maxHp)}${hero.shield > 0 ? ` +${formatNumber(Math.ceil(hero.shield))}` : ''}`);
-  setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
+  renderOrbs(hero);
 
   const list = getSkills(game);
   const costs = list.map((s) => getSkillCost(game, s.id));
@@ -23,7 +53,7 @@ export function renderSkillHud(game) {
       const level = `Lv. ${levels[i]}${bonus ? ` (+${bonus})` : ''}`;
       return `
         <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name} ${level} — ${getVariant(game, s.id).name}: ${getVariant(game, s.id).desc} (${costs[i]} Mana)">
-          ${SKILL_SVGS[s.id]}
+          ${skillIcon(s.id)}
           <span class="skill-cd"></span>
           <span class="skill-cd-text"></span>
           <span class="keycap">${s.key}</span>
@@ -41,7 +71,8 @@ export function renderSkillHud(game) {
   list.forEach((s, i) => {
     const btn = bar.children[i];
     const cd = game.skillCd[s.id];
-    btn.querySelector('.skill-cd').style.height = `${Math.min(100, (cd / getSkillCooldown(game, s.id)) * 100)}%`;
+    btn.style.setProperty('--cd', ratio(cd, getSkillCooldown(game, s.id)));
+    flashReady(btn, cd > 0);
     setText(btn.querySelector('.skill-cd-text'), cd > 0 ? Math.ceil(cd) : '');
     btn.classList.toggle('no-mana', hero.level >= s.unlockLevel && hero.mana < costs[i]);
   });

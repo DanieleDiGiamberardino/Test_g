@@ -17,5 +17,6 @@ export const UI_SVGS = {
   expand: svg(`<circle cx="14" cy="14" r="9" fill="currentColor" fill-opacity="0.2"/><path d="M21 21l7 7M10 14h8M14 10v8"/>`),
   camp: svg(`${tint('M4 26L16 6l12 20z')}<path d="M16 16l-5 10M16 16l5 10"/>`),
   gate: svg(`${tint('M6 28V6h5v22zM21 28V6h5v22z')}<path d="M11 10h10M13 19h7l-3-3M20 19l-3 3"/>`),
+  swap: svg(`${tint('M8 14a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 26c0-10 12-10 12 0z')}<path d="M18 9h11l-4-4M29 21H18l4 4"/>`),
   auto: svg(`<path d="M25 12a10 10 0 0 0-18-1M7 20a10 10 0 0 0 18 1M7 5v6h6M25 27v-6h-6"/>${accent('M16 12l4 4-4 4-4-4z')}`),
 };

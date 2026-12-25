@@ -19,12 +19,14 @@
 #dungeon-panel > .role-tabs { margin-bottom: 8px; }
 .dungeon-columns { flex: 1; min-height: 0; display: grid; grid-template-columns: 330px 1fr; grid-template-rows: minmax(0, 1fr); gap: 10px; }
 .dlist { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; padding-right: 4px; }
-.drow { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 2px solid var(--line); border-radius: 10px; background: #1e293b; text-align: left; }
-.drow.on { border-color: var(--theme); background: #334155; }
+.drow { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 2px solid var(--line); border-radius: 10px; background: var(--slate-deep); text-align: left; }
+.drow.on { border-color: var(--theme); background: var(--slate-light); }
 .drow.locked { opacity: 0.55; }
 .drow.done em { color: var(--accent); }
 .drow em { font-style: normal; }
-.dico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--theme); border-radius: 8px; color: var(--theme); font-size: 17px; }
+.dico { flex: none; width: 40px; height: 40px; }
+.dhero-crest { flex: none; width: 46px; height: 46px; }
+.dhero > div { flex: 1; }
 .dname { flex: 1; display: flex; flex-direction: column; font-size: 12px; min-width: 0; }
 .dname small { font-size: 10px; color: var(--muted); }
 .dset { padding: 2px 5px; border: 1px solid #f59e0b; border-radius: 6px; color: #f59e0b; font-size: 9px; }
@@ -34,7 +36,7 @@
 .ddetail-body > * { flex: none; }
 .dhero { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; border: 2px solid var(--theme); border-radius: 10px; }
 .dhero h3 { color: var(--theme); font-size: 16px; }
-.dhero span { font-size: 11px; color: #cbd5e1; }
+.dhero span { font-size: 11px; color: #cdc6d6; }
 .boss-row { display: flex; gap: 10px; align-items: center; }
 .boss-row canvas { flex: none; }
 .boss-row > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
@@ -52,14 +54,14 @@
 
 .loot-box { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 2px solid #f59e0b; border-radius: 10px; }
 .loot-box h3 { font-size: 12px; color: #f59e0b; }
-.loot-box ul { list-style: none; font-size: 11px; color: #cbd5e1; }
+.loot-box ul { list-style: none; font-size: 11px; color: #cdc6d6; }
 .set-preview { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-.set-piece { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; border: 2px solid #f59e0b; border-radius: 9px; background: #1e293b; color: #f59e0b; }
-.set-piece svg { width: 26px; height: 26px; }
+.set-piece { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; border: 2px solid #f59e0b; border-radius: 9px; background: var(--slate-deep); color: #f59e0b; }
+.set-piece .art { width: 46px; height: 46px; }
 .set-piece small { font-size: 10px; color: var(--muted); }
-.set-piece.on { background: #334155; box-shadow: 0 0 0 2px var(--text); }
+.set-piece.on { background: var(--slate-light); box-shadow: 0 0 0 2px var(--text); }
 .set-piece.owned { border-color: var(--accent); }
-.piece-preview { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: #0f172a; font-size: 11px; }
+.piece-preview { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 8px; background: var(--obsidian); font-size: 11px; }
 .piece-preview strong { color: #f59e0b; }
 .piece-preview em { color: var(--muted); }
 .affix-chips { display: flex; flex-wrap: wrap; gap: 5px; }

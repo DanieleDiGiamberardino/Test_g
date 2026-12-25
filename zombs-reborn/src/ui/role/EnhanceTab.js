@@ -1,7 +1,7 @@
 import { ITEM_SLOTS, ENHANCE, AWAKENINGS, getEnhanceCost } from '../../data/config.js';
 import { canEnhance } from '../../game/EnhanceSystem.js';
 import { getAwakeningCount, getEnhanceMultiplier } from '../../game/BonusSystem.js';
-import { SLOT_SVGS } from '../icons.js';
+import { itemIcon } from '../icons.js';
 import { itemColor } from './shared.js';
 
 export function enhanceTabHtml(game) {
@@ -17,7 +17,7 @@ export function enhanceTabHtml(game) {
     const bonus = Math.round((getEnhanceMultiplier(level) - 1) * 100);
     return `
       <li class="enhance-row">
-        <span class="skill-ico" style="color:${item ? itemColor(item) : '#475569'}">${SLOT_SVGS[slot.id]}</span>
+        <span class="slot-ico ${item ? '' : 'empty'}" style="--rar:${item ? itemColor(item) : 'var(--line)'}">${itemIcon(item || { slot: slot.id }, game.hero.classId)}</span>
         <div>
           <strong>${slot.name} +${level} <small>${item ? item.name : 'slot vuoto'}</small></strong>
           <span>Stat base +${bonus}%</span>

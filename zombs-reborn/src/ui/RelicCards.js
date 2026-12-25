@@ -1,5 +1,5 @@
 import { RELIC_RARITIES, RELIC_TAGS } from '../data/config.js';
-import { RELIC_SVGS } from './icons.js';
+import { relicIcon } from './icons.js';
 
 function relicCard(relic, index) {
   const rarity = RELIC_RARITIES[relic.rarity];
@@ -7,7 +7,7 @@ function relicCard(relic, index) {
   return `
     <button class="relic-card rar-${relic.rarity}" style="--rar:${rarity.color}" data-action="pick" data-arg="${relic.id}">
       <span class="keycap">${index + 1}</span>
-      <span class="relic-ico">${RELIC_SVGS[relic.id]}</span>
+      <span class="relic-ico">${relicIcon(relic.id)}</span>
       <strong>${relic.name}</strong>
       <small>${rarity.label.toUpperCase()}</small>
       <p>${relic.desc}</p>

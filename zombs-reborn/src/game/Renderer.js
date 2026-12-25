@@ -1,4 +1,6 @@
 import { WORLD_SIZE, EXPEDITION_BY_ID } from '../data/config.js';
+import { getSettings } from '../core/Settings.js';
+import { visibleTexts, visibleParticles } from './render/fxFilters.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
@@ -51,7 +53,8 @@ export class Renderer {
     const w = this.canvas.width;
     const h = this.canvas.height;
     const now = performance.now() * 0.001;
-    const shake = game.shake > 0.2 ? game.shake : 0;
+    const settings = getSettings();
+    const shake = !settings.reducedFx && game.shake > 0.2 ? game.shake : 0;
     const camX = game.camera.x - w / 2 + (Math.random() - 0.5) * shake;
     const camY = game.camera.y - h / 2 + (Math.random() - 0.5) * shake;
     const visible = (o, pad) => inViewCircle(o.x, o.y, pad, camX, camY, w, h);
@@ -87,13 +90,13 @@ export class Renderer {
     }
     drawProjectiles(ctx, game, now);
     drawCombatEffects(ctx, game);
-    drawParticles(ctx, game.particles);
-    drawFx(ctx, game);
+    drawParticles(ctx, visibleParticles(game.particles, settings));
+    drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);
-    drawFloatingTexts(ctx, game.floatingTexts);
+    drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings));
     ctx.restore();
 
-    drawAmbientWeather(ctx, this.weatherMotes, game.chapter.id, w, h, now);
+    if (!settings.reducedFx) drawAmbientWeather(ctx, this.weatherMotes, game.chapter.id, w, h, now);
     drawVignette(ctx, w, h, game.hero.dead ? 1 : 0);
     renderMinimap(this, game, camX, camY, w, h);
     renderTacticalMap(this, game, now);

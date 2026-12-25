@@ -4,13 +4,13 @@ import { meetsLevel, requiredLevel } from '../../game/StashSystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
-import { UI_SVGS, SLOT_SVGS } from '../icons.js';
+import { UI_SVGS, itemIcon } from '../icons.js';
 import { formatNumber } from '../../core/format.js';
-import { STAT_LABELS, formatStat, formatAffix, affixText, affixName, itemColor, percent } from './shared.js';
+import { STAT_LABELS, formatStat, formatAffix, affixText, affixName, itemColor, setFrame, percent } from './shared.js';
 
 function delta(diff, shown) {
   if (Math.abs(diff) <= 0.0001) return '';
-  return `<em class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '+' : '−'}${shown}</em>`;
+  return `<em class="${diff > 0 ? 'up' : 'down'}">${diff > 0 ? '▲ +' : '▼ −'}${shown}</em>`;
 }
 
 // `other` = oggetto di confronto; null = nessuna differenza da mostrare
@@ -123,9 +123,9 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
     : '';
   const lore = ITEM_LORE[item.name] ? `<p class="lore">${ITEM_LORE[item.name]}</p>` : '';
   return `
-    <article class="item-card rar-${item.rarity} ${item.setId ? 'set' : ''}" style="--rar:${itemColor(item)}">
+    <article class="item-card rar-${item.rarity} ${item.setId ? 'set' : ''}" style="--rar:${itemColor(item)}${setFrame(item)}">
       <header>
-        <span class="card-ico">${SLOT_SVGS[item.slot]}</span>
+        <span class="card-ico">${itemIcon(item, game.hero.classId)}</span>
         <div>
           <strong>${item.name}</strong>
           <span class="hint">${RARITIES[item.rarity].name} • ${slot.name} • Lv.${item.level} • Potenza ${formatNumber(getItemPower(item))}${plus}</span>

@@ -1,6 +1,6 @@
 .toast { display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-color: var(--gold); font-size: 12px; }
 .toast strong { color: var(--gold); }
-.toast span { font-size: 11px; color: #cbd5e1; }
+.toast span { font-size: 11px; color: #cdc6d6; }
 
 .stars { color: var(--gold); letter-spacing: 2px; }
 .bar-track.wide { grid-column: 1 / -1; }

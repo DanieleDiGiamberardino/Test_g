@@ -1,6 +1,6 @@
 import { CLASSES, getClass } from '../../data/config.js';
 import { NAME_MAX } from '../../game/heroName.js';
-import { SKILL_SVGS } from '../icons.js';
+import { skillIcon } from '../icons.js';
 import { lobby, escapeHtml } from './lobbyState.js';
 
 const BARS = { survival: 'Sopravvivenza', damage: 'Danno', area: 'Area', support: 'Supporto' };
@@ -19,7 +19,7 @@ export function createHtml() {
   const bars = Object.entries(BARS).map(([key, label]) => `
     <li><span>${label}</span><div class="bar-track"><div class="bar-fill" style="width:${(cls.bars[key] / MAX_BAR) * 100}%;background:${cls.color}"></div></div></li>`).join('');
   const skills = cls.skills.map((s) => `
-    <li><span class="skill-ico">${SKILL_SVGS[s.id] || ''}</span><div><strong>${s.key}. ${s.name}</strong><span>${s.desc}</span></div></li>`).join('');
+    <li><span class="skill-ico">${skillIcon(s.id)}</span><div><strong>${s.key}. ${s.name}</strong><span>${s.desc}</span></div></li>`).join('');
   return `
     <header class="create-head"><h2>NUOVO EROE — Slot ${lobby.createSlot}</h2></header>
     <label class="name-field">Nome

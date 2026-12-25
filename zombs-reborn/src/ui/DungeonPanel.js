@@ -2,6 +2,7 @@ import { $, setHtml, show } from './dom.js';
 import { DUNGEON, EXPEDITIONS, EXPEDITION_BY_ID, EXPEDITION_MODES, ITEM_SETS } from '../data/config.js';
 import { isUnlocked, isCleared, canEnterDungeon } from '../game/DungeonSystem.js';
 import { detailHtml, drawBossPreview } from './dungeon/DungeonDetail.js';
+import { crestIcon } from './icons.js';
 
 // Scelte di sola interfaccia: si azzerano alla chiusura, tranne la scheda
 let mode = 'solo';
@@ -38,7 +39,7 @@ function rowHtml(game, e) {
   const state = expeditionState(game, e.id);
   return `
     <button class="drow ${e.id === selected ? 'on' : ''} ${state.key}" style="--theme:${e.theme.ring}" data-action="dsel" data-arg="${e.id}">
-      <span class="dico" style="background:${e.theme.floor}">${e.theme.icon}</span>
+      <span class="dico">${crestIcon(e.id)}</span>
       <span class="dname"><strong>${e.name}</strong><small>Lv. ${e.level} • <em>${state.label}</em></small></span>
       <span class="dset">${ITEM_SETS[e.setId].name.replace(/^Set (del |dell’)/, '')}</span>
     </button>`;

@@ -11,8 +11,8 @@ const TABS = [
 
 export function renderMenuBar(game) {
   setHtml($('menu-bar'), String(game.panel), () => TABS.map((t) => `
-    <button class="menu-tab ${game.panel === t.panel ? 'active' : ''}" data-action="${t.id}">
-      ${UI_SVGS[t.id]}<span>${t.label}</span>${t.key ? `<span class="keycap">${t.key}</span>` : ''}
+    <button class="menu-tab ${game.panel === t.panel ? 'active' : ''}" data-action="${t.id}" title="${t.label}${t.key ? ` [${t.key}]` : ''}" aria-label="${t.label}">
+      ${UI_SVGS[t.id]}${t.key ? `<span class="keycap">${t.key}</span>` : ''}
     </button>`).join('') + `
-    <button class="menu-tab" data-action="menu" title="Salva e torna alla scelta dell’eroe">${UI_SVGS.role}<span>Cambia Eroe</span></button>`);
+    <button class="menu-tab" data-action="menu" title="Cambia Eroe: salva e torna alla scelta" aria-label="Cambia Eroe">${UI_SVGS.swap}</button>`);
 }

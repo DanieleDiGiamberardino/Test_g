@@ -40,10 +40,12 @@ function drawPillar(ctx, fx, x, y, t) {
   }
 }
 
-export function drawFx(ctx, game) {
+export function drawFx(ctx, game, reduced = false) {
   ctx.save();
   ctx.lineCap = 'round';
-  for (const fx of game.fx || []) {
+  for (const source of game.fx || []) {
+    // Effetti ridotti: una scintilla su due
+    const fx = reduced ? { ...source, bits: source.bits.filter((_, i) => i % 2 === 0) } : source;
     const t = 1 - fx.life / fx.maxLife;
     const { x, y } = fx.follow ? game.hero : fx;
     ctx.globalAlpha = Math.max(0, 1 - t);

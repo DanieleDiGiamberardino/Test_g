@@ -1,0 +1,122 @@
+// Esporta e importa i 4 slot, l'indice e il Baule in un unico testo JSON
+import { Save, SLOT_COUNT, slotKeys } from '../core/Save.js';
+import { INDEX_KEY, readIndex } from './SlotStore.js';
+import { STASH_KEY } from './StashSystem.js';
+import { isValidItem } from './ItemData.js';
+import { saveGame } from './SaveSystem.js';
+
+export const BACKUP_KEY = 'idle_rpg_import_backup';
+export const TRANSFER_FORMAT = 'lightshire-save';
+export const TRANSFER_VERSION = 1;
+
+const SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => i + 1);
+const allKeys = () => [...SLOTS.flatMap(slotKeys), INDEX_KEY, STASH_KEY];
+const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+
+function readStashRaw(warnings) {
+  try {
+    const raw = localStorage.getItem(STASH_KEY);
+    if (!raw) return null;
+    const stash = JSON.parse(raw);
+    if (Array.isArray(stash?.items)) return { seq: Number(stash.seq) || 0, items: stash.items.filter(isValidItem) };
+  } catch {
+    // Segnalato sotto
+  }
+  warnings.push('Il Baule Condiviso è illeggibile: non è stato incluso.');
+  return null;
+}
+
+// { ok, json, warnings } oppure { ok: false, error }
+export function exportSave(game = null) {
+  // La partita in corso va prima scritta, o il file resterebbe indietro
+  if (game?.started) saveGame(game);
+  try {
+    const warnings = [];
+    const slots = {};
+    for (const slot of SLOTS) {
+      slots[slot] = Save.load(slot);
+      if (!slots[slot] && Save.has(slot)) warnings.push(`Lo slot ${slot} è illeggibile: non è stato incluso.`);
+    }
+    const stash = readStashRaw(warnings);
+    const json = JSON.stringify({
+      format: TRANSFER_FORMAT,
+      version: TRANSFER_VERSION,
+      exportedAt: new Date().toISOString(),
+      index: readIndex() || { active: 1, heroes: {} },
+      slots,
+      stash,
+    });
+    return { ok: true, json, warnings };
+  } catch (e) {
+    console.warn('Esportazione fallita:', e);
+    return { ok: false, error: 'Il salvataggio del browser non è accessibile.' };
+  }
+}
+
+const isHeroSave = (d) => isObject(d) && isObject(d.hero) && Number.isFinite(d.hero.level)
+  && (d.inventory === undefined || Array.isArray(d.inventory))
+  && (d.equipped === undefined || isObject(d.equipped));
+
+const fail = (error) => ({ ok: false, error });
+
+// Controlla tutta la struttura senza scrivere nulla
+export function validateImport(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return fail('Il testo non è un JSON valido (file incompleto o corrotto).');
+  }
+  if (!isObject(data) || data.format !== TRANSFER_FORMAT) return fail('Non è un salvataggio di Lightshire.');
+  if (data.version !== TRANSFER_VERSION) return fail(`Versione del file non supportata (${data.version}).`);
+  if (!isObject(data.index) || !SLOTS.includes(data.index.active)) return fail('Manca l’indice degli slot.');
+  if (!isObject(data.slots)) return fail('Mancano gli slot eroe.');
+  for (const slot of SLOTS) {
+    const hero = data.slots[slot];
+    if (hero === undefined) return fail(`Manca lo slot ${slot}.`);
+    if (hero !== null && !isHeroSave(hero)) return fail(`Lo slot ${slot} è incompleto o corrotto.`);
+  }
+  const { stash } = data;
+  if (stash !== null && !(isObject(stash) && Array.isArray(stash.items) && stash.items.every(isValidItem))) {
+    return fail('Il Baule Condiviso è mancante o corrotto.');
+  }
+  const heroes = SLOTS.filter((s) => data.slots[s]).length;
+  if (!heroes) return fail('Il file non contiene nessun eroe.');
+  return { ok: true, data, heroes, stashed: stash?.items.length || 0 };
+}
+
+function restore(snapshot) {
+  for (const key of Object.keys(snapshot)) localStorage.removeItem(key);
+  for (const [key, value] of Object.entries(snapshot)) if (value !== null) localStorage.setItem(key, value);
+}
+
+// Chi chiama deve poi fermare la partita in memoria e ricaricare la pagina
+export function importSave(text) {
+  const checked = validateImport(text);
+  if (!checked.ok) return checked;
+  const { slots, index, stash } = checked.data;
+
+  let snapshot;
+  try {
+    snapshot = Object.fromEntries(allKeys().map((k) => [k, localStorage.getItem(k)]));
+    localStorage.setItem(BACKUP_KEY, JSON.stringify({ createdAt: new Date().toISOString(), keys: snapshot }));
+  } catch {
+    return fail('Non è stato possibile creare la copia di sicurezza: nulla è stato modificato.');
+  }
+
+  try {
+    // Via anche i backup rotanti: un vecchio eroe non deve riaffiorare in uno slot vuoto
+    for (const key of allKeys()) localStorage.removeItem(key);
+    for (const slot of SLOTS) if (slots[slot]) localStorage.setItem(slotKeys(slot)[0], JSON.stringify(slots[slot]));
+    localStorage.setItem(INDEX_KEY, JSON.stringify({ active: index.active, heroes: isObject(index.heroes) ? index.heroes : {} }));
+    if (stash) localStorage.setItem(STASH_KEY, JSON.stringify(stash));
+  } catch {
+    try {
+      restore(snapshot);
+    } catch (e) {
+      console.warn('Ripristino fallito, la copia resta in', BACKUP_KEY, e);
+    }
+    return fail('Spazio di archiviazione insufficiente: dati precedenti ripristinati.');
+  }
+  return checked;
+}

@@ -1,0 +1,131 @@
+/* Tema dark fantasy: token, cornici, pulsanti e tipografia. Importato prima di ogni altro foglio */
+:root {
+  --void: #05060a;
+  --obsidian: #0c0d12;
+  --slate: #15171f;
+  --slate-deep: #1b1e28;
+  --slate-light: #2a2e3b;
+  --ink: var(--obsidian);
+  --panel: rgba(17, 18, 25, 0.95);
+
+  --bronze: #7a5f34;
+  --bronze-light: #b8915a;
+  --bronze-dark: #3c2e19;
+  --line: #494050;
+  --gold: #e6c36a;
+  --accent: #6fd38a;
+  --danger: #e2605a;
+  --text: #ece6d8;
+  --muted: #9d96a8;
+  --set: #2dd4bf;
+
+  --font-display: 'Cinzel', 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --font-body: 'Rubik', system-ui, sans-serif;
+  --font-num: 'Rubik', system-ui, sans-serif;
+
+  --metal: linear-gradient(180deg, var(--bronze-light), var(--bronze) 45%, var(--bronze-dark));
+  --bevel: inset 0 1px 0 rgba(255, 232, 190, 0.14), inset 0 -2px 0 rgba(0, 0, 0, 0.45);
+  /* Grana della pietra: due trame sottili sopra una sfumatura radiale */
+  --stone:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-45deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 4px);
+  /* Angoli in metallo: due barrette per vertice, ferme anche quando il pannello scorre */
+  --corners:
+    linear-gradient(var(--bronze-light), var(--bronze-light)) left 3px top 3px / 14px 2px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) left 3px top 3px / 2px 14px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) right 3px top 3px / 14px 2px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) right 3px top 3px / 2px 14px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) left 3px bottom 3px / 14px 2px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) left 3px bottom 3px / 2px 14px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) right 3px bottom 3px / 14px 2px no-repeat,
+    linear-gradient(var(--bronze-light), var(--bronze-light)) right 3px bottom 3px / 2px 14px no-repeat;
+}
+
+body { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+
+h1, h2, h3, .eb-title, .relic-card strong, .item-card header strong,
+.hero-pick strong, .class-btn strong, .dname strong, .dhero h3 {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+h1, h2 { color: var(--gold); text-shadow: 0 2px 0 #000, 0 0 14px rgba(230, 195, 106, 0.25); }
+h3 { color: var(--bronze-light); }
+
+.panel {
+  background:
+    var(--corners),
+    var(--stone),
+    radial-gradient(120% 90% at 50% 0%, #262332, transparent 62%),
+    linear-gradient(180deg, #16171f, #0d0e13);
+  border: 2px solid var(--bronze);
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 1px #000,
+    inset 0 0 0 1px #000,
+    inset 0 0 0 2px rgba(184, 145, 90, 0.22),
+    0 10px 28px rgba(0, 0, 0, 0.6);
+}
+
+.game-btn {
+  padding: 9px 14px;
+  border: 1px solid var(--bronze);
+  border-radius: 6px;
+  background: linear-gradient(#3a3846, #22212c);
+  box-shadow: 0 0 0 1px #000, var(--bevel), 0 3px 6px rgba(0, 0, 0, 0.45);
+  color: var(--text);
+  font-weight: 800;
+  font-size: 13px;
+  text-shadow: 0 1px 2px #000;
+}
+.game-btn:not(:disabled):hover { border-color: var(--gold); filter: brightness(1.18); }
+.game-btn:not(:disabled):active { transform: translateY(1px); box-shadow: 0 0 0 1px #000, inset 0 2px 5px rgba(0, 0, 0, 0.55); }
+.btn-green { background: linear-gradient(#2f7a48, #184228); }
+.btn-gold { background: linear-gradient(#9c6a1f, #5a390e); }
+.btn-red { background: linear-gradient(#a5332d, #5c1714); }
+
+.icon-btn, .close-btn, .preset-save, .filter-btn, .hammer {
+  border: 1px solid var(--bronze-dark);
+  background: linear-gradient(#302e3a, #1a1a22);
+  box-shadow: var(--bevel);
+}
+.icon-btn:hover, .close-btn:hover, .preset-save:hover, .filter-btn:hover, .hammer:not(:disabled):hover { border-color: var(--gold); }
+
+.keycap {
+  padding: 0 4px;
+  border: 1px solid var(--bronze);
+  border-radius: 3px;
+  background: linear-gradient(#2b2833, #121117);
+  color: var(--gold);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 13px;
+}
+
+.bar-track {
+  height: 9px;
+  overflow: hidden;
+  border: 1px solid var(--bronze-dark);
+  border-radius: 3px;
+  background: var(--void);
+  box-shadow: inset 0 2px 3px #000;
+}
+.bar-fill { height: 100%; width: 0; transition: width 0.15s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.35); }
+
+.window, .modal, .qt-body { scrollbar-width: thin; scrollbar-color: var(--bronze) transparent; }
+
+.role-tab {
+  border: 1px solid var(--bronze-dark);
+  border-radius: 5px;
+  background: linear-gradient(#27252f, #16161d);
+  box-shadow: var(--bevel);
+  font-weight: 800;
+}
+.role-tab.active { border-color: var(--gold); background: linear-gradient(#4a3a1c, #221b10); color: var(--gold); }
+.role-tab:not(:disabled):hover { border-color: var(--bronze-light); }
+
+/* Effetti ridotti: niente animazioni decorative */
+body.reduced-fx *, body.reduced-fx *::before, body.reduced-fx *::after { animation: none !important; }
+
+/* Icone illustrate (SVG o PNG esterno): riempiono il loro riquadro */
+.art { display: block; width: 100%; height: 100%; border-radius: 14%; object-fit: cover; }
+.item-slot.empty > .art, .slot-ico.empty > .art { filter: grayscale(1) brightness(0.6); }

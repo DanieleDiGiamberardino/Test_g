@@ -22,3 +22,7 @@ export const FX = {
 };
 export const MAX_FX = 60;
 export const HEAL_TEXT_INTERVAL = 0.5;
+
+// Impostazioni grafiche: agiscono solo sul disegno, mai sulla creazione degli effetti
+export const DAMAGE_TEXT_KINDS = ['normal', 'crit', 'dot', 'hurt'];
+export const REDUCED_PARTICLE_SIZE = 5;

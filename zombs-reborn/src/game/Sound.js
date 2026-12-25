@@ -1,4 +1,5 @@
 import { SoundFx } from './SoundFx.js';
+import { musicLevel, sfxLevel } from './soundMix.js';
 
 export class Sound {
   constructor() {
@@ -49,7 +50,7 @@ export class Sound {
     this.sfxFilter.Q.value = 0.5;
 
     this.sfxBus = this.ctx.createGain();
-    this.sfxBus.gain.value = 0.85;
+    this.sfxBus.gain.value = sfxLevel();
 
     // Subtle dark room reverb so SFX sit naturally inside the flowstate atmosphere
     const reverb = this.ctx.createConvolver();
@@ -188,7 +189,7 @@ export class Sound {
       this.musicFilter.frequency.cancelScheduledValues(t);
       this.musicFilter.frequency.setTargetAtTime(mFreq, t, 0.8);
       this.musicBus.gain.cancelScheduledValues(t);
-      this.musicBus.gain.setTargetAtTime(mGain, t, 0.7);
+      this.musicBus.gain.setTargetAtTime(musicLevel(mGain), t, 0.7);
     }
 
     if (this.ambienceGain && this.ambienceFilter) {
@@ -198,7 +199,7 @@ export class Sound {
       const aFreq = mode === 'boss' ? 110 : mode === 'night' ? 175 : 320;
 
       this.ambienceGain.gain.cancelScheduledValues(t);
-      this.ambienceGain.gain.setTargetAtTime(aGain, t, 0.6);
+      this.ambienceGain.gain.setTargetAtTime(musicLevel(aGain), t, 0.6);
       this.ambienceFilter.frequency.cancelScheduledValues(t);
       this.ambienceFilter.frequency.setTargetAtTime(aFreq, t, 0.7);
     }

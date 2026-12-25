@@ -2,7 +2,7 @@ import {
   DUNGEON_BOSSES, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
   RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID, getClass } from '../../data/config.js';
 import { drawMob } from '../../game/render/MobRenderer.js';
-import { SLOT_SVGS } from '../icons.js';
+import { itemIcon, crestIcon } from '../icons.js';
 import { STAT_LABELS, formatStat, percent } from '../role/shared.js';
 import { formatNumber } from '../../core/format.js';
 
@@ -33,7 +33,7 @@ function lootHtml(game, e, piece) {
     return `
       <button class="set-piece ${piece === slot ? 'on' : ''} ${owned >= e.level ? 'owned' : ''}" data-action="dpiece" data-arg="${slot}"
         title="${name} — ${slotName(slot)} Lv.${e.level}&#10;${statRange(slot, e.level)}&#10;${have}">
-        ${SLOT_SVGS[slot]}<small>${slotName(slot)}</small>
+        ${itemIcon({ slot, setId: set.id, rarity: set.rarity }, game.hero.classId)}<small>${slotName(slot)}</small>
       </button>`;
   }).join('');
   const preview = piece
@@ -79,6 +79,7 @@ export function detailHtml(game, e, { piece, state }) {
   return `
     <div class="ddetail-body">
       <div class="dhero" style="--theme:${e.theme.ring};background:${e.theme.floor}">
+        <span class="dhero-crest">${crestIcon(e.id)}</span>
         <div><h3>${e.name}</h3><span>Lv. ${e.level} • ${e.duration} secondi • ${state.label}</span></div>
         ${danger}
       </div>

@@ -1,17 +1,52 @@
-import { svg, tint, accent, dot } from './base.js';
+import { art, shape, flat, line, disc, grad } from './base.js';
+import { WEAPON_SHAPES } from './weapons.js';
 
-// Un'icona per slot; per usare sprite esterni basta sostituire il markup qui
-export const SLOT_SVGS = {
-  // Spada con filo, guardia e pomolo
-  weapon: svg(`${tint('M27 3v5L15 21l-4-4L22 4z')}${accent('M27 3L13 19l-2-2L22 4z')}<path d="M6 16l10 10M10 22l-4 4"/>${dot(5, 27, 2.4)}`),
-  // Elmo con cimiero e fessura per gli occhi
-  helm: svg(`${tint('M6 27V16a10 10 0 0 1 20 0v11h-6v-7h-8v7z')}${accent('M14 6c0-4 8-5 11-1-4-1-6 1-7 4z')}<path d="M9 16h14M16 16v7"/>`),
-  // Corazza con spallacci e gemma
-  armor: svg(`${tint('M11 5c1 4 9 4 10 0l7 4-2 8-3-1v11H9V16l-3 1-2-8z')}<path d="M9 22h14M4 9l5 7M28 9l-5 7"/>${accent('M16 11l3 4-3 4-3-4z')}`),
-  // Gambali con cintura e ginocchiere
-  pants: svg(`${tint('M9 4h14l2 24h-7l-2-15-2 15H7z')}<path d="M9 9h14"/>${accent('M14 4h4v5h-4zM8 18h5l-1 4H8zM19 18h5v4h-4z')}`),
-  // Stivale di profilo con risvolto e suola
-  boots: svg(`${tint('M9 4h11v14l7 4c2 1 2 3 2 5H9z')}${accent('M8 4h13v5H8zM9 27h20v2H9z')}<path d="M14 13h6M14 17h6"/>`),
-  // Anello con castone e gemma sfaccettata
-  ring: svg(`<circle cx="16" cy="21" r="8"/><circle cx="16" cy="21" r="4.5" stroke-opacity="0.5"/>${tint('M16 2l7 6-7 7-7-7z')}${accent('M16 2l3 6h-6z')}<path d="M9 8h14"/>`),
+// Sagome dei pezzi d'armatura: `m` materiale, `t` finitura, `gem` colore della gemma
+export const GEAR_SHAPES = {
+  helm: (m, t, gem) => [
+    shape('M13 54V30C13 16 22 8 32 8S51 16 51 30V54H40V40H36V46H28V40H24V54Z', grad(m), 3),
+    shape('M29 8C27 2 38 0 46 5C40 5 37 8 36 11Z', grad('blood'), 2),
+    shape('M14 27C24 23 40 23 50 27V33C40 30 24 30 14 33Z', grad(t), 2),
+    shape('M29 30H35V47L32 50L29 47Z', grad(t), 1.5),
+    flat('M18 30C18 18 24 12 31 11C24 16 22 22 22 30Z', '#fff', 0.55),
+    disc(32, 27, 3.5, gem, 1.5),
+  ].join(''),
+  armor: (m, t, gem) => [
+    shape('M22 9C25 17 39 17 42 9L52 14V42L46 46V55C38 60 26 60 18 55V46L12 42V14Z', grad(m), 3),
+    shape('M12 14C4 14 2 24 5 31C11 28 17 25 19 20Z', grad(t), 2.5),
+    shape('M52 14C60 14 62 24 59 31C53 28 47 25 45 20Z', grad(t), 2.5),
+    shape('M18 45H46V51C38 55 26 55 18 51Z', grad('leather'), 2),
+    line('M32 20V44M21 33C27 37 37 37 43 33', '#07070b', 2, 0.6),
+    flat('M16 17L22 13C21 24 21 34 18 41L16 39Z', '#fff', 0.45),
+    shape('M32 22L38 29L32 37L26 29Z', gem, 2),
+  ].join(''),
+  pants: (m, t, gem) => [
+    shape('M18 9H46L51 56H37L32 27L27 56H13Z', grad(m), 3),
+    shape('M17 8H47L48 17H16Z', grad('leather'), 2.5),
+    shape('M17 33L27 31L26 42L20 46L16 41Z', grad(t), 2),
+    shape('M47 33L37 31L38 42L44 46L48 41Z', grad(t), 2),
+    flat('M20 19H24L19 53H16Z', '#fff', 0.4),
+    shape('M28 8H36V17H28Z', grad(t), 1.5),
+    disc(32, 12.5, 2.5, gem),
+  ].join(''),
+  boots: (m, t, gem) => [
+    shape('M17 9H39V36L52 44C57 47 57 54 54 56H17Z', grad(m), 3),
+    shape('M14 7H42V18H14Z', grad(t), 2.5),
+    shape('M16 51H56V58H16Z', grad('leather'), 2.5),
+    line('M22 26H34M22 33H34M38 44L32 50', '#07070b', 2, 0.6),
+    flat('M20 20H24V48H20Z', '#fff', 0.4),
+    disc(28, 12.5, 3, gem, 1.5),
+  ].join(''),
+  ring: (m, t, gem) => [
+    `<circle cx="32" cy="40" r="16" stroke="#07070b" stroke-width="11"/>`,
+    `<circle cx="32" cy="40" r="16" stroke="${grad(m)}" stroke-width="6.5"/>`,
+    `<path d="M19 34A14 14 0 0 1 30 26" stroke="#fff" stroke-width="2" stroke-opacity="0.7"/>`,
+    shape('M22 22L27 25H37L42 22L38 31H26Z', grad(t), 2),
+    shape('M32 4L44 16L32 28L20 16Z', gem, 2.5),
+    flat('M32 7L38 15L32 14L26 15Z', '#fff', 0.75),
+  ].join(''),
 };
+
+// Base neutra degli slot vuoti (l'arma dipende dalla classe: vedi itemIcon.js)
+export const SLOT_SVGS = Object.fromEntries(Object.entries({ weapon: WEAPON_SHAPES.warrior, ...GEAR_SHAPES })
+  .map(([slot, draw]) => [slot, art('neutral', draw('iron', 'bronze', grad('shadow')))]));

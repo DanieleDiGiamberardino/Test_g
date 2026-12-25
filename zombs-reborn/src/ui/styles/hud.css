@@ -3,17 +3,19 @@
   gap: 10px;
   padding: 10px;
 }
+/* Ritratto in un anello di bronzo */
 .portrait {
-  width: 62px;
-  height: 62px;
-  border: 3px solid var(--gold);
+  width: 66px;
+  height: 66px;
   border-radius: 50%;
-  background: #1e3a8a;
-  padding: 3px;
+  padding: 4px;
   flex: none;
+  background: conic-gradient(from 210deg, var(--bronze-dark), var(--bronze-light), var(--bronze-dark), var(--bronze), var(--bronze-light), var(--bronze-dark));
+  box-shadow: 0 0 0 2px #000, 0 3px 8px rgba(0, 0, 0, 0.6);
 }
 .hero-info { flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .hero-info small { font-size: 10px; color: var(--muted); }
+#hero-name { font-family: var(--font-display); font-weight: 800; }
 .cp { color: #fb923c; font-weight: 800; }
 .cp b { font-size: 18px; }
 .currencies { display: flex; gap: 14px; }
@@ -27,8 +29,8 @@
   align-items: flex-end;
   gap: 8px;
 }
-.minimap-box { padding: 6px; }
-#minimap { display: block; border-radius: 8px; }
+.minimap-box { padding: 8px; }
+#minimap { display: block; border: 2px solid var(--bronze); border-radius: 6px; box-shadow: 0 0 0 1px #000; }
 .minimap-footer { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
 #save-status { flex: 1; font-size: 9px; color: var(--muted); }
 
@@ -37,7 +39,7 @@
   padding: 3px 7px;
   border-left: 4px solid var(--rar, var(--gold));
   border-radius: 4px;
-  background: #1e293b;
+  background: var(--slate-deep);
   font-size: 11px;
 }
 .relic-chip.trans { color: var(--gold); }
@@ -67,79 +69,4 @@
 
 .quest-count { font-size: 12px; color: var(--gold); text-align: right; }
 
-#bottom-dock {
-  position: absolute;
-  left: 50%;
-  bottom: 10px;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-#action-bar { display: flex; align-items: flex-end; gap: 10px; }
-#skill-bar { display: flex; gap: 6px; }
-
-.orb {
-  position: relative;
-  width: 78px;
-  height: 78px;
-  overflow: hidden;
-  border: 4px solid var(--line);
-  border-radius: 50%;
-  background: #020617;
-}
-.orb-fill { position: absolute; bottom: 0; width: 100%; transition: height 0.15s; }
-.orb.hp .orb-fill { background: linear-gradient(#ef4444, #7f1d1d); }
-.orb.mana .orb-fill { background: linear-gradient(#3b82f6, #1e3a8a); }
-.orb span {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  font-size: 11px;
-  text-shadow: 0 1px 3px #000;
-}
-
-.skill-btn {
-  position: relative;
-  width: 56px;
-  height: 56px;
-  overflow: hidden;
-  padding: 9px;
-  border: 3px solid var(--line);
-  border-radius: 12px;
-  background: #1e293b;
-}
-.skill-btn.locked { opacity: 0.4; }
-.skill-btn.no-mana { color: #60a5fa; border-color: #1e3a8a; }
-.skill-btn .keycap { position: absolute; top: 2px; left: 2px; }
-.skill-cost { position: absolute; right: 3px; bottom: 1px; font-size: 10px; }
-.skill-cd { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: rgba(2, 6, 23, 0.72); }
-.skill-cd-text { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: 900; }
-.auto-btn.on { border-color: var(--accent); background: #14532d; color: #bbf7d0; }
-
-#menu-bar { display: flex; gap: 4px; padding: 4px; }
-.menu-tab {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 18px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 800;
-}
-.menu-tab svg { width: 18px; height: 18px; }
-.menu-tab.active { background: #334155; color: var(--gold); }
-
-@media (max-width: 600px) {
-  .orb { width: 54px; height: 54px; }
-  .skill-btn { width: 44px; height: 44px; padding: 7px; }
-  .portrait { display: none; }
-  #minimap { width: 110px; height: 110px; }
-  #relic-strip { width: 122px; }
-}
-.portrait canvas { display: block; width: 100%; height: 100%; }
-.menu-tab { white-space: nowrap; }
+.portrait canvas { display: block; width: 100%; height: 100%; border-radius: 50%; background: radial-gradient(#3a3550, #0d0c14); box-shadow: 0 0 0 1px #000; }

@@ -1,0 +1,40 @@
+/* Impostazioni: sopra Pre-Home (30) e Pausa (20) */
+#settings-overlay { z-index: 35; }
+#settings-modal { width: min(780px, 96vw); gap: 8px; padding: 16px 22px; text-align: left; }
+#settings-modal > header { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.settings-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; width: 100%; }
+.settings-columns section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.settings-columns h3 { font-size: 12px; letter-spacing: 2px; color: var(--gold); }
+
+.volume-row { display: grid; grid-template-columns: 1fr 44px; gap: 2px 10px; align-items: center; font-size: 13px; }
+.volume-row span { grid-column: 1 / -1; }
+.volume-row input { width: 100%; accent-color: var(--bronze-light); cursor: pointer; }
+.volume-row output { text-align: right; font-size: 12px; color: var(--gold); }
+
+.toggle-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--slate-deep); text-align: left; }
+.toggle-row span { display: flex; flex-direction: column; font-size: 13px; }
+.toggle-row small { font-size: 10px; color: var(--muted); }
+.switch { position: relative; flex: none; width: 34px; height: 18px; border: 1px solid var(--bronze); border-radius: 999px; background: #05070b; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px; border-radius: 50%; background: var(--muted); transition: left 0.15s; }
+.toggle-row.on .switch { background: #1f4d2e; }
+.toggle-row.on .switch::after { left: 18px; background: var(--accent); }
+
+#settings-modal textarea {
+  width: 100%;
+  resize: none;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #05070b;
+  color: var(--text);
+  font: 10px/1.4 ui-monospace, Consolas, monospace;
+  user-select: text;
+}
+#settings-modal input[type="file"] { font: inherit; font-size: 11px; color: var(--muted); }
+.settings-buttons { display: flex; gap: 8px; }
+.import-confirm { display: flex; flex-wrap: wrap; gap: 8px; }
+.import-confirm p { width: 100%; font-size: 12px; }
+.settings-message { min-height: 18px; color: var(--accent) !important; text-align: center; }
+.settings-message.error { color: #fca5a5 !important; }
+
+@media (max-width: 700px) { .settings-columns { grid-template-columns: 1fr; } }

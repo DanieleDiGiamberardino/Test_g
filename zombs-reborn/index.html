@@ -8,7 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 
 <body>
@@ -58,15 +58,19 @@
 
     <div id="bottom-dock">
       <div id="action-bar">
-        <div class="orb hp">
-          <div id="orb-hp-fill" class="orb-fill"></div><span id="orb-hp-text"></span>
+        <div id="orb-hp" class="orb hp">
+          <div class="orb-glass"><div id="orb-hp-fill" class="orb-fill"><i class="wave"></i></div></div>
+          <span id="orb-hp-text"></span><small id="orb-shield-text"></small>
         </div>
-        <div id="skill-bar"></div>
+        <div id="skill-frame" class="panel">
+          <div id="skill-bar"></div>
+          <nav id="menu-bar"></nav>
+        </div>
         <div class="orb mana">
-          <div id="orb-mana-fill" class="orb-fill"></div><span id="orb-mana-text"></span>
+          <div class="orb-glass"><div id="orb-mana-fill" class="orb-fill"><i class="wave"></i></div></div>
+          <span id="orb-mana-text"></span>
         </div>
       </div>
-      <nav id="menu-bar" class="panel"></nav>
     </div>
 
     <div id="role-panel" class="panel window hidden"></div>
@@ -105,12 +109,17 @@
         <h2>PAUSA</h2>
         <button class="game-btn btn-green" data-action="resume">RIPRENDI [P]</button>
         <button class="game-btn" data-action="save">SALVA ORA</button>
+        <button class="game-btn" data-action="settings">IMPOSTAZIONI</button>
         <button class="game-btn btn-red" data-action="menu">CAMBIA EROE</button>
       </div>
     </div>
 
     <div id="lobby-overlay" class="overlay">
       <div id="lobby" class="panel modal"></div>
+    </div>
+
+    <div id="settings-overlay" class="overlay hidden">
+      <div id="settings-modal" class="panel modal"></div>
     </div>
   </div>
 

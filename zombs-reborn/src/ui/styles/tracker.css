@@ -50,7 +50,7 @@
 .qt-objectives li.done { color: var(--accent); }
 .qt-places li { font-size: 12px; }
 .qt-places span { font-size: 11px; color: #fdba74; }
-.qt-places small { display: block; font-size: 11px; color: #cbd5e1; }
+.qt-places small { display: block; font-size: 11px; color: #cdc6d6; }
 .qt-rewards { display: flex; flex-wrap: wrap; gap: 3px 10px; font-size: 12px; }
 .qt-journal { padding: 5px 10px; font-size: 12px; }
 

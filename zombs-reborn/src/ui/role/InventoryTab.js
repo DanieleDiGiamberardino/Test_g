@@ -12,7 +12,7 @@ const RIGHT_SLOTS = ['weapon', 'ring', 'boots'];
 function dollColumn(game, ids) {
   const cells = ids.map((id) => {
     const name = ITEM_SLOTS.find((s) => s.id === id).name;
-    const button = slotButton(game.equipped[id], id, { selected: game.overlay?.uid, enhanceLevel: game.enhance[id] });
+    const button = slotButton(game.equipped[id], id, { classId: game.hero.classId, selected: game.overlay?.uid, enhanceLevel: game.enhance[id] });
     return `<div class="equip-cell">${button}<span>${name}</span></div>`;
   }).join('');
   return `<div class="doll-column">${cells}</div>`;
@@ -36,7 +36,7 @@ function salvageFilters(game) {
 export function inventoryTabHtml(game) {
   const grid = Array.from({ length: INVENTORY_SIZE }, (_, i) => {
     const item = game.inventory[i];
-    return slotButton(item, null, { selected: game.overlay?.uid, upgrade: Boolean(item) && isUpgrade(game, item) });
+    return slotButton(item, null, { classId: game.hero.classId, selected: game.overlay?.uid, upgrade: Boolean(item) && isUpgrade(game, item) });
   }).join('');
   const commons = getSellableCommons(game);
   const value = commons.reduce((sum, i) => sum + getSellValue(i), 0);

@@ -1,6 +1,7 @@
 import { AFFIXES, RARITIES, ITEM_SETS, SKILL_BY_ID, getClass } from '../../data/config.js';
 import { getAffixTier } from '../../game/AffixSystem.js';
-import { SLOT_SVGS, UI_SVGS } from '../icons.js';
+import { itemIcon, SLOT_SVGS, UI_SVGS } from '../icons.js';
+import { SET_STYLES } from '../icons/setEmblems.js';
 import { formatNumber } from '../../core/format.js';
 
 export const STAT_LABELS = { attack: 'Attacco', defense: 'Difesa', hp: 'HP', mana: 'Mana', crit: 'Critico', speed: 'Velocità' };
@@ -23,21 +24,28 @@ export function itemColor(item) {
   return RARITIES[item.rarity].color;
 }
 
+// Colore della cornice del Set, da accodare allo style di slot e card
+export const setFrame = (item) => (SET_STYLES[item.setId] ? `;--frame:${SET_STYLES[item.setId].color}` : '');
+
 // Un rombo per affisso, nel colore del suo tier
 function pipsHtml(item) {
   const pips = item.affixes.slice(0, 4).map((a) => `<i style="--tier:${getAffixTier(a).color}"></i>`).join('');
   return pips ? `<span class="item-pips">${pips}</span>` : '';
 }
 
-export function slotButton(item, slot, { selected = null, enhanceLevel = 0, upgrade = false } = {}) {
-  if (!item) return `<div class="item-slot empty">${slot ? SLOT_SVGS[slot] : ''}</div>`;
+// `classId` = eroe attivo: decide l'arma mostrata quando l'oggetto non dice la sua
+export function slotButton(item, slot, { classId, selected = null, enhanceLevel = 0, upgrade = false } = {}) {
+  if (!item) {
+    const ghost = slot === 'weapon' ? itemIcon({ slot, rarity: 'common' }, classId) : SLOT_SVGS[slot] || '';
+    return `<div class="item-slot empty">${ghost}</div>`;
+  }
   const plus = enhanceLevel ? `<span class="item-plus">+${enhanceLevel}</span>` : '';
   const lock = item.locked ? `<span class="item-lock">${UI_SVGS.lock}</span>` : '';
   const arrow = upgrade ? `<span class="item-up">${UI_SVGS.upgrade}</span>` : '';
   const title = item.setId ? `${item.name} (${ITEM_SETS[item.setId].name})` : item.name;
   const classes = ['item-slot', `rar-${item.rarity}`, item.setId && 'set', selected === item.uid && 'selected'];
   return `
-    <button class="${classes.filter(Boolean).join(' ')}" style="--rar:${itemColor(item)}" data-action="select" data-arg="${item.uid}" title="${title}">
-      ${SLOT_SVGS[item.slot]}${plus}<span class="item-lv">${item.level}</span>${lock}${arrow}${pipsHtml(item)}
+    <button class="${classes.filter(Boolean).join(' ')}" style="--rar:${itemColor(item)}${setFrame(item)}" data-action="select" data-arg="${item.uid}" title="${title}">
+      ${itemIcon(item, classId)}${plus}<span class="item-lv">${item.level}</span>${lock}${arrow}${pipsHtml(item)}
     </button>`;
 }

@@ -1,5 +1,5 @@
 import { getSkillCooldown, getSkillCost, getSkillLevel, getSkillPower, getSkills } from '../../game/SkillSystem.js';
-import { SKILL_SVGS } from '../icons.js';
+import { skillIcon } from '../icons.js';
 
 function runeHtml(game, skill, v) {
   const on = game.skillVariants[skill.id] === v.id;
@@ -17,7 +17,7 @@ export function skillTabHtml(game) {
     return `
       <li>
         <header>
-          <span class="skill-ico">${SKILL_SVGS[s.id]}</span>
+          <span class="skill-ico">${skillIcon(s.id)}</span>
           <div>
             <strong>${s.name} <small>${level}</small></strong>
             <span>${s.desc} Efficacia ${Math.round(getSkillPower(game, s.id) * 100)}% • ${getSkillCost(game, s.id)} Mana • ${getSkillCooldown(game, s.id).toFixed(1)}s${locked}</span>

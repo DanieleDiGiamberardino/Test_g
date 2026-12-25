@@ -1,5 +1,8 @@
+import './ui/styles/theme.css';
 import './ui/styles/base.css';
 import './ui/styles/hud.css';
+import './ui/styles/orbs.css';
+import './ui/styles/actionbar.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/endgame.css';
@@ -10,6 +13,7 @@ import './ui/styles/map.css';
 import './ui/styles/cards.css';
 import './ui/styles/lobby.css';
 import './ui/styles/stash.css';
+import './ui/styles/settings.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
@@ -34,7 +38,7 @@ import { toggleMap } from './game/MapModel.js';
 import { enterDungeon, abandonDungeon, toggleRepeat } from './game/DungeonSystem.js';
 import { selectDungeonMode, selectExpedition, selectSetPiece } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
-import { UI_SVGS } from './ui/icons.js';
+import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
 import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
@@ -44,6 +48,10 @@ import { renderPanels } from './ui/Panels.js';
 import { toggleQuestTracker } from './ui/QuestTracker.js';
 import { lobbyActions } from './ui/lobby/lobbyActions.js';
 import { animatePreviews } from './ui/previews.js';
+import { settingsActions } from './ui/settings/settingsActions.js';
+
+// Gradienti delle icone: una copia sola, prima di qualsiasi ridisegno
+document.body.insertAdjacentHTML('afterbegin', ICON_DEFS);
 
 const canvas = $('game-canvas');
 const renderer = new Renderer(canvas, $('minimap'));
@@ -68,6 +76,7 @@ ready = true;
 
 const ACTIONS = {
   ...lobbyActions(game),
+  ...settingsActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },

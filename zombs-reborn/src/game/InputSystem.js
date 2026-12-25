@@ -10,6 +10,13 @@ const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arr
 
 function handleKey(game, e) {
   const k = e.key.toLowerCase();
+  // Le Impostazioni coprono tutto: Esc le chiude, il resto non arriva al gioco
+  if (game.settingsOpen) {
+    if (k === 'escape') { game.settingsOpen = false; game.emitHud(); }
+    return;
+  }
+  // Scrivendo in un campo i tasti non sono comandi
+  if (e.target?.matches?.('input, textarea')) return;
   if (game.inMenu) return;
 
   if (game.relicDraft) {

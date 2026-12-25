@@ -4,6 +4,7 @@ import { getDifficulty } from '../game/DifficultySystem.js';
 import { RELICS, RELIC_RARITIES } from '../data/config.js';
 import { showBanner } from './Banner.js';
 import { renderLobby } from './lobby/Lobby.js';
+import { renderSettings } from './settings/SettingsPanel.js';
 import { renderToasts } from './Toast.js';
 import { renderMapPanel } from './MapPanel.js';
 import { renderDungeonPanel } from './DungeonPanel.js';
@@ -11,7 +12,7 @@ import { renderDungeonHud } from './DungeonHud.js';
 import { renderItemCompare } from './ItemCompare.js';
 import { renderStatsPopup } from './StatsPopup.js';
 import { relicDraftHtml } from './RelicCards.js';
-import { RELIC_SVGS } from './icons.js';
+import { relicIcon, difficultyIcon } from './icons.js';
 
 let lastBannerSeq = 0;
 
@@ -32,7 +33,7 @@ function renderRelicStrip(game) {
   setHtml($('relic-strip'), `${relics.join(',')}|${pending}`, () => {
     const items = relics.map((id) => {
       const r = RELICS[id];
-      return `<span class="relic-chip" style="--rar:${RELIC_RARITIES[r.rarity].color}" title="${r.desc}">${RELIC_SVGS[id]}${r.name}</span>`;
+      return `<span class="relic-chip" style="--rar:${RELIC_RARITIES[r.rarity].color}" title="${r.desc}">${relicIcon(id)}${r.name}</span>`;
     }).join('');
     const trans = transforms.map((t) => `<span class="relic-chip trans" title="${t.desc}">★ ${t.name}</span>`).join('');
     const button = pending > 0 ? `<button class="game-btn btn-gold pulse" data-action="draft">ARTEFATTO DA SCEGLIERE (${pending})</button>` : '';
@@ -60,7 +61,7 @@ function renderDifficultyBadge(game) {
   const el = $('difficulty-badge');
   const { id, name, color } = getDifficulty(game);
   show(el, id !== 'normal' && !game.dungeon);
-  setText(el, name);
+  setHtml(el, id, () => `<b class="diff-ico">${difficultyIcon(id)}</b><span>${name}</span>`);
   el.style.setProperty('--diff', color);
 }
 
@@ -68,6 +69,7 @@ export function renderPanels(game) {
   renderStashPanel(game);
   renderDifficultyBadge(game);
   renderLobby(game);
+  renderSettings(game);
   show($('pause-overlay'), game.paused);
   renderRelicDraft(game);
   renderRelicStrip(game);

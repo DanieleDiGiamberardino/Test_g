@@ -3,18 +3,18 @@
 #role-panel > header, #role-panel > .role-tabs { flex: none; }
 .role-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
 .equip-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); }
-.equip-cell .item-slot { width: 52px; }
+.equip-cell .item-slot { width: 56px; }
 
 .item-slot {
   position: relative;
   aspect-ratio: 1;
-  padding: 7px;
+  padding: 2px;
   border: 2px solid var(--rar, var(--line));
   border-radius: 9px;
-  background: #1e293b;
-  color: var(--rar, #475569);
+  background: var(--obsidian);
+  color: var(--rar, var(--bronze-dark));
 }
-.item-slot.selected { background: #334155; box-shadow: 0 0 0 2px var(--text); }
+.item-slot.selected { background: var(--slate-light); box-shadow: 0 0 0 2px var(--text); }
 .item-slot.empty { opacity: 0.6; }
 .item-lv { position: absolute; right: 2px; bottom: 0; font-size: 9px; color: var(--text); }
 .inv-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
@@ -31,14 +31,13 @@
 .skill-list header { display: flex; align-items: center; justify-content: flex-start; gap: 8px; margin: 0; }
 .skill-list header div { flex: 1; display: flex; flex-direction: column; }
 .skill-list header span, .skill-list small, .hint { font-size: 11px; color: var(--muted); }
-.skill-list .skill-ico { width: 30px; height: 30px; color: var(--text); }
 
 /* Scelte esclusive: rune e talenti */
 .choices { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .choices.three { grid-template-columns: repeat(3, 1fr); }
-.choice { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: #1e293b; text-align: left; font-size: 12px; }
+.choice { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: var(--slate-deep); text-align: left; font-size: 12px; }
 .choice span { font-size: 10px; color: var(--muted); }
-.choice.on { border-color: var(--gold); background: #334155; }
+.choice.on { border-color: var(--gold); background: var(--slate-light); }
 .choice.on strong { color: var(--gold); }
 .choice[aria-disabled] { cursor: default; }
 .choice[aria-disabled]:not(.on) { opacity: 0.55; }
@@ -46,11 +45,9 @@
 .detail-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
 .role-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-.role-tab { flex: 1; padding: 6px; border: 2px solid var(--line); border-radius: 8px; background: #1e293b; font-size: 12px; }
-.role-tab.active { border-color: var(--gold); color: var(--gold); }
+.role-tab { flex: 1; padding: 6px; font-size: 12px; }
 .role-tab b { padding: 0 6px; border-radius: 8px; background: #b91c1c; color: var(--text); }
 
-.item-slot.set { box-shadow: inset 0 0 9px var(--rar); }
 .item-plus { position: absolute; left: 2px; top: 0; font-size: 9px; color: var(--gold); }
 
 .set-box { font-size: 11px; color: #f59e0b; }
@@ -58,21 +55,20 @@
 .set-box li.on { color: var(--accent); }
 
 .salvage-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-.filter-btn { padding: 3px 8px; border: 2px solid var(--line); border-radius: 7px; background: #1e293b; color: var(--rar); }
+.filter-btn { padding: 3px 8px; border: 2px solid var(--line); border-radius: 7px; background: var(--slate-deep); color: var(--rar); }
 .filter-btn.on { border-color: var(--rar); }
 
 .enhance-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
 .enhance-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font-size: 13px; }
-.enhance-row .skill-ico { width: 34px; height: 34px; }
+.slot-ico { flex: none; width: 46px; height: 46px; border: 2px solid var(--rar); border-radius: 9px; box-shadow: 0 0 0 1px #000; }
 .enhance-row div { flex: 1; display: flex; flex-direction: column; }
 .enhance-row span, .enhance-row small { font-size: 11px; color: var(--muted); }
-.enhance-row .skill-ico { color: var(--muted); }
 .pips { color: var(--gold); }
 
 .talent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
 .talent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .talent-grid section { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.talent-node { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: #1e293b; text-align: left; font-size: 12px; }
+.talent-node { display: flex; flex-direction: column; gap: 2px; padding: 7px 9px; border: 2px solid var(--line); border-radius: 9px; background: var(--slate-deep); text-align: left; font-size: 12px; }
 .talent-node span, .talent-node small { font-size: 10px; color: var(--muted); }
 .talent-node strong b { float: right; color: var(--branch); }
 .talent-node.learned { border-color: var(--branch); }

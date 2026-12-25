@@ -67,6 +67,7 @@ function listHtml() {
     <div class="mode-bar">
       <button class="mode on" aria-pressed="true">Solo</button>
       <button class="mode" disabled>Duo / Trio Online <small>In arrivo</small></button>
+      <button class="mode" data-action="settings">⚙ Impostazioni</button>
     </div>
     <ul class="hero-cards">${slots.map((h) => (h.empty ? emptyCard(h.slot) : heroCard(h))).join('')}</ul>
     ${difficultyRow()}

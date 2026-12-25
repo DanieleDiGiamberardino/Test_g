@@ -14,13 +14,13 @@ export function selectStashItem(arg) {
 
 const keyOf = (from, item) => String(from === 'bag' ? item.uid : item.stashId);
 
-function grid(items, size, from) {
+function grid(items, size, from, classId) {
   const cells = Array.from({ length: size }, (_, i) => {
     const item = items[i];
     if (!item) return slotButton(null, null);
     const id = keyOf(from, item);
     const on = picked?.from === from && picked.id === id;
-    return slotButton(item, null, { selected: on ? item.uid : null })
+    return slotButton(item, null, { classId, selected: on ? item.uid : null })
       .replace(/data-action="select" data-arg="[^"]*"/, `data-action="stsel" data-arg="${from}:${id}"`);
   }).join('');
   return `<div class="inv-grid stash-grid">${cells}</div>`;
@@ -51,8 +51,8 @@ export function renderStashPanel(game) {
   setHtml(el, sig, () => `
     <header><h2>BAULE CONDIVISO</h2><span>Comune a tutti i tuoi eroi</span><button class="close-btn" data-action="battle">✕</button></header>
     <div class="stash-columns">
-      <section><h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>${grid(game.inventory, INVENTORY_SIZE, 'bag')}</section>
-      <section><h3>BAULE ${stored.length}/${STASH_SIZE}</h3>${stash ? grid(stored, STASH_SIZE, 'stash') : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>
+      <section><h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>${grid(game.inventory, INVENTORY_SIZE, 'bag', game.hero.classId)}</section>
+      <section><h3>BAULE ${stored.length}/${STASH_SIZE}</h3>${stash ? grid(stored, STASH_SIZE, 'stash', game.hero.classId) : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>
       <section class="stash-preview">${preview(game, item)}</section>
     </div>`);
 }

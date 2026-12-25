@@ -4,6 +4,8 @@ import { saveGame } from './SaveSystem.js';
 import { orderAt } from './InteractionSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
 import { toggleMap } from './MapModel.js';
+import { toggleSkillAutoCast, holdManualCast } from './ManualAutoCast.js';
+import { cancelSelection } from './BatchInventorySystem.js';
 
 const MOVE_KEYS = ['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
 
@@ -21,12 +23,21 @@ function handleKey(game, e) {
   if (k === 'escape') {
     if (game.offlineSummary) game.closeOffline();
     else if (game.panel === 'role' && game.overlay) game.setOverlay(null);
+    else if (game.panel === 'role' && game.batch) cancelSelection(game);
     else if (game.panel) game.setPanel(game.panel);
     else game.togglePause();
     return;
   }
   if (k === 'p') { game.togglePause(); return; }
   if (game.paused) return;
+
+  // Alt + 1..4 accende o spegne l'Auto-Cast della skill, senza lanciarla
+  const autoSlot = e.altKey ? /^Digit([1-4])$/.exec(e.code)?.[1] : null;
+  if (autoSlot) {
+    e.preventDefault();
+    if (!e.repeat) toggleSkillAutoCast(game, Number(autoSlot) - 1);
+    return;
+  }
 
   if (MOVE_KEYS.includes(k)) {
     e.preventDefault();
@@ -44,7 +55,10 @@ function handleKey(game, e) {
   else if (k === 'u') { game.sound.toggleMute(); game.emitHud(); }
   else {
     const skill = getSkills(game).find((s) => s.key === k);
-    if (skill) castSkill(game, skill.id);
+    if (skill) {
+      holdManualCast(game);
+      castSkill(game, skill.id);
+    }
   }
 }
 
@@ -69,6 +83,13 @@ export function bindInputs(game, canvas) {
     if (e.button === 0) handleWorldClick(game, canvas, e);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Clic destro su una skill: Auto-Cast al posto del menu del browser
+  document.getElementById('skill-bar')?.addEventListener('contextmenu', (e) => {
+    const slot = e.target.closest('[data-slot]');
+    if (!slot) return;
+    e.preventDefault();
+    toggleSkillAutoCast(game, Number(slot.dataset.slot));
+  });
 
   // Scheda nascosta: la simulazione si ferma, al ritorno valgono le ricompense offline
   let hiddenAt = null;

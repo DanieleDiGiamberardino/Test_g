@@ -66,6 +66,8 @@ export function saveGame(game) {
     bestiary: game.bestiary,
     dungeon: { cleared: game.dungeonClears, repeat: game.dungeonRepeat },
     autoSalvage: game.autoSalvage,
+    skillAutoCast: game.skillAutoCast,
+    autoEquipKeepSets: game.autoEquipKeepSets,
     presets: game.presets,
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
     groundLoot: groundDrops.filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
@@ -138,6 +140,8 @@ export function loadGame(game) {
     game.talents = sanitizeTalents(d.talents, h.level, h.classId);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
     game.presets = sanitizePresets(d.presets);
+    game.skillAutoCast = game.skillAutoCast.map((_, i) => d.skillAutoCast?.[i] === true);
+    game.autoEquipKeepSets = d.autoEquipKeepSets !== false;
     reconcileWithStash(game);
     h.stats = null;
     refreshHeroStats(game);

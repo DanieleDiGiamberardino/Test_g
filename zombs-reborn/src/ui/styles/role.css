@@ -1,7 +1,8 @@
 /* Intestazione e tab restano fermi: scorre solo il corpo */
 #role-panel { width: 720px; display: flex; flex-direction: column; overflow: hidden; }
 #role-panel > header, #role-panel > .role-tabs { flex: none; }
-.role-body { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.role-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.role-body > * { flex-shrink: 0; }
 .equip-cell { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; color: var(--muted); }
 .equip-cell .item-slot { width: 56px; }
 

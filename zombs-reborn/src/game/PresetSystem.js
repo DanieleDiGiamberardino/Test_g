@@ -51,6 +51,8 @@ export function applyPreset(game, index) {
     game.equipped[id] = null;
   }
   if (missing) addFloatingText(game, game.hero.x, game.hero.y - 46, `Pezzi mancanti o di livello troppo alto: ${missing}`, '#f87171', 1.8);
+  game.lastAutoEquipUndo = null;
+  game.batch = null;
   refreshHeroStats(game);
   game.sound.playUpgrade();
   saveGame(game);

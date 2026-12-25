@@ -15,7 +15,8 @@ export function difficultyHtml(profile, active, action, { blocked = false } = {}
   const note = blocked ? 'Non si cambia dentro un Dungeon.' : next ? `${next.name}: ${next.hint}` : '';
   return `
     <div class="difficulty">
-      <div class="diff-row"><span class="diff-label">Difficoltà</span>${buttons}</div>
+      <span class="diff-label">Difficoltà</span>
+      <div class="diff-grid">${buttons}</div>
       <small class="hint">${current.bonus}${note ? ` — ${note}` : ''}</small>
     </div>`;
 }

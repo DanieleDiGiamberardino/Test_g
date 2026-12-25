@@ -8,5 +8,3 @@
 .reforge-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 7px; border: 2px solid var(--gold); border-radius: 9px; }
 .reforge-choice span { width: 100%; }
 
-.star-node { --branch: var(--gold); }
-

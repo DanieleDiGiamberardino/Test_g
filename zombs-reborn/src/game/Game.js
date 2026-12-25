@@ -7,6 +7,7 @@ import { ensureIndex, setActiveSlot, writeSummary, removeSlot } from './SlotStor
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
+import { updateManualAutoCast } from './ManualAutoCast.js';
 import { updateMobs } from './MobAI.js';
 import { updateBlasts } from './MobAttacks.js';
 import { canOpenStash } from './StashSystem.js';
@@ -139,6 +140,7 @@ export class Game {
   setPanel(panel) {
     if (this.inMenu) return;
     this.panel = this.panel === panel ? null : panel;
+    this.batch = null;
     this.overlay = null;
     this.emitHud();
   }
@@ -173,6 +175,7 @@ export class Game {
     this.mobGrid.rebuild(this.mobs);
     updateOrder(this);
     updateAutoPilot(this, dt);
+    updateManualAutoCast(this, dt);
     updateHero(this, dt);
     updateMobs(this, dt);
     updateBlasts(this, dt);
@@ -208,6 +211,8 @@ export class Game {
 
   emitHud() {
     if (!this.hero) return;
+    // La selezione dello zaino vive solo finché la scheda è aperta
+    if (this.panel !== 'role') this.batch = null;
     const boss = this.mobs.find((m) => !m.dead && m.def.isBoss && m.state === 'chase') || null;
     this.sound.setAmbience(this.inMenu || this.paused ? 'menu' : boss ? 'boss' : 'day');
     this.boss = boss;

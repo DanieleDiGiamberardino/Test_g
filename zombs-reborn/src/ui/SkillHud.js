@@ -44,22 +44,28 @@ export function renderSkillHud(game) {
   const list = getSkills(game);
   const costs = list.map((s) => getSkillCost(game, s.id));
   const levels = list.map((s) => getSkillLevel(game, s.id));
-  const sig = `${hero.classId}|${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}|${Object.values(game.skillVariants).join(',')}`;
+  const sig = `${hero.classId}|${hero.level}|${game.auto.enabled}|${costs.join(',')}|${levels.join(',')}|${Object.values(game.skillVariants).join(',')}|${game.skillAutoCast.join(',')}`;
   const bar = $('skill-bar');
   setHtml(bar, sig, () => {
     const skills = list.map((s, i) => {
       const locked = hero.level < s.unlockLevel;
       const bonus = hero.stats.skillBonus[s.id];
       const level = `Lv. ${levels[i]}${bonus ? ` (+${bonus})` : ''}`;
+      const auto = game.skillAutoCast[i];
+      const autoTip = `Auto-Cast: ${auto ? 'ON' : 'OFF'} — Clic destro o Alt+${s.key}`;
+      // Badge e skill sono fratelli: un pulsante non può contenerne un altro
       return `
-        <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name} ${level} — ${getVariant(game, s.id).name}: ${getVariant(game, s.id).desc} (${costs[i]} Mana)">
-          ${skillIcon(s.id)}
-          <span class="skill-cd"></span>
-          <span class="skill-cd-text"></span>
-          <span class="keycap">${s.key}</span>
-          ${bonus ? `<span class="skill-bonus">+${bonus}</span>` : ''}
-          <span class="skill-cost">${locked ? `Lv.${s.unlockLevel}` : costs[i]}</span>
-        </button>`;
+        <div class="skill-slot ${auto ? 'autocast' : ''}" data-slot="${i}">
+          <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name} ${level} — ${getVariant(game, s.id).name}: ${getVariant(game, s.id).desc} (${costs[i]} Mana)&#10;${autoTip}">
+            ${skillIcon(s.id)}
+            <span class="skill-cd"></span>
+            <span class="skill-cd-text"></span>
+            <span class="keycap">${s.key}</span>
+            ${bonus ? `<span class="skill-bonus">+${bonus}</span>` : ''}
+            <span class="skill-cost">${locked ? `Lv.${s.unlockLevel}` : costs[i]}</span>
+          </button>
+          <button class="auto-badge" data-action="acast" data-arg="${i}" aria-pressed="${auto}" title="${autoTip}">${auto ? 'AUTO' : '○'}</button>
+        </div>`;
     }).join('');
     return `${skills}
       <button class="skill-btn auto-btn ${game.auto.enabled ? 'on' : ''}" data-action="auto" title="Modalità AFK [F]">
@@ -69,7 +75,7 @@ export function renderSkillHud(game) {
 
   // I cooldown cambiano di continuo: si aggiornano via stile, senza ricreare il DOM
   list.forEach((s, i) => {
-    const btn = bar.children[i];
+    const btn = bar.children[i].firstElementChild;
     const cd = game.skillCd[s.id];
     btn.style.setProperty('--cd', ratio(cd, getSkillCooldown(game, s.id)));
     flashReady(btn, cd > 0);

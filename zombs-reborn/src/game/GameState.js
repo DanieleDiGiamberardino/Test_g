@@ -48,6 +48,11 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.relicSeen = false;
   game.relicRolls = 0;
   game.offlineSummary = null;
+  game.skillAutoCast = [false, false, false, false];
+  game.manualCastHold = 0;
+  game.autoEquipKeepSets = true;
+  game.lastAutoEquipUndo = null;
+  game.batch = null;
   game.lastBanner = null;
   game.panel = null;
   game.paused = false;

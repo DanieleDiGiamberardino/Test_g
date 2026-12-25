@@ -15,6 +15,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`, `SlotStore.js` (indice degli slot, migrazione `pre7a`)
   - `BasicAttack.js` (mischia o proiettile), `ProjectileSystem.js` (`game.projectiles`, `game.areas`), `ComboSystem.js` (stati e detonazioni), `AutoCast.js`, `Kiting.js`
+  - `ManualAutoCast.js` (Auto-Cast per singola skill con AFK spento, soglie in `data/autoCast.js`), `ItemScore.js` (CP reale di un equipaggiamento ipotetico), `AutoEquipSystem.js` (Set preservati, Annulla), `BatchInventorySystem.js` (Seleziona Inferiori, vendita e smontaggio massivi)
   - `kits/` — effetti skill di Mago, Arciere, Chierico
   - `HeroSystem.js`, `SkillSystem.js`, `SkillEffects.js` (abilità e varianti), `AutoPilot.js`, `CombatSystem.js`, `DamageSystem.js` (formule pure)
   - `MobAI.js`, `MobAttacks.js` (preavvisi a cerchio e cono), `SpawnSystem.js` (scala i nemici per livello), `WorldSystem.js`, `ZoneSystem.js` (zona corrente e viaggio; le zone lasciate restano in `game.zoneState`)
@@ -57,6 +58,12 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Difficoltà oltre Normale: il livello dei nemici segue l'eroe (floor/cap in `difficulties.js`), la scala è relativa a `def.level`, la Difesa lineare; `hpMult`/`dmgMult` vanno da floor a cap e si verificano in `tests/step7b.test.js`. In Normale nessun tiro casuale in più.
 - Auto-Smonta: mai Set, Leggendari o bloccati. I 5 Set da Dungeon restano nelle spedizioni.
 - Baule: scrivere prima il salvataggio con `stashId`; al caricamento il Baule vince sull'eroe. Il livello richiesto vale solo per i pezzi `fromStash`.
+
+## Zaino e Auto-Cast
+- Auto-Equip e Seleziona Inferiori confrontano il CP reale (`cpWith`), che non conta la velocità; `getItemPower` resta solo per la freccia di upgrade e lo zaino pieno.
+- Ogni azione che modifica zaino o equipaggiamento azzera `game.lastAutoEquipUndo` e `game.batch`.
+- Una nuova skill richiede la sua regola in `ManualAutoCast.js` (`RULES`), che sceglie il bersaglio come l'effetto.
+- Azioni `data-action` di zaino e barra skill in `ui/bagActions.js`.
 
 ## Classi e combo
 - La classe è `game.hero.classId`; skill, talenti e stat si leggono da `getClass()`, mai da liste del Guerriero.

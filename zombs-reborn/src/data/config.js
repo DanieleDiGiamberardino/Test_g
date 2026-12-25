@@ -20,3 +20,4 @@ export * from './reforge.js';
 export * from './statInfo.js';
 export * from './difficulties.js';
 export * from './elites.js';
+export * from './autoCast.js';

@@ -1,8 +1,6 @@
-import {
-  ITEM_SLOTS, INVENTORY_SIZE, RARITIES, AUTO_SALVAGE_RARITIES, GEAR_PRESETS,
-} from '../../data/config.js';
-import { isUpgrade, getSellableCommons, getSellValue } from '../../game/InventorySystem.js';
+import { ITEM_SLOTS, GEAR_PRESETS } from '../../data/config.js';
 import { slotButton } from './shared.js';
+import { bagHtml } from './BagSection.js';
 import { formatNumber } from '../../core/format.js';
 
 // Disposizione del paperdoll: tre slot per lato
@@ -32,21 +30,7 @@ function presetsHtml(game) {
     </div>`).join('');
 }
 
-function salvageFilters(game) {
-  return AUTO_SALVAGE_RARITIES.map((id) => `
-    <button class="filter-btn ${game.autoSalvage[id] ? 'on' : ''}" style="--rar:${RARITIES[id].color}" data-action="autosalvage" data-arg="${id}">
-      ${game.autoSalvage[id] ? '☑' : '☐'} ${RARITIES[id].name}
-    </button>`).join('');
-}
-
 export function inventoryTabHtml(game) {
-  const grid = Array.from({ length: INVENTORY_SIZE }, (_, i) => {
-    const item = game.inventory[i];
-    return slotButton(item, null, { classId: game.hero.classId, selected: game.overlay?.uid, upgrade: Boolean(item) && isUpgrade(game, item) });
-  }).join('');
-  const commons = getSellableCommons(game);
-  const value = commons.reduce((sum, i) => sum + getSellValue(i), 0);
-
   return `
     <div class="paperdoll">
       ${dollColumn(game, LEFT_SLOTS)}
@@ -59,12 +43,5 @@ export function inventoryTabHtml(game) {
       ${dollColumn(game, RIGHT_SLOTS)}
     </div>
     <div class="preset-bar">${presetsHtml(game)}</div>
-    <div class="bag-head">
-      <h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>
-      <div class="salvage-bar">
-        <span title="Set, Leggendari e oggetti bloccati sono sempre protetti">Auto-Smonta:</span>${salvageFilters(game)}
-        <button class="game-btn btn-gold" data-action="sellcommons" ${commons.length ? '' : 'disabled'}>Vendi Comuni${commons.length ? ` (${value}G)` : ''}</button>
-      </div>
-    </div>
-    <div class="inv-grid">${grid}</div>`;
+    ${bagHtml(game)}`;
 }

@@ -16,12 +16,14 @@ import './ui/styles/cards.css';
 import './ui/styles/lobby.css';
 import './ui/styles/stash.css';
 import './ui/styles/settings.css';
+import './ui/styles/bag.css';
+import './ui/styles/stars.css';
 import { Game } from './game/Game.js';
 import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
 import { toggleAuto } from './game/AutoPilot.js';
-import { castSkill, selectVariant } from './game/SkillSystem.js';
+import { selectVariant } from './game/SkillSystem.js';
 import {
   equipItem, unequipItem, sellItem, salvageItem, sellCommons, toggleLock, toggleAutoSalvage,
 } from './game/InventorySystem.js';
@@ -44,13 +46,14 @@ import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
 import { renderQuestHud, selectQuestTab } from './ui/QuestHud.js';
-import { renderRoleModal, selectTab } from './ui/RoleModal.js';
+import { renderRoleModal } from './ui/RoleModal.js';
 import { renderMenuBar } from './ui/MenuBar.js';
 import { renderPanels } from './ui/Panels.js';
 import { toggleQuestTracker } from './ui/QuestTracker.js';
 import { lobbyActions } from './ui/lobby/lobbyActions.js';
 import { animatePreviews } from './ui/previews.js';
 import { settingsActions } from './ui/settings/settingsActions.js';
+import { bagActions } from './ui/bagActions.js';
 
 // Gradienti delle icone: una copia sola, prima di qualsiasi ridisegno
 document.body.insertAdjacentHTML('afterbegin', ICON_DEFS);
@@ -79,6 +82,7 @@ ready = true;
 const ACTIONS = {
   ...lobbyActions(game),
   ...settingsActions(game),
+  ...bagActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },
@@ -89,9 +93,7 @@ const ACTIONS = {
   quest: () => game.setPanel('quest'),
   qtoggle: () => { toggleQuestTracker(); game.emitHud(); },
   auto: () => toggleAuto(game),
-  cast: (id) => castSkill(game, id),
   rune: (arg) => selectVariant(game, ...arg.split(':')),
-  select: (uid) => game.setOverlay({ type: 'item', uid: Number(uid) }),
   closeoverlay: () => game.setOverlay(null),
   stats: () => game.setOverlay({ type: 'stats', stat: null }),
   stat: (stat) => game.setOverlay({ type: 'stats', stat }),
@@ -104,7 +106,6 @@ const ACTIONS = {
   sell: (uid) => { sellItem(game, Number(uid)); game.setOverlay(null); },
   salvage: (uid) => { salvageItem(game, Number(uid)); game.setOverlay(null); },
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
-  tab: (id) => { selectTab(id); game.emitHud(); },
   enhance: (slot) => enhanceSlot(game, slot),
   learn: (id) => learnTalent(game, id),
   respec: () => resetTalents(game),

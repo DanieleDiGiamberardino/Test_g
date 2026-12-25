@@ -5,7 +5,6 @@ import { holdAuto } from './AutoPilot.js';
 import { applyBuff, flushBuffs } from './BuffSystem.js';
 import { refreshHeroStats } from './HeroStats.js';
 import { addRing } from './Effects.js';
-import { registerCommand } from './CommandQueue.js';
 
 const EPS = 1e-6;
 const TRAIL = 6;
@@ -45,6 +44,8 @@ export function startDodge(game, { dx = 0, dy = 0 } = {}) {
   state.last = { time: game.time, x: hero.x, y: hero.y };
   // Annulla ogni animazione in corso: Carica, Turbine, fendente e ordini
   hero.dash = null;
+  // Schivare abbandona la guardia
+  hero.parry = null;
   if (hero.spin) {
     hero.spin = null;
     refreshHeroStats(game);
@@ -126,4 +127,3 @@ export function checkPerfectDodge(game, threat, contains) {
   return awardPerfectDodge(game);
 }
 
-registerCommand('dodge', startDodge);

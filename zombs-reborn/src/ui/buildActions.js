@@ -1,6 +1,5 @@
-// Azioni di Talenti e Ranghi Skill (vedi ACTIONS in main.js)
+// Azioni dei Talenti (vedi ACTIONS in main.js)
 import { learnTalent, refundTalent, resetTalents } from '../game/TalentSystem.js';
-import { upgradeSkillRank, refundSkillRank, resetSkillRanks } from '../game/SkillRankSystem.js';
 import { buildUi } from './buildState.js';
 import { $ } from './dom.js';
 
@@ -26,8 +25,5 @@ export function buildActions(game) {
     learn: (arg) => { buildUi.confirm = null; learnTalent(game, ...arg.split(':')); },
     refund: (id) => { buildUi.confirm = null; refundTalent(game, id); },
     respec: () => confirmThen(game, 'talents', resetTalents),
-    skillup: (slot) => { buildUi.confirm = null; upgradeSkillRank(game, Number(slot)); },
-    skilldown: (slot) => { buildUi.confirm = null; refundSkillRank(game, Number(slot)); },
-    skillreset: () => confirmThen(game, 'skills', resetSkillRanks),
   };
 }

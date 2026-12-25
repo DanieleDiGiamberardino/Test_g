@@ -1,5 +1,24 @@
-// Scia della schivata e anello degli i-frame: solo lettura
+// Scia della schivata, anello degli i-frame e guardia della parata: solo lettura
 import { isInvulnerable } from '../DodgeSystem.js';
+
+// Arco di scudo davanti all'eroe, sopra il suo disegno: si accorcia con la finestra che si chiude
+export function drawParry(ctx, hero) {
+  const { parry } = hero;
+  if (!parry) return;
+  const half = Math.PI * 0.45 * (0.35 + 0.65 * (parry.time / parry.window));
+  const radius = hero.radius + 22;
+  ctx.lineCap = 'round';
+  for (const [width, color, alpha] of [[9, '#fbbf24', 0.35], [4, '#fef3c7', 0.95]]) {
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = width;
+    ctx.strokeStyle = color;
+    ctx.beginPath();
+    ctx.arc(hero.x, hero.y, radius, hero.angle - half, hero.angle + half);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.lineCap = 'butt';
+}
 
 export function drawDodgeFx(ctx, game, now) {
   const { hero } = game;

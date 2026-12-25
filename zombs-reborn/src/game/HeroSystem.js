@@ -4,6 +4,8 @@ import { getZone } from './ZoneSystem.js';
 import { checkQuestState } from './QuestSystem.js';
 import { updateBasicAttack, attackReach } from './BasicAttack.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
+import { dashImpact } from './skills/shapes.js';
+import { resolveParry, updateParry } from './ParrySystem.js';
 import { onDamaged, updateTalentTimers, guardFactor, onShieldedHit, onShieldEnd, onOverheal } from './TalentDefense.js';
 import { refreshHeroStats } from './HeroStats.js';
 import { clearBuffs } from './BuffSystem.js';
@@ -25,7 +27,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
-  dash: null, dodge: null, spin: null, shield: 0, shieldTime: 0,
+  dash: null, dodge: null, spin: null, parry: null, empoweredCrit: false, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
   hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null,
 });
@@ -49,11 +51,14 @@ export function damageHero(game, raw, source = null, { dodgeable = true, label =
   // Veleno ed esplosioni non hanno una fonte: nel dungeon contano al suo livello
   const level = source?.def.level ?? (game.dungeon ? game.dungeon.level : hero.level);
   const reduction = defenseReduction(hero.stats.defense, level);
-  const dmg = Math.max(1, Math.round(raw * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
+  const weaken = source?.weaken?.time > 0 ? 1 - source.weaken.pct : 1;
+  let dmg = Math.max(1, Math.round(raw * weaken * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
   if (dodgeable && isInvulnerable(game)) {
     if (game.dungeon) game.dungeon.metrics.avoided += dmg;
     return;
   }
+  // La guardia ferma colpi e proiettili, non i danni nel tempo delle pozze (senza fonte e leggeri)
+  if (hero.parry && dodgeable && (source || heavy)) dmg = resolveParry(game, dmg, source);
   game.lastHit = { label: label || source?.def.name || 'Effetto', damage: dmg };
   if (game.dungeon) game.dungeon.metrics[heavy ? 'heavy' : 'chip'] += dmg;
   const shielded = hero.shield > 0;
@@ -121,9 +126,10 @@ export function gainXp(game, amount) {
   game.sound.playLevelUp();
   spawnParticles(game, hero.x, hero.y, '#38bdf8', 24);
   const unlocked = getClass(hero.classId).skills.find((s) => s.unlockLevel > hero.level - levels && s.unlockLevel <= hero.level);
+  const barKey = unlocked ? game.equippedSkills.indexOf(unlocked.id) + 1 : 0;
   addFloatingText(game, hero.x, hero.y - 46, `LIVELLO ${hero.level}!`, '#38bdf8', 1.5, 'level');
   spawnFx(game, 'levelup', hero.x, hero.y);
-  if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), `Tasto ${unlocked.key}`, null, 3000);
+  if (unlocked) game.pushBanner('chapter', 'NUOVA ABILITÀ', unlocked.name.toUpperCase(), barKey ? `Tasto ${barKey}` : 'Montala dal Libro Abilità', null, 3000);
   checkQuestState(game);
   saveGame(game);
   return gained;
@@ -149,6 +155,7 @@ function updateTimers(game, dt) {
   updateTalentTimers(game, dt);
   updateSetTimers(game, dt);
   updateSpin(game, dt);
+  updateParry(game, dt);
   if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt, { show: false });
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt, { show: false });
 }
@@ -163,7 +170,8 @@ function updateDash(game, dt) {
   spawnParticles(game, hero.x, hero.y, '#7dd3fc', 1);
   if (dash.time <= 0) {
     hero.dash = null;
-    chargeImpact(game, dash);
+    if (dash.impact) dashImpact(game, dash.impact);
+    else chargeImpact(game, dash);
     addShake(game, 6);
   }
 }

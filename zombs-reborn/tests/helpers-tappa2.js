@@ -1,15 +1,18 @@
-// Banco di prova del bilanciamento a Lv. 80: stesso gear, stessi ranghi, stessi semi per ogni build
+// Banco di prova del bilanciamento a Lv. 80: stesso gear, stessi semi per ogni build
 import assert from 'node:assert/strict';
 import { sound, seedRandom, refill, createItem, run, damageHero, config, Game, talentState, store } from './helpers3b.js';
 
 const { initState } = await import('../src/game/GameState.js');
 const Talents = await import('../src/game/TalentSystem.js');
 
+// Il banco monta sempre le stesse quattro skill: per Mago e Chierico alcune oggi sono Evolute
+const BENCH_BAR = {
+  mage: ['fireball', 'frostnova', 'chain', 'arcaneshield'],
+  cleric: ['hammer', 'consecrate', 'healwave', 'blessing'],
+};
+
 const SEEDS = [11, 23, 47];
 const STEP = 0.05;
-// 27 Punti Abilità
-export const BENCH_RANKS = [10, 8, 6, 7];
-
 export function benchGame(classId, seed, { points = [], gearSkill = 0 } = {}) {
   seedRandom(seed);
   store.clear();
@@ -25,7 +28,6 @@ export function benchGame(classId, seed, { points = [], gearSkill = 0 } = {}) {
     game.equipped[id].affixes = gearSkill ? [{ key: 'skillCleave', value: gearSkill }] : [];
     game.enhance[id] = 10;
   }
-  game.skillRanks = [...BENCH_RANKS];
   refill(game);
   // Punti spesi col gioco vero: soglie e genitori sono rispettati per costruzione
   const { branches } = config.CLASSES[classId].talents;
@@ -36,6 +38,7 @@ export function benchGame(classId, seed, { points = [], gearSkill = 0 } = {}) {
     }
     assert.equal(spent, amount, `${classId} ramo ${index}`);
   }
+  if (BENCH_BAR[classId]) game.equippedSkills = [...BENCH_BAR[classId], null];
   refill(game);
   game.skillAutoCast = [true, true, true, true];
   return game;

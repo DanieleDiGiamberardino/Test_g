@@ -1,8 +1,9 @@
-import { GEAR_PRESETS, ITEM_SLOTS, INVENTORY_SIZE } from '../data/config.js';
+import { GEAR_PRESETS, ITEM_SLOTS, INVENTORY_SIZE, LOADOUT_SIZE } from '../data/config.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
 import { meetsLevel } from './StashSystem.js';
+import { sanitizeLoadout } from './LoadoutRules.js';
 
 export const createPresets = () => GEAR_PRESETS.map(() => null);
 
@@ -13,13 +14,17 @@ export function sanitizePresets(data) {
     if (!preset || typeof preset !== 'object') return null;
     // Preset precedenti le Reliquie: senza la voce, lo slot resta com'è
     const slots = ITEM_SLOTS.filter(({ id }) => id !== 'relic' || preset.relic !== undefined);
-    return Object.fromEntries(slots.map(({ id }) => [id, Number.isFinite(preset[id]) ? preset[id] : null]));
+    const clean = Object.fromEntries(slots.map(({ id }) => [id, Number.isFinite(preset[id]) ? preset[id] : null]));
+    // I preset precedenti non ricordano la barra
+    if (Array.isArray(preset.skills)) clean.skills = Array.from({ length: LOADOUT_SIZE }, (_, n) => (typeof preset.skills[n] === 'string' ? preset.skills[n] : null));
+    return clean;
   });
 }
 
 export function savePreset(game, index) {
   if (!GEAR_PRESETS[index]) return false;
   game.presets[index] = Object.fromEntries(ITEM_SLOTS.map(({ id }) => [id, game.equipped[id]?.uid ?? null]));
+  game.presets[index].skills = [...game.equippedSkills];
   addFloatingText(game, game.hero.x, game.hero.y - 46, `Preset ${GEAR_PRESETS[index]} salvato`, '#38bdf8');
   game.sound.playPlace();
   saveGame(game);
@@ -27,7 +32,7 @@ export function savePreset(game, index) {
   return true;
 }
 
-// I pezzi spariti (venduti o smontati) lasciano lo slot com'è
+// I pezzi spariti (riciclati) lasciano lo slot com'è
 export function applyPreset(game, index) {
   const preset = game.presets[index];
   if (!preset) return false;
@@ -51,6 +56,8 @@ export function applyPreset(game, index) {
     game.equipped[id] = null;
   }
   if (missing) addFloatingText(game, game.hero.x, game.hero.y - 46, `Pezzi mancanti o di livello troppo alto: ${missing}`, '#f87171', 1.8);
+  // Fuori dalle Spedizioni torna anche la barra, con le sole skill oggi sbloccate
+  if (preset.skills && !game.dungeon) game.equippedSkills = sanitizeLoadout(preset.skills, game.hero.classId, game.talents);
   game.batch = null;
   refreshHeroStats(game);
   game.sound.playUpgrade();

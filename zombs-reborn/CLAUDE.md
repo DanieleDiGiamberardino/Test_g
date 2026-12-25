@@ -7,16 +7,18 @@
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
 
 ## Il gioco
-Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separati (Guerriero, Mago, Arciere, Chierico) scelti dalla Pre-Home, uno alla volta in Solo, su mappa aperta (zone "Lightshire" Lv. 1–7 e "Rovine di Valscura" Lv. 10–24, collegate dal Varco e dal pannello Mappa), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, spedizioni Active-First (schivata, preavvisi, Stagger, Maestria Attiva), scheda "ROLE" (Equip a paperdoll con 6 pezzi più il 7° slot Reliquia, affissi a tier, set, lucchetto, preset e popup Statistiche, Skill a varianti/rune, Enhance degli slot, Talenti a specializzazione (3 rami, gradi, Keystone), Ranghi Skill, buff e debuff visibili, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 80 con Paragon infiniti in parallelo dal Lv. 30, catalogo di 10 Spedizioni (Singolo Lv. 30–52, In Team Lv. 56–80, sblocco dal Lv. 25) con set e affissi esclusivi, Bestiario, Reliquie Uniche (Grado I→V) da Boss, Élite e Spedizioni, ricompense offline (cap 8h). Difficoltà di campagna (Normale, Eroica, Incubo, Tormento) con nemici Élite, Baule condiviso tra gli slot.
+Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separati (Guerriero, Mago, Arciere, Chierico) scelti dalla Pre-Home, uno alla volta in Solo, su mappa aperta (zone "Lightshire" Lv. 1–7 e "Rovine di Valscura" Lv. 10–24, collegate dal Varco e dal pannello Mappa), controllo manuale (WASD/Frecce per muoversi, clic sinistro solo su nemici, drop e NPC) più modalità AFK, mob con respawn continuo, catena di quest, loot con rarità, spedizioni Active-First (schivata, preavvisi, Stagger, Maestria Attiva), scheda "ROLE" (Equip a paperdoll con 6 pezzi più il 7° slot Reliquia, affissi a tier, set, lucchetto, preset e popup Statistiche, Libro Abilità (barra a 5 skill), Enhance degli slot, Talenti a specializzazione (3 rami, gradi, Keystone) che sbloccano le skill Evolute, Parata attiva, buff e debuff visibili, Stelle Paragon dal Lv. 30; Riforgia affissi), livello massimo 80 con Paragon infiniti in parallelo dal Lv. 30, catalogo di 10 Spedizioni (Singolo Lv. 30–52, In Team Lv. 56–80, sblocco dal Lv. 25) con set e affissi esclusivi, Bestiario, Reliquie Uniche (Grado I→V) da Boss, Élite e Spedizioni, ricompense offline (cap 8h). Difficoltà di campagna (Normale, Eroica, Incubo, Tormento) con nemici Élite, Baule condiviso tra gli slot.
 
 ## Architettura dei moduli (`src/`)
 - `src/core/` — `format.js` (numeri grandi: 12,4K / 1,2M), `RNG.js`, `Settings.js` (volumi e opzioni grafiche, chiave `idle_rpg_settings_v1`), `Save.js` (localStorage con backup per slot; lo slot 1 usa la chiave storica `idle_rpg_save_v1`), `SpatialGrid.js`.
-- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills.js`, `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents/` (un albero per classe, forma in `talents/index.js`), `buffs.js`, `skillRanks/` (curva dei Punti Abilità e Milestone per classe), `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `difficulties.js`, `elites.js`, `fx.js` (stili dei numeri ed effetti visivi), `settings.js` (valori di base delle Impostazioni), `classes.js` (stat, attacco base e armi per classe), `kits/{mage,archer,cleric}.js` (skill e rune; quelle del Guerriero in `skills.js`), `combos.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js`, `hero.js`, `enemies.js`, `skills/` (un file per classe: 4 Base + 5 Evolute per ramo; `make.js`, `index.js`), `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents/` (un albero per classe, forma in `talents/index.js`), `buffs.js`, `skillMastery/` (Maestria e Apice delle 16 skill storiche), `quests.js`, `relics.js`, `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `difficulties.js`, `elites.js`, `fx.js` (stili dei numeri ed effetti visivi), `settings.js` (valori di base delle Impostazioni), `classes.js` (stat, attacco base e armi per classe), `combos.js`.
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`, `SlotStore.js` (indice degli slot, migrazione `pre7a`)
   - `BasicAttack.js` (mischia o proiettile), `ProjectileSystem.js` (`game.projectiles`, `game.areas`), `ComboSystem.js` (stati e detonazioni), `AutoCast.js`, `Kiting.js`
-  - `ManualAutoCast.js` (Auto-Cast per singola skill con AFK spento, soglie in `data/autoCast.js`), `ItemScore.js` (CP reale di un equipaggiamento ipotetico), `AutoEquipSystem.js` (solo CP massimo), `BatchInventorySystem.js` (Seleziona Inferiori, vendita e smontaggio massivi)
+  - `ManualAutoCast.js` (Auto-Cast per singola skill con AFK spento, soglie in `data/autoCast.js`), `ItemScore.js` (CP reale di un equipaggiamento ipotetico), `AutoEquipSystem.js` (solo CP massimo), `BatchInventorySystem.js` (Seleziona Inferiori, Ricicla Tutto)
   - `kits/` — effetti skill di Mago, Arciere, Chierico
+  - `skills/` — esecutore delle skill descritte dai dati: `cast.js`, `shapes.js` (forme), `riders.js` (effetti su chi è colpito)
+  - `LoadoutRules.js` (sblocco e validità della barra), `LoadoutSystem.js` (montare), `SkillScaling.js` (efficacia), `ParrySystem.js`
   - `HeroSystem.js`, `SkillSystem.js`, `SkillEffects.js` (abilità e varianti), `AutoPilot.js`, `CombatSystem.js`, `DamageSystem.js` (formule pure)
   - `MobAI.js`, `MobAttacks.js` (preavvisi a cerchio e cono), `SpawnSystem.js` (scala i nemici per livello), `WorldSystem.js`, `ZoneSystem.js` (zona corrente e viaggio; le zone lasciate restano in `game.zoneState`)
   - `AffixSystem.js` (tiri, qualità e tier derivati dal valore), `PresetSystem.js`
@@ -26,7 +28,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
   - `SetEffects.js` (meccaniche dei Set da spedizione), `Migration6.js`
   - `DifficultySystem.js` (sblocco, scala dei nemici, cambio difficoltà), `EliteSystem.js`, `StashSystem.js` (Baule, chiave `idle_rpg_stash_v1`), `ItemData.js` (validazione degli oggetti salvati), `Migration7b.js`
   - `BonusSystem.js` (somma affissi/set/Risvegli/Stelle/Bestiario, usata da `computeHeroStats`), `CombatEffects.js`
-  - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js` (punti, gradi, build), `TalentRules.js` (soglie, genitori, rimborso, testi), `TalentEffects.js` (inneschi per `kind`), `TalentProcs.js` (proc ed eventi), `TalentDefense.js` (scudi e danno subito), `BuffSystem.js`, `SkillRankSystem.js`, `HeroStats.js` (`computeHeroStats`), `MigrationTappa2.js`, `Migration3b.js`, `Migration4.js`
+  - `InteractionSystem.js` (ordini da clic), `EnhanceSystem.js`, `TalentSystem.js` (punti, gradi, build), `TalentRules.js` (soglie, genitori, rimborso, testi), `TalentEffects.js` (inneschi per `kind`), `TalentProcs.js` (proc ed eventi), `TalentDefense.js` (scudi e danno subito), `BuffSystem.js`, `HeroStats.js` (`computeHeroStats`), `MigrationTappa2.js`, `MigrationTappa3b.js`, `Migration3b.js`, `Migration4.js`
   - `Effects.js`, `gameUtils.js`, `Sound.js`, `SoundFx.js`, `soundMix.js` (volumi scelti, come moltiplicatori del mix)
   - `FixedStep.js` (`advance`: passo fisso 1/60, lo usa `main.js`; `Game.update(dt)` resta il singolo passo), `CommandQueue.js` (ordini `{tick, heroId, type, payload}`, buffer 95 ms)
   - `DodgeSystem.js` (schivata, i-frame, cariche, Schivata Perfetta; dati in `data/dodge.js`)
@@ -35,7 +37,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
   - `SaveTransfer.js` (esporta/importa 4 slot, indice e Baule; copia in `idle_rpg_import_backup`)
   - `QuestGuide.js` (dati del Quest Tracker), `MapModel.js` (Mappa Tattica, tasti M/N), `VisualFx.js` (effetti solo visivi in `game.fx`, con generatore proprio: non usare `Math.random` né `game.particles`, sposterebbero le simulazioni con seed)
 - `src/game/render/` — orchestrato da `Renderer.js`: `TerrainRenderer.js`, `VillageRenderer.js`, `HeroRenderer.js`, `MobRenderer.js`, `EffectsRenderer.js`, `MinimapRenderer.js`, `AtmosphereRenderer.js`, `DungeonRenderer.js`, `RuinsRenderer.js` (colonne, macerie, tende), `RuinMobShapes.js`, `FxRenderer.js` (effetti e numeri), `TacticalMapRenderer.js`, `renderUtils.js`, `ProjectileRenderer.js`, `DodgeFxRenderer.js`, `TelegraphRenderer.js`, `BuffAuraRenderer.js` (aure, orbitali, scie), `fxFilters.js` (numeri di danno ed effetti ridotti), `SpriteRegistry.js` (punto unico per l'aspetto di eroi, nemici e ostacoli: gli sprite si registrano lì), `heroes/` (un modello per classe, registrati in `HERO_SHAPES`).
-- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `StashPanel.js`, `BuffHud.js`, `DodgeHud.js`, `LootFeedHud.js`, `DungeonSummaryModal.js`, `summaryActions.js`, `Tooltip.js`, `TalentGraphLayout.js`, `buildActions.js`, `DifficultySelector.js`, `dungeon/DungeonDetail.js`, `dom.js`, `icons.js` (barrel di `icons/`), `settings/` (pannello Impostazioni), `previews.js` (canvas animati), `lobby/` (Pre-Home e creazione eroe), `styles/`.
+- `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `StashPanel.js`, `BuffHud.js`, `DodgeHud.js`, `LootFeedHud.js`, `DungeonSummaryModal.js`, `summaryActions.js`, `Tooltip.js`, `TalentGraphLayout.js`, `buildActions.js`, `loadoutActions.js`, `SkillTooltip.js`, `DifficultySelector.js`, `dungeon/DungeonDetail.js`, `dom.js`, `icons.js` (barrel di `icons/`), `settings/` (pannello Impostazioni), `previews.js` (canvas animati), `lobby/` (Pre-Home e creazione eroe), `styles/`.
   - Tasti mappa/audio: M Mappa Tattica, N Viaggio, U audio.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
 
@@ -53,7 +55,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Testi dei talenti: i numeri tarabili sono modelli `{chiave%}`, mai scritti a mano.
 - Il Critico oltre il 75% diventa Danno Critico (1,5×) solo coi nodi `overcap` dei sei rami Crit; il CP non lo conta. Cura in eccesso → scudo al massimo il 35% degli HP. Riduzioni di ricarica piatte su eventi frequenti: sempre con `icd`.
 - Bilanciamento Lv. 80 (25+5 contro 0 talenti): DPS puri +65..85% DPS; ibridi +55..73% DPS e +20..42% EHP; difensivi +28..46% DPS e +60..75% EHP. Verificato da `tests/tappa2-balance.test.js` (banco in `tests/helpers-tappa2.js`): ritarare dopo ogni modifica ai numeri.
-- Ogni tab di ROLE ha uno scopo unico: Gear/Enhance = numeri, Skill = rune e ranghi, Talenti = specializzazione, Stelle = endgame.
+- Ogni tab di ROLE ha uno scopo unico: Gear/Enhance = numeri, Skill = barra (nessuna scelta di runa: ogni skill ha un solo comportamento), Talenti = specializzazione, Stelle = endgame.
 - Danno = Base × (1 + Σ Bonus%) × Skill × Crit × Situazionali: i nuovi bonus percentuali vanno sommati nel bucket, non moltiplicati.
 - Difesa iperbolica `DEF / (DEF + 50 + 15 × livello attaccante)`; penalità di livello oltre +3.
 - I nemici del dungeon partono da `DUNGEON_ENEMIES` (valori di Lv. 1) sulla curva `1.12^(lv-1)`; ogni spedizione ha `hpMult`/`dmgMult`, da ritarare con le simulazioni in `tests/step6.test.js`. La loro Difesa cresce in modo lineare.
@@ -63,7 +65,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - I nemici di zona sono definiti al Lv. 1 e scalati per livello (`ENEMY_LEVEL_GROWTH`, intervallo `levels` di ogni spawn). TTK e boss di Valscura sono verificati in `tests/step4.test.js`; Lv. 10→25 vale circa 1 ora di AFK.
 
 - Difficoltà oltre Normale: il livello dei nemici segue l'eroe (floor/cap in `difficulties.js`), la scala è relativa a `def.level`, la Difesa lineare; `hpMult`/`dmgMult` vanno da floor a cap e si verificano in `tests/step7b.test.js`. In Normale nessun tiro casuale in più.
-- Auto-Smonta: mai Set, Leggendari o bloccati. I 5 Set da Dungeon restano nelle spedizioni.
+- Un solo Ricicla (Oro + Frammenti), a mano o automatico: niente scelta tra vendere e smontare. Auto-Ricicla: mai Set, Leggendari o bloccati. I 5 Set da Dungeon restano nelle spedizioni.
 - Baule: scrivere prima il salvataggio con `stashId`; al caricamento il Baule vince sull'eroe. Il livello richiesto vale solo per i pezzi `fromStash`.
 
 ## Combattimento nelle spedizioni
@@ -74,23 +76,27 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Taratura per spedizione in `data/dungeons.js`: `recommendedCp`, `mobHpMult`, `bossHpMult`, `dmgMult` (chip), `mechMult` (preavvisi). Obiettivi (Guerriero, banco `tests/helpers-tappa3.js`): a mano vince all'80% del CP, AFK 25–45% al 100% e sicuro al 115%, ~75 s a mano. Ritarare dopo ogni modifica al combattimento.
 - Mago, Arciere e Chierico non sono tarati su queste bande.
 
-## Ranghi Skill e buff
-- Punti Abilità: 27 all'80. Rango base 1–10, il `+Skill` del gear va oltre (al massimo +8, rango effettivo 18). Efficacia `1 + (base−1)×0,06 + gear×0,10`. Rune a R5 e Apice a R10 sono patch in `data/skillRanks/`, applicate da `resolveSkill()`: costo, ricarica ed effetti leggono da lì.
-- Buff: definiti in `data/buffs.js`, gestiti da `BuffSystem.js`. Non si salvano e si azzerano su morte, viaggio, Dungeon e cambio difficoltà. Il CP li ignora, così Auto-Equip non oscilla in combattimento.
-- HUD, aure e tooltip non usano `Math.random`. I tooltip passano da `data-tip="tipo:chiave"` e `#ui-tooltip`.
-- Salvataggi: schema 10 (`MigrationTappa2.js`), backup una volta in `…_pre_t2` per slot.
+## Skill, barra e Parata
+- 19 skill per classe in `data/skills/`: `cls.skills` sono le 4 Base (i Set e Grido di Guerra valgono su quelle), `CLASS_SKILLS[classId]` è tutto il catalogo. Le Evolute si sbloccano con 1/5/10/15 punti nel ramo (T1–T4) e con la Keystone (T5). I talenti citano le skill per id.
+- Barra `game.equippedSkills` (5 id o `null`), salvata nei Preset; non si cambia in Spedizione. Al respec una skill persa lascia il posto a una Base libera (`LoadoutRules.syncLoadout`).
+- Niente Punti Abilità: l'efficacia cresce col livello (`SKILL_SCALING` in `data/balance.js`), Maestria al 35 e Apice al 62. Il `+Skill` del gear vale per **posto della barra** (`skillCleave…skillFifth`, al massimo +8).
+- Una skill nuova si scrive nei dati (`shape`, `ai`, `stagger`; le rune alternative nei dati restano inattive, vale solo la prima) e richiede la sua icona in `ui/icons/skills/`; solo un comportamento nuovo tocca `game/skills/`.
+- Parata (`shape: 'parry'`): zero `Math.random`; ferma colpi con fonte o `heavy`, mai i danni nel tempo. Quelle manuali contano per la Maestria; in AFK solo dopo un colpo già preso.
 
-## Zaino e Auto-Cast
+## Buff, zaino e Auto-Cast
+- Buff: definiti in `data/buffs.js` (quelli delle skill si generano da `effect`/`aura`), gestiti da `BuffSystem.js`. Non si salvano e si azzerano su morte, viaggio, Dungeon e cambio difficoltà. Il CP li ignora, così Auto-Equip non oscilla in combattimento.
+- HUD, aure e tooltip non usano `Math.random`. I tooltip passano da `data-tip="tipo:chiave"` (`talent`, `buff`, `skill`) e `#ui-tooltip`.
+- Salvataggi: schema 11 (`MigrationTappa3b.js`), backup una volta in `…_pre_t3b` (e `…_pre_t2`) per slot.
 - Auto-Equip e Seleziona Inferiori confrontano il CP reale (`cpWith`), che non conta la velocità; `getItemPower` resta solo per la freccia di upgrade e lo zaino pieno.
 - Auto-Equip non preserva i Set e non ha Annulla: applica il CP più alto e mostra un toast di 2s. Ogni azione che modifica zaino o equipaggiamento azzera `game.batch`.
-- Una nuova skill richiede la sua regola in `ManualAutoCast.js` (`RULES`), che sceglie il bersaglio come l'effetto.
-- Azioni `data-action` di zaino e barra skill in `ui/bagActions.js`.
+- `ManualAutoCast.js` e `AutoCast.js` scorrono la barra: le Evolute seguono la regola del loro `ai`, le storiche hanno la propria in `RULES`.
+- Azioni `data-action` di zaino in `ui/bagActions.js`, del Libro Abilità in `ui/loadoutActions.js`.
 
 ## Classi e combo
-- La classe è `game.hero.classId`; skill, talenti e stat si leggono da `getClass()`, mai da liste del Guerriero.
-- Gli affissi `skillCleave/Charge/Whirlwind/Warcry` e gli effetti dei Set valgono per **slot** (1ª–4ª skill della classe).
+- La classe è `game.hero.classId`; skill, talenti e stat si leggono da `getClass()` e `CLASS_SKILLS`, mai da liste del Guerriero.
+- Gli effetti dei Set valgono per **slot** della skill Base (1ª–4ª della classe), ovunque sia montata.
 - Ogni colpo diretto passa da `hitMob` con `skillId`: da lì partono combo (`tags`, `applies`) ed effetti dei Set. Le esplosioni delle combo usano `damageMob` e non ne innescano altre.
-- L'equilibrio tra classi è verificato in `tests/step7a-combat.test.js`; i numeri del Guerriero sono il riferimento. Le spedizioni oltre la prima sono tarate solo sul Guerriero.
+- L'equilibrio tra classi è verificato in `tests/step7a-combat.test.js`; i numeri del Guerriero sono il riferimento. Le spedizioni oltre la prima sono tarate solo sul Guerriero, e sulle 4 skill Base.
 
 ## Convenzioni rigorose
 1. **File snelli**: mantieni ogni modulo sotto ~350 righe. Non re-accorpare logica dentro `Game.js`, `Renderer.js` o `main.js`.

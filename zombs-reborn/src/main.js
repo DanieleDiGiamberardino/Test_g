@@ -27,13 +27,14 @@ import { Renderer } from './game/Renderer.js';
 import { Sound } from './game/Sound.js';
 import { bindInputs } from './game/InputSystem.js';
 import { toggleAuto } from './game/AutoPilot.js';
-import { selectVariant } from './game/SkillSystem.js';
 import {
-  equipItem, unequipItem, sellItem, salvageItem, sellCommons, toggleLock, toggleAutoSalvage,
+  equipItem, unequipItem, recycleItem, toggleLock, toggleAutoSalvage,
 } from './game/InventorySystem.js';
 import { savePreset, applyPreset } from './game/PresetSystem.js';
 import { enhanceSlot } from './game/EnhanceSystem.js';
 import { buildActions } from './ui/buildActions.js';
+import { loadoutActions } from './ui/loadoutActions.js';
+import { skillTooltip } from './ui/SkillTooltip.js';
 import { bindTooltips, registerTooltip, refreshTooltip } from './ui/Tooltip.js';
 import { talentTooltip } from './ui/role/TalentTooltip.js';
 import { renderBuffHud, buffTooltip } from './ui/BuffHud.js';
@@ -101,6 +102,7 @@ const ACTIONS = {
   ...bagActions(game),
   ...summaryActions(game),
   ...buildActions(game),
+  ...loadoutActions(game),
   resume: () => game.togglePause(false),
   pause: () => game.togglePause(),
   save: () => { saveGame(game); game.emitHud(); },
@@ -111,18 +113,15 @@ const ACTIONS = {
   quest: () => game.setPanel('quest'),
   qtoggle: () => { toggleQuestTracker(); game.emitHud(); },
   auto: () => toggleAuto(game),
-  rune: (arg) => selectVariant(game, ...arg.split(':')),
   closeoverlay: () => game.setOverlay(null),
   stats: () => game.setOverlay({ type: 'stats', stat: null }),
   stat: (stat) => game.setOverlay({ type: 'stats', stat }),
   lock: (uid) => toggleLock(game, Number(uid)),
-  sellcommons: () => sellCommons(game),
   psave: (i) => savePreset(game, Number(i)),
   papply: (i) => applyPreset(game, Number(i)),
   equip: (uid) => { equipItem(game, Number(uid)); game.setOverlay(null); },
   unequip: (slot) => unequipItem(game, slot),
-  sell: (uid) => { sellItem(game, Number(uid)); game.setOverlay(null); },
-  salvage: (uid) => { salvageItem(game, Number(uid)); game.setOverlay(null); },
+  recycle: (uid) => { recycleItem(game, Number(uid)); game.setOverlay(null); },
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
   enhance: (slot) => enhanceSlot(game, slot),
   relicup: (uid) => upgradeRelic(game, Number(uid)),
@@ -160,6 +159,7 @@ $('hud').addEventListener('click', (e) => {
 
 registerTooltip('talent', talentTooltip);
 registerTooltip('buff', buffTooltip);
+registerTooltip('skill', skillTooltip);
 bindTooltips(game);
 bindInputs(game, canvas);
 window.addEventListener('resize', () => renderer.resize());

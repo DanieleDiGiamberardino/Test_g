@@ -5,6 +5,7 @@ import { applyStun } from './CombatEffects.js';
 import { addRing, addShake, spawnParticles } from './Effects.js';
 import { swapPop } from './gameUtils.js';
 import { getRelicEffects } from './RelicSystem.js';
+import { applyBuff } from './BuffSystem.js';
 
 const STEP = 12;
 
@@ -109,6 +110,8 @@ function tickArea(game, a) {
     const { hero } = game;
     hero.mana = Math.min(hero.stats.maxMana, hero.mana + hero.stats.maxMana * a.manaPct);
   }
+  // Stendardi e aure: il bonus vale finché ci si resta dentro
+  if (a.aura && inside(a, game.hero)) applyBuff(game, a.aura.id, { duration: a.interval + 0.1, mods: a.aura.mods });
   if (a.regenPct && inside(a, game.hero)) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
 }
 

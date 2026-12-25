@@ -48,12 +48,8 @@ function invest(game, branch, points) {
   return spent;
 }
 
-test('curva dei punti: pari fino al 30, poi 15 fino all’80, alternata ai Punti Abilità', () => {
+test('curva dei punti: pari fino al 30, poi 15 fino all’80', () => {
   assert.deepEqual([1, 2, 3, 30, 33, 34, 50, 80].map(getTalentPointsForLevel), [0, 1, 1, 15, 15, 16, 21, 30]);
-  for (let lv = 2; lv <= 30; lv++) {
-    const gained = getTalentPointsForLevel(lv) + config.getSkillPointsForLevel(lv);
-    assert.equal(gained, getTalentPointsForLevel(lv - 1) + config.getSkillPointsForLevel(lv - 1) + 1, `Lv. ${lv}`);
-  }
 });
 
 test('12 rami da 9 nodi: gradi, genitori, testi e nessuna icona ripetuta nel ramo', () => {
@@ -243,6 +239,7 @@ test('Keystone del Chierico: Sentenza Divina, Egida della Luce, Santuario Mobile
   withTalents(game, 'herald_key');
   game.areas = [];
   game.hero.mana = game.hero.stats.maxMana;
+  game.equippedSkills[4] = 'consecrate';
   assert.ok(castSkill(game, 'consecrate'));
   game.hero.x += 200;
   updateAreas(game, 0.05);
@@ -250,12 +247,11 @@ test('Keystone del Chierico: Sentenza Divina, Egida della Luce, Santuario Mobile
   assert.ok(Buffs.hasBuff(game, 'sanctuary'));
 });
 
-// Un salvataggio Step 9: talenti booleani e nessun Rango Skill
+// Un salvataggio Step 9: talenti booleani
 function legacyData(level = 34) {
   const game = newGame(level);
   saveGame(game);
   const data = JSON.parse(store.get('idle_rpg_save_v1'));
-  delete data.skillRanks;
   Object.assign(data, { schema: 9, talents: { wa_root: true, wa_lacerate: true }, lastSavedAt: Date.now() });
   return data;
 }
@@ -269,7 +265,6 @@ test('migrazione Step 9 → Tappa 2 sui 4 slot: punti restituiti e backup una vo
   for (const [i, key] of SLOT_KEYS.entries()) {
     if (i) assert.ok(game.selectHero(i + 1));
     assert.deepEqual(game.talents, emptyTalents);
-    assert.deepEqual(game.skillRanks, [1, 1, 1, 1]);
     assert.equal(Talents.getFreePoints(game), 16);
     assert.ok(game.toasts.some((t) => t.title.startsWith('Nuovi Alberi Talenti')));
     assert.deepEqual(JSON.parse(store.get(`${key}_pre_t2`)).talents, old.talents);
@@ -277,7 +272,7 @@ test('migrazione Step 9 → Tappa 2 sui 4 slot: punti restituiti e backup una vo
   }
   const backup = store.get('idle_rpg_save_v1_pre_t2');
   assert.ok(game.selectHero(1));
-  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 10);
+  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 11);
   assert.equal(store.get('idle_rpg_save_v1_pre_t2'), backup);
 });
 
@@ -306,9 +301,6 @@ test('Export/Import: file vecchi accettati, buff rimossi, file Tappa 2 verificat
     return validateImport(JSON.stringify(file)).ok;
   };
   const before = store.get('idle_rpg_save_v1');
-  assert.equal(broken((h) => { h.skillRanks = [1, 2, 3]; }), false);
-  assert.equal(broken((h) => { h.skillRanks = [11, 1, 1, 1]; }), false);
-  assert.equal(broken((h) => { h.skillRanks = [10, 10, 10, 10]; }), false);
   assert.equal(broken((h) => { h.talents = { ranks: { berserker_key: 1 }, choices: {} }; }), false);
   assert.equal(broken((h) => { h.talents.choices = { berserker_3a: 'a' }; }), false);
   assert.equal(broken((h) => { delete h.talents.ranks; }), false);

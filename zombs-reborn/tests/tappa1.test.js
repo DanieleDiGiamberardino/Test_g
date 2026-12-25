@@ -174,16 +174,16 @@ test('selezione: pin a mano, bloccati, protezione e conferma dei pezzi rari', ()
   batch.toggleProtectSpecial(game);
   assert.deepEqual(batch.getSelection(game), [special.uid, rare.uid], 'le scelte a mano restano');
 
-  assert.equal(batch.requestBatch(game, 'salvage'), 0);
-  assert.equal(game.batch.confirm, 'salvage');
+  assert.equal(batch.requestBatch(game), 0);
+  assert.equal(game.batch.confirm, true);
   assert.equal(game.inventory.length, 4);
-  assert.equal(batch.requestBatch(game, 'salvage'), 2);
+  assert.equal(batch.requestBatch(game), 2);
   assert.equal(game.batch, null);
   assert.deepEqual(game.inventory, [plain, locked]);
 });
 
-test('vendita e smontaggio massivi: totali esatti, bonus Frammenti, bloccati ed equipaggiati salvi', () => {
-  for (const kind of ['sell', 'salvage']) {
+test('riciclo massivo: Oro e Frammenti insieme, bonus Frammenti, bloccati ed equipaggiati salvi', () => {
+  {
     const game = bare();
     const worn = make(game, 'helm', { defense: 100 });
     wear(game, worn);
@@ -198,14 +198,32 @@ test('vendita e smontaggio massivi: totali esatti, bonus Frammenti, bloccati ed 
     assert.equal(preview.fragments, Math.round(8 * 1.5) + Math.round(20 * 1.5));
 
     const { gold, fragments } = game;
-    const done = kind === 'sell' ? batch.executeBatchSell(game, wanted) : batch.executeBatchSalvage(game, wanted);
+    const done = batch.executeBatchRecycle(game, wanted);
     assert.equal(done, 2);
-    assert.equal(game.gold - gold, kind === 'sell' ? preview.gold : 0);
-    assert.equal(game.fragments - fragments, kind === 'salvage' ? preview.fragments : 0);
+    assert.equal(game.gold - gold, preview.gold);
+    assert.equal(game.fragments - fragments, preview.fragments);
     assert.deepEqual(game.inventory, [locked]);
     assert.equal(game.equipped.helm, worn);
     assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).inventory.length, 1);
   }
+});
+
+test('Ricicla Tutto: evidenzia lo zaino, si tolgono i pezzi da tenere, poi si approva', () => {
+  const game = bare();
+  const [better, plain, special, rare, locked] = carry(game,
+    make(game, 'helm', { defense: 500 }),
+    make(game, 'helm', { defense: 1 }),
+    make(game, 'armor', { defense: 1 }, { affixes: [{ key: 'xpPct', value: 0.05 }] }),
+    make(game, 'boots', { defense: 1 }, { rarity: 'legendary' }),
+    make(game, 'ring', { defense: 1 }, { locked: true }));
+  game.panel = 'role';
+  batch.startSelection(game, { all: true });
+  assert.deepEqual(batch.getSelection(game), [better.uid, plain.uid, special.uid, rare.uid]);
+  batch.togglePin(game, better.uid);
+  batch.togglePin(game, rare.uid);
+  assert.deepEqual(batch.getSelection(game), [plain.uid, special.uid]);
+  assert.equal(batch.requestBatch(game), 2);
+  assert.deepEqual(game.inventory, [better, rare, locked]);
 });
 
 // --- Auto-Cast a mano ---
@@ -299,16 +317,16 @@ test('Auto-Cast: salvato per slot, compatibile coi vecchi save e con l’esporta
   toggleSkillAutoCast(game, 2);
   saveGame(game);
   game.createHero(2, { classId: 'mage' });
-  assert.deepEqual(game.skillAutoCast, [false, false, false, false]);
+  assert.deepEqual(game.skillAutoCast, [false, false, false, false, false]);
   toggleSkillAutoCast(game, 0);
   game.selectHero(1);
-  assert.deepEqual(game.skillAutoCast, [false, false, true, false]);
+  assert.deepEqual(game.skillAutoCast, [false, false, true, false, false]);
 
   const { json } = exportSave(game);
   store.clear();
   assert.ok(importSave(json).ok);
   assert.ok(loadGame(game));
-  assert.deepEqual(game.skillAutoCast, [false, false, true, false]);
+  assert.deepEqual(game.skillAutoCast, [false, false, true, false, false]);
 
   // Salvataggio dello Step 9: senza le voci nuove, valgono i default
   const old = JSON.parse(store.get('idle_rpg_save_v1'));
@@ -317,6 +335,16 @@ test('Auto-Cast: salvato per slot, compatibile coi vecchi save e con l’esporta
   store.clear();
   store.set('idle_rpg_save_v1', JSON.stringify(old));
   assert.ok(loadGame(game));
-  assert.deepEqual(game.skillAutoCast, [false, false, false, false]);
+  assert.deepEqual(game.skillAutoCast, [false, false, false, false, false]);
   assert.equal(INVENTORY_SIZE, 40);
+});
+
+test('Ricicla Tutto: un pezzo di un preset chiede la seconda conferma', () => {
+  const game = bare();
+  const [saved] = carry(game, make(game, 'helm', { defense: 1 }));
+  game.presets[0] = { helm: saved.uid };
+  game.panel = 'role';
+  batch.startSelection(game, { all: true });
+  assert.equal(batch.requestBatch(game), 0);
+  assert.equal(batch.requestBatch(game), 1);
 });

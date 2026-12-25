@@ -18,8 +18,8 @@ export function createHtml() {
   const cls = getClass(lobby.classId);
   const bars = Object.entries(BARS).map(([key, label]) => `
     <li><span>${label}</span><div class="bar-track"><div class="bar-fill" style="width:${(cls.bars[key] / MAX_BAR) * 100}%;background:${cls.color}"></div></div></li>`).join('');
-  const skills = cls.skills.map((s) => `
-    <li><span class="skill-ico">${skillIcon(s.id)}</span><div><strong>${s.key}. ${s.name}</strong><span>${s.desc}</span></div></li>`).join('');
+  const skills = cls.skills.map((s, i) => `
+    <li><span class="skill-ico">${skillIcon(s.id)}</span><div><strong>${i + 1}. ${s.name}</strong><span>${s.desc}</span></div></li>`).join('');
   return `
     <header class="create-head"><h2>NUOVO EROE — Slot ${lobby.createSlot}</h2></header>
     <label class="name-field">Nome

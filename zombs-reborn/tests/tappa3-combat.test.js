@@ -254,10 +254,9 @@ test('Stagger: interruzione 35%, rottura 4,5s con +30%, resistenza 1,4× fino a 
   const m = boss(game);
   near(getCapacity(game, m), 260);
   spawnTelegraph(game, 'cataclysm', { x: CENTER.x, y: CENTER.y, source: m });
-  game.skillRanks = [1, 1, 1, 1];
   castSkill(game, 'cleave', { manual: true });
   assert.equal(m.cast, null);
-  assert.ok(m.stagger.value >= 0.35 * 260 + config.STAGGER.skill[0]);
+  assert.ok(m.stagger.value >= 0.35 * 260 + config.SKILL_BY_ID.cleave.stagger);
   const plain = damageMob(game, m, 1000);
   addStagger(game, m, 1000);
   assert.ok(m.broken > 0 && m.stun > 0);

@@ -1,4 +1,3 @@
-import { SKILL_BY_ID, getClass } from '../data/config.js';
 import { talentsOf } from './TalentSystem.js';
 import { applyBuff, flushBuffs } from './BuffSystem.js';
 import { healHero } from './HeroSystem.js';
@@ -22,8 +21,7 @@ const ACTIONS = {
   },
   cdr(game, t, ctx) {
     if (t.target === undefined) return cutCooldowns(game, (cd) => cd - t.seconds, ctx.skillId);
-    const { id } = getClass(game.hero.classId).skills[t.target];
-    game.skillCd[id] = Math.max(0, game.skillCd[id] - t.seconds);
+    game.skillCd[t.target] = Math.max(0, game.skillCd[t.target] - t.seconds);
   },
   cdrMult: (game, t, ctx) => cutCooldowns(game, (cd) => cd * t.mult, ctx.skillId),
   heal: (game, t) => healHero(game, game.hero.stats.maxHp * t.healPct),
@@ -52,7 +50,7 @@ const ACTIONS = {
 
 function matches(game, t, ctx) {
   const { hero } = game;
-  if (t.slot !== undefined && t.slot !== ctx.slot) return false;
+  if (t.skill !== undefined && t.skill !== ctx.skillId) return false;
   if (t.far !== undefined && !(ctx.distance >= t.far)) return false;
   if (t.threshold !== undefined && (hero.hp <= 0 || hero.hp > hero.stats.maxHp * t.threshold)) return false;
   if (t.during === 'skillBuff' && !(hero.buffTimer > 0)) return false;
@@ -95,5 +93,3 @@ export function updateProcs(game, dt) {
     ACTIONS[t.act](game, t, {});
   }
 }
-
-export const slotOf = (skillId) => SKILL_BY_ID[skillId].slot;

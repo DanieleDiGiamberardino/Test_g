@@ -55,7 +55,7 @@ test('slot: crea, cambia ed elimina senza contaminazioni', () => {
   assert.equal(game.createHero(2, { classId: 'archer' }), false, 'slot occupato');
   assert.equal(game.heroName, 'Lyra la Grande e');
   assert.equal(game.hero.classId, 'mage');
-  assert.deepEqual(Object.keys(game.skillCd), CLASSES.mage.skills.map((s) => s.id));
+  assert.deepEqual(Object.keys(game.skillCd), config.CLASS_SKILLS.mage.map((s) => s.id));
   assert.match(game.equipped.weapon.name, /Bastone/);
   game.gold = 222;
 
@@ -96,7 +96,6 @@ test('le 4 classi sono complete: skill, rune, talenti, icone', () => {
     assert.equal(cls.skills.length, 4, cls.id);
     cls.skills.forEach((s, slot) => {
       assert.equal(s.slot, slot);
-      assert.equal(s.key, String(slot + 1));
       assert.equal(new Set(s.variants.map((v) => v.id)).size, 3, s.id);
       assert.ok(SKILL_SVGS[s.id], `icona ${s.id}`);
       skillIds.add(s.id);
@@ -115,7 +114,7 @@ test('le 4 classi sono complete: skill, rune, talenti, icone', () => {
 
 test('gli affissi +Skill valgono sulla skill dello stesso slot della classe', () => {
   const keys = Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill);
-  assert.equal(keys.length, 4);
+  assert.equal(keys.length, 5);
   assert.ok(keys.every((k) => affixPool('epic').includes(k)));
   for (const classId of CLASS_IDS) {
     const game = newGame();
@@ -204,5 +203,5 @@ test('le skill di un’altra classe non si lanciano', () => {
   assert.equal(castSkill(game, 'cleave'), false);
   assert.equal(selectVariant(game, 'cleave', 'bleed'), false);
   assert.equal(learnTalent(game, 'berserker_1a'), false);
-  assert.equal(SKILL_BY_ID.fireball.slot, 0);
+  assert.equal(SKILL_BY_ID.arcanebolt.slot, 0);
 });

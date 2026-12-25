@@ -1,5 +1,6 @@
-import { SKILL_BY_ID, CLEANSE_SKILLS, CLEANSABLE, getClass } from '../data/config.js';
-import { resolveSkill, getEffectiveSkillRank, getSkillEffectiveness } from './SkillRankSystem.js';
+import { SKILL_BY_ID, CLASS_SKILLS, CLEANSABLE, getClass } from '../data/config.js';
+import { castData } from './skills/cast.js';
+import { resolveSkill, getSkillEffectiveness } from './SkillScaling.js';
 import { applyBuff, removeBuff, flushBuffs } from './BuffSystem.js';
 import { SKILL_EFFECTS } from './SkillEffects.js';
 import { MAGE_EFFECTS } from './kits/MageSkills.js';
@@ -13,24 +14,22 @@ import { cancelIframes } from './DodgeSystem.js';
 
 export { getWhirlwindRadius } from './SkillEffects.js';
 
-const effectOf = (id) => SKILL_EFFECTS[id] || MAGE_EFFECTS[id] || ARCHER_EFFECTS[id] || CLERIC_EFFECTS[id];
+// Le skill storiche hanno il loro codice, le altre passano dall'esecutore generico
+const effectOf = (id) => SKILL_EFFECTS[id] || MAGE_EFFECTS[id] || ARCHER_EFFECTS[id] || CLERIC_EFFECTS[id] || castData;
 
-export const createSkillVariants = (classId) => Object.fromEntries(getClass(classId).skills.map((s) => [s.id, s.variants[0].id]));
+const classSkills = (classId) => CLASS_SKILLS[getClass(classId).id];
 
-export const getSkills = (game) => getClass(game.hero.classId).skills;
-const ownsSkill = (game, id) => SKILL_BY_ID[id] !== undefined && getSkills(game).includes(SKILL_BY_ID[id]);
+export const createSkillVariants = (classId) => Object.fromEntries(classSkills(classId).map((s) => [s.id, s.variants[0].id]));
+export const createCooldowns = (classId) => Object.fromEntries(classSkills(classId).map((s) => [s.id, 0]));
+
+// La barra: 5 posti, `null` quelli vuoti
+export const getSkills = (game) => game.equippedSkills.map((id) => (id ? SKILL_BY_ID[id] : null));
+const ownsSkill = (game, id) => classSkills(game.hero.classId).includes(SKILL_BY_ID[id]);
+const isMounted = (game, id) => game.equippedSkills.includes(id);
 
 export function getVariant(game, id) {
   const { variants } = SKILL_BY_ID[id];
   return variants.find((v) => v.id === game.skillVariants[id]) || variants[0];
-}
-
-export function sanitizeSkillVariants(data, classId) {
-  const state = createSkillVariants(classId);
-  for (const [id, fallback] of Object.entries(state)) {
-    state[id] = SKILL_BY_ID[id].variants.some((v) => v.id === data?.[id]) ? data[id] : fallback;
-  }
-  return state;
 }
 
 export function selectVariant(game, id, variantId) {
@@ -42,8 +41,6 @@ export function selectVariant(game, id, variantId) {
   return true;
 }
 
-// Rango base più i +N del gear
-export const getSkillLevel = getEffectiveSkillRank;
 export const getSkillPower = getSkillEffectiveness;
 
 export function getSkillCost(game, id) {
@@ -61,12 +58,12 @@ export function getSkillCooldown(game, id) {
 export function isSkillReady(game, id) {
   const def = SKILL_BY_ID[id];
   const hero = game.hero;
-  return !hero.dead && !hero.dash && hero.level >= def.unlockLevel && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
+  return !hero.dead && !hero.dash && hero.level >= (def.unlockLevel || 1) && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
 }
 
 // `manual`: lanciata dal giocatore (conta per interruzioni e Stagger)
 export function castSkill(game, id, { manual = false } = {}) {
-  if (game.isBlocked() || !ownsSkill(game, id) || !isSkillReady(game, id)) return false;
+  if (game.isBlocked() || !isMounted(game, id) || !isSkillReady(game, id)) return false;
   const { def, variant } = resolveSkill(game, id);
   if (!def.buff && isHoldingFire(game)) return false;
   // Mana e cooldown si pagano prima: l'effetto può far salire di livello e ricaricare il mana
@@ -86,8 +83,7 @@ export function castSkill(game, id, { manual = false } = {}) {
     // La Carica prende il posto della schivata
     if (game.hero.dash) game.hero.dodge = null;
   }
-  // Onda Curativa e Benedizione purificano
-  if (CLEANSE_SKILLS.includes(id)) {
+  if (def.cleanse) {
     for (const debuff of CLEANSABLE) removeBuff(game, debuff);
     if (game.dungeon) game.dungeon.poison = null;
   }

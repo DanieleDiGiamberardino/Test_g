@@ -62,11 +62,12 @@ export const AFFIXES = {
   goldPct:     { name: 'Oro', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
   fragmentPct: { name: 'Frammenti', min: 0.05, max: 0.12, power: 80, dungeonOnly: true },
   dropRate:    { name: 'Drop e Fortuna', min: 0.03, max: 0.08, power: 120, dungeonOnly: true },
-  // +N livelli skill, solo dalla rarità `minRarity` in su. Valgono per slot: skill* = 1ª–4ª abilità della classe attiva
-  skillCleave:    { name: 'Fendente', min: 1, max: 2, power: 100, flat: true, skill: 'cleave', minRarity: 'epic' },
-  skillCharge:    { name: 'Carica', min: 1, max: 2, power: 100, flat: true, skill: 'charge', minRarity: 'epic' },
-  skillWhirlwind: { name: 'Turbine', min: 1, max: 2, power: 100, flat: true, skill: 'whirlwind', minRarity: 'epic' },
-  skillWarcry:    { name: 'Grido di Guerra', min: 1, max: 2, power: 100, flat: true, skill: 'warcry', minRarity: 'epic' },
+  // +N alla skill montata in quello slot della barra, solo dalla rarità `minRarity` in su
+  skillCleave:    { name: 'Abilità slot 1', min: 1, max: 2, power: 100, flat: true, skill: true, barSlot: 0, minRarity: 'epic' },
+  skillCharge:    { name: 'Abilità slot 2', min: 1, max: 2, power: 100, flat: true, skill: true, barSlot: 1, minRarity: 'epic' },
+  skillWhirlwind: { name: 'Abilità slot 3', min: 1, max: 2, power: 100, flat: true, skill: true, barSlot: 2, minRarity: 'epic' },
+  skillWarcry:    { name: 'Abilità slot 4', min: 1, max: 2, power: 100, flat: true, skill: true, barSlot: 3, minRarity: 'epic' },
+  skillFifth:     { name: 'Abilità slot 5', min: 1, max: 2, power: 100, flat: true, skill: true, barSlot: 4, minRarity: 'epic' },
 };
 
 export const SKILL_AFFIX = {
@@ -119,7 +120,7 @@ export const ITEM_SETS = {
     },
     bonuses: [
       { count: 2, desc: 'Fendente fa sempre sanguinare e le tue emorragie infliggono +50% danni.', classDesc: '{1} fa sempre sanguinare e le tue emorragie infliggono +50% danni.', effects: { cleaveBleed: true, bleedBonus: 0.5 } },
-      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Con Vortice: attrazione +50% e danno +20%.', classDesc: '{3}: -30% Mana e attira i nemici. Con la runa {r3}: attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
+      { count: 4, desc: 'Turbine costa -30% Mana e attira i nemici. Attrazione +50% e danno +20%.', classDesc: '{3}: -30% Mana e attira i nemici. Attrazione +50% e danno +20%.', effects: { whirlwindCostMult: 0.7, whirlwindPull: true, vortexRadiusMult: 1.5, vortexDamageMult: 1.2 } },
     ],
   },
   ashen: {
@@ -139,10 +140,10 @@ export const ITEM_SETS = {
   },
 };
 
-// Rarità selezionabili per l'Auto-Smonta; Set, Leggendari e oggetti bloccati non si smontano mai
+// Rarità selezionabili per l'Auto-Ricicla; Set, Leggendari e oggetti bloccati non si riciclano mai
 export const AUTO_SALVAGE_RARITIES = ['common', 'uncommon', 'rare', 'epic'];
 export const NEVER_SALVAGE_RARITIES = ['legendary'];
-// Non vendute in automatico a zaino pieno e conservate a terra
+// Non riciclate in automatico a zaino pieno e conservate a terra
 export const PROTECTED_RARITIES = ['epic', 'legendary'];
 export const DROP_LIFE = 90;
 export const PRECIOUS_DROP_LIFE = 240;

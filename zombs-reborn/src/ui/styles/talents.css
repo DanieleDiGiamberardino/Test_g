@@ -1,12 +1,17 @@
-/* Albero dei talenti: tre specializzazioni affiancate, connettori SVG dietro i nodi */
-#role-panel.wide { width: min(1030px, 96vw); max-height: calc(100vh - 60px); }
+/* Albero dei talenti: tre pulsanti di specializzazione, un ramo alla volta, connettori SVG dietro i nodi */
+.spec-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+.spec-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 6px; border: 2px solid var(--line); border-radius: 9px; background: var(--slate-deep); }
+.spec-btn b { font-family: var(--font-display); font-size: 15px; color: var(--branch); }
+.spec-btn small { font-size: 10px; color: var(--muted); }
+.spec-btn.on { border-color: var(--branch); background: color-mix(in srgb, var(--branch) 22%, var(--obsidian)); }
+.spec-btn.on small { color: var(--text); }
 .talent-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
 .talent-head .game-btn { padding: 4px 10px; font-size: 11px; }
 .build-badge { padding: 4px 10px; border: 2px solid var(--bronze); border-radius: 8px; background: var(--obsidian); color: var(--gold); font-family: var(--font-display); font-size: 12px; }
-.talent-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.talent-columns { width: 100%; max-width: 520px; margin: 0 auto; }
+.talent-columns .talent-text b { font-size: 12px; }
+.talent-columns .talent-text small { font-size: 10px; }
 .talent-branch { border: 1px solid color-mix(in srgb, var(--branch) 45%, var(--line)); border-radius: 8px; padding: 6px 7px 12px; background: color-mix(in srgb, var(--branch) 7%, var(--obsidian)); }
-.talent-branch > header { display: flex; justify-content: space-between; margin: 0 0 3px; font-family: var(--font-display); font-size: 13px; color: var(--branch); }
-.talent-branch > header span { color: var(--muted); font-size: 11px; }
 .branch-bar { position: relative; height: 5px; margin-bottom: 16px; border-radius: 3px; background: var(--void); }
 .branch-bar i { display: block; height: 100%; border-radius: 3px; background: var(--branch); }
 .branch-bar .mark { position: absolute; top: 6px; transform: translateX(-50%); font-size: 9px; color: var(--muted); }
@@ -64,3 +69,15 @@
 .tip-box small { color: var(--muted); font-size: 10px; }
 .tip-box small.ok { color: var(--accent); }
 .tip-box small.ko { color: var(--danger); }
+
+/* Skill sbloccata da ogni gradino: una pillola a tutta riga sopra i nodi del Tier */
+.talent-grid.with-skills { row-gap: 9px; }
+.tier-skill { position: relative; z-index: 2; grid-column: 1 / -1; display: flex; align-items: center; gap: 5px; height: 22px; padding: 0 6px 0 2px; border: 1px solid var(--branch); border-radius: 11px; background: var(--obsidian); font-size: 10px; }
+.tier-skill .pill-ico { flex: none; width: 18px; height: 18px; }
+.tier-skill b { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tier-skill small { flex: none; font-size: 9px; color: var(--accent); }
+.tier-skill.locked { border-color: var(--line); }
+.tier-skill.locked b { color: var(--muted); }
+.tier-skill.locked .pill-ico { filter: grayscale(1); }
+.tier-skill.locked small { color: var(--danger); }
+.tier-skill svg.pill-lock { width: 9px; height: 9px; }

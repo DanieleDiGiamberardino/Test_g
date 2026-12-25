@@ -1,4 +1,4 @@
-// Pulizia dello zaino a due fasi: prima si selezionano i pezzi, poi si vendono o si smontano
+// Pulizia dello zaino a due fasi: prima si selezionano i pezzi, poi si riciclano
 import { GEAR_SLOTS, AFFIXES } from '../data/config.js';
 import { cpWith } from './ItemScore.js';
 import { meetsLevel } from './StashSystem.js';
@@ -15,7 +15,7 @@ const isRare = (item) => item.rarity === 'legendary' || Boolean(item.setId) || i
 
 // Uid dei pezzi nello zaino più deboli di quello indossato nel loro slot
 export function findInferiorItems(game, { protectSpecial = true } = {}) {
-  const inPreset = new Set(game.presets.flatMap((p) => (p ? Object.values(p) : [])));
+  const inPreset = presetUids(game);
   const found = [];
   // La Reliquia non è tra gli slot esaminati
   for (const { id: slot } of GEAR_SLOTS) {
@@ -44,8 +44,15 @@ export function findInferiorItems(game, { protectSpecial = true } = {}) {
 
 // --- Selezione (solo in memoria): automatici + aggiunti a mano − tolti a mano ---
 
-export function startSelection(game) {
-  game.batch = { protectSpecial: true, auto: findInferiorItems(game), added: [], removed: [], confirm: null };
+// "Tutto": ogni pezzo dello zaino non bloccato, da cui si toglie quello che si vuole tenere
+const findAll = (game, { protectSpecial }) => game.inventory
+  .filter((i) => !i.locked && !(protectSpecial && hasSpecialAffix(i))).map((i) => i.uid);
+
+const autoSelection = (game, { all, protectSpecial }) => (all ? findAll : findInferiorItems)(game, { protectSpecial });
+
+export function startSelection(game, { all = false } = {}) {
+  const options = { all, protectSpecial: !all };
+  game.batch = { ...options, auto: autoSelection(game, options), added: [], removed: [], confirm: false };
   game.overlay = null;
   game.emitHud();
 }
@@ -74,7 +81,7 @@ export function togglePin(game, uid) {
     batch.added = batch.added.filter((u) => u !== uid);
     batch.removed = batch.removed.filter((u) => u !== uid);
     (pinned ? batch.removed : batch.added).push(uid);
-    batch.confirm = null;
+    batch.confirm = false;
   }
   game.emitHud();
 }
@@ -83,14 +90,19 @@ export function toggleProtectSpecial(game) {
   const { batch } = game;
   if (!batch) return;
   batch.protectSpecial = !batch.protectSpecial;
-  batch.auto = findInferiorItems(game, { protectSpecial: batch.protectSpecial });
-  batch.confirm = null;
+  batch.auto = autoSelection(game, batch);
+  batch.confirm = false;
   game.emitHud();
 }
 
-export const includesRare = (game, uids) => game.inventory.some((i) => uids.includes(i.uid) && isRare(i));
+const presetUids = (game) => new Set(game.presets.flatMap((p) => (p ? Object.values(p) : [])));
 
-// --- Vendita e smontaggio ---
+export function includesRare(game, uids) {
+  const saved = presetUids(game);
+  return game.inventory.some((i) => uids.includes(i.uid) && (isRare(i) || saved.has(i.uid)));
+}
+
+// --- Riciclo ---
 
 const removable = (game, uids) => game.inventory.filter((i) => uids.includes(i.uid) && !i.locked);
 
@@ -103,37 +115,29 @@ export function previewBatch(game, uids) {
   };
 }
 
-function execute(game, uids, apply) {
+export function executeBatchRecycle(game, uids) {
   const items = removable(game, uids);
   if (!items.length) return 0;
-  const message = apply(previewBatch(game, uids), items.length);
+  const { gold, fragments } = previewBatch(game, uids);
+  game.gold += gold;
+  game.fragments += fragments;
   game.inventory = game.inventory.filter((i) => !items.includes(i));
   game.batch = null;
-  addFloatingText(game, game.hero.x, game.hero.y - 46, message, '#facc15');
+  addFloatingText(game, game.hero.x, game.hero.y - 46, `Riciclati ${items.length}: +${gold}G +${fragments}◆`, '#facc15');
   game.sound.playSell();
   saveGame(game);
   game.emitHud();
   return items.length;
 }
 
-export const executeBatchSell = (game, uids) => execute(game, uids, ({ gold }, n) => {
-  game.gold += gold;
-  return `Venduti ${n}: +${gold}G`;
-});
-
-export const executeBatchSalvage = (game, uids) => execute(game, uids, ({ fragments }, n) => {
-  game.fragments += fragments;
-  return `Smontati ${n}: +${fragments}◆`;
-});
-
-// Con pezzi rari nella selezione serve un secondo clic sullo stesso pulsante
-export function requestBatch(game, kind) {
+// Con pezzi rari o di un preset nella selezione serve un secondo clic
+export function requestBatch(game) {
   const uids = getSelection(game);
   if (!uids.length) return 0;
-  if (includesRare(game, uids) && game.batch.confirm !== kind) {
-    game.batch.confirm = kind;
+  if (includesRare(game, uids) && !game.batch.confirm) {
+    game.batch.confirm = true;
     game.emitHud();
     return 0;
   }
-  return (kind === 'sell' ? executeBatchSell : executeBatchSalvage)(game, uids);
+  return executeBatchRecycle(game, uids);
 }

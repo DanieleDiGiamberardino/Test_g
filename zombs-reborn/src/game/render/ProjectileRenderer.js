@@ -84,6 +84,24 @@ function zone(ctx, a, fill, stroke, alpha) {
   disc(ctx, a.x, a.y, a.radius);
 }
 
+// Disco tenue, bordo e segni che ruotano
+function ringZone(ctx, a, spin, marks) {
+  const color = a.color || '#facc15';
+  ctx.fillStyle = color;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
+  ctx.globalAlpha = 0.12;
+  ctx.fill();
+  ctx.globalAlpha = 0.8;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  for (let i = 0; i < marks; i++) {
+    const angle = spin * 0.7 + (i * Math.PI * 2) / marks;
+    ctx.fillRect(a.x + Math.cos(angle) * a.radius * 0.82 - 3, a.y + Math.sin(angle) * a.radius * 0.82 - 3, 6, 6);
+  }
+}
+
 const AREAS = {
   fire(ctx, a, now) {
     zone(ctx, a, 'rgba(249, 115, 22, 0.3)', '#fb923c', 1);
@@ -122,6 +140,16 @@ const AREAS = {
       ctx.fillRect(x - 1.5, y - 6, 3, 12);
       ctx.fillRect(x - 5, y - 1.5, 10, 3);
     }
+  },
+  // Zone delle skill Evolute: tinte dal colore della skill
+  banner(ctx, a, now) {
+    ringZone(ctx, a, now, 6);
+  },
+  frost(ctx, a, now) {
+    ringZone(ctx, a, -now * 2, 12);
+  },
+  orb(ctx, a, now) {
+    ringZone(ctx, a, now * 5, 3);
   },
   trap(ctx, a, now) {
     ctx.setLineDash([8, 6]);

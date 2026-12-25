@@ -17,15 +17,15 @@ import { sanitizePresets } from './PresetSystem.js';
 import { loadZone } from './ZoneSystem.js';
 import { needsMigration4, backup4, migrate4 } from './Migration4.js';
 import { dropItem } from './LootSystem.js';
-import { sanitizeSkillVariants } from './SkillSystem.js';
-import { sanitizeSkillRanks } from './SkillRankSystem.js';
 import { needsMigration3b, backup3b, migrate3b } from './Migration3b.js';
 import { isProtected } from './InventorySystem.js';
 import { writeSummary } from './SlotStore.js';
 import { cleanName } from './heroName.js';
 import { needsMigration6, backup6, migrate6 } from './Migration6.js';
 import { needsMigration9, backup9, migrate9 } from './Migration9.js';
-import { SAVE_SCHEMA, needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
+import { needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
+import { SAVE_SCHEMA, needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js';
+import { sanitizeLoadout } from './LoadoutRules.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
@@ -62,7 +62,7 @@ export function saveGame(game) {
     inventory: game.inventory,
     equipped: game.equipped,
     skillVariants: game.skillVariants,
-    skillRanks: game.skillRanks,
+    equippedSkills: game.equippedSkills,
     enhance: game.enhance,
     talents: game.talents,
     paragon: game.paragon,
@@ -112,6 +112,7 @@ export function loadGame(game) {
   if (needsMigration7b(d)) backup7b(d);
   if (needsMigration9(d)) backup9(d);
   if (needsMigrationT2(d)) backupT2(d);
+  if (needsMigrationT3b(d)) backupT3b(d);
   try {
     initState(game, d.worldSeed, d.classId);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
@@ -125,7 +126,6 @@ export function loadGame(game) {
     for (const { id } of ITEM_SLOTS) {
       game.equipped[id] = isValidItem(d.equipped?.[id]) ? normalizeItem(d.equipped[id]) : null;
     }
-    game.skillVariants = sanitizeSkillVariants(d.skillVariants, game.hero.classId);
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
     if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
     if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
@@ -149,11 +149,11 @@ export function loadGame(game) {
       game.dungeonRepeat = Boolean(d.dungeon.repeat);
     }
     applyXp(h, game.paragon);
-    game.skillRanks = sanitizeSkillRanks(d.skillRanks, h.level, h.classId);
     game.bestiary = sanitizeBestiary(d.bestiary, game.bossKills);
     game.enhance = sanitizeEnhance(d.enhance);
     game.talents = sanitizeTalents(d.talents, h.level, h.classId);
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
+    game.equippedSkills = sanitizeLoadout(d.equippedSkills, game.hero.classId, game.talents);
     game.presets = sanitizePresets(d.presets);
     game.skillAutoCast = game.skillAutoCast.map((_, i) => d.skillAutoCast?.[i] === true);
     reconcileWithStash(game);
@@ -172,6 +172,10 @@ export function loadGame(game) {
     if (needsMigration3b(d)) migrate3b(game, d);
     if (needsMigration9(d)) migrate9(game, d);
     if (needsMigrationT2(d)) migrateT2(game);
+    if (needsMigrationT3b(d)) {
+      migrateT3b(game);
+      refreshHeroStats(game);
+    }
     repairUids(game);
     return d;
   } catch (e) {

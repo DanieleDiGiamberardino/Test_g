@@ -2,7 +2,6 @@ import { $, setHtml, setText, show } from './dom.js';
 import { PARAGON_UNLOCK_LEVEL } from '../data/config.js';
 import { UI_SVGS } from './icons.js';
 import { getFreePoints } from '../game/TalentSystem.js';
-import { getAvailableSkillPoints } from '../game/SkillRankSystem.js';
 import { mountTalentGraph } from './TalentGraphLayout.js';
 import { buildUi } from './buildState.js';
 import { inventoryTabHtml } from './role/InventoryTab.js';
@@ -37,7 +36,7 @@ function buildSignature(game) {
   return JSON.stringify([
     activeTab, buildUi.confirm, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.hero.level,
     game.hero.stats.skillBonus, game.hero.stats.whirlwindCostMult, game.hero.stats.cooldownMult,
-    game.skillVariants, game.skillRanks, game.talents, game.paragon.ranks, getStarPoints(game),
+    game.skillVariants, game.equippedSkills, game.skillAutoCast, buildUi.skillSlot, buildUi.talentBranch, game.talents, game.paragon.ranks, getStarPoints(game),
   ]);
 }
 
@@ -47,7 +46,7 @@ function signature(game) {
   return JSON.stringify([
     activeTab, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
-    game.skillVariants, game.skillRanks, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
+    game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
     game.batch && [getSelection(game), game.batch.protectSpecial, game.batch.confirm],
     // La barra Paragon cambia a ogni uccisione: ridisegna solo dove si vede
     activeTab === 'stars' && Math.floor(game.paragon.xp),
@@ -64,9 +63,8 @@ export function renderRoleModal(game) {
 
   // Scorre solo il corpo: il ridisegno conserva la posizione, il cambio tab riparte dall'alto
   const scroll = renderedTab === activeTab ? el.querySelector('.role-body')?.scrollTop || 0 : 0;
-  el.classList.toggle('wide', activeTab === 'talents');
   const redrawn = setHtml(el, signature(game), () => {
-    const badges = { talents: getFreePoints(game), skills: getAvailableSkillPoints(game), stars: getStarPoints(game) };
+    const badges = { talents: getFreePoints(game), stars: getStarPoints(game) };
     const tabs = TABS.map((t) => (isLocked(t)
       ? `<button class="role-tab" disabled title="Si sblocca al Lv. ${t.unlockLevel}"><i class="tab-lock">${UI_SVGS.lock}</i>${t.label} Lv. ${t.unlockLevel}</button>`
       : `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="tab" data-arg="${t.id}">

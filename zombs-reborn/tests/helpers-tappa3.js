@@ -11,7 +11,6 @@ const { shapeContains } = await import('../src/game/telegraphShapes.js');
 export const DT = 1 / 60;
 // Il bot vede un preavviso solo dopo questo ritardo
 const REACTION = 0.2;
-const RANKS = (level) => (level < 46 ? [5, 4, 4, 4] : level < 62 ? [7, 6, 5, 6] : [10, 8, 6, 7]);
 
 // Scala le stat piatte del gear finché la Potenza è quella voluta
 function scaleGear(game, target) {
@@ -45,7 +44,6 @@ export function referenceGame(expedition, ratio, seed, classId = 'warrior') {
   }
   const { branches } = config.CLASSES[classId].talents;
   for (let pass = 0; pass < 12; pass++) for (const branch of branches.slice(0, 2)) for (const id of branch.ids) learnTalent(game, id, 'a');
-  game.skillRanks = RANKS(expedition.level);
   refill(game);
   scaleGear(game, expedition.recommendedCp * ratio);
   return game;

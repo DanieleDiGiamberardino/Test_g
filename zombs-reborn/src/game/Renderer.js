@@ -5,7 +5,7 @@ import { visibleTexts, visibleParticles } from './render/fxFilters.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
 import { drawArena, drawHazards } from './render/DungeonRenderer.js';
-import { drawDodgeFx } from './render/DodgeFxRenderer.js';
+import { drawDodgeFx, drawParry } from './render/DodgeFxRenderer.js';
 import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks } from './render/TelegraphRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob, drawEliteTag } from './render/MobRenderer.js';
@@ -105,6 +105,7 @@ export class Renderer {
     if (!game.hero.dead) {
       drawDodgeFx(ctx, game, now);
       drawHero(ctx, game, now);
+      drawParry(ctx, game.hero);
     }
     for (const n of game.nodes) {
       if (visible(n, n.radius + 20)) drawNode(ctx, n, game.chapter.theme);

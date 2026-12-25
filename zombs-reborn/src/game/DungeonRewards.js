@@ -1,7 +1,7 @@
 // Premi di fine spedizione e Riepilogo (`game.dungeonSummary`, mai salvato)
 import { DUNGEON_REWARDS, EXPEDITION_BY_ID, MASTERY, CP_BANDS } from '../data/config.js';
 import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
-import { addItem, withFragmentBonus, shouldAutoSalvage, getSalvageValue, isUpgrade } from './InventorySystem.js';
+import { addItem, withFragmentBonus, shouldAutoSalvage, grantRecycle, isUpgrade } from './InventorySystem.js';
 import { rollRelicDrop } from './RelicSystem.js';
 import { gainXp } from './HeroSystem.js';
 import { getXpForLevel } from '../data/hero.js';
@@ -19,7 +19,7 @@ function rollRewardRarity(level, dropRate) {
   return entries[0][0];
 }
 
-// A zaino pieno si vende il pezzo più debole; se sono tutti protetti il premio (protetto,
+// A zaino pieno si ricicla il pezzo più debole; se sono tutti protetti il premio (protetto,
 // quindi salvato) resta ai piedi dell'eroe
 function store(game, item) {
   if (!addItem(game, item)) dropItem(game, game.hero, item);
@@ -28,11 +28,10 @@ function store(game, item) {
 function record(game, item) {
   const salvaged = shouldAutoSalvage(game, item);
   const upgrade = !salvaged && item.slot !== 'relic' && isUpgrade(game, item);
-  const fragments = salvaged ? getSalvageValue(game, item) : 0;
   pushItem(game, item, { salvaged });
-  if (salvaged) game.fragments += fragments;
-  else store(game, item);
-  return { item: { ...item }, salvaged, fragments, upgrade };
+  const { gold, fragments } = salvaged ? grantRecycle(game, item) : { gold: 0, fragments: 0 };
+  if (!salvaged) store(game, item);
+  return { item: { ...item }, salvaged, gold, fragments, upgrade };
 }
 
 function rollItem(game, { level, setId, setChance }) {
@@ -69,7 +68,7 @@ export function grantRewards(game, expedition, metrics) {
 }
 
 const runStats = (metrics) => ({
-  time: metrics.elapsed, ratio: activeRatio(metrics), perfectDodges: metrics.perfectDodges,
+  time: metrics.elapsed, ratio: activeRatio(metrics), perfectDodges: metrics.perfectDodges, parries: metrics.parries,
   interrupts: metrics.interrupts, breaks: metrics.breaks, avoided: metrics.avoided,
 });
 
@@ -83,7 +82,7 @@ export function victorySummary(game, id, metrics, rewards) {
   game.summarySeq += 1;
   game.dungeonSummary = freeze({
     seq: game.summarySeq, won: true, id, name: EXPEDITION_BY_ID[id].name, mastery, stats: runStats(metrics),
-    totals: { gold, fragments: fragments + drops.reduce((s, d) => s + d.fragments, 0), xp }, drops, cause: null,
+    totals: { gold: gold + drops.reduce((s, d) => s + d.gold, 0), fragments: fragments + drops.reduce((s, d) => s + d.fragments, 0), xp }, drops, cause: null,
   });
 }
 

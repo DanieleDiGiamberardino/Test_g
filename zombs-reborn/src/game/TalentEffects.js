@@ -1,5 +1,5 @@
-import { talentsOf, slotTalent } from './TalentSystem.js';
-import { fireProcs, slotOf } from './TalentProcs.js';
+import { talentsOf, skillTalent } from './TalentSystem.js';
+import { fireProcs } from './TalentProcs.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { healHero } from './HeroSystem.js';
 import { applyBleed } from './CombatEffects.js';
@@ -13,19 +13,18 @@ const isAfflicted = (mob, state) => (state === 'bleed' ? Boolean(mob.bleed) : ha
 
 export function onSkillCast(game, skillId) {
   const hero = game.hero;
-  const slot = slotOf(skillId);
-  if (slotTalent(game, 'castReset', slot)) {
+  if (skillTalent(game, 'castReset', skillId)) {
     hero.swingCooldown = 0;
     hero.empowered = 1;
   }
-  const snare = slotTalent(game, 'castTrap', slot);
+  const snare = skillTalent(game, 'castTrap', skillId);
   if (snare) {
     spawnArea(game, {
       x: hero.x, y: hero.y, radius: snare.radius, duration: 8, trap: true, style: 'trap', mult: snare.mult, stun: snare.stun,
       hit: { skill: true, states: ['stun'] },
     });
   }
-  fireProcs(game, 'cast', { slot, skillId });
+  fireProcs(game, 'cast', { skillId });
 }
 
 export function onChargeEnd(game) {
@@ -73,7 +72,7 @@ export function targetModifiers(game, mob, skillId = null) {
     if ((!t.boss || mob.def.isBoss) && t.states.some((s) => isAfflicted(mob, s))) bonus += t.bonus;
   }
   for (const t of talentsOf(game, 'burnStack')) if (hasState(mob, 'burn')) bonus += t.bonus * (mob.embers || 0);
-  for (const t of talentsOf(game, 'skillDamage')) if (skillId && slotOf(skillId) === t.slot) bonus += t.bonus;
+  for (const t of talentsOf(game, 'skillDamage')) if (skillId === t.skill) bonus += t.bonus;
   for (const t of talentsOf(game, 'farBoss')) if (mob.def.isBoss && distance() >= t.distance) bonus += t.bonus;
   for (const t of talentsOf(game, 'rangeBonus')) if (distance() >= t.distance) bonus += t.bonus;
   for (const t of talentsOf(game, 'crowd')) {
@@ -147,4 +146,4 @@ export function comboModifiers(game, comboId) {
   return { damage, radius };
 }
 
-export const getExtraCount = (game, slot) => slotTalent(game, 'skillExtra', slot)?.extra || 0;
+export const getExtraCount = (game, skillId) => skillTalent(game, 'skillExtra', skillId)?.extra || 0;

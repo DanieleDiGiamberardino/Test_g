@@ -2,7 +2,7 @@ import { HERO, SKILL_BY_ID, AFFIXES, STAT_CAPS, endgameScale, SET_TUNING, getCla
 import { collectBonuses, scaledStats } from './BonusSystem.js';
 import { getRelicEffects } from './RelicSystem.js';
 import { sumBuffStats } from './BuffSystem.js';
-import { resolveSkill } from './SkillRankSystem.js';
+import { resolveSkill } from './SkillScaling.js';
 import { talentsOf } from './TalentSystem.js';
 
 // Stat dell'eroe: base della classe, gear, bonus permanenti e potenziamenti a tempo.
@@ -17,7 +17,7 @@ export function computeHeroStats(game) {
   // Effetti attivi delle varianti di Grido e Turbine
   const buffSkill = cls.skills[3];
   const cry = game.hero.buffTimer > 0 && game.hero.buffVariant === game.skillVariants[buffSkill.id]
-    ? resolveSkill(game, buffSkill.id, b.skillBonus[buffSkill.id]).variant
+    ? resolveSkill(game, buffSkill.id).variant
     : (game.hero.buffTimer > 0 && SKILL_BY_ID[buffSkill.id].variants.find((v) => v.id === game.hero.buffVariant)) || {};
   const spinSpeed = game.hero.spin?.speedPct || 0;
   const total = {};

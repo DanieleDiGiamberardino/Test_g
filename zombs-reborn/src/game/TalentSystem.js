@@ -2,6 +2,7 @@ import { HYBRID_MIN_POINTS, getTalentPointsForLevel, getClass } from '../data/co
 import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { clearBuffs } from './BuffSystem.js';
+import { syncLoadout } from './LoadoutRules.js';
 import {
   createTalentState, spentIn, gateMet, hasParent, canRefundNode, refundedState, sanitizeTree, resolveEffect,
 } from './TalentRules.js';
@@ -37,8 +38,8 @@ export function talentsOf(game, kind) {
   if (!entry || entry.tree !== tree) cache.set(game.talents, entry = { tree, byKind: collect(tree, game.talents) });
   return entry.byKind[kind] || NONE;
 }
-// Effetto attivo che modifica l'abilità di quello slot
-export const slotTalent = (game, kind, slot) => talentsOf(game, kind).find((t) => t.slot === slot);
+// Effetto attivo che modifica quell'abilità
+export const skillTalent = (game, kind, skillId) => talentsOf(game, kind).find((t) => t.skill === skillId);
 
 // 'maxed' | 'partial' | 'available' | 'locked'. `partial` si può ancora alzare se `canLearn`
 export function getNodeState(game, id) {
@@ -74,6 +75,8 @@ function changed(game, state) {
   clearBuffs(game);
   game.hero.procCd = {};
   game.hero.counters = {};
+  // Le Evolute non più sbloccate lasciano il posto a una Base libera
+  syncLoadout(game);
   refreshHeroStats(game);
   saveGame(game);
   game.emitHud();

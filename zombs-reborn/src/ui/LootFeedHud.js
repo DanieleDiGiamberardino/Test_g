@@ -12,7 +12,7 @@ function createRow(game, entry) {
   el.className = 'feed-row';
   el.innerHTML = '<span class="feed-label"></span><span class="feed-up">▲</span><span class="feed-total"></span>'
     + `<span class="feed-actions"><button data-action="equip" data-arg="${entry.uid}">Equipaggia</button>`
-    + `<button data-action="salvage" data-arg="${entry.uid}">Smonta</button></span>`;
+    + `<button data-action="recycle" data-arg="${entry.uid}">Ricicla</button></span>`;
   el.addEventListener('pointerenter', () => holdEntry(game, entry.id, true));
   el.addEventListener('pointerleave', () => holdEntry(game, entry.id, false));
   return el;
@@ -22,7 +22,7 @@ const label = (e) => {
   if (e.kind === 'gold') return `+${formatNumber(e.amount)} Oro`;
   if (e.kind === 'fragments') return `+${formatNumber(e.amount)} ◆`;
   if (e.kind === 'junk') return `Oggetti minori ×${e.amount}`;
-  return e.salvaged ? `${e.name} (smontato)` : e.name;
+  return e.salvaged ? `${e.name} (riciclato)` : e.name;
 };
 
 const balance = (game, e) => {
@@ -55,6 +55,6 @@ export function renderLootFeed(game) {
     const item = e.kind === 'item' && !e.salvaged ? findOwnedItem(game, e.uid) : null;
     const actionable = Boolean(item) && game.inventory.includes(item) && !item.locked;
     el.classList.toggle('actionable', actionable);
-    el.querySelector('[data-action="salvage"]').hidden = actionable && isProtected(item);
+    el.querySelector('[data-action="recycle"]').hidden = actionable && isProtected(item);
   }
 }

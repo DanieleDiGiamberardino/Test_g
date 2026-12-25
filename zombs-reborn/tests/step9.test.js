@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { store, sound, resetWorld, restoreRandom, newGame, refill, createItem, dummy, damageMob, saveGame, loadGame, config, Game } from './helpers3b.js';
 
 const { createRelic, upgradeRelic, getRelicEffects, rollRelicDrop } = await import('../src/game/RelicSystem.js');
-const { equipItem, toggleAutoSalvage, shouldAutoSalvage, sellCommons, addItem, salvageItem } = await import('../src/game/InventorySystem.js');
+const { equipItem, toggleAutoSalvage, shouldAutoSalvage, addItem, recycleItem } = await import('../src/game/InventorySystem.js');
 const { depositItem, withdrawItem, readStash } = await import('../src/game/StashSystem.js');
 const { enhanceSlot, previewEnhance } = await import('../src/game/EnhanceSystem.js');
 const { exportSave, importSave } = await import('../src/game/SaveTransfer.js');
@@ -55,18 +55,16 @@ test('Grado I → V con i Frammenti: crescono solo i pregi', () => {
   near(getRelicEffects(game).hpMult, 0.65);
 });
 
-test('protetta da Auto-Smonta, vendita dei Comuni e zaino pieno; lo smontaggio manuale resta', () => {
+test('protetta da Auto-Ricicla e zaino pieno; il riciclo manuale resta', () => {
   const game = newGame();
   const midas = give(game, 'midas');
   toggleAutoSalvage(game, 'rare');
   assert.equal(shouldAutoSalvage(game, createRelic(game, 'tesla_coil')), false);
-  sellCommons(game);
-  assert.ok(game.inventory.includes(midas), 'Comune ma protetta');
   while (game.inventory.length < INVENTORY_SIZE) game.inventory.push(createItem(game, { rarity: 'rare' }));
   assert.ok(addItem(game, createItem(game, { rarity: 'legendary' })));
   assert.ok(game.inventory.includes(midas));
   game.fragments = 0;
-  salvageItem(game, midas.uid);
+  recycleItem(game, midas.uid);
   assert.equal(game.fragments, RELIC_DROP.salvage.common);
 });
 
@@ -190,7 +188,7 @@ test('migrazione 8 → 9: artefatti in Reliquie, talenti rimborsati, backup una 
 
   game.started = true;
   assert.ok(saveGame(game));
-  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 10);
+  assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).schema, 11);
   assert.ok(loadGame(game));
   assert.equal(relicsOf(game).length, 3, 'nessuna doppia conversione');
   assert.equal(store.get('idle_rpg_save_v1_pre9'), backup);

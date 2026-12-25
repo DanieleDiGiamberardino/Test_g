@@ -54,7 +54,7 @@ function click(game, item) {
 
 const has = (html, action) => html.includes(`data-action="${action}"`);
 
-test('clic nello Zaino: card con Equipaggia, Lucchetto e Smonta, per ogni Reliquia e Grado', () => {
+test('clic nello Zaino: card con Equipaggia, Lucchetto e Ricicla, per ogni Reliquia e Grado', () => {
   for (const id of Object.keys(RELICS)) {
     for (const grade of [1, RELIC_GRADES.max]) {
       const game = roleGame();
@@ -62,7 +62,7 @@ test('clic nello Zaino: card con Equipaggia, Lucchetto e Smonta, per ogni Reliqu
       game.inventory = [relic];
       const html = click(game, relic);
       assert.ok(html.includes(relic.name), `${id} ${grade}`);
-      for (const action of ['equip', 'lock', 'salvage']) assert.ok(has(html, action), `${id}: manca ${action}`);
+      for (const action of ['equip', 'lock', 'recycle']) assert.ok(has(html, action), `${id}: manca ${action}`);
     }
   }
 });

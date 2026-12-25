@@ -102,10 +102,10 @@ test('cambio zona e morte azzerano i proc', () => {
   });
 });
 
-const Ranks = await import('../src/game/SkillRankSystem.js');
+const Scaling = await import('../src/game/SkillScaling.js');
 const { castSkill, getSkillCost, getSkillCooldown } = await import('../src/game/SkillSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
-const { getSkillPointsForLevel, SKILL_MILESTONES, CLASSES } = config;
+const { SKILL_MILESTONES, CLASSES } = config;
 
 const gear = (game, ...values) => {
   const slots = ['helm', 'armor', 'pants', 'boots', 'ring', 'weapon'];
@@ -116,92 +116,63 @@ const gear = (game, ...values) => {
   refill(game);
 };
 
-test('curva dei Punti Abilità: 27 a Lv. 80, sui livelli dispari fino al 30', () => {
-  assert.deepEqual([1, 2, 3, 4, 29, 30, 31, 80].map(getSkillPointsForLevel), [0, 0, 1, 1, 14, 14, 14, 27]);
-  for (let level = 3; level <= 29; level += 2) assert.equal(getSkillPointsForLevel(level), getSkillPointsForLevel(level - 1) + 1);
+test('crescita automatica: il rango equivalente segue il livello', () => {
+  for (const [level, rank] of [[1, 1], [30, 4], [46, 6], [62, 8], [80, 9]]) near(Scaling.getAutoRank(level), rank);
+  assert.ok(Scaling.getAutoRank(15) > 1 && Scaling.getAutoRank(15) < 4);
 });
 
-test('spesa, abilità bloccate, Soft Cap 10, scarsità, rimborso e azzeramento', () => {
-  const game = newGame(3);
-  assert.equal(Ranks.canUpgradeSkillRank(game, 3), false, 'il Grido non è ancora sbloccato');
-  assert.ok(Ranks.upgradeSkillRank(game, 0));
-  assert.equal(Ranks.upgradeSkillRank(game, 0), false, 'punti finiti');
-  game.hero.level = 80;
-  refill(game);
-  for (let slot = 0; slot < 4; slot++) while (Ranks.upgradeSkillRank(game, slot));
-  assert.deepEqual(game.skillRanks, [10, 10, 10, 1], '27 punti non bastano per tutte');
-  assert.equal(Ranks.getAvailableSkillPoints(game), 0);
-  assert.ok(Ranks.refundSkillRank(game, 0));
-  game.dungeon = {};
-  assert.equal(Ranks.refundSkillRank(game, 0) || Ranks.resetSkillRanks(game), false);
-  game.dungeon = null;
-  assert.ok(Ranks.resetSkillRanks(game));
-  assert.equal(Ranks.getAvailableSkillPoints(game), 27);
-});
-
-test('efficacia con il +Skill del gear: Ultimate fino a 18, il resto non conta', () => {
+test('efficacia con il +Skill del gear: oltre +8 non conta', () => {
   const game = newGame(80);
   gear(game, 2, 2, 2);
-  near(Ranks.getSkillEffectiveness(game, 'cleave'), 1.6);
-  for (let i = 0; i < 9; i++) Ranks.upgradeSkillRank(game, 0);
-  near(Ranks.getSkillEffectiveness(game, 'cleave'), 2.14);
-  assert.equal(Ranks.getEffectiveSkillRank(game, 'cleave'), 16);
+  near(Scaling.getSkillEffectiveness(game, 'cleave'), 1 + 8 * 0.06 + 6 * 0.1);
   gear(game, 2, 2, 2, 2, 2, 2);
-  assert.equal(Ranks.getEffectiveSkillRank(game, 'cleave'), 18);
-  near(Ranks.getSkillEffectiveness(game, 'cleave'), 1 + 9 * 0.06 + 8 * 0.1);
+  near(Scaling.getSkillEffectiveness(game, 'cleave'), 1 + 8 * 0.06 + 8 * 0.1);
 });
 
-test('ogni skill ha R5 per le sue 3 rune e un R10, che cambiano davvero qualcosa', () => {
+test('Maestria per ogni runa e Apice cambiano davvero qualcosa', () => {
   for (const cls of Object.values(CLASSES)) {
-    const game = newGame(80);
+    const game = newGame(1);
     game.hero.classId = cls.id;
-    for (const [slot, skill] of cls.skills.entries()) {
+    for (const skill of cls.skills) {
       const data = SKILL_MILESTONES[skill.id];
+      if (!data) continue;
       for (const rune of skill.variants) {
         assert.ok(data.runes[rune.id]?.desc && data.apex.desc, `${skill.id}/${rune.id}`);
         game.skillVariants = { [skill.id]: rune.id };
-        game.skillRanks = [1, 1, 1, 1];
-        const base = JSON.stringify(Ranks.resolveSkill(game, skill.id, 0));
-        game.skillRanks[slot] = 5;
-        const five = JSON.stringify(Ranks.resolveSkill(game, skill.id, 0));
-        assert.notEqual(five, base, `${skill.id}/${rune.id} R5`);
-        assert.notEqual(JSON.stringify(Ranks.resolveSkill(game, skill.id, 5)), five, `${skill.id}/${rune.id} R10 via gear`);
+        const at = (level) => { game.hero.level = level; return JSON.stringify(Scaling.resolveSkill(game, skill.id)); };
+        assert.notEqual(at(35), at(34), `${skill.id}/${rune.id} Maestria`);
+        assert.notEqual(at(62), at(61), `${skill.id}/${rune.id} Apice`);
       }
-      assert.equal(Ranks.getActiveSkillMilestones(game, skill.id).length, 1);
+      game.hero.level = 62;
+      assert.equal(Scaling.getActiveSkillMilestones(game, skill.id).length, 2);
     }
   }
 });
 
 test('le Milestone agiscono su costo, ricarica ed effetti senza toccare i dati', () => {
-  const game = newGame(80);
+  const game = newGame(29);
   const cost = getSkillCost(game, 'cleave');
   const range = config.SKILL_BY_ID.cleave.range;
-  game.skillRanks[0] = 10;
+  game.skillVariants.charge = 'tactic';
+  const cd = getSkillCooldown(game, 'charge');
+  game.hero.level = 62;
   refill(game);
   assert.ok(getSkillCost(game, 'cleave') < cost);
   assert.equal(config.SKILL_BY_ID.cleave.range, range);
-  game.skillVariants.charge = 'tactic';
-  const cd = getSkillCooldown(game, 'charge');
-  game.skillRanks[1] = 10;
   assert.ok(getSkillCooldown(game, 'charge') < cd);
   dummy(game, 200);
   assert.ok(castSkill(game, 'charge'));
   assert.ok(Buffs.hasBuff(game, 'apex_guard') && game.hero.stats.damageReduction > 0);
 });
 
-test('i ranghi si salvano e si ripuliscono; i buff non si salvano', () => {
+test('i buff non si salvano', () => {
   const game = newGame(30);
-  Ranks.upgradeSkillRank(game, 1);
   Buffs.applyBuff(game, 'apex_power', { mods: { damagePct: 0.1 } });
   saveGame(game);
   const raw = JSON.parse(store.get('idle_rpg_save_v1'));
-  assert.deepEqual(raw.skillRanks, [1, 2, 1, 1]);
-  assert.equal(raw.buffs ?? raw.buffIcds, undefined);
+  assert.equal(raw.buffs ?? raw.buffIcds ?? raw.skillRanks, undefined);
   assert.ok(loadGame(game));
-  assert.deepEqual(game.skillRanks, [1, 2, 1, 1]);
   assert.deepEqual(game.buffs, {});
-  assert.deepEqual(Ranks.sanitizeSkillRanks([99, 'x', 10, 10], 7, 'warrior'), [4, 1, 1, 1]);
-  assert.deepEqual(Ranks.sanitizeSkillRanks([1, 1, 1, 5], 3, 'warrior'), [1, 1, 1, 1]);
 });
 
 test('aure sul Canvas: massimo 2 livelli, effetti ridotti e nessuna casualità né mutazione', async () => {

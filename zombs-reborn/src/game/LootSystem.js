@@ -6,7 +6,7 @@ import { swapPop } from './gameUtils.js';
 import { formatNumber } from '../core/format.js';
 import { rollAffixes } from './AffixSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
-import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, getSalvageValue } from './InventorySystem.js';
+import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, grantRecycle } from './InventorySystem.js';
 import { needsQuestDrop, onQuestItem } from './QuestSystem.js';
 import { pushItem, pushCurrency } from './LootFeedSystem.js';
 
@@ -124,11 +124,11 @@ function collect(game, drop) {
     pushItem(game, drop.item);
     addItem(game, drop.item);
   } else if (shouldAutoSalvage(game, drop.item)) {
-    const fragments = getSalvageValue(game, drop.item);
-    game.fragments += fragments;
+    const { gold, fragments } = grantRecycle(game, drop.item);
     pushItem(game, drop.item, { salvaged: true });
+    pushCurrency(game, 'gold', gold);
     pushCurrency(game, 'fragments', fragments);
-    addFloatingText(game, hero.x, hero.y - 34, `Smontato +${formatNumber(fragments)}◆`, '#c084fc');
+    addFloatingText(game, hero.x, hero.y - 34, `Riciclato +${formatNumber(gold)}G +${formatNumber(fragments)}◆`, '#c084fc');
   } else {
     addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color);
     pushItem(game, drop.item);

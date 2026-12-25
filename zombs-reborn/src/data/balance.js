@@ -47,3 +47,14 @@ export const OFFLINE = {
   goldPerMin: (level) => 4 + level * 1.5,
   xpPerMin: (level) => 4 + level * 1.5,
 };
+
+// Le abilità crescono da sole col livello: `curve` = [livello, rango equivalente], interpolata.
+// Maestria e Apice si accendono a livelli fissi; il +Skill del gear si somma a parte
+export const SKILL_SCALING = {
+  curve: [[1, 1], [30, 4], [46, 6], [62, 8], [80, 9]],
+  perRank: 0.06,
+  perGear: 0.1,
+  maxGear: 8,
+  maestry: 35,
+  apex: 62,
+};

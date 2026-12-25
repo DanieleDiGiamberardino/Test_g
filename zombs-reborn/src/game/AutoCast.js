@@ -3,17 +3,20 @@ import { castSkill, isSkillReady, getWhirlwindRadius, getSkills } from './SkillS
 
 // Quando usare le abilità in AFK: il Guerriero ha le sue regole, le altre classi seguono `ai` della skill
 const LOW_HP = 0.65;
-const CAST_ORDER = [3, 1, 2, 0];
+const CAST_ORDER = [3, 1, 2, 0, 4];
 
 const around = (game, center, radius) => game.mobs.filter((m) => !m.dead && Math.hypot(m.x - center.x, m.y - center.y) - m.radius < radius);
 
 const WANTS = {
   target: ({ d, def }) => d < def.range,
-  nova: ({ game, def }) => around(game, game.hero, def.radius * 0.9).length > 0,
+  nova: ({ game, def }) => around(game, game.hero, (def.radius || def.range) * 0.9).length > 0,
   cluster: ({ game, d, def, target }) => d < def.range && (around(game, target, def.radius).length >= 2 || target.def.isBoss),
   heal: ({ game, def, hpPct }) => hpPct < LOW_HP || around(game, game.hero, def.radius).length >= 3,
   buff: ({ game, d, target, hpPct }) => d < 340 && (hpPct < LOW_HP || target.def.isBoss || around(game, game.hero, 260).length >= 3),
   escape: ({ game, target }) => around(game, game.hero, 100).length > 0 || target.def.isBoss,
+  melee: ({ d, def }) => d < def.range,
+  // Solo di reazione, dopo un colpo già preso: mai in anticipo sui preavvisi
+  parry: ({ game }) => game.hero.hitFlash > 0.5,
 };
 
 function warriorCast(game, target, d) {
@@ -32,14 +35,13 @@ export function autoCast(game) {
   const target = hero.attackTarget;
   if (!target || hero.dodge) return;
   const d = Math.hypot(target.x - hero.x, target.y - hero.y);
-  if (hero.classId === 'warrior') {
-    warriorCast(game, target, d);
-    return;
-  }
+  const warrior = hero.classId === 'warrior';
+  if (warrior) warriorCast(game, target, d);
   const skills = getSkills(game);
   for (const slot of CAST_ORDER) {
     const def = skills[slot];
-    if (!isSkillReady(game, def.id)) continue;
+    // Le Base del Guerriero hanno le regole qui sopra
+    if (!def || (warrior && !def.spec) || !isSkillReady(game, def.id)) continue;
     if (WANTS[def.ai]({ game, def, target, d, hpPct: hero.hp / hero.stats.maxHp })) castSkill(game, def.id);
   }
 }

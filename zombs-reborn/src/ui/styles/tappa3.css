@@ -1,20 +1,14 @@
-/* Cariche della schivata in colonna a sinistra: la cornice si allarga quanto basta
-   per non coprire skill e menu, restando a sinistra del Loot Feed */
-#skill-frame { padding-left: 46px; padding-right: 46px; }
-#dodge-pips { position: absolute; left: 13px; top: 50%; display: flex; flex-direction: column; align-items: center; gap: 5px; transform: translateY(-50%); pointer-events: auto; }
+/* Cariche della schivata in colonna a sinistra delle skill */
+#dodge-pips { display: flex; flex-direction: column; align-items: center; gap: 3px; pointer-events: auto; }
 #dodge-pips i {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border: 1px solid var(--bronze);
   border-radius: 50%;
   background: conic-gradient(#3b7f8c calc(var(--fill, 1) * 1turn), var(--obsidian) 0);
 }
 #dodge-pips i.ready { background: radial-gradient(#cffafe, #0891b2); box-shadow: 0 0 7px #22d3ee; }
 #dodge-pips .keycap { font-size: 8px; line-height: 10px; padding: 0 2px; }
-@media (max-width: 700px) {
-  #skill-frame { padding-left: 34px; padding-right: 6px; }
-  #dodge-pips { left: 6px; }
-}
 
 /* Stagger sotto la barra del Boss */
 #boss-bar { width: min(440px, 40vw); }

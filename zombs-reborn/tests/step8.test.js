@@ -174,9 +174,9 @@ function assertIcon(svg, name) {
 
 const distinct = (list) => assert.equal(new Set(list).size, list.length, 'icone ripetute');
 
-test('icone: le 16 abilità, gli artefatti, le spedizioni e le difficoltà', () => {
-  const skills = CLASS_IDS.flatMap((id) => CLASSES[id].skills.map((s) => icons.skillIcon(s.id)));
-  assert.equal(skills.length, 16);
+test('icone: tutte le abilità, gli artefatti, le spedizioni e le difficoltà', () => {
+  const skills = CLASS_IDS.flatMap((id) => config.CLASS_SKILLS[id].map((s) => icons.skillIcon(s.id)));
+  assert.equal(skills.length, 76);
   const groups = [
     skills,
     Object.keys(RELICS).map(icons.relicIcon),

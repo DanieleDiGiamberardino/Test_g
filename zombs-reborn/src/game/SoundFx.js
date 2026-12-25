@@ -161,6 +161,14 @@ export const SoundFx = {
     this.noise({ dur: 0.2, vol: 0.08, filterType: 'highpass', freq: 3200 });
   },
 
+  // Parata riuscita: colpo metallico
+  playParry() {
+    if (!this.canPlay('parry', 120)) return;
+    this.tone({ type: 'square', freq: 1760, endFreq: 880, dur: 0.12, vol: 0.12, attack: 0.002, filterFreq: 4200 });
+    this.tone({ type: 'triangle', freq: 2637, dur: 0.3, vol: 0.12, attack: 0.002, delay: 0.01 });
+    this.noise({ dur: 0.09, vol: 0.18, filterType: 'highpass', freq: 2400 });
+  },
+
   playShockwave() {
     if (!this.canPlay('shock', 180)) return;
     this.tone({ type: 'sine', freq: 120, endFreq: 26, dur: 0.44, vol: 0.38, attack: 0.008 });

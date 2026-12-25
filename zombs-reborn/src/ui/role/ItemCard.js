@@ -1,5 +1,5 @@
 import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES, RELIC_GRADES, getClass } from '../../data/config.js';
-import { getSellValue, getItemPower, getSalvageValue } from '../../game/InventorySystem.js';
+import { getItemPower, getRecycleValue } from '../../game/InventorySystem.js';
 import { meetsLevel, requiredLevel } from '../../game/StashSystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
@@ -7,7 +7,7 @@ import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '.
 import { getRelicUpgradeCost, canUpgradeRelic, relicDescription } from '../../game/RelicSystem.js';
 import { UI_SVGS, itemIcon } from '../icons.js';
 import { formatNumber } from '../../core/format.js';
-import { STAT_LABELS, formatStat, formatAffix, affixText, affixName, itemColor, setFrame, percent } from './shared.js';
+import { STAT_LABELS, formatStat, formatAffix, affixText, itemColor, setFrame, percent } from './shared.js';
 
 function delta(diff, shown) {
   if (Math.abs(diff) <= 0.0001) return '';
@@ -52,19 +52,19 @@ function affixSection(game, item, other, forge) {
     return `
       <li class="${AFFIXES[a.key].dungeonOnly ? 'dungeon-affix' : ''}" style="--tier:${tier.color}">
         <i class="diamond"></i>
-        <span title="${tier.name}">${affixText(a, game.hero.classId)} <small>${Math.round(getAffixQuality(a) * 100)}%</small>${AFFIXES[a.key].dungeonOnly ? ' <b class="dungeon-tag">Dungeon</b>' : ''}</span>
+        <span title="${tier.name}">${affixText(a)} <small>${Math.round(getAffixQuality(a) * 100)}%</small>${AFFIXES[a.key].dungeonOnly ? ' <b class="dungeon-tag">Dungeon</b>' : ''}</span>
         ${delta(diff, formatAffix(a.key, Math.abs(diff)))}
         ${canForge ? reforgeButton(game, item, i) : ''}
       </li>`;
   }).join('');
   // Affissi che si perderebbero cambiando oggetto
   const lost = Object.keys(theirs).filter((k) => !item.affixes.some((a) => a.key === k)).map((k) => `
-    <li class="lost"><i class="diamond"></i><span>${affixName(k, game.hero.classId)}</span>${delta(-theirs[k], formatAffix(k, theirs[k]))}</li>`).join('');
+    <li class="lost"><i class="diamond"></i><span>${AFFIXES[k].name}</span>${delta(-theirs[k], formatAffix(k, theirs[k]))}</li>`).join('');
   if (!rows && !lost) return '';
   const pending = canForge && item.reforge?.pending;
   const choice = pending
     ? `<div class="reforge-choice">
-         <span>Nuovo affisso: <b style="color:${getAffixTier(pending).color}">${affixText(pending, game.hero.classId)}</b></span>
+         <span>Nuovo affisso: <b style="color:${getAffixTier(pending).color}">${affixText(pending)}</b></span>
          <button class="game-btn btn-green" data-action="rkeep" data-arg="${item.uid}">TIENI NUOVO</button>
          <button class="game-btn" data-action="rdiscard" data-arg="${item.uid}">TIENI VECCHIO</button>
        </div>`
@@ -77,7 +77,7 @@ function affixSection(game, item, other, forge) {
 function bonusText(bonus, classId) {
   if (!bonus.classDesc || classId === 'warrior') return bonus.desc;
   const { skills } = getClass(classId);
-  return bonus.classDesc.replace(/\{(r?)(\d)\}/g, (_, rune, n) => (rune ? skills[n - 1].variants[0].name : skills[n - 1].name));
+  return bonus.classDesc.replace(/\{(\d)\}/g, (_, n) => skills[n - 1].name);
 }
 
 function setBlock(game, item, equipped) {
@@ -93,13 +93,8 @@ function setBlock(game, item, equipped) {
   return `<div class="set-box"><strong>${set.name} — ${count}/${total}${preview}</strong><ul class="set-pieces">${pieces}</ul><ul>${bonuses}</ul></div>`;
 }
 
-// Pezzi passati tra eroi: origine degli affissi +Skill e livello richiesto
 function notes(game, item) {
-  const { classId } = game.hero;
-  const origin = item.originClass && item.originClass !== classId ? getClass(item.originClass).name : null;
-  const skills = origin ? item.affixes.filter((a) => AFFIXES[a.key].skill)
-    .map((a) => `<p class="item-note">Skill ${origin} → qui: ${affixName(a.key, classId)}</p>`).join('') : '';
-  return meetsLevel(game, item) ? skills : `${skills}<p class="item-note warn">Richiede Lv. ${requiredLevel(item)}</p>`;
+  return meetsLevel(game, item) ? '' : `<p class="item-note warn">Richiede Lv. ${requiredLevel(item)}</p>`;
 }
 
 function actions(game, item, equipped) {
@@ -107,12 +102,12 @@ function actions(game, item, equipped) {
     const full = game.inventory.length >= INVENTORY_SIZE;
     return `<button class="game-btn" data-action="unequip" data-arg="${item.slot}" ${full ? 'disabled title="Zaino pieno"' : ''}>RIMUOVI</button>`;
   }
+  const { gold, fragments } = getRecycleValue(game, item);
   const off = item.locked ? 'disabled title="Oggetto bloccato"' : '';
   const low = meetsLevel(game, item) ? '' : `disabled title="Richiede Lv. ${requiredLevel(item)}"`;
   return `
     <button class="game-btn btn-green" data-action="equip" data-arg="${item.uid}" ${low}>EQUIPAGGIA</button>
-    <button class="game-btn btn-gold" data-action="sell" data-arg="${item.uid}" ${off}>VENDI ${getSellValue(item)}G</button>
-    <button class="game-btn" data-action="salvage" data-arg="${item.uid}" ${off}>SMONTA ${getSalvageValue(game, item)}◆</button>`;
+    <button class="game-btn btn-red" data-action="recycle" data-arg="${item.uid}" ${off}>RICICLA ${formatNumber(gold)}G ${fragments}◆</button>`;
 }
 
 function relicBlock(game, item, other, interactive) {

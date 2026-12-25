@@ -35,8 +35,8 @@ function handleKey(game, e) {
   if (k === 'p') { game.togglePause(); return; }
   if (game.paused) return;
 
-  // Alt + 1..4 accende o spegne l'Auto-Cast della skill, senza lanciarla
-  const autoSlot = e.altKey ? /^Digit([1-4])$/.exec(e.code)?.[1] : null;
+  // Alt + 1..5 accende o spegne l'Auto-Cast della skill, senza lanciarla
+  const autoSlot = e.altKey ? /^Digit([1-5])$/.exec(e.code)?.[1] : null;
   if (autoSlot) {
     e.preventDefault();
     if (!e.repeat) toggleSkillAutoCast(game, Number(autoSlot) - 1);
@@ -64,8 +64,9 @@ function handleKey(game, e) {
   else if (k === 'u') { game.sound.toggleMute(); game.emitHud(); }
   else {
     // Con Shift premuto il tasto numerico diventa un simbolo: vale il tasto fisico
-    const digit = /^Digit([1-4])$/.exec(e.code || '')?.[1];
-    const skill = getSkills(game).find((s) => s.key === k || s.key === digit);
+    const digit = /^Digit([1-5])$/.exec(e.code || '')?.[1];
+    const number = /^[1-5]$/.test(k) ? k : digit;
+    const skill = number && getSkills(game)[Number(number) - 1];
     if (skill) {
       holdManualCast(game);
       pushCommand(game, 'cast', { skillId: skill.id });

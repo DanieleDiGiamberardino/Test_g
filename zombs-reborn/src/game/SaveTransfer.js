@@ -4,9 +4,10 @@ import { INDEX_KEY, readIndex } from './SlotStore.js';
 import { STASH_KEY } from './StashSystem.js';
 import { isValidItem } from './ItemData.js';
 import { saveGame } from './SaveSystem.js';
-import { SAVE_SCHEMA } from './MigrationTappa2.js';
+import { SAVE_SCHEMA } from './MigrationTappa3b.js';
+import { sanitizeLoadout } from './LoadoutRules.js';
+import { LOADOUT_SIZE } from '../data/config.js';
 import { sanitizeTalents } from './TalentSystem.js';
-import { sanitizeSkillRanks } from './SkillRankSystem.js';
 
 export const BACKUP_KEY = 'idle_rpg_import_backup';
 export const TRANSFER_FORMAT = 'lightshire-save';
@@ -59,18 +60,26 @@ export function exportSave(game = null) {
 const isHeroSave = (d) => isObject(d) && isObject(d.hero) && Number.isFinite(d.hero.level)
   && (d.inventory === undefined || Array.isArray(d.inventory))
   && (d.equipped === undefined || isObject(d.equipped))
-  && (!(d.schema >= SAVE_SCHEMA) || isTappa2Save(d));
+  && (!(d.schema >= 10) || isTappa2Save(d))
+  && (!(d.schema >= SAVE_SCHEMA) || isTappa3bSave(d));
 
 const sameEntries = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.entries(b).every(([k, v]) => a[k] === v);
 
 // Un file Tappa 2 è coerente solo se la sanificazione non avrebbe nulla da togliere.
 // I file precedenti si accettano: li converte il caricamento
 function isTappa2Save(d) {
-  const { skillRanks, talents } = d;
-  if (!Array.isArray(skillRanks) || skillRanks.length !== 4 || !isObject(talents) || !isObject(talents.ranks) || !isObject(talents.choices)) return false;
-  if (!sanitizeSkillRanks(skillRanks, d.hero.level, d.classId).every((r, i) => r === skillRanks[i])) return false;
+  const { talents } = d;
+  if (!isObject(talents) || !isObject(talents.ranks) || !isObject(talents.choices)) return false;
   const clean = sanitizeTalents(talents, d.hero.level, d.classId);
   return sameEntries(talents.ranks, clean.ranks) && sameEntries(talents.choices, clean.choices);
+}
+
+// Barra di 5 posti con sole skill sbloccate, e 5 interruttori di Auto-Cast
+function isTappa3bSave(d) {
+  const { equippedSkills, skillAutoCast } = d;
+  if (!Array.isArray(equippedSkills) || equippedSkills.length !== LOADOUT_SIZE) return false;
+  if (!Array.isArray(skillAutoCast) || skillAutoCast.length !== LOADOUT_SIZE || !skillAutoCast.every((v) => typeof v === 'boolean')) return false;
+  return sanitizeLoadout(equippedSkills, d.classId, d.talents).every((id, i) => id === equippedSkills[i]);
 }
 
 const fail = (error) => ({ ok: false, error });

@@ -1,6 +1,8 @@
 // Catalogo dei buff e debuff visibili. I numeri dei proc stanno nei talenti (`mods` per carica):
 // qui ci sono aspetto, ordine e regole di accumulo. Ordine a video: categoria, `order`, id
 
+import { CLASS_SKILLS } from './skills/index.js';
+
 export const BUFF_CATEGORY_RANK = { debuff: 0, major: 1, proc: 2, set: 3 };
 
 const buff = (id, category, order, name, desc, color, rest = {}) => ({
@@ -55,4 +57,8 @@ export const BUFFS = Object.fromEntries([
   // Set
   buff('hunter', 'set', 1, 'Cariche del Cercatore', 'Attacco e velocità d’attacco per ogni carica.', '#34d399', { maxStacks: 8, duration: 5, visualHint: 'orbit' }),
   buff('eclipse', 'set', 2, 'Eclissi', 'Attacco aumentato dopo un’abilità.', '#a78bfa', { duration: 6, visualHint: 'aura' }),
+  // Potenziamenti e aure delle skill Evolute: un buff per skill, con la sua icona
+  ...Object.values(CLASS_SKILLS).flat().filter((s) => s.effect || s.aura).map((s, i) => buff(
+    s.id, 'major', 30 + i, s.name, s.desc, s.color || '#fbbf24', { iconKey: `skill:${s.id}`, visualHint: 'aura' },
+  )),
 ].map((b) => [b.id, b]));

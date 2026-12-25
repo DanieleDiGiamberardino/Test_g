@@ -24,6 +24,8 @@ export function updateStatusEffects(game, dt) {
   for (const m of game.mobs) {
     if (m.ash > 0) m.ash -= dt;
     if (m.mark > 0) m.mark -= dt;
+    if (m.weaken?.time > 0) m.weaken.time -= dt;
+    if (m.hunted?.time > 0) m.hunted.time -= dt;
     updateComboTimers(m, dt);
     if (m.dead || !m.bleed) continue;
     m.bleed.time -= dt;

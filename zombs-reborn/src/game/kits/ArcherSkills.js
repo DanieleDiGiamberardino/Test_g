@@ -21,7 +21,7 @@ export const ARCHER_EFFECTS = {
     if (!target) return false;
     const marked = variant.markedBonus && hasState(target, 'mark') ? variant.markedBonus : 0;
     const hit = slotHit(game, def);
-    volley(game, def.count + (variant.extra || 0) + getExtraCount(game, def.slot), variant.spread || 0.12, {
+    volley(game, def.count + (variant.extra || 0) + getExtraCount(game, def.id), variant.spread || 0.12, {
       speed: def.speed, range: def.range + 40, mult: def.mult * power, hit: { ...hit, bonus: hit.bonus + marked },
     });
     game.sound.playSwordSlash();

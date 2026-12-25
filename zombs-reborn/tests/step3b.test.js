@@ -300,18 +300,18 @@ test('migrazione 3 → 3B: rimborso, talenti azzerati, backup una volta, nessun 
   assert.equal(game.gold, old.gold + refund.gold);
   assert.equal(game.fragments, old.fragments + refund.fragments);
   assert.deepEqual(game.talents, emptyTalents);
-  assert.deepEqual(game.skillVariants, { cleave: 'wide', charge: 'impact', whirlwind: 'vortex', warcry: 'fury' });
+  const { cleave, charge, whirlwind, warcry } = game.skillVariants;
+  assert.deepEqual({ cleave, charge, whirlwind, warcry }, { cleave: 'wide', charge: 'impact', whirlwind: 'vortex', warcry: 'fury' });
   assert.ok(game.toasts.some((t) => t.sub.includes(`${refund.gold} Oro`)));
   const backup = store.get('idle_rpg_save_v1_pre3b');
   assert.deepEqual(JSON.parse(backup).skillLevels, old.skillLevels);
 
   game.started = true;
-  selectVariant(game, 'cleave', 'brutal');
   assert.ok(learnTalent(game, 'berserker_1a'));
   saveGame(game);
   assert.ok(loadGame(game));
   assert.equal(game.gold, old.gold + refund.gold);
-  assert.equal(game.skillVariants.cleave, 'brutal');
+  assert.equal(game.skillVariants.cleave, 'wide', 'le rune non si scelgono più');
   assert.deepEqual(game.talents, talentState('berserker_1a'));
   assert.equal(store.get('idle_rpg_save_v1_pre3b'), backup);
   assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).skillLevels, undefined);

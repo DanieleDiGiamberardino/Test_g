@@ -1,5 +1,5 @@
 import {
-  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY, SKILL_BY_ID, getClass,
+  AFFIXES, ITEM_SETS, ENHANCE, AWAKENINGS, STAT_CAPS, PARAGON_NODES, BESTIARY, BESTIARY_MASTERY, getClass,
 } from '../data/config.js';
 import { talentsOf } from './TalentSystem.js';
 
@@ -77,11 +77,12 @@ export function collectBonuses(game) {
     }
   }
 
-  // Livelli extra dal gear, per id di skill: l'affisso indica lo slot, la classe decide l'abilità
-  const { skills } = getClass(game.hero.classId);
-  const skillBonus = Object.fromEntries(
-    Object.entries(AFFIXES).filter(([, a]) => a.skill).map(([key, a]) => [skills[SKILL_BY_ID[a.skill].slot].id, total[key]])
-  );
+  // Livelli extra dal gear, per id di skill: l'affisso indica lo slot della barra
+  const skillBonus = {};
+  for (const [key, a] of Object.entries(AFFIXES)) {
+    const id = a.skill && game.equippedSkills[a.barSlot];
+    if (id) skillBonus[id] = total[key];
+  }
 
   total.cdr = Math.min(STAT_CAPS.cdr, total.cdr);
   total.lifesteal = Math.min(STAT_CAPS.lifesteal, total.lifesteal);

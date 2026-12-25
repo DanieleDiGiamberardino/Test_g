@@ -49,7 +49,7 @@ export function onHeroStrike(game, m, skillId) {
     // Un lancio pesa una volta sola, anche se colpisce più volte
     if (!source.staggered) {
       source.staggered = true;
-      gain += STAGGER.skill[SKILL_BY_ID[skillId].slot] * (source.manual ? 1 : STAGGER.autoFactor) + bonus;
+      gain += SKILL_BY_ID[skillId].stagger * (source.manual ? 1 : STAGGER.autoFactor) + bonus;
       game.dodgeState.staggerBonus = 0;
     }
   } else {

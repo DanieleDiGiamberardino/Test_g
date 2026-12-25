@@ -1,5 +1,5 @@
 import { CHARGE_IMPACT, PULL } from '../data/config.js';
-import { resolveSkill } from './SkillRankSystem.js';
+import { resolveSkill } from './SkillScaling.js';
 import { arcAttack, areaAttack, forEachMobInRadius } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
 import { applyStun, pullMobs } from './CombatEffects.js';

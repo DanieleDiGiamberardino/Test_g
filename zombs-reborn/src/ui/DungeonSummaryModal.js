@@ -22,7 +22,7 @@ export function inferiorDrops(game) {
 const rank = ({ item }) => (item.setId ? 100 : 0) + RARITY_ORDER.indexOf(item.rarity);
 
 function status(game, drop) {
-  if (drop.salvaged) return 'Auto-Smontato';
+  if (drop.salvaged) return 'Auto-Riciclato';
   const item = findOwnedItem(game, drop.item.uid);
   if (!item) return game.drops.some((d) => d.item?.uid === drop.item.uid) ? 'A terra' : 'Ceduto';
   if (!game.inventory.includes(item)) return 'Equipaggiato';
@@ -35,12 +35,12 @@ function cardHtml(game, drop) {
   const bag = live && game.inventory.includes(live);
   const open = selected === item.uid;
   const stats = Object.entries(item.stats).map(([k, v]) => `${STAT_LABELS[k]} ${formatStat(k, v)}`);
-  const affixes = item.affixes.map((a) => affixText(a, game.hero.classId));
+  const affixes = item.affixes.map((a) => affixText(a));
   const actions = open && live ? `
     <span class="sum-actions">
       ${bag ? `<button class="game-btn" data-action="sumequip" data-arg="${item.uid}">Equipaggia</button>` : ''}
       <button class="game-btn" data-action="sumlock" data-arg="${item.uid}">${live.locked ? 'Sblocca' : 'Lucchetto'}</button>
-      ${bag && !live.locked ? `<button class="game-btn btn-red" data-action="sumsalvage" data-arg="${item.uid}">Smonta</button>` : ''}
+      ${bag && !live.locked ? `<button class="game-btn btn-red" data-action="sumrecycle" data-arg="${item.uid}">Ricicla</button>` : ''}
     </span>` : '';
   return `
     <div class="sum-card ${open ? 'open' : ''} ${drop.salvaged ? 'salvaged' : ''}" style="--color:${RARITIES[item.rarity].color}">
@@ -68,7 +68,7 @@ function html(game, s) {
     : `<span class="sum-badge lost">${causeText(s)}</span>`;
   const kpi = [
     ['Tempo', `${Math.floor(stats.time)}s`], ['Attivo', `${Math.round(stats.ratio * 100)}%`],
-    ['Perfette', stats.perfectDodges], ['Stagger / Interr.', `${stats.breaks} / ${stats.interrupts}`],
+    ['Perfette / Parate', `${stats.perfectDodges} / ${stats.parries}`], ['Stagger / Interr.', `${stats.breaks} / ${stats.interrupts}`],
     ['Danno evitato', formatNumber(stats.avoided)], ['Oro', formatNumber(totals.gold)],
     ['XP', formatNumber(totals.xp)], ['◆', formatNumber(totals.fragments)],
   ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
@@ -82,7 +82,7 @@ function html(game, s) {
     <section class="sum-kpi">${kpi}</section>
     <section class="sum-loot">${drops || '<p class="hint">Nessun bottino. Nessuna perdita di equipaggiamento o XP.</p>'}</section>
     <footer class="sum-foot">
-      <button class="game-btn" data-action="sumclean" ${inferior ? '' : 'disabled'}>Smonta Inferiori (${inferior})</button>
+      <button class="game-btn" data-action="sumclean" ${inferior ? '' : 'disabled'}>Ricicla Inferiori (${inferior})</button>
       <button class="game-btn" data-action="sumauto">Auto-Equip</button>
       ${repeat}
       <button class="game-btn" data-action="sumclose">Torna al Villaggio</button>

@@ -7,7 +7,7 @@ export const WARRIOR_TREE = buildTree([
       fx('basicBleed', { per: { chance: 0.08 } }), stat({ bleedBonus: 0.05 })),
     node('Frenesia', 'claw', 'Proc: Frenesia', 'I critici danno Frenesia (fino a 5): +{atkSpeed%} Vel. Attacco e +{critDamage%} Danno Critico per carica.',
       proc('crit', 'buff', { buff: 'frenzy', mods: { atkSpeed: 0.01, critDamage: 0.02 }, maxStacks: 5 })),
-    node('Fendente Feroce', 'blade', '+{bonus%} Fendente', 'Il Fendente fa +{bonus%} danni.', fx('skillDamage', { slot: 0, per: { bonus: 0.045 } })),
+    node('Fendente Feroce', 'blade', '+{bonus%} Fendente', 'Il Fendente fa +{bonus%} danni.', fx('skillDamage', { skill: 'cleave', per: { bonus: 0.045 } })),
     choice(
       node('Sete di Sangue', 'heart', 'Cura sui critici', 'I critici ti curano il {healPct%} degli HP (ogni 1s).', proc('crit', 'heal', { per: { healPct: 0.02 }, icd: 1 })),
       node('Scorticare', 'skull', 'Sanguinamento +{bleedBonus%}', 'Le tue emorragie infliggono +{bleedBonus%} danni.', stat({ bleedBonus: 0.22 })),
@@ -31,7 +31,7 @@ export const WARRIOR_TREE = buildTree([
     choice(
       node('Colpo Stordente', 'hammer', 'Stordisce', 'Ogni 4° attacco base Stordisce per 1,2s (non i boss).', fx('nthStun', { every: 4, seconds: 1.2 })),
       node('Provocazione', 'horn', 'Grido: scudo', 'Il Grido attira i nemici vicini e ti dà uno scudo del {pct%} degli HP.',
-        proc('cast', 'shield', { slot: 3, pct: 0.11, duration: 6, pull: 230 })),
+        proc('cast', 'shield', { skill: 'warcry', pct: 0.11, duration: 6, pull: 230 })),
     ),
     node('Ultima Difesa', 'hands', 'Proc: Ultima Difesa', 'Sotto il 35% HP (ogni 30s): -{damageReduction%} danni subiti per 6s.',
       proc('lowHp', 'buff', { buff: 'last_stand', threshold: 0.35, icd: 30, mods: { damageReduction: 0.075, lifesteal: 0.0175 } })),
@@ -58,6 +58,6 @@ export const WARRIOR_TREE = buildTree([
     node('Stratega', 'eye', '+{bonus%} Combo', 'Le Detonazioni fanno +{bonus%} danni.', fx('comboBoost', { per: { bonus: 0.065 } })),
     node('Veterano', 'star', '+{critDamage%} Danno Crit', '+{critDamage%} Danno Critico e -{damageReduction%} danni subiti.', stat({ critDamage: 0.045, damageReduction: 0.04 })),
     node('Signore della Guerra', 'crown', 'Keystone', 'Il Grido dimezza le ricariche delle altre abilità e ti dà l’Aura di Comando: +{damagePct%} Danno per 8s.',
-      proc('cast', 'cdrMult', { slot: 3, mult: 0.5 }), proc('cast', 'buff', { slot: 3, buff: 'war_command', duration: 8, mods: { damagePct: 0.085 } })),
+      proc('cast', 'cdrMult', { skill: 'warcry', mult: 0.5 }), proc('cast', 'buff', { skill: 'warcry', buff: 'war_command', duration: 8, mods: { damagePct: 0.085 } })),
   ]),
 ]);

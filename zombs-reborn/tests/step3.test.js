@@ -14,7 +14,7 @@ const { computeHeroStats, refreshHeroStats } = await import('../src/game/HeroSys
 const { createItem, updateDrops, dropItem, canCollect } = await import('../src/game/LootSystem.js');
 const inv = await import('../src/game/InventorySystem.js');
 const { affixPool, rollAffix, getAffixQuality, getAffixTier, getItemQuality } = await import('../src/game/AffixSystem.js');
-const { getSkillLevel, getSkillPower, castSkill, getSkillCooldown } = await import('../src/game/SkillSystem.js');
+const { getSkillPower, castSkill, getSkillCooldown } = await import('../src/game/SkillSystem.js');
 const { savePreset, applyPreset } = await import('../src/game/PresetSystem.js');
 const { startReforge } = await import('../src/game/ReforgeSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
@@ -99,8 +99,8 @@ test('+skill: livello effettivo oltre il massimo, danno di Fendente e CP', () =>
   const power = getSkillPower(game, 'cleave');
   game.equipped.ring = bare(game, 'ring', { stats: {}, affixes: [{ key: 'skillCleave', value: 2 }] });
   refreshHeroStats(game);
-  assert.equal(getSkillLevel(game, 'cleave'), 3);
-  assert.ok(Math.abs(getSkillPower(game, 'cleave') - power - 2 * config.SKILL_RANKS.perGear) < 1e-9);
+  assert.equal(game.hero.stats.skillBonus.cleave, 2);
+  assert.ok(Math.abs(getSkillPower(game, 'cleave') - power - 2 * config.SKILL_SCALING.perGear) < 1e-9);
   assert.ok(game.hero.stats.cp > before.cp);
 
   const damage = () => {
@@ -124,7 +124,7 @@ test('+skill: livello effettivo oltre il massimo, danno di Fendente e CP', () =>
 
 test('+skill: Grido di Guerra più forte', () => {
   const game = newGame();
-  game.hero.level = 4;
+  game.hero.level = 6;
   const cry = () => {
     refreshHeroStats(game);
     Object.assign(game.hero, { mana: game.hero.stats.maxMana, buffTimer: 0, hp: 1 });
@@ -139,21 +139,20 @@ test('+skill: Grido di Guerra più forte', () => {
   assert.ok(boosted.heal > plain.heal);
 });
 
-test('lucchetto: niente vendita, smontaggio, Auto-Smonta o Vendi Comuni', () => {
+test('lucchetto: niente riciclo, a mano o automatico', () => {
   const game = newGame();
   const item = give(game, bare(game, 'helm'));
   const loose = give(game, bare(game, 'boots'));
   inv.toggleLock(game, item.uid);
-  inv.sellItem(game, item.uid);
-  inv.salvageItem(game, item.uid);
+  inv.recycleItem(game, item.uid);
   assert.ok(game.inventory.includes(item));
   game.autoSalvage.common = true;
   assert.equal(inv.shouldAutoSalvage(game, item), false);
-  inv.sellCommons(game);
+  inv.recycleItem(game, loose.uid);
   assert.deepEqual(game.inventory, [item]);
   assert.equal(game.gold, inv.getSellValue(loose));
   inv.toggleLock(game, item.uid);
-  inv.sellItem(game, item.uid);
+  inv.recycleItem(game, item.uid);
   assert.equal(game.inventory.length, 0);
 });
 
@@ -199,7 +198,7 @@ test('preset: swap completo, salvato, e pezzo mancante ignorato', () => {
   assert.equal(game.inventory.length, 3);
   assert.equal(applyPreset(game, 1), false);
 
-  inv.sellItem(game, boss[1].uid);
+  inv.recycleItem(game, boss[1].uid);
   assert.ok(applyPreset(game, 2));
   assert.equal(game.equipped.weapon, boss[0]);
   assert.equal(game.equipped.helm, farm.helm);

@@ -1,15 +1,16 @@
 // Ordini del giocatore: entrano con il tick in cui valgono e si eseguono dentro la simulazione.
 // Un ordine che non può ancora partire resta in attesa per la durata del buffer
 import { castSkill } from './SkillSystem.js';
+import { startDodge } from './DodgeSystem.js';
 
 export const BUFFER_MS = 95;
 export const LOCAL_HERO = 'local';
 
+// Frecce e non riferimenti diretti: skill e schivata importano a loro volta questo modulo
 const HANDLERS = {
+  dodge: (game, payload) => startDodge(game, payload),
   cast: (game, { skillId }) => castSkill(game, skillId, { manual: true }),
 };
-
-export const registerCommand = (type, handler) => { HANDLERS[type] = handler; };
 
 export function clearCommands(game) {
   game.commands = [];

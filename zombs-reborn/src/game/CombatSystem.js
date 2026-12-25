@@ -18,6 +18,7 @@ import { onComboHit } from './ComboSystem.js';
 import { formatNumber } from '../core/format.js';
 import { damageFactor, onHeroStrike } from './StaggerSystem.js';
 import { pushCurrency } from './LootFeedSystem.js';
+import { riderModifiers, afflict } from './skills/riders.js';
 import { addBlast } from './MobAttacks.js';
 import { withFragmentBonus } from './InventorySystem.js';
 
@@ -133,13 +134,21 @@ export function teslaChain(game, source, baseDmg, jumps) {
 }
 
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
-export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null, stun = 0, echo = false } = {}) {
+export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null, stun = 0, echo = false, rider = null } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m, skillId);
   const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
   const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
-  const { dmg, isCrit } = rollHit(stats, { mult, bonus, forceCrit, critBonus, situational: situational * target.situational });
+  const own = rider ? riderModifiers(game, m, rider) : { bonus: 0, situational: 1 };
+  // Passo d'Ombra: il primo colpo dopo la parata è critico
+  const empowered = game.hero.empoweredCrit;
+  if (empowered) game.hero.empoweredCrit = false;
+  const roll = rollHit(stats, {
+    mult, bonus: bonus + own.bonus, forceCrit: forceCrit || empowered, critBonus, situational: situational * target.situational * own.situational,
+  });
+  const { isCrit } = roll;
+  const dmg = isCrit && m.hunted?.time > 0 ? roll.dmg * (1 + m.hunted.pct) : roll.dmg;
   const bleeding = Boolean(m.bleed);
   // Prima del danno: un colpo di grazia interrompe e riempie comunque la barra
   onHeroStrike(game, m, skillId);
@@ -152,6 +161,8 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   onHit(game, m, { isCrit, dealt, bleeding, echo });
   onSetHit(game, m, { isCrit, skill });
   onComboHit(game, m, skillId, states);
+  // Dopo le combo: la skill non detona gli stati che lascia lei stessa
+  if (rider) afflict(game, m, rider, { dealt, bleeding });
 }
 
 // Colpo ad arco davanti all'eroe. Ritorna il numero di nemici colpiti.

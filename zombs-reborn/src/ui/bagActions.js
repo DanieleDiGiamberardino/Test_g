@@ -19,8 +19,8 @@ export const bagActions = (game) => ({
   bstart: () => startSelection(game),
   bcancel: () => cancelSelection(game),
   bprotect: () => toggleProtectSpecial(game),
-  bsell: () => requestBatch(game, 'sell'),
-  bsalvage: () => requestBatch(game, 'salvage'),
+  ballstart: () => startSelection(game, { all: true }),
+  brecycle: () => requestBatch(game),
   cast: (id) => { holdManualCast(game); pushCommand(game, 'cast', { skillId: id }); },
   acast: (slot) => toggleSkillAutoCast(game, Number(slot)),
 });

@@ -66,6 +66,8 @@ test('il Tiro Perforante trapassa, la Palla di Fuoco esplode, le aree battono a 
 
   game = classGame('mage');
   mobs = pack(game, 2, 150);
+  // Palla di Fuoco è Evoluta: si monta a mano
+  game.equippedSkills[4] = 'fireball';
   game.hero.swingCooldown = 99;
   game.hero.attackTarget = mobs[0];
   assert.ok(castSkill(game, 'fireball'));

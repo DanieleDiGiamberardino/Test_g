@@ -9,7 +9,7 @@ import {
 const { gainXp } = await import('../src/game/HeroSystem.js');
 const { playDungeon } = await import('./helpers-tappa3.js');
 const { isUnlocked, toggleRepeat, abandonDungeon } = await import('../src/game/DungeonSystem.js');
-const { salvageItem } = await import('../src/game/InventorySystem.js');
+const { recycleItem } = await import('../src/game/InventorySystem.js');
 const { affixPool } = await import('../src/game/AffixSystem.js');
 const { getXpForLevel, EXPEDITIONS, EXPEDITION_BY_ID, ITEM_SETS, AFFIXES, SET_TUNING } = config;
 
@@ -182,7 +182,7 @@ test('+XP%, +Oro% e +Frammenti% valgono davvero', () => {
   const item = createItem(game, { rarity: 'epic' });
   game.inventory.push(item);
   const before = game.fragments;
-  salvageItem(game, item.uid);
+  recycleItem(game, item.uid);
   assert.equal(game.fragments - before, Math.round(config.RARITIES.epic.fragments * 1.5));
 });
 

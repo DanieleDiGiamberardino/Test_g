@@ -1,6 +1,6 @@
 import { $, setHtml, setText } from './dom.js';
 import { skillIcon, UI_SVGS } from './icons.js';
-import { formatNumber } from '../core/format.js';
+import { formatNumber, formatShort } from '../core/format.js';
 import { getGearSkillBonus } from '../game/SkillScaling.js';
 import { getSkillCost, getSkillCooldown, getSkills } from '../game/SkillSystem.js';
 
@@ -22,7 +22,9 @@ function renderOrbs(hero) {
   const orb = $('orb-hp');
   orb.classList.toggle('low', !hero.dead && hp < LOW_HP);
   orb.style.setProperty('--shield', ratio(hero.shield, maxHp));
-  setText($('orb-hp-text'), `${formatNumber(Math.max(0, Math.ceil(hero.hp)))}/${formatNumber(maxHp)}`);
+  const hpText = `${formatShort(Math.max(0, Math.ceil(hero.hp)))}/${formatShort(maxHp)}`;
+  setText($('orb-hp-text'), hpText);
+  $('orb-hp-text').classList.toggle('long', hpText.length > 10);
   setText($('orb-shield-text'), hero.shield > 0 ? `+${formatNumber(Math.ceil(hero.shield))}` : '');
   setText($('orb-mana-text'), `${Math.floor(hero.mana)}/${maxMana}`);
 }

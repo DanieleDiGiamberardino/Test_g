@@ -1,0 +1,34 @@
+// Sprite del mondo: Campo Base, Manichino, abitanti, case, ostacoli e oggetti scenici
+import { STROKE } from './bible.js';
+import * as stations from './camp/stations.js';
+import { dummy } from './camp/dummy.js';
+import * as folk from './camp/folk.js';
+import { house, tent } from './camp/houses.js';
+import * as nodes from './world/nodes.js';
+import * as props from './world/props.js';
+
+const make = (draw, w, h, ax, ay, extra = {}) => ({ draw, w, h, ax, ay, stroke: STROKE.structure, tints: [], ...extra });
+
+// Riquadro comune delle stazioni: griglia 96×88 con margine in alto per gemme e insegne
+const station = (draw, tints = ['lv']) => make((k, o) => `<g transform="translate(4 12)">${draw(k, o)}</g>`, 104, 100, 52, 80, { tints, top: 8 });
+
+const framed = (draw) => (k, o) => `<g transform="translate(8 10)">${draw(k, o)}</g>`;
+
+export function worldEntries() {
+  const out = {};
+  for (const id of ['fire', 'forge', 'board', 'altar', 'stash']) out[`camp/${id}`] = station(stations[id]);
+  out['camp/portal'] = station(stations.portal, ['lv', 'glow', 'warm']);
+  out['camp/crystal'] = make(stations.crystal, 32, 40, 16, 20, { tints: ['lv'] });
+  const target = { r: 22, res: 2 };
+  out['mob/training_dummy'] = make(framed((k) => dummy(k, {})), 80, 76, 40, 66, { ...target, top: 4 });
+  out['mob/training_dummy_boss'] = make(framed((k) => dummy(k, { boss: true })), 80, 76, 40, 66, { ...target, top: 0 });
+  for (const id of ['elder', 'guard', 'scout']) out[`npc/${id}`] = make((k) => `<g transform="translate(0 4)">${folk[id](k)}</g>`, 64, 64, 32, 60);
+  const sized = { size: (o) => [o.sw + 20, o.sh + 24], ax: 10, ay: 14, stroke: STROKE.structure, tints: ['sw', 'sh', 'roof'], baked: true };
+  out['world/house'] = { draw: house, ...sized };
+  out['world/tent'] = { draw: tent, ...sized };
+  for (const id of ['tree', 'stone', 'column', 'rubble']) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });
+  out['prop/banner'] = make(props.banner, 44, 64, 12, 56, { tints: [], baked: true });
+  out['prop/barricade'] = make(props.barricade, 72, 40, 36, 22, { baked: true });
+  out['prop/pillar'] = make(props.pillar, 40, 72, 20, 66, { baked: true });
+  return out;
+}

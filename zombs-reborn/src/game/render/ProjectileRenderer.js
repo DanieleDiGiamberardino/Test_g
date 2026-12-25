@@ -1,4 +1,12 @@
 // Proiettili e aree a terra dell'eroe: solo disegno
+import { getRaster } from './sprites/SpriteCache.js';
+import { drawSprite } from './sprites/drawSprite.js';
+
+// Alone pre-cotto al posto di `shadowBlur`
+function glow(ctx, color, radius) {
+  const halo = getRaster('fx/halo', { color });
+  if (halo) drawSprite(ctx, halo, 0, 0, { scale: radius / 16 });
+}
 
 function disc(ctx, x, y, r) {
   ctx.beginPath();
@@ -8,11 +16,9 @@ function disc(ctx, x, y, r) {
 }
 
 function orb(ctx, p, r, core) {
-  ctx.shadowColor = p.color;
-  ctx.shadowBlur = 14;
+  glow(ctx, p.color, r + 11);
   ctx.fillStyle = p.color;
   disc(ctx, 0, 0, r);
-  ctx.shadowBlur = 0;
   ctx.fillStyle = core;
   disc(ctx, r * 0.2, 0, r * 0.45);
   ctx.fillStyle = p.color;
@@ -54,8 +60,7 @@ const SHAPES = {
   },
   hammer(ctx, p, now) {
     ctx.rotate(now * 18);
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 14;
+    glow(ctx, p.color, 22);
     ctx.fillStyle = '#92400e';
     ctx.fillRect(-14, -2.5, 20, 5);
     ctx.fillStyle = p.color;

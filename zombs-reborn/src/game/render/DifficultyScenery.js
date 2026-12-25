@@ -5,6 +5,14 @@ import { RNG } from '../../core/RNG.js';
 import { getZone } from '../ZoneSystem.js';
 import { isReserved } from '../WorldSystem.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
+import { getRaster } from './sprites/SpriteCache.js';
+import { drawSprite } from './sprites/drawSprite.js';
+
+function stamp(ctx, kind, y) {
+  const sprite = getRaster(`prop/${kind}`);
+  if (sprite) drawSprite(ctx, sprite, 0, y);
+  return Boolean(sprite);
+}
 
 export const difficultyLook = (game) => (game.dungeon ? null : DIFFICULTY_THEMES[game.difficulty] || null);
 
@@ -39,6 +47,7 @@ function jagged(rng, length) {
 
 const PROPS = {
   banner(ctx) {
+    if (stamp(ctx, 'banner', 14)) return;
     ctx.strokeStyle = '#1c1008';
     line(ctx, [[0, 14], [0, -38]], 4, '#4a3018');
     ctx.lineWidth = 2;
@@ -47,6 +56,7 @@ const PROPS = {
   },
   barricade(ctx, rng) {
     ctx.rotate((rng.next() - 0.5) * 1.2);
+    if (stamp(ctx, 'barricade', 0)) return;
     ctx.strokeStyle = '#1c1008';
     ctx.lineWidth = 2;
     for (const x of [-22, -7, 8]) shape(ctx, [[x, 12], [x + 10, -10], [x + 16, -8], [x + 7, 13]], '#6b4423');
@@ -64,6 +74,7 @@ const PROPS = {
     line(ctx, points, 1.6, 'rgba(253, 224, 138, 0.8)');
   },
   pillar(ctx) {
+    if (stamp(ctx, 'pillar', 14)) return;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
     ctx.ellipse(4, 14, 16, 7, 0, 0, Math.PI * 2);

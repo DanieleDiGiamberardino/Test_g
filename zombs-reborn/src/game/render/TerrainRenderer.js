@@ -3,6 +3,9 @@ import { WORLD_SIZE } from '../../data/config.js';
 import { RNG } from '../../core/RNG.js';
 import { drawVillageGround, drawHouses } from './VillageRenderer.js';
 import { drawRuinNode } from './RuinsRenderer.js';
+import { getRaster } from './sprites/SpriteCache.js';
+import { drawSprite } from './sprites/drawSprite.js';
+import { drawVillagePaving, drawZoneDetails } from './sprites/tiles.js';
 import { getZone } from '../ZoneSystem.js';
 import { sceneTheme, drawDifficultyGround, drawDifficultyProps } from './DifficultyScenery.js';
 
@@ -74,8 +77,12 @@ export function rebuildTerrainCache(renderer, game) {
     }
   }
 
+  // Dettagli con un flusso a parte: la disposizione di macchie e ciuffi resta quella di sempre
+  const detail = new RNG(game.worldSeed).fork(`detail_${zone.id}`);
+  drawZoneDetails(ctx, zone, detail);
   drawDifficultyGround(ctx, game);
   drawVillageGround(ctx, zone, theme);
+  drawVillagePaving(ctx, zone, detail);
   drawRoads(ctx, zone, theme);
   drawHouses(ctx, zone);
   drawDifficultyProps(ctx, game);
@@ -128,7 +135,30 @@ function drawNatural(ctx, n, theme) {
 
 registerSprites('node', { tree: drawNatural, stone: drawNatural, column: drawRuinNode, rubble: drawRuinNode });
 
+// Ostacolo a sprite, nei colori del tema. `false` se non è pronto
+function drawNodeSprite(ctx, n, theme) {
+  const ruin = n.type === 'column' || n.type === 'rubble';
+  const colors = n.type === 'tree'
+    ? { c1: theme.treeOuter, c2: theme.treeInner }
+    : { c1: theme.stoneOuter, c2: theme.stoneInner, c3: ruin ? theme.moss : undefined };
+  const sprite = getRaster(`node/${n.type}`, colors);
+  if (!sprite) return false;
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(n.x + 6, n.y + n.radius * 0.75, n.radius, n.radius * 0.45, 0, 0, Math.PI * 2);
+  ctx.fill();
+  const scale = n.radius / 32;
+  ctx.save();
+  ctx.translate(n.x, n.y);
+  // Il seme specchia metà degli ostacoli, per non vederli tutti uguali
+  ctx.scale(n.seed > Math.PI ? -scale : scale, scale);
+  drawSprite(ctx, sprite, 0, 0);
+  ctx.restore();
+  return true;
+}
+
 export function drawNode(ctx, n, theme) {
+  if (drawNodeSprite(ctx, n, theme)) return;
   ctx.save();
   ctx.translate(n.x, n.y);
 

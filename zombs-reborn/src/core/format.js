@@ -7,3 +7,11 @@ export function formatNumber(value) {
   const [size, unit] = UNITS.find(([s]) => Math.abs(v) >= s);
   return `${(v / size).toFixed(1).replace('.', ',')}${unit}`;
 }
+
+// Per gli spazi stretti (sfere HP): da tre cifre in su il decimale non si mostra
+export function formatShort(value) {
+  const v = Math.round(value);
+  const unit = UNITS.find(([s]) => Math.abs(v) >= s);
+  if (!unit || Math.abs(v) / unit[0] < 100) return formatNumber(v);
+  return `${Math.round(v / unit[0])}${unit[1]}`;
+}

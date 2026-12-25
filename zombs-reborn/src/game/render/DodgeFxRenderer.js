@@ -1,5 +1,6 @@
 // Scia della schivata, anello degli i-frame e guardia della parata: solo lettura
 import { isInvulnerable } from '../DodgeSystem.js';
+import { drawHeroGhost } from './HeroSprite.js';
 
 // Arco di scudo davanti all'eroe, sopra il suo disegno: si accorcia con la finestra che si chiude
 export function drawParry(ctx, hero) {
@@ -26,7 +27,9 @@ export function drawDodgeFx(ctx, game, now) {
   if (d) {
     ctx.fillStyle = '#67e8f9';
     d.trail.forEach((p, i) => {
-      ctx.globalAlpha = 0.08 + (0.22 * i) / d.trail.length;
+      const alpha = 0.08 + (0.3 * i) / d.trail.length;
+      if (drawHeroGhost(ctx, game, p.x, p.y, alpha)) return;
+      ctx.globalAlpha = alpha;
       ctx.beginPath();
       ctx.arc(p.x, p.y, hero.radius, 0, Math.PI * 2);
       ctx.fill();

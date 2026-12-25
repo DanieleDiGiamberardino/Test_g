@@ -1,4 +1,6 @@
 // Preavvisi, pozze, dardi e segni dei minion. Solo lettura, nessun shadowBlur
+import { mobTop } from './MobSprite.js';
+
 let stripes = null;
 
 // Strisce diagonali 16×16 delle pozze persistenti, disegnate una volta sola
@@ -137,12 +139,12 @@ export function drawDungeonMarks(ctx, game, now) {
     if (def.archetype) {
       ctx.fillStyle = def.accent;
       ctx.font = 'bold 18px sans-serif';
-      ctx.fillText(GLYPHS[def.archetype], m.x, m.y - m.radius - 16);
+      ctx.fillText(GLYPHS[def.archetype], m.x, mobTop(m) - 28);
     }
     if (m.broken > 0) {
       ctx.fillStyle = '#fde68a';
       ctx.font = 'bold 15px sans-serif';
-      ctx.fillText('✦ ✦ ✦', m.x, m.y - m.radius - 30);
+      ctx.fillText('✦ ✦ ✦', m.x, mobTop(m) - 46);
     }
     if (m.cast) castBar(ctx, m, now);
   }

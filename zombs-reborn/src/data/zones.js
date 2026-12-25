@@ -15,7 +15,7 @@ const LIGHTSHIRE = {
     dummy: { x: 1665, y: 2330 },
   },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2435 },
-  stash: { id: 'stash', name: 'Baule Condiviso', x: 1540, y: 2400 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1552, y: 2400 },
   // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
   exits: [{ id: 'gate_valscura', to: 'valscura', name: 'Varco di Valscura', x: 1440, y: 130, arrive: { x: 1440, y: 230 } }],
   // Sentieri aggiunti dopo: liberano gli ostacoli senza cambiare la disposizione del resto
@@ -28,10 +28,10 @@ const LIGHTSHIRE = {
     [[1440, 2320], [1850, 2150], [2150, 2000]],
   ],
   houses: [
-    { x: 1215, y: 2185, w: 130, h: 100, roof: '#b45309' },
-    { x: 1540, y: 2170, w: 120, h: 96, roof: '#9f1239' },
+    { x: 1160, y: 2155, w: 130, h: 100, roof: '#b45309' },
+    { x: 1580, y: 2130, w: 120, h: 96, roof: '#9f1239' },
     { x: 1190, y: 2400, w: 110, h: 90, roof: '#1d4ed8' },
-    { x: 1565, y: 2395, w: 140, h: 100, roof: '#b45309' },
+    { x: 1605, y: 2405, w: 125, h: 100, roof: '#b45309' },
   ],
   npcs: [
     { id: 'elder', name: 'Anziano Aldo', x: 1362, y: 2232, color: '#7c3aed', questGiver: true,
@@ -63,10 +63,10 @@ const VALSCURA = {
   village: { x: 1440, y: 2500, radius: 250 },
   camp: {
     fire: { x: 1440, y: 2500 }, forge: { x: 1335, y: 2500 }, board: { x: 1440, y: 2395 }, altar: { x: 1545, y: 2500 },
-    dummy: { x: 1610, y: 2660 },
+    dummy: { x: 1665, y: 2517 },
   },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2605 },
-  stash: { id: 'stash', name: 'Baule Condiviso', x: 1545, y: 2578 },
+  stash: { id: 'stash', name: 'Baule Condiviso', x: 1555, y: 2578 },
   exits: [{ id: 'gate_lightshire', to: 'lightshire', name: 'Sentiero per Lightshire', x: 1440, y: 2790, arrive: { x: 1440, y: 2660 } }],
   trails: [],
   roads: [
@@ -77,12 +77,12 @@ const VALSCURA = {
     [[1700, 1200], [2150, 1050]],
   ],
   houses: [
-    { x: 1270, y: 2390, w: 100, h: 80, roof: '#7c2d12', tent: true },
-    { x: 1520, y: 2380, w: 100, h: 80, roof: '#365314', tent: true },
-    { x: 1270, y: 2550, w: 90, h: 70, roof: '#1e3a8a', tent: true },
+    { x: 1225, y: 2345, w: 100, h: 80, roof: '#7c2d12', tent: true },
+    { x: 1555, y: 2335, w: 100, h: 80, roof: '#365314', tent: true },
+    { x: 1225, y: 2530, w: 90, h: 70, roof: '#1e3a8a', tent: true },
   ],
   npcs: [
-    { id: 'scout', name: 'Esploratrice Nives', x: 1375, y: 2665, color: '#0f766e', questGiver: false,
+    { id: 'scout', name: 'Esploratrice Nives', x: 1325, y: 2668, color: '#0f766e', questGiver: false,
       lines: ['Più sali, più sono cattivi.', 'Il fuoco dell’accampamento cura in fretta.', 'Dicono che il Signore delle Ceneri non dorma mai.'] },
   ],
   spawns: [

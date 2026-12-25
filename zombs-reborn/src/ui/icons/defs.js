@@ -8,7 +8,7 @@ const radial = (id, colors) => `<radialGradient id="${id}" cx="0.5" cy="0.42" r=
 const halo = (id, color) => `<radialGradient id="glow-${id}"><stop offset="0%" stop-color="${color}" stop-opacity="0.85"/><stop offset="55%" stop-color="${color}" stop-opacity="0.3"/><stop offset="100%" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
 
 // Materiali: chiaro, medio, scuro
-const MATERIALS = {
+export const MATERIALS = {
   steel: ['#f4f7fb', '#9aa7ba', '#414b5e'],
   iron: ['#b9bcc4', '#70747f', '#33363f'],
   gold: ['#fff1b0', '#e0a82e', '#7a4a0c'],

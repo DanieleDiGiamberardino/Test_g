@@ -71,6 +71,7 @@
   pointer-events: none;
 }
 .orb > span { top: 50%; transform: translateY(-50%); font-size: 10px; }
+.orb > span.long { font-size: 9px; }
 .orb > small { top: 64%; font-size: 10px; color: #a5e4ff; }
 
 /* Scudo: anello azzurro attorno alla sfera HP, lungo quanto lo scudo rispetto agli HP massimi */

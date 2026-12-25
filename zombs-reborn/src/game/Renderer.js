@@ -11,6 +11,7 @@ import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
+import { onRasterReady } from './render/sprites/SpriteCache.js';
 import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
 import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
 import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
@@ -36,6 +37,8 @@ export class Renderer {
     this.terrainCanvas.width = WORLD_SIZE;
     this.terrainCanvas.height = WORLD_SIZE;
     this.invalidateWorldCache();
+    // Gli sprite cotti nel terreno (case, oggetti scenici) lo fanno rifare quando sono pronti
+    onRasterReady((key, spec) => { if (spec.baked) this.terrainDirty = true; });
     this.hitstopSeq = 0;
     this.frozenUntil = 0;
 
@@ -103,9 +106,10 @@ export class Renderer {
       drawCamp(ctx, game, now);
       drawNpcs(ctx, game, now);
     }
-    for (const m of game.mobs) {
-      if (!m.dead && visible(m, m.radius + 40)) drawMob(ctx, m, now, game.hero);
-    }
+    // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)
+    const scene = { difficulty: game.difficulty, dungeonId: game.dungeon?.id };
+    const inView = game.mobs.filter((m) => !m.dead && visible(m, m.radius + 110)).sort((a, b) => a.y - b.y);
+    for (const m of inView) drawMob(ctx, m, now, game.hero, scene);
     for (const m of game.mobs) {
       if (m.def.elite && !m.dead && visible(m, m.radius + 60)) drawEliteTag(ctx, m);
     }

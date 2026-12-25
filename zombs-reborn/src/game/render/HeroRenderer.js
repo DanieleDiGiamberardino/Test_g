@@ -5,6 +5,7 @@ import { drawMage } from './heroes/mage.js';
 import { drawArcher } from './heroes/archer.js';
 import { drawCleric } from './heroes/cleric.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
+import { drawHeroSprite, FEET } from './HeroSprite.js';
 import { drawBuffGround, drawBuffOver } from './BuffAuraRenderer.js';
 import { getSettings } from '../../core/Settings.js';
 
@@ -16,9 +17,10 @@ const rarityColor = (item) => (item ? RARITIES[item.rarity].color : null);
 export function drawHero(ctx, game, now) {
   const p = game.hero;
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+  // Ombretta sotto i piedi, spostata a destra: la luce viene da sinistra
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
   ctx.beginPath();
-  ctx.ellipse(p.x + 3, p.y + 7, p.radius, p.radius * 0.78, 0, 0, Math.PI * 2);
+  ctx.ellipse(p.x + 2, p.y + FEET, p.radius * 0.95, p.radius * 0.42, 0, 0, Math.PI * 2);
   ctx.fill();
 
   const reduced = getSettings().reducedFx;
@@ -31,6 +33,13 @@ export function drawHero(ctx, game, now) {
     circle(ctx, p.x, p.y, p.radius + 13);
   }
 
+  if (!drawHeroSprite(ctx, game, now)) drawVectorHero(ctx, game, now);
+  drawBuffOver(ctx, game, now, reduced);
+}
+
+// Riserva vettoriale: durante il caricamento degli sprite e senza DOM
+function drawVectorHero(ctx, game, now) {
+  const p = game.hero;
   const { weapon, armor, helm } = game.equipped;
   const rare = weapon && !['common', 'uncommon'].includes(weapon.rarity);
   const look = {
@@ -52,5 +61,4 @@ export function drawHero(ctx, game, now) {
   ctx.lineWidth = 3;
   (getSprite(`hero/${p.classId}`) || getSprite('hero/warrior'))(ctx, look);
   ctx.restore();
-  drawBuffOver(ctx, game, now, reduced);
 }

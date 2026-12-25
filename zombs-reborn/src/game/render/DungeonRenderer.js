@@ -1,4 +1,5 @@
 import { DUNGEON } from '../../data/config.js';
+import { arenaFloor } from './sprites/tiles.js';
 
 export function drawArena(ctx, theme, now) {
   const a = DUNGEON.arena;
@@ -6,6 +7,8 @@ export function drawArena(ctx, theme, now) {
   ctx.beginPath();
   ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
   ctx.fill();
+  const floor = arenaFloor(theme, a.radius);
+  if (floor) ctx.drawImage(floor, a.x - a.radius, a.y - a.radius);
   ctx.lineWidth = 3;
   ctx.strokeStyle = theme.ring;
   ctx.globalAlpha = 0.2;

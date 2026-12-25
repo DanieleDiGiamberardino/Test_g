@@ -52,13 +52,9 @@ export function hands(ctx, s, right, left, fill = '#fcd34d') {
   circle(ctx, left[0] - s.sway, left[1], 6, color);
 }
 
-// Il colore di rarità dell'arma, con un alone da Raro in su
+// Il colore di rarità dell'arma. L'alone è degli sprite: niente sfocature nel loop di disegno
 export function glow(ctx, s, draw) {
   ctx.save();
-  if (s.glow) {
-    ctx.shadowColor = s.glow;
-    ctx.shadowBlur = 10 + Math.sin(s.now * 5) * 4;
-  }
   draw();
   ctx.restore();
 }

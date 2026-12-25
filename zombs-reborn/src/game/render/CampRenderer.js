@@ -3,6 +3,8 @@
 import { registerSprite, getSprite } from './SpriteRegistry.js';
 import { getZone } from '../ZoneSystem.js';
 import { STATIONS } from '../../data/camp.js';
+import { getRaster } from './sprites/SpriteCache.js';
+import { drawSprite } from './sprites/drawSprite.js';
 
 const OUTLINE = '#1e293b';
 
@@ -29,6 +31,48 @@ function flame(ctx, x, y, size, now, phase, color) {
   ctx.closePath();
   ctx.fill();
 }
+
+// Stazione a sprite con le sue animazioni; origine ai piedi. `false` se non è pronta
+function drawStation(ctx, id, level, now) {
+  const sprite = getRaster(`camp/${id}`, { lv: level });
+  if (!sprite) return false;
+  drawSprite(ctx, sprite, 0, 0);
+  ANIMATE[id]?.(ctx, level, now);
+  return true;
+}
+
+function sparks(ctx, x, y, count, height, now) {
+  ctx.fillStyle = '#fde047';
+  for (let i = 0; i < count; i++) {
+    const rise = (now * 34 + i * 17) % height;
+    ctx.globalAlpha = 1 - rise / height;
+    ctx.fillRect(x + Math.sin(now * 5 + i * 2.3) * 9, y - rise, 2.4, 2.4);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Coordinate rispetto ai piedi della stazione (x = 48, y = 68 della griglia)
+const ANIMATE = {
+  fire(ctx, level, now) {
+    flame(ctx, 0, -5, 20 + level * 3, now, 0, '#ea580c');
+    if (level >= 3) { flame(ctx, -9, -4, 13, now, 2, '#f97316'); flame(ctx, 9, -4, 13, now, 4, '#f97316'); }
+    flame(ctx, 0, -5, 11 + level * 2, now, 1, level >= 5 ? '#fef9c3' : '#fde047');
+    sparks(ctx, 0, -26, 3 + level, 30 + level * 4, now);
+  },
+  forge(ctx, level, now) {
+    flame(ctx, -23, -4, 9, now, 0, '#fde047');
+    if (level >= 3) sparks(ctx, 15, -22, 2 + level, 22, now);
+  },
+  altar(ctx, level, now) {
+    const crystal = getRaster('camp/crystal', { lv: level });
+    if (crystal) drawSprite(ctx, crystal, 0, -48 + Math.sin(now * 2) * 3);
+    ctx.fillStyle = '#f0abfc';
+    for (let i = 0; i < level - 1; i++) {
+      const a = now + (i / Math.max(1, level - 1)) * Math.PI * 2;
+      disc(ctx, Math.cos(a) * 26, -46 + Math.sin(a) * 9, 3, '#f0abfc');
+    }
+  },
+};
 
 // Sprite: (ctx, level, now), origine al centro della stazione
 const DRAWS = {
@@ -105,19 +149,23 @@ export function drawCamp(ctx, game, now) {
     ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
     ctx.beginPath();
-    ctx.ellipse(0, 12, 30, 11, 0, 0, Math.PI * 2);
+    ctx.ellipse(3, 14, 36, 11, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = OUTLINE;
-    getSprite(`camp/${id}`)(ctx, level, now);
+    ctx.translate(0, 14);
+    if (!drawStation(ctx, id, level, now)) {
+      ctx.translate(0, -14);
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = OUTLINE;
+      getSprite(`camp/${id}`)(ctx, level, now);
+    }
     ctx.restore();
     ctx.font = '700 12px Rubik, sans-serif';
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#0f172a';
     const text = `${short} ${'I II III IV V'.split(' ')[level - 1]}`;
-    ctx.strokeText(text, p.x, p.y - 42);
+    ctx.strokeText(text, p.x, p.y - 58);
     ctx.fillStyle = color;
-    ctx.fillText(text, p.x, p.y - 42);
+    ctx.fillText(text, p.x, p.y - 58);
   }
 }

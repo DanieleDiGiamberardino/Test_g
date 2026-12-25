@@ -1,7 +1,6 @@
 import { getClass } from '../data/config.js';
-import { arcAttack } from './CombatSystem.js';
-import { takeBasicAttack, afterBasicAttack } from './TalentEffects.js';
-import { takeKitAttack } from './kits/KitTalents.js';
+import { arcAttack, areaAttack } from './CombatSystem.js';
+import { takeAttack } from './TalentEffects.js';
 import { spawnProjectile } from './ProjectileSystem.js';
 import { isInVillage } from './WorldSystem.js';
 
@@ -23,12 +22,19 @@ export function attackReach(game, target) {
 
 function shoot(game, attack) {
   const hero = game.hero;
-  const { situational, explode, states } = takeKitAttack(game);
-  spawnProjectile(game, {
+  const { situational, explode, states, chain, volley } = takeAttack(game);
+  const shot = {
     angle: hero.angle, speed: attack.speed, range: attack.range + 60, style: attack.style,
-    color: PROJECTILE_COLORS[attack.style], mult: 1, splash: attack.splash, explode,
+    color: PROJECTILE_COLORS[attack.style], mult: 1, splash: attack.splash, explode, chain,
     hit: { situational, states, basic: true },
-  });
+  };
+  spawnProjectile(game, shot);
+  if (!volley) return;
+  // Ventaglio attorno alla freccia principale
+  for (let i = 0; i < volley.count; i++) {
+    const offset = (i / (volley.count - 1) - 0.5) * volley.spread;
+    spawnProjectile(game, { ...shot, angle: hero.angle + offset, mult: volley.mult, explode: 0, chain: null });
+  }
 }
 
 // Attacco base automatico sul bersaglio scelto o sul nemico più vicino a portata
@@ -59,10 +65,10 @@ export function updateBasicAttack(game, moving) {
     shoot(game, attack);
     return;
   }
-  const { sweep, situational, bleed } = takeBasicAttack(game);
+  const { sweep, situational, bleed, stun, explode, states } = takeAttack(game);
   arcAttack(game, {
     range: attack.range, arc: sweep ? Math.PI * 2 : attack.arc, mult: 1, color: '#e2e8f0',
-    situational, bleed: bleed ? 1 : 0,
+    situational, bleed, stun, states,
   });
-  afterBasicAttack(game);
+  if (explode) areaAttack(game, hero.x, hero.y, explode, 1, { situational });
 }

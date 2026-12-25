@@ -1,3 +1,4 @@
+import { rollRelicDrop } from './RelicSystem.js';
 import {
   DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_REWARDS, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
   ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, RARITIES, INVENTORY_SIZE,
@@ -24,7 +25,7 @@ export function isUnlocked(game, id) {
 }
 
 export function canEnterDungeon(game, id) {
-  return !game.dungeon && !game.hero.dead && !game.relicDraft && isUnlocked(game, id);
+  return !game.dungeon && !game.hero.dead && isUnlocked(game, id);
 }
 
 export function scaleEnemy(base, expedition, partySize = 1) {
@@ -193,6 +194,8 @@ function win(game) {
   game.fragments += fragments;
   // Zaino pieno di oggetti protetti: la ricompensa resta ai piedi dell'eroe
   const items = rewardItems(game, expedition);
+  const relic = rollRelicDrop(game, 'dungeon');
+  if (relic && !addItem(game, relic)) dropItem(game, game.hero, relic);
   if (items.some(isJackpot)) game.sound.playLegendaryDrop();
   const xp = gainXp(game, getXpForLevel(expedition.level) * expedition.xpShare);
   const next = EXPEDITIONS[EXPEDITIONS.findIndex((e) => e.id === id) + 1];

@@ -242,7 +242,7 @@ test('Ripeti: a zaino pieno va in pausa; lo smontaggio dei premi lo tiene attivo
   for (const rarity of ['rare', 'epic']) toggleAutoSalvage(game, rarity);
   const fragments = game.fragments;
   clearDungeon(game);
-  assert.ok(game.inventory.every((i) => i.setId || i.rarity === 'legendary'));
+  assert.ok(game.inventory.every((i) => i.slot === 'relic' || i.setId || i.rarity === 'legendary'));
   assert.ok(game.fragments > fragments);
   assert.ok(game.rerun);
 });
@@ -277,7 +277,6 @@ function duel(game, type, elite) {
       }
     }
     game.update(0.05);
-    game.relicDraft = null;
   }
   return { win: mob.dead, t };
 }

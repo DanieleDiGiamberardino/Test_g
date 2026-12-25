@@ -1,4 +1,4 @@
-import { AFFIXES, RARITIES, ITEM_SETS, SKILL_BY_ID, getClass } from '../../data/config.js';
+import { AFFIXES, RARITIES, ITEM_SETS, SKILL_BY_ID, RELIC_GRADES, getClass } from '../../data/config.js';
 import { getAffixTier } from '../../game/AffixSystem.js';
 import { itemIcon, SLOT_SVGS, UI_SVGS } from '../icons.js';
 import { SET_STYLES } from '../icons/setEmblems.js';
@@ -39,13 +39,16 @@ export function slotButton(item, slot, { classId, selected = null, enhanceLevel 
     const ghost = slot === 'weapon' ? itemIcon({ slot, rarity: 'common' }, classId) : SLOT_SVGS[slot] || '';
     return `<div class="item-slot empty">${ghost}</div>`;
   }
+  const relic = item.slot === 'relic';
   const plus = enhanceLevel ? `<span class="item-plus">+${enhanceLevel}</span>` : '';
+  // Per le Reliquie l'angolo mostra il Grado al posto del livello
+  const corner = relic ? RELIC_GRADES.roman[item.grade - 1] : item.level;
   const lock = item.locked ? `<span class="item-lock">${UI_SVGS.lock}</span>` : '';
   const arrow = upgrade ? `<span class="item-up">${UI_SVGS.upgrade}</span>` : '';
   const title = item.setId ? `${item.name} (${ITEM_SETS[item.setId].name})` : item.name;
   const classes = ['item-slot', `rar-${item.rarity}`, item.setId && 'set', selected === item.uid && 'selected'];
   return `
     <button class="${classes.filter(Boolean).join(' ')}" style="--rar:${itemColor(item)}${setFrame(item)}" data-action="select" data-arg="${item.uid}" title="${title}">
-      ${itemIcon(item, classId)}${plus}<span class="item-lv">${item.level}</span>${lock}${arrow}${pipsHtml(item)}
+      ${itemIcon(item, classId)}${plus}<span class="item-lv">${corner}</span>${lock}${arrow}${pipsHtml(item)}
     </button>`;
 }

@@ -1,7 +1,7 @@
 import { $, setHtml, show } from './dom.js';
 import { PARAGON_UNLOCK_LEVEL } from '../data/config.js';
 import { UI_SVGS } from './icons.js';
-import { getPendingRows } from '../game/TalentSystem.js';
+import { getFreePoints } from '../game/TalentSystem.js';
 import { inventoryTabHtml } from './role/InventoryTab.js';
 import { enhanceTabHtml } from './role/EnhanceTab.js';
 import { talentTabHtml } from './role/TalentTab.js';
@@ -30,7 +30,7 @@ export function selectTab(id) {
 function signature(game) {
   const s = game.hero.stats;
   return JSON.stringify([
-    activeTab, game.overlay?.uid, canOpenStash(game), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
+    activeTab, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
     game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
     // La barra Paragon cambia a ogni uccisione: ridisegna solo dove si vede
@@ -49,7 +49,7 @@ export function renderRoleModal(game) {
   // Scorre solo il corpo: il ridisegno conserva la posizione, il cambio tab riparte dall'alto
   const scroll = renderedTab === activeTab ? el.querySelector('.role-body')?.scrollTop || 0 : 0;
   setHtml(el, signature(game), () => {
-    const badges = { talents: getPendingRows(game), stars: getStarPoints(game) };
+    const badges = { talents: getFreePoints(game), stars: getStarPoints(game) };
     const tabs = TABS.map((t) => (isLocked(t)
       ? `<button class="role-tab" disabled title="Si sblocca al Lv. ${t.unlockLevel}"><i class="tab-lock">${UI_SVGS.lock}</i>${t.label} Lv. ${t.unlockLevel}</button>`
       : `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="tab" data-arg="${t.id}">

@@ -11,7 +11,9 @@ export function sanitizePresets(data) {
   return GEAR_PRESETS.map((_, i) => {
     const preset = data?.[i];
     if (!preset || typeof preset !== 'object') return null;
-    return Object.fromEntries(ITEM_SLOTS.map(({ id }) => [id, Number.isFinite(preset[id]) ? preset[id] : null]));
+    // Preset precedenti le Reliquie: senza la voce, lo slot resta com'è
+    const slots = ITEM_SLOTS.filter(({ id }) => id !== 'relic' || preset.relic !== undefined);
+    return Object.fromEntries(slots.map(({ id }) => [id, Number.isFinite(preset[id]) ? preset[id] : null]));
   });
 }
 
@@ -33,7 +35,7 @@ export function applyPreset(game, index) {
   for (const { id } of ITEM_SLOTS) {
     const uid = preset[id];
     const current = game.equipped[id];
-    if (uid === null || current?.uid === uid) continue;
+    if (uid === null || uid === undefined || current?.uid === uid) continue;
     const at = game.inventory.findIndex((i) => i.uid === uid && i.slot === id);
     if (at === -1 || !meetsLevel(game, game.inventory[at])) { missing += 1; continue; }
     const item = game.inventory[at];

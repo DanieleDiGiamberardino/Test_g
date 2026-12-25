@@ -17,7 +17,6 @@ function classGame(classId, level = 10, seed = 1) {
   const game = new Game({ sound });
   game.startFromMenu(false, { classId });
   initState(game, seed * 1000, classId);
-  game.relicDraft = null;
   game.hero.level = level;
   refill(game);
   return game;
@@ -39,7 +38,7 @@ function pack(game, count, distance) {
   return mobs;
 }
 
-const step = (game, seconds) => { for (let t = 0; t < seconds - 1e-9; t += 0.05) { game.update(0.05); game.relicDraft = null; } };
+const step = (game, seconds) => { for (let t = 0; t < seconds - 1e-9; t += 0.05) { game.update(0.05); } };
 const texts = (game) => game.floatingTexts.map((t) => t.text);
 
 test('l’attacco a distanza parte come proiettile e colpisce da lontano', () => {
@@ -191,7 +190,7 @@ test('la Breccia alza i danni subiti; il Giudizio Sacro ridà Mana dentro il Cer
 function kingDuel(classId, seed) {
   seedRandom(seed * 77);
   const game = classGame(classId, 7, seed);
-  for (const { id } of config.ITEM_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'uncommon', level: 4 });
+  for (const { id } of config.GEAR_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'uncommon', level: 4 });
   refill(game);
   const king = game.mobs.find((m) => m.def.id === 'ratkin_king');
   Object.assign(game, { mobs: [king], packs: [] });
@@ -216,7 +215,7 @@ test('ogni classe vince la prima spedizione a livello', () => {
   for (const classId of CLASS_IDS) {
     seedRandom(11);
     const game = classGame(classId, 30);
-    for (const { id } of config.ITEM_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level: 30 });
+    for (const { id } of config.GEAR_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level: 30 });
     for (const id of Object.keys(game.enhance)) game.enhance[id] = 8;
     refill(game);
     assert.ok(enterDungeon(game, 'crypt'));

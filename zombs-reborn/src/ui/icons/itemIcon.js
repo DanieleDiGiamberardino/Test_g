@@ -4,6 +4,7 @@ import { GEAR_SHAPES } from './gear.js';
 import { WEAPON_SHAPES } from './weapons.js';
 import { SET_STYLES, setOverlay } from './setEmblems.js';
 import { withCustom } from './customAssets.js';
+import { RELIC_SVGS } from './relics.js';
 
 // Materiale, finitura e gemma crescono con la rarità
 const FINISH = {
@@ -26,7 +27,9 @@ export function weaponClass(item, activeClassId = 'warrior') {
 
 // `item` può essere un oggetto vero o solo { slot, rarity, setId }
 export function itemIcon(item, activeClassId) {
-  const { slot, setId } = item;
+  const { slot, setId, relicId } = item;
+  // La Reliquia ha la sua illustrazione; senza id resta la sagoma dello slot
+  if (RELIC_SVGS[relicId]) return withCustom(`relics/${relicId}`, RELIC_SVGS[relicId]);
   const finish = FINISH[item.rarity] || FINISH.common;
   const set = SET_STYLES[setId] ? setId : null;
   const cls = slot === 'weapon' ? weaponClass(item, activeClassId) : null;

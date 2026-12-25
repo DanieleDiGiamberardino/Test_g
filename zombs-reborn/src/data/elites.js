@@ -17,3 +17,6 @@ export const ELITE_AFFIXES = {
   vampiric: { id: 'vampiric', name: 'Vampirico', color: '#f43f5e', healPct: 0.06 },
   explosive: { id: 'explosive', name: 'Esplosivo', color: '#f97316', blast: { radius: 110, windup: 1.2, mult: 2 } },
 };
+
+// Frammenti diretti nel mondo aperto dove la difficoltà non ne prevede già
+export const ZONE_FRAGMENTS = { boss: 8, elite: 2 };

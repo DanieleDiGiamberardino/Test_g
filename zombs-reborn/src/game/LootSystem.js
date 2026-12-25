@@ -1,5 +1,5 @@
 import {
-  ITEM_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
+  GEAR_SLOTS, RARITIES, RARITY_ORDER, SLOT_STATS, ITEM_NAMES, ITEM_LEVEL_SCALING, QUEST_ITEMS,
   BASE_ROLL, ITEM_SETS, DROP_LIFE, PRECIOUS_DROP_LIFE, endgameScale, getClass, AFFIXES,
 } from '../data/config.js';
 import { swapPop } from './gameUtils.js';
@@ -18,7 +18,7 @@ const pickRandom = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function createItem(game, { slot = null, rarity = 'common', level = 1, setId = null, fromDungeon = false }) {
   const set = setId ? ITEM_SETS[setId] : null;
-  const slotId = slot || pickRandom(set ? Object.keys(set.pieces) : ITEM_SLOTS.map((s) => s.id));
+  const slotId = slot || pickRandom(set ? Object.keys(set.pieces) : GEAR_SLOTS.map((s) => s.id));
   if (set) rarity = set.rarity;
   const rar = RARITIES[rarity];
   const scale = rar.mult * (1 + ITEM_LEVEL_SCALING * (level - 1));
@@ -118,6 +118,9 @@ function collect(game, drop) {
   if (drop.kind === 'quest') {
     addFloatingText(game, hero.x, hero.y - 34, `+1 ${QUEST_ITEMS[drop.id].name}`, drop.color);
     onQuestItem(game, drop.id);
+  } else if (drop.item.slot === 'relic') {
+    addFloatingText(game, hero.x, hero.y - 34, drop.item.name, drop.color, 1.8);
+    addItem(game, drop.item);
   } else if (shouldAutoSalvage(game, drop.item)) {
     const fragments = getSalvageValue(game, drop.item);
     game.fragments += fragments;

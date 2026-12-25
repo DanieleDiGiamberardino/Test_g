@@ -1,13 +1,11 @@
 import { WORLD_SIZE, AUTOSAVE_SECONDS } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { SpatialGrid } from '../core/SpatialGrid.js';
-import { Progression } from '../systems/Progression.js';
 import { initState } from './GameState.js';
 import { saveGame, loadGame } from './SaveSystem.js';
 import { ensureIndex, setActiveSlot, writeSummary, removeSlot } from './SlotStore.js';
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
-import { openRelicDraft } from './RelicSystem.js';
 import { updateAutoPilot } from './AutoPilot.js';
 import { updateMobs } from './MobAI.js';
 import { updateBlasts } from './MobAttacks.js';
@@ -28,7 +26,6 @@ export class Game {
     this.sound = sound;
     this.onHudUpdate = onHudUpdate;
     this.onWorldChange = onWorldChange;
-    this.prog = new Progression();
     this.nodeGrid = new SpatialGrid(WORLD_SIZE, 192);
     this.mobGrid = new SpatialGrid(WORLD_SIZE, 192);
     this.bannerSeq = 0;
@@ -74,7 +71,6 @@ export class Game {
     // Obiettivi già raggiunti (livello o zona) si chiudono subito
     checkQuestState(this);
     saveGame(this);
-    if (this.prog.relics.length === 0) openRelicDraft(this);
     this.emitHud();
   }
 
@@ -159,7 +155,7 @@ export class Game {
   }
 
   isBlocked() {
-    return this.inMenu || this.paused || Boolean(this.relicDraft);
+    return this.inMenu || this.paused;
   }
 
   pushBanner(kind, eyebrow, title, sub = '', accent = null, duration = 3200) {

@@ -1,9 +1,9 @@
-import { ENHANCE, AWAKENINGS, ITEM_SLOTS, getEnhanceCost } from '../data/config.js';
-import { refreshHeroStats } from './HeroSystem.js';
+import { ENHANCE, AWAKENINGS, GEAR_SLOTS, getEnhanceCost } from '../data/config.js';
+import { refreshHeroStats, computeHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
 
-export const createEnhanceState = () => Object.fromEntries(ITEM_SLOTS.map((s) => [s.id, 0]));
+export const createEnhanceState = () => Object.fromEntries(GEAR_SLOTS.map((s) => [s.id, 0]));
 
 export function sanitizeEnhance(data) {
   const state = createEnhanceState();
@@ -12,6 +12,14 @@ export function sanitizeEnhance(data) {
     state[slot] = Math.max(0, Math.min(ENHANCE.maxLevel, lv));
   }
   return state;
+}
+
+// Stat dell'eroe prima e dopo il prossimo livello, senza toccare la partita
+export function previewEnhance(game, slot) {
+  const level = game.enhance[slot];
+  if (level === undefined || level >= ENHANCE.maxLevel) return null;
+  const enhance = { ...game.enhance, [slot]: level + 1 };
+  return { before: computeHeroStats(game), after: computeHeroStats({ ...game, enhance }) };
 }
 
 export function canEnhance(game, slot) {

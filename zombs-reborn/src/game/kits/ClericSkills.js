@@ -2,6 +2,7 @@ import { areaAttack, forEachMobInRadius } from '../CombatSystem.js';
 import { applyState } from '../ComboSystem.js';
 import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
+import { slotTalent } from '../TalentSystem.js';
 import { aim, slotHit, thirdSlotMods, startBuff, giveShield, heal } from './kitUtils.js';
 
 const HOLY = '#fde68a';
@@ -15,9 +16,17 @@ export const CLERIC_EFFECTS = {
     const radius = def.radius * (variant.radiusMult || 1);
     spawnProjectile(game, {
       angle: game.hero.angle, speed: def.speed, range: def.range, size: 16, style: 'hammer', color: HOLY,
-      mult: def.mult * power, hit: { ...hit, bonus: hit.bonus + favored }, stun: variant.stun,
+      mult: def.mult * power, hit: { ...hit, bonus: hit.bonus + favored },
+      stun: Math.max(variant.stun || 0, slotTalent(game, 'skillStun', def.slot)?.seconds || 0),
       ...(variant.boomerang ? { pierce: true, boomerang: true } : { explode: radius }),
     });
+    const echo = slotTalent(game, 'echoStrike', def.slot);
+    if (echo) {
+      spawnArea(game, {
+        x: target.x, y: target.y, radius: echo.radius, delay: echo.delay, interval: 0.1, ring: HOLY,
+        mult: echo.mult * power, hit,
+      });
+    }
     game.sound.playShockwave();
     return true;
   },
@@ -25,9 +34,11 @@ export const CLERIC_EFFECTS = {
     const { x, y } = game.hero;
     const radius = def.radius * (variant.radiusMult || 1);
     const ticks = Math.round(def.duration / def.interval);
+    // Il danno per impulso non cambia: un cerchio più lungo colpisce più volte
     spawnArea(game, {
-      x, y, radius, duration: def.duration, interval: def.interval, style: 'consecrate',
-      mult: (def.mult * power) / ticks, hit: slotHit(game, def), regenPct: variant.regenPct,
+      x, y, radius, duration: def.duration * (slotTalent(game, 'areaDuration', def.slot)?.mult || 1), interval: def.interval,
+      style: 'consecrate', mult: (def.mult * power) / ticks, hit: slotHit(game, def), regenPct: variant.regenPct,
+      manaPct: slotTalent(game, 'areaMana', def.slot)?.pct, follow: Boolean(slotTalent(game, 'followArea', def.slot)),
     });
     addRing(game, x, y, radius, HOLY, 0.5);
     game.sound.playHeal();

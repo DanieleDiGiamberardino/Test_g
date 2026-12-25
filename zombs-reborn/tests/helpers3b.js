@@ -38,7 +38,6 @@ export function newGame(level = 30) {
   store.clear();
   const game = new Game({ sound });
   game.startFromMenu(false);
-  game.relicDraft = null;
   game.hero.level = level;
   // Campo aperto: niente villaggio (che respinge i mob) né ostacoli
   Object.assign(game.hero, { x: 1440, y: 900 });
@@ -69,7 +68,6 @@ export function dummy(game, distance = 45, boss = false) {
 export function run(game, seconds, until = () => false) {
   for (let t = 0; t < seconds && !until(); t += 0.05) {
     game.update(0.05);
-    game.relicDraft = null;
   }
 }
 

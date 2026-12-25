@@ -20,6 +20,8 @@
 .doll-column .item-slot.set { box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--frame), 0 0 12px color-mix(in srgb, var(--frame) 65%, transparent); }
 .doll-column .item-slot.rar-legendary:not(.set) { box-shadow: 0 0 0 2px #000, 0 0 0 3px var(--rar), 0 0 12px color-mix(in srgb, var(--rar) 65%, transparent); }
 
+.doll-center .hero-preview { width: 126px; height: 126px; }
+.relic-cell .item-slot { width: 50px; border-radius: 50%; }
 .preset-bar { display: flex; justify-content: center; gap: 12px; margin: 7px 0; }
 .preset { display: flex; align-items: center; gap: 4px; }
 .preset .game-btn { min-width: 84px; padding: 5px 10px; font-size: 12px; }

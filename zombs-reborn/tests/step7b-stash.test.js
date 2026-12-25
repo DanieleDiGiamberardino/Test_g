@@ -20,12 +20,11 @@ function twoHeroes() {
   game.createHero(1, { classId: 'warrior', name: 'Brom' });
   game.createHero(2, { classId: 'mage', name: 'Lyra' });
   game.selectHero(1);
-  game.relicDraft = null;
   game.inventory = [];
   return game;
 }
 
-const switchTo = (game, slot) => { assert.ok(game.selectHero(slot)); game.relicDraft = null; };
+const switchTo = (game, slot) => { assert.ok(game.selectHero(slot)); };
 const uids = (game) => [...game.inventory, ...Object.values(game.equipped).filter(Boolean)].map((i) => i.uid);
 
 test('deposito dallo Slot 1, ritiro nello Slot 2: niente doppioni né perdite', () => {

@@ -2,7 +2,7 @@ import { art, shape, flat, line, disc, glow, spark, grad } from './base.js';
 
 const relic = (halo, body) => art('relic', glow(halo) + body);
 
-// Un'icona per artefatto (stesso id di data/relics.js)
+// Un'icona per Reliquia (stesso id di data/relics.js)
 export const RELIC_SVGS = {
   // Calice colmo di sangue
   vampirism: relic('blood', [

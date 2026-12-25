@@ -43,7 +43,7 @@
 
 body { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 
-h1, h2, h3, .eb-title, .relic-card strong, .item-card header strong,
+h1, h2, h3, .eb-title, .item-card header strong,
 .hero-pick strong, .class-btn strong, .dname strong, .dhero h3 {
   font-family: var(--font-display);
   font-weight: 800;

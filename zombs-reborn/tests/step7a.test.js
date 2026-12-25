@@ -13,7 +13,13 @@ const { CLASSES, CLASS_IDS, SKILL_BY_ID, AFFIXES, ITEM_SETS } = config;
 beforeEach(resetWorld);
 afterEach(restoreRandom);
 
-const KINDS = ['empower', 'nth', 'basicState', 'critCdr', 'lastStand', 'killRestore', 'killBlast', 'stateBonus', 'execute', 'castReset', 'buffExtend', 'ultimateCdr'];
+const KINDS = [
+  'empower', 'basicBleed', 'basicState', 'critHeal', 'execute', 'killBlast', 'carnage', 'lastStand', 'shieldReflect', 'nthStun',
+  'castShield', 'shieldBurst', 'critCdr', 'buffExtend', 'chargeReset', 'comboBoost', 'ultimateCdr', 'stateBonus', 'nth',
+  'spreadBurn', 'freezeAttacker', 'skillExtra', 'killRestore', 'castReset', 'nthChain', 'farBoss', 'critPierce', 'castTrap',
+  'castGuard', 'killCdr', 'killHaste', 'crowd', 'nthVolley', 'skillStun', 'echoStrike', 'overheal', 'areaDuration', 'areaMana',
+  'followArea',
+];
 
 test('migrazione: il vecchio salvataggio diventa lo Slot 1 Guerriero, con copia pre7a una volta sola', () => {
   const raw = fs.readFileSync(new URL('./fixtures/save-3.json', import.meta.url), 'utf8');
@@ -96,17 +102,14 @@ test('le 4 classi sono complete: skill, rune, talenti, icone', () => {
       assert.ok(SKILL_SVGS[s.id], `icona ${s.id}`);
       skillIds.add(s.id);
     });
-    assert.equal(cls.talents.length, 6);
-    for (const row of cls.talents) {
-      assert.equal(row.options.length, 2);
-      for (const t of row.options) {
-        talentIds.add(t.id);
-        if (cls.id !== 'warrior') assert.ok(KINDS.includes(t.kind), `${t.id}: ${t.kind}`);
-      }
+    assert.equal(cls.talents.nodes.length, 16);
+    for (const t of cls.talents.nodes) {
+      talentIds.add(t.id);
+      assert.ok(KINDS.includes(t.kind), `${t.id}: ${t.kind}`);
     }
   }
   assert.equal(skillIds.size, 16);
-  assert.equal(talentIds.size, 48);
+  assert.equal(talentIds.size, 64);
 });
 
 test('gli affissi +Skill valgono sulla skill dello stesso slot della classe', () => {
@@ -132,7 +135,6 @@ function classGame(classId, level = 30) {
   game.returnToMenu();
   game.deleteHero(2);
   game.createHero(2, { classId });
-  game.relicDraft = null;
   game.hero.level = level;
   game.nodes = [];
   game.nodeGrid.rebuild([]);
@@ -154,7 +156,7 @@ function pack(game, count = 3, distance = 70) {
   return mobs;
 }
 
-const step = (game, seconds) => { for (let t = 0; t < seconds; t += 0.05) { game.update(0.05); game.relicDraft = null; } };
+const step = (game, seconds) => { for (let t = 0; t < seconds; t += 0.05) { game.update(0.05); } };
 
 test('ogni skill e runa di ogni classe si lancia e fa qualcosa', () => {
   for (const cls of Object.values(CLASSES)) {
@@ -176,18 +178,18 @@ test('ogni skill e runa di ogni classe si lancia e fa qualcosa', () => {
   }
 });
 
-test('ogni talento di ogni classe si apprende e regge un combattimento', () => {
+test('ogni ramo di ogni classe si apprende e regge un combattimento', () => {
   for (const cls of Object.values(CLASSES)) {
-    for (const option of [0, 1]) {
+    for (const branch of cls.talents.branches) {
       seedRandom(5);
       const game = classGame(cls.id);
-      for (const row of cls.talents) assert.ok(learnTalent(game, row.id, row.options[option].id), row.options[option].id);
+      for (const id of [cls.talents.nodes[0].id, ...branch.ids]) assert.ok(learnTalent(game, id), id);
       const mobs = pack(game, 3);
       mobs.forEach((m) => { m.hp = m.maxHp = 400; m.state = 'chase'; });
       game.auto.enabled = true;
       game.hero.hp = game.hero.stats.maxHp * 0.3;
       step(game, 8);
-      assert.ok(Number.isFinite(game.hero.hp) && Number.isFinite(game.gold), `${cls.id} ${option}`);
+      assert.ok(Number.isFinite(game.hero.hp) && Number.isFinite(game.gold), `${cls.id} ${branch.id}`);
     }
   }
 });
@@ -197,6 +199,6 @@ test('le skill di un’altra classe non si lanciano', () => {
   pack(game);
   assert.equal(castSkill(game, 'cleave'), false);
   assert.equal(selectVariant(game, 'cleave', 'bleed'), false);
-  assert.equal(learnTalent(game, 'r5', 'momentum'), false);
+  assert.equal(learnTalent(game, 'wa_root'), false);
   assert.equal(SKILL_BY_ID.fireball.slot, 0);
 });

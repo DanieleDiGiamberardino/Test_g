@@ -31,14 +31,12 @@ function newGame() {
   store.clear();
   const game = new Game({ sound });
   game.startFromMenu(false);
-  game.relicDraft = null;
   return game;
 }
 
 function run(game, seconds, until = () => false) {
   for (let t = 0; t < seconds && !until(); t += 0.05) {
     game.update(0.05);
-    game.relicDraft = null;
   }
 }
 
@@ -287,7 +285,7 @@ test('migrazione 2A → 2B senza perdite, con backup', () => {
   assert.equal(game.fragments, old.fragments + refund.fragments);
   // Dallo Step 3 ogni oggetto caricato ha anche `locked: false`
   const unlocked = (item) => item && { ...item, locked: false };
-  assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
+  assert.deepEqual(game.equipped, { ...Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])), relic: null });
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
   assert.deepEqual(game.enhance, old.enhance);
   assert.deepEqual(game.talents, {}, 'vecchi talenti azzerati');

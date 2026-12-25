@@ -1,5 +1,6 @@
 import { DUNGEON_SETS, DUNGEON_SET_LORE } from './dungeonSets.js';
-export const ITEM_SLOTS = [
+// I sei pezzi di equipaggiamento: drop casuali, Enhance e Risvegli
+export const GEAR_SLOTS = [
   { id: 'weapon', name: 'Arma' },
   { id: 'helm', name: 'Elmo' },
   { id: 'armor', name: 'Armatura' },
@@ -7,6 +8,9 @@ export const ITEM_SLOTS = [
   { id: 'boots', name: 'Stivali' },
   { id: 'ring', name: 'Anello' },
 ];
+
+// Tutto ciò che si indossa: in più la Reliquia, che si ottiene a parte
+export const ITEM_SLOTS = [...GEAR_SLOTS, { id: 'relic', name: 'Reliquia' }];
 
 // `affixes` = numero di affissi casuali sugli oggetti di quella rarità
 export const RARITIES = {

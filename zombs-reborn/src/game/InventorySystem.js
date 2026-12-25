@@ -6,6 +6,10 @@ import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
 import { meetsLevel } from './StashSystem.js';
+import { getRelicSalvage } from './RelicSystem.js';
+
+// Le Reliquie non hanno stat: la Potenza cresce col Grado
+const RELIC_POWER = 40;
 
 export function getSellValue(item) {
   return Math.round(RARITIES[item.rarity].sell * (1 + ITEM_LEVEL_SCALING * (item.level - 1)));
@@ -13,9 +17,10 @@ export function getSellValue(item) {
 
 // Il bonus Frammenti vale su smontaggio e premi
 export const withFragmentBonus = (game, amount) => Math.round(amount * (1 + (game.hero.stats?.fragmentPct || 0)));
-export const getSalvageValue = (game, item) => withFragmentBonus(game, RARITIES[item.rarity].fragments);
+export const getSalvageValue = (game, item) => withFragmentBonus(game, item.slot === 'relic' ? getRelicSalvage(item) : RARITIES[item.rarity].fragments);
 
 export function getItemPower(item) {
+  if (item.slot === 'relic') return RELIC_POWER * item.grade;
   const s = item.stats;
   const affixes = (item.affixes || []).reduce((sum, a) => sum + a.value * (AFFIXES[a.key]?.power || 0), 0);
   return Math.round(
@@ -24,14 +29,14 @@ export function getItemPower(item) {
 }
 
 export function isProtected(item) {
-  return Boolean(item.setId) || PROTECTED_RARITIES.includes(item.rarity);
+  return item.slot === 'relic' || Boolean(item.setId) || PROTECTED_RARITIES.includes(item.rarity);
 }
 
 // Mai venduto né smontato in automatico: protetto per rarità/set, o bloccato dal giocatore
 const isKept = (item) => isProtected(item) || Boolean(item.locked);
 
 export function shouldAutoSalvage(game, item) {
-  if (item.setId || item.locked || NEVER_SALVAGE_RARITIES.includes(item.rarity)) return false;
+  if (item.slot === 'relic' || item.setId || item.locked || NEVER_SALVAGE_RARITIES.includes(item.rarity)) return false;
   return Boolean(game.autoSalvage[item.rarity]);
 }
 
@@ -54,7 +59,7 @@ export function toggleLock(game, uid) {
 }
 
 export function getSellableCommons(game) {
-  return game.inventory.filter((i) => i.rarity === 'common' && !i.setId && !i.locked);
+  return game.inventory.filter((i) => i.rarity === 'common' && i.slot !== 'relic' && !i.setId && !i.locked);
 }
 
 export function sellCommons(game) {
@@ -90,7 +95,7 @@ export function addItem(game, item) {
     return true;
   }
   const candidates = [item, ...game.inventory].filter((i) => !isKept(i)).sort(weakestFirst);
-  const victim = item.rarity === 'common' && !item.setId ? item : candidates[0];
+  const victim = item.rarity === 'common' && !isProtected(item) ? item : candidates[0];
   if (!victim) return false;
   if (victim !== item) game.inventory[game.inventory.indexOf(victim)] = item;
   const value = getSellValue(victim);

@@ -27,11 +27,10 @@ function clear(game, id) {
     for (const m of game.mobs) damageMob(game, m, 1e12, { silent: true });
     game.update(0.05);
   }
-  game.relicDraft = null;
 }
 
 function wear(game, setId, count) {
-  for (const { id } of config.ITEM_SLOTS) game.equipped[id] = null;
+  for (const { id } of config.GEAR_SLOTS) game.equipped[id] = null;
   for (const slot of Object.keys(ITEM_SETS[setId].pieces).slice(0, count)) {
     game.equipped[slot] = createItem(game, { slot, setId, level: 30 });
     game.equipped[slot].affixes = [];
@@ -127,6 +126,7 @@ test('ogni spedizione lascia solo il proprio Set, al proprio livello', () => {
       game.inventory = game.inventory.filter((item) => item.setId);
       clear(game, e.id);
       for (const item of game.inventory) {
+        if (item.slot === 'relic') continue;
         assert.equal(item.level, e.level);
         assert.ok(item.fromDungeon);
         assert.ok(item.affixes.some((a) => AFFIXES[a.key].dungeonOnly), 'almeno un affisso esclusivo');
@@ -305,7 +305,7 @@ test('migrazione Step 6: backup una sola volta, tier â†’ spedizioni, XP al 30 â†
 function attempt(e, level) {
   seedRandom(11);
   const game = newGame(level);
-  for (const { id } of config.ITEM_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level });
+  for (const { id } of config.GEAR_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level });
   for (const id of Object.keys(game.enhance)) game.enhance[id] = 8;
   game.hero.level = e.level;
   refill(game);

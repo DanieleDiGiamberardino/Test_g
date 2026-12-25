@@ -18,6 +18,12 @@ function dollColumn(game, ids) {
   return `<div class="doll-column">${cells}</div>`;
 }
 
+// La Reliquia sta al centro, sotto l'eroe: lo stesso spazio da entrambi i lati
+function relicCell(game) {
+  const button = slotButton(game.equipped.relic, 'relic', { classId: game.hero.classId, selected: game.overlay?.uid });
+  return `<div class="equip-cell relic-cell">${button}<span>Reliquia</span></div>`;
+}
+
 function presetsHtml(game) {
   return GEAR_PRESETS.map((name, i) => `
     <div class="preset">
@@ -48,6 +54,7 @@ export function inventoryTabHtml(game) {
         <button class="game-btn" data-action="stats">STATS</button>
         <canvas class="hero-preview" width="170" height="170"></canvas>
         <span class="cp">CP <b>${formatNumber(game.hero.stats.cp)}</b></span>
+        ${relicCell(game)}
       </div>
       ${dollColumn(game, RIGHT_SLOTS)}
     </div>

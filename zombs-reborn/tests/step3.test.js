@@ -28,7 +28,6 @@ function newGame() {
   store.clear();
   const game = new Game({ sound });
   game.startFromMenu(false);
-  game.relicDraft = null;
   return game;
 }
 
@@ -220,7 +219,7 @@ test('migrazione 2B → 3 senza perdite, con backup una sola volta', () => {
   const game = new Game({ sound });
   const unlocked = (item) => item && { ...item, locked: false };
   assert.deepEqual(game.inventory, old.inventory.map(unlocked));
-  assert.deepEqual(game.equipped, Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])));
+  assert.deepEqual(game.equipped, { ...Object.fromEntries(Object.entries(old.equipped).map(([k, v]) => [k, unlocked(v)])), relic: null });
   assert.deepEqual(game.presets, [null, null, null]);
   assert.deepEqual(game.paragon, { ...old.paragon, xp: old.hero.xp });
   assert.equal(game.gold, old.gold + computeSkillRefund(old.skillLevels).gold);

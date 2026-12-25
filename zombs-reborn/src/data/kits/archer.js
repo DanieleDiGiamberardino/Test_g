@@ -37,32 +37,3 @@ export const ARCHER_SKILLS = [
     ],
   },
 ];
-
-const talent = (id, name, desc, kind, params = {}) => ({ id, name, desc, kind, ...params });
-
-export const ARCHER_TALENTS = [
-  { id: 'r5', level: 5, options: [
-    talent('ar_steady', 'Mira Ferma', 'Dopo un’abilità la prossima freccia fa +100% danni.', 'empower', { bonus: 1 }),
-    talent('ar_burst', 'Punta Esplosiva', 'Ogni 4ª freccia esplode ad area.', 'nth', { every: 4, radius: 100, mult: 1 }),
-  ] },
-  { id: 'r10', level: 10, options: [
-    talent('ar_scent', 'Traccia', 'Le frecce hanno il 25% di Marchiare.', 'basicState', { state: 'mark', chance: 0.25 }),
-    talent('ar_reflex', 'Occhio di Falco', 'I critici riducono le ricariche di 0,5s (al massimo ogni 0,5s).', 'critCdr', { reduce: 0.5, cooldown: 0.5 }),
-  ] },
-  { id: 'r15', level: 15, options: [
-    talent('ar_camo', 'Mimetismo', 'Sotto il 35% HP: scudo per 6s, ogni 30s.', 'lastStand', { threshold: 0.35, shieldPct: 0.25, duration: 6, cooldown: 30 }),
-    talent('ar_trophy', 'Trofeo', 'Ogni uccisione cura il 3% degli HP e ripristina il 3% del Mana.', 'killRestore', { healPct: 0.03, manaPct: 0.03 }),
-  ] },
-  { id: 'r20', level: 20, options: [
-    talent('ar_sniper', 'Cecchino', '+40% danni ai nemici sotto il 35% HP.', 'execute', { threshold: 0.35, bonus: 0.4 }),
-    talent('ar_prey', 'Preda', '+25% danni ai nemici Marchiati.', 'stateBonus', { states: ['mark'], bonus: 0.25 }),
-  ] },
-  { id: 'r25', level: 25, options: [
-    talent('ar_reload', 'Ricarica al Volo', 'Il Tiro Perforante ricarica la freccia base, potenziata.', 'castReset', { slot: 1 }),
-    talent('ar_frenzy', 'Frenesia di Caccia', 'Dopo il Balzo ogni uccisione prolunga il bonus di 1s (massimo +6s).', 'buffExtend', { seconds: 1, max: 6 }),
-  ] },
-  { id: 'r30', level: 30, options: [
-    talent('ar_windrunner', 'Corsa del Vento', 'Il Balzo dimezza le ricariche delle altre abilità.', 'ultimateCdr', { mult: 0.5 }),
-    talent('ar_wildfire', 'Fuoco Selvaggio', 'I nemici che muoiono Bruciando esplodono.', 'killBlast', { state: 'burn', radius: 100, mult: 1.5 }),
-  ] },
-];

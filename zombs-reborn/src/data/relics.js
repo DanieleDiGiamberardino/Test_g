@@ -1,3 +1,4 @@
+// Reliquie Uniche: si equipaggiano nel 7° slot, una alla volta
 export const RELIC_RARITIES = {
   common:    { id: 'common',    label: 'Comune',      color: '#94a3b8', weight: 10 },
   rare:      { id: 'rare',      label: 'Rara',        color: '#38bdf8', weight: 6 },
@@ -5,28 +6,45 @@ export const RELIC_RARITIES = {
   legendary: { id: 'legendary', label: 'Leggendaria', color: '#f59e0b', weight: 1.5 },
 };
 
-export const RELIC_TAGS = {
-  blood:  { id: 'blood',  label: 'SANGUE',  color: '#ef4444' },
-  forge:  { id: 'forge',  label: 'FORGIA',  color: '#f97316' },
-  powder: { id: 'powder', label: 'POLVERE', color: '#facc15' },
-  arcane: { id: 'arcane', label: 'ARCANO',  color: '#c084fc' },
+export const RELIC_GRADES = {
+  max: 5,
+  // Moltiplica i soli effetti positivi: i malus restano quelli del Grado I
+  mult: [1, 1.25, 1.5, 1.75, 2],
+  // Frammenti per passare da I→II, II→III, III→IV, IV→V
+  cost: [40, 80, 140, 220],
+  roman: ['I', 'II', 'III', 'IV', 'V'],
 };
 
-export const TRANSFORMATIONS = {
-  blood_lord: { id: 'blood_lord', tag: 'blood', required: 3, name: 'Signore del Sangue', desc: '+15% danno e +4 HP ad ogni uccisione.', stats: { heroDmgAdd: 0.15 }, mods: { vampHeal: 4 } },
-  master_smith: { id: 'master_smith', tag: 'forge', required: 3, name: 'Mastro Fabbro', desc: '+80 HP massimi e +10% danno.', stats: { bonusHp: 80, heroDmgAdd: 0.1 } },
-  mad_gunner: { id: 'mad_gunner', tag: 'powder', required: 3, name: 'Artigliere Folle', desc: 'I nemici uccisi esplodono con raggio maggiore.', mods: { explodeOnKillPct: 0.2, explodeRadiusAdd: 30 } },
-  archmage: { id: 'archmage', tag: 'arcane', required: 3, name: 'Arcimago', desc: '-25% ricarica abilità e +1 salto elettrico.', stats: { cooldownMult: 0.75 }, mods: { teslaChain: 1 } },
+export const RELIC_DROP = {
+  chance: { boss: 0.12, elite: 0.02, dungeon: 0.1 },
+  // Quando si possiedono già tutte: il doppione diventa Frammenti
+  duplicateFragments: 30,
+  // Smontare rende questo, più metà dei Frammenti spesi in Gradi
+  salvage: { common: 15, rare: 25, epic: 40, legendary: 60 },
 };
 
-export const RELICS = {
-  vampirism: { id: 'vampirism', name: 'Calice Ematico', rarity: 'epic', tags: ['blood'], desc: 'Ogni uccisione ti cura di +5 HP.', mods: { vampHeal: 5 } },
-  glass_heart: { id: 'glass_heart', name: 'Cuore di Vetro', rarity: 'legendary', tags: ['blood', 'arcane'], desc: '+60% Danno, ma HP massimi ridotti del 35%.', stats: { heroDmgAdd: 0.6 }, mods: { hpMult: 0.65 } },
-  volatile_corpse: { id: 'volatile_corpse', name: 'Polvere Necrotica', rarity: 'epic', tags: ['powder', 'blood'], desc: 'I nemici uccisi esplodono (35% dei loro HP).', mods: { explodeOnKillPct: 0.35 } },
-  tesla_coil: { id: 'tesla_coil', name: 'Bobina di Tesla', rarity: 'rare', tags: ['arcane', 'powder'], desc: 'Ogni attacco base scatena un arco che salta a 2 nemici.', mods: { teslaChain: 2 } },
-  heavy_barrels: { id: 'heavy_barrels', name: 'Lama Ciclopica', rarity: 'rare', tags: ['forge', 'powder'], desc: '+60% Danno, ma cadenza d’attacco -25%.', stats: { heroDmgAdd: 0.6, heroAtkSpeedMult: 0.75 } },
-  lead_milk: { id: 'lead_milk', name: 'Latte di Piombo', rarity: 'rare', tags: ['forge', 'arcane'], desc: 'Cadenza d’attacco x1.6, ma -20% Danno.', stats: { heroDmgAdd: -0.2, heroAtkSpeedMult: 1.6 } },
-  midas: { id: 'midas', name: 'Tocco di Mida', rarity: 'common', tags: ['forge'], desc: '+50% Oro dai nemici.', stats: { goldDropAdd: 0.5 } },
-  iron_heart: { id: 'iron_heart', name: 'Cuore di Ferro', rarity: 'common', tags: ['blood'], desc: '+60 HP massimi.', stats: { bonusHp: 60 } },
-  d6_dice: { id: 'd6_dice', name: 'Dado D6', rarity: 'rare', tags: ['arcane'], desc: '+3 Re-roll immediati.', mods: { grantRerolls: 3 } },
-};
+const pc = (v) => `${Math.round(v * 100)}%`;
+
+// `effects(m)` riceve il moltiplicatore del Grado
+const relic = (id, name, rarity, effects, desc) => ({ id, name, rarity, effects, desc });
+
+export const RELICS = Object.fromEntries([
+  relic('vampirism', 'Calice Ematico', 'epic', (m) => ({ vampHeal: Math.round(5 * m) }),
+    (e) => `Ogni uccisione ti cura di +${e.vampHeal} HP.`),
+  relic('glass_heart', 'Cuore di Vetro', 'legendary', (m) => ({ heroDmgBonus: 0.6 * m, hpMult: 0.65 }),
+    (e) => `+${pc(e.heroDmgBonus)} Danno, ma HP massimi ridotti del 35%.`),
+  relic('volatile_corpse', 'Polvere Necrotica', 'epic', (m) => ({ explodeOnKillPct: 0.35 * m }),
+    (e) => `I nemici uccisi esplodono (${pc(e.explodeOnKillPct)} dei loro HP).`),
+  relic('tesla_coil', 'Bobina di Tesla', 'rare', (m) => ({ teslaChain: Math.round(2 * m) }),
+    (e) => `Ogni attacco base scatena un arco che salta a ${e.teslaChain} nemici.`),
+  relic('heavy_barrels', 'Lama Ciclopica', 'rare', (m) => ({ heroDmgBonus: 0.6 * m, heroAtkSpeedMult: 0.75 }),
+    (e) => `+${pc(e.heroDmgBonus)} Danno, ma cadenza d’attacco -25%.`),
+  relic('lead_milk', 'Latte di Piombo', 'rare', (m) => ({ heroDmgBonus: -0.2, heroAtkSpeedMult: 1 + 0.6 * m }),
+    (e) => `Cadenza d’attacco x${e.heroAtkSpeedMult.toFixed(2).replace('.', ',')}, ma -20% Danno.`),
+  relic('midas', 'Tocco di Mida', 'common', (m) => ({ goldDrop: 0.5 * m }),
+    (e) => `+${pc(e.goldDrop)} Oro dai nemici.`),
+  relic('iron_heart', 'Cuore di Ferro', 'common', (m) => ({ bonusHp: Math.round(60 * m) }),
+    (e) => `+${e.bonusHp} HP massimi.`),
+  relic('d6_dice', 'Dado D6', 'rare', (m) => ({ dropRate: 0.25 * m }),
+    (e) => `+${pc(e.dropRate)} di trovare bottino e rarità alte.`),
+].map((r) => [r.id, r]));

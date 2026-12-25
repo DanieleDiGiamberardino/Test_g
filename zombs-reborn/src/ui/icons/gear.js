@@ -37,6 +37,12 @@ export const GEAR_SHAPES = {
     flat('M20 20H24V48H20Z', '#fff', 0.4),
     disc(28, 12.5, 3, gem, 1.5),
   ].join(''),
+  relic: (m, t, gem) => [
+    shape('M32 4C40 4 44 10 42 16H22C20 10 24 4 32 4Z', grad(t), 2),
+    shape('M32 13L54 30L46 54L32 61L18 54L10 30Z', grad(m), 3),
+    shape('M32 24L43 34L32 50L21 34Z', gem, 2),
+    flat('M16 30L30 18C24 26 20 32 20 44Z', '#fff', 0.45),
+  ].join(''),
   ring: (m, t, gem) => [
     `<circle cx="32" cy="40" r="16" stroke="#07070b" stroke-width="11"/>`,
     `<circle cx="32" cy="40" r="16" stroke="${grad(m)}" stroke-width="6.5"/>`,

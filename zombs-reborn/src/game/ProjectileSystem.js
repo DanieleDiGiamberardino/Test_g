@@ -4,6 +4,7 @@ import { healHero } from './HeroSystem.js';
 import { applyStun } from './CombatEffects.js';
 import { addRing, addShake, spawnParticles } from './Effects.js';
 import { swapPop } from './gameUtils.js';
+import { getRelicEffects } from './RelicSystem.js';
 
 const STEP = 12;
 
@@ -38,8 +39,10 @@ function strike(game, p, m) {
       if (o !== m) hitMob(game, o, p.mult * p.splash.mult, p.hit);
     });
   }
-  const jumps = p.hit?.basic && p.hits.size === 1 ? game.prog.getMods().teslaChain : 0;
+  const jumps = p.hit?.basic && p.hits.size === 1 ? getRelicEffects(game).teslaChain : 0;
   if (jumps > 0) teslaChain(game, m, rollHit(game.hero.stats, { mult: p.mult }).dmg, jumps);
+  // Tempesta Perpetua: un fulmine a catena dal primo bersaglio
+  if (p.chain && p.hits.size === 1) teslaChain(game, m, rollHit(game.hero.stats, { mult: p.chain.mult }).dmg, p.chain.jumps);
 }
 
 // Ritorna false quando il proiettile ha finito
@@ -102,6 +105,10 @@ function tickArea(game, a) {
   if (a.ring) addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
   if (a.mult) areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
   if (a.slow) forEachMobInRadius(game, a.x, a.y, a.radius, (m) => { m.slow = a.interval + 0.15; });
+  if (a.manaPct && inside(a, game.hero)) {
+    const { hero } = game;
+    hero.mana = Math.min(hero.stats.maxMana, hero.mana + hero.stats.maxMana * a.manaPct);
+  }
   if (a.regenPct && inside(a, game.hero)) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
 }
 
@@ -110,6 +117,7 @@ export function updateAreas(game, dt) {
     const a = game.areas[i];
     a.time -= dt;
     a.next -= dt;
+    if (a.follow) Object.assign(a, { x: game.hero.x, y: game.hero.y });
     if (a.trap) {
       if (game.mobs.some((m) => !m.dead && inside(a, m))) {
         springTrap(game, a);

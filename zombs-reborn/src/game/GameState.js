@@ -45,14 +45,12 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.overlay = null;
   game.auto = createAutoState();
   game.keys = {};
-  game.relicDraft = null;
-  game.pendingDrafts = 0;
-  game.draftCount = 0;
+  game.relicSeen = false;
+  game.relicRolls = 0;
   game.offlineSummary = null;
   game.lastBanner = null;
   game.panel = null;
   game.paused = false;
-  game.prog.reset();
 
   game.hero = {
     classId: cls.id,

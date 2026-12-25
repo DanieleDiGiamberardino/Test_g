@@ -33,7 +33,7 @@ export function loadZone(game) {
 
 // `viaGate`: si arriva accanto al varco di ritorno; altrimenti nell'area sicura
 export function travelTo(game, id, { viaGate = false } = {}) {
-  if (id === game.currentZone || game.dungeon || game.hero.dead || game.relicDraft || !canTravel(game, id)) return false;
+  if (id === game.currentZone || game.dungeon || game.hero.dead || !canTravel(game, id)) return false;
   const from = game.currentZone;
   const { mobs, packs, nodes, drops, hero } = game;
   // I branchi in caccia tornano a casa: al rientro non devono stare addosso all'eroe

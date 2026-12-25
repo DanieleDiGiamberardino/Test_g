@@ -4,9 +4,10 @@ import { drawWarrior } from './heroes/warrior.js';
 import { drawMage } from './heroes/mage.js';
 import { drawArcher } from './heroes/archer.js';
 import { drawCleric } from './heroes/cleric.js';
+import { registerSprites, getSprite } from './SpriteRegistry.js';
 
-// Un modello per classe: sostituirne uno (o usare uno sprite) non tocca gli altri
-export const HERO_SHAPES = { warrior: drawWarrior, mage: drawMage, archer: drawArcher, cleric: drawCleric };
+// Un modello per classe: nel registro se ne può sostituire uno senza toccare gli altri
+registerSprites('hero', { warrior: drawWarrior, mage: drawMage, archer: drawArcher, cleric: drawCleric });
 
 const rarityColor = (item) => (item ? RARITIES[item.rarity].color : null);
 
@@ -52,6 +53,6 @@ export function drawHero(ctx, game, now) {
   ctx.scale(breath, breath);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
-  (HERO_SHAPES[p.classId] || drawWarrior)(ctx, look);
+  (getSprite(`hero/${p.classId}`) || getSprite('hero/warrior'))(ctx, look);
   ctx.restore();
 }

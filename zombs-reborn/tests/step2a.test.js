@@ -14,7 +14,7 @@ const { computeHeroStats, refreshHeroStats, damageHero, gainXp } = await import(
 const { createItem, dropItem, updateDrops, canCollect, dropLoot } = await import('../src/game/LootSystem.js');
 const { addItem, equipItem, toggleAutoSalvage } = await import('../src/game/InventorySystem.js');
 const { enhanceSlot } = await import('../src/game/EnhanceSystem.js');
-const { learnTalent, resetTalents, getPendingRows } = await import('../src/game/TalentSystem.js');
+const { learnTalent, resetTalents, getFreePoints } = await import('../src/game/TalentSystem.js');
 const { castSkill, getSkillCost, getSkillCooldown } = await import('../src/game/SkillSystem.js');
 const { saveGame, loadGame } = await import('../src/game/SaveSystem.js');
 const { orderAt } = await import('../src/game/InteractionSystem.js');
@@ -28,7 +28,6 @@ function newGame() {
   store.clear();
   const game = new Game({ sound });
   game.startFromMenu(false);
-  game.relicDraft = null;
   return game;
 }
 
@@ -39,7 +38,6 @@ const bare = (game, slot, extra = {}) => ({
 function run(game, seconds) {
   for (let t = 0; t < seconds; t += 0.05) {
     game.update(0.05);
-    game.relicDraft = null;
   }
 }
 
@@ -143,26 +141,28 @@ test('Enhance: costi, bonus sulle stat base, Risvegli e cambio oggetto', () => {
   assert.equal(game.enhance.weapon, config.ENHANCE.maxLevel);
 });
 
-test('Talenti: righe per livello, una scelta su due e reset', () => {
+test('Talenti: punti per livello, prerequisiti e reset gratuito', () => {
   const game = newGame();
-  assert.equal(getPendingRows(game), 0);
-  assert.equal(learnTalent(game, 'r5', 'momentum'), false, 'riga bloccata');
+  assert.equal(getFreePoints(game), 0);
+  assert.equal(learnTalent(game, 'wa_root'), false, 'nessun punto');
   gainXp(game, 200000);
-  assert.equal(getPendingRows(game), config.TALENT_ROWS.length);
+  const points = getFreePoints(game);
+  assert.ok(points > 0);
   const stats = JSON.stringify(game.hero.stats);
-  assert.ok(learnTalent(game, 'r5', 'momentum'));
-  assert.equal(learnTalent(game, 'r5', 'shockwave'), false, 'una sola scelta per riga');
-  assert.equal(learnTalent(game, 'r10', 'momentum'), false, 'talento di un’altra riga');
+  assert.equal(learnTalent(game, 'wa_lacerate'), false, 'prima la radice');
+  assert.ok(learnTalent(game, 'wa_root'));
+  assert.ok(learnTalent(game, 'wa_lacerate'));
+  assert.equal(learnTalent(game, 'wa_lacerate'), false, 'già appreso');
   assert.equal(JSON.stringify(game.hero.stats), stats, 'i talenti non danno stat');
-  game.gold = 10000;
+  const { gold } = game;
   assert.ok(resetTalents(game));
-  assert.equal(game.gold, 10000 - config.getTalentResetCost(game.hero.level));
-  assert.equal(getPendingRows(game), config.TALENT_ROWS.length);
+  assert.equal(game.gold, gold);
+  assert.equal(getFreePoints(game), points);
 });
 
 test('scudo sotto il 35% e spine', () => {
   const game = newGame();
-  game.talents = { r15: 'lastStand' };
+  game.talents = { wb_stand: true };
   game.equipped.ring = bare(game, 'ring', { affixes: [{ key: 'thorns', value: 0.12 }] });
   refreshHeroStats(game);
   const mob = game.mobs.find((m) => m.def.id === 'wolf');
@@ -217,11 +217,13 @@ test('migrazione di un salvataggio di Fase 1', () => {
   const refund = computeSkillRefund(old.skillLevels);
   assert.equal(game.gold, old.gold + refund.gold);
   assert.equal(game.fragments, old.fragments + refund.fragments);
-  assert.equal(game.inventory.length, old.inventory.length);
+  assert.equal(game.inventory.filter((i) => i.slot !== 'relic').length, old.inventory.length);
   assert.equal(game.equipped.ring.name, old.equipped.ring.name);
   assert.deepEqual(game.equipped.ring.affixes, []);
   assert.deepEqual(game.quest, old.quest);
-  assert.deepEqual(game.prog.relics, old.progression.relics);
+  // Dallo Step 9 gli artefatti sono Reliquie: la prima equipaggiata, le altre nello zaino
+  const relics = [game.equipped.relic, ...game.inventory.filter((i) => i.slot === 'relic')];
+  assert.deepEqual(relics.map((r) => r.relicId), old.progression.relics);
   assert.equal(game.enhance.weapon, 0);
   assert.deepEqual(game.talents, {});
   assert.deepEqual(game.autoSalvage, { common: false, uncommon: false, rare: false, epic: false });
@@ -234,7 +236,7 @@ test('salva e ricarica senza perdite', () => {
   game.gold = 5000;
   game.fragments = 500;
   enhanceSlot(game, 'armor');
-  learnTalent(game, 'r10', 'reflexes');
+  learnTalent(game, 'wa_root');
   game.equipped.ring = bare(game, 'ring', { affixes: [{ key: 'cdr', value: 0.05 }] });
   toggleAutoSalvage(game, 'uncommon');
   game.equipped.helm = createItem(game, { slot: 'helm', setId: 'ratkin_king' });
@@ -276,7 +278,7 @@ test('clic: terreno ignorato, mob inseguito, drop raccolto, NPC apre le quest', 
 test('dieci minuti di AFK con gear e talenti senza errori', () => {
   const game = newGame();
   gainXp(game, 20000);
-  game.talents = { r5: 'shockwave', r10: 'laceration', r15: 'lastStand', r20: 'corpseBlast' };
+  game.talents = { wa_root: true, wa_lacerate: true, wa_corpse: true, wb_stand: true, wc_inertia: true };
   for (const slot of ['helm', 'armor', 'pants', 'boots']) game.equipped[slot] = createItem(game, { slot, setId: 'ratkin_king', level: 7 });
   refreshHeroStats(game);
   toggleAuto(game, true);

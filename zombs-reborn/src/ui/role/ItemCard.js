@@ -1,9 +1,10 @@
-import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES, getClass } from '../../data/config.js';
+import { RARITIES, ITEM_SETS, ITEM_LORE, ITEM_SLOTS, INVENTORY_SIZE, AFFIXES, RELIC_GRADES, getClass } from '../../data/config.js';
 import { getSellValue, getItemPower, getSalvageValue } from '../../game/InventorySystem.js';
 import { meetsLevel, requiredLevel } from '../../game/StashSystem.js';
 import { isReforgeable, getReforgeCost, canReforge } from '../../game/ReforgeSystem.js';
 import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
+import { getRelicUpgradeCost, canUpgradeRelic, relicDescription } from '../../game/RelicSystem.js';
 import { UI_SVGS, itemIcon } from '../icons.js';
 import { formatNumber } from '../../core/format.js';
 import { STAT_LABELS, formatStat, formatAffix, affixText, affixName, itemColor, setFrame, percent } from './shared.js';
@@ -114,9 +115,20 @@ function actions(game, item, equipped) {
     <button class="game-btn" data-action="salvage" data-arg="${item.uid}" ${off}>SMONTA ${getSalvageValue(game, item)}◆</button>`;
 }
 
+function relicBlock(game, item, other, interactive) {
+  const cost = getRelicUpgradeCost(item);
+  const next = cost === null ? '' : `<p class="hint">Grado ${RELIC_GRADES.roman[item.grade]}: ${relicDescription({ ...item, grade: item.grade + 1 })}</p>`;
+  const button = !interactive || cost === null ? ''
+    : `<button class="game-btn btn-gold" data-action="relicup" data-arg="${item.uid}" ${canUpgradeRelic(game, item) ? '' : 'disabled'}>GRADO ${RELIC_GRADES.roman[item.grade]} — ${cost}◆</button>`;
+  const current = other?.slot === 'relic' ? `<p class="hint">Ora indossi: ${other.name} — ${relicDescription(other)}</p>` : '';
+  return `<div class="affix-box"><strong>EFFETTO</strong><p>${relicDescription(item)}</p>${next}${current}${button}</div>`;
+}
+
 // `interactive` = card con lucchetto, riforgia e azioni; `other` = pezzo con cui confrontare
 export function itemCardHtml(game, item, { equipped = false, other = null, interactive = true } = {}) {
   const slot = ITEM_SLOTS.find((s) => s.id === item.slot);
+  const relic = item.slot === 'relic';
+  const detail = relic ? `Grado ${RELIC_GRADES.roman[item.grade - 1]}` : `Lv.${item.level} • Potenza ${formatNumber(getItemPower(item))}`;
   const plus = game.enhance[item.slot] ? ` • Slot +${game.enhance[item.slot]}` : '';
   const lock = interactive
     ? `<button class="icon-btn lock-btn ${item.locked ? 'on' : ''}" data-action="lock" data-arg="${item.uid}" title="${item.locked ? 'Sblocca' : 'Blocca'}">${item.locked ? UI_SVGS.lock : UI_SVGS.unlock}</button>`
@@ -128,15 +140,15 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
         <span class="card-ico">${itemIcon(item, game.hero.classId)}</span>
         <div>
           <strong>${item.name}</strong>
-          <span class="hint">${RARITIES[item.rarity].name} • ${slot.name} • Lv.${item.level} • Potenza ${formatNumber(getItemPower(item))}${plus}</span>
+          <span class="hint">${RARITIES[item.rarity].name} • ${slot.name} • ${detail}${plus}</span>
         </div>
         ${lock}
       </header>
       ${equipped ? '<b class="badge">Equipaggiato</b>' : ''}
       ${qualityBar(item)}
       ${notes(game, item)}
-      <ul class="stat-list">${statRows(game, item, other)}</ul>
-      ${affixSection(game, item, other, interactive)}
+      ${relic ? relicBlock(game, item, other, interactive)
+        : `<ul class="stat-list">${statRows(game, item, other)}</ul>${affixSection(game, item, other, interactive)}`}
       ${setBlock(game, item, equipped)}
       ${lore}
       ${interactive ? `<div class="detail-actions">${actions(game, item, equipped)}</div>` : ''}

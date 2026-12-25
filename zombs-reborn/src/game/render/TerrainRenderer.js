@@ -1,3 +1,4 @@
+import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { WORLD_SIZE } from '../../data/config.js';
 import { RNG } from '../../core/RNG.js';
 import { drawVillageGround, drawHouses } from './VillageRenderer.js';
@@ -95,22 +96,9 @@ export function drawDecals(ctx, decals) {
   }
 }
 
-export function drawNode(ctx, n, theme) {
+// Albero e roccia: disegno di base degli ostacoli naturali
+function drawNatural(ctx, n, theme) {
   const tree = n.type === 'tree';
-  ctx.save();
-  ctx.translate(n.x, n.y);
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
-  ctx.beginPath();
-  ctx.arc(6, 7, n.radius, 0, Math.PI * 2);
-  ctx.fill();
-
-  if (n.type === 'column' || n.type === 'rubble') {
-    drawRuinNode(ctx, n, theme);
-    ctx.restore();
-    return;
-  }
-
   ctx.fillStyle = tree ? theme.treeOuter : theme.stoneOuter;
   ctx.strokeStyle = tree ? theme.treeStroke : theme.stoneStroke;
   ctx.lineWidth = 4;
@@ -133,5 +121,19 @@ export function drawNode(ctx, n, theme) {
   ctx.beginPath();
   ctx.arc(-4, -4, n.radius * (tree ? 0.65 : 0.42), 0, Math.PI * 2);
   ctx.fill();
+}
+
+registerSprites('node', { tree: drawNatural, stone: drawNatural, column: drawRuinNode, rubble: drawRuinNode });
+
+export function drawNode(ctx, n, theme) {
+  ctx.save();
+  ctx.translate(n.x, n.y);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+  ctx.beginPath();
+  ctx.arc(6, 7, n.radius, 0, Math.PI * 2);
+  ctx.fill();
+
+  getSprite(`node/${n.type}`)(ctx, n, theme);
   ctx.restore();
 }

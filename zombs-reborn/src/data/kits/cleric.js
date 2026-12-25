@@ -37,32 +37,3 @@ export const CLERIC_SKILLS = [
     ],
   },
 ];
-
-const talent = (id, name, desc, kind, params = {}) => ({ id, name, desc, kind, ...params });
-
-export const CLERIC_TALENTS = [
-  { id: 'r5', level: 5, options: [
-    talent('cl_zeal', 'Zelo', 'Dopo un’abilità il prossimo lampo fa +100% danni.', 'empower', { bonus: 1 }),
-    talent('cl_halo', 'Aureola', 'Ogni 3° lampo scatena un’onda sacra.', 'nth', { every: 3, radius: 115, mult: 0.8 }),
-  ] },
-  { id: 'r10', level: 10, options: [
-    talent('cl_brand', 'Marchio Sacro', 'I lampi hanno il 25% di Marchiare.', 'basicState', { state: 'mark', chance: 0.25 }),
-    talent('cl_grace', 'Grazia', 'I critici riducono le ricariche di 0,5s (al massimo ogni 0,5s).', 'critCdr', { reduce: 0.5, cooldown: 0.5 }),
-  ] },
-  { id: 'r15', level: 15, options: [
-    talent('cl_miracle', 'Miracolo', 'Sotto il 35% HP: grande scudo per 6s, ogni 30s.', 'lastStand', { threshold: 0.35, shieldPct: 0.3, duration: 6, cooldown: 30 }),
-    talent('cl_mercy', 'Misericordia', 'Ogni uccisione ti cura il 4% degli HP.', 'killRestore', { healPct: 0.04 }),
-  ] },
-  { id: 'r20', level: 20, options: [
-    talent('cl_wrath', 'Ira Divina', 'I nemici che muoiono Consacrati esplodono.', 'killBlast', { state: 'consecrated', radius: 100, mult: 1.5 }),
-    talent('cl_verdict', 'Verdetto', '+40% danni ai nemici sotto il 35% HP.', 'execute', { threshold: 0.35, bonus: 0.4 }),
-  ] },
-  { id: 'r25', level: 25, options: [
-    talent('cl_prayer', 'Preghiera', 'Il Cerchio ricarica il lampo, potenziato.', 'castReset', { slot: 1 }),
-    talent('cl_devotion', 'Devozione', 'Durante la Benedizione ogni uccisione la prolunga di 1s (massimo +6s).', 'buffExtend', { seconds: 1, max: 6 }),
-  ] },
-  { id: 'r30', level: 30, options: [
-    talent('cl_apostle', 'Apostolo', 'La Benedizione dimezza le ricariche delle altre abilità.', 'ultimateCdr', { mult: 0.5 }),
-    talent('cl_holyfire', 'Luce Vivificante', 'Contro i nemici Consacrati o Marchiati: +20% danni, e curi il 3% del danno.', 'stateBonus', { states: ['consecrated', 'mark'], bonus: 0.2, healPct: 0.03 }),
-  ] },
-];

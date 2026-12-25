@@ -23,6 +23,7 @@ import { isProtected } from './InventorySystem.js';
 import { writeSummary } from './SlotStore.js';
 import { cleanName } from './heroName.js';
 import { needsMigration6, backup6, migrate6 } from './Migration6.js';
+import { SAVE_SCHEMA, needsMigration9, backup9, migrate9 } from './Migration9.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
 const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
@@ -37,6 +38,7 @@ export function saveGame(game) {
   // Il loot di ogni zona visitata, non solo di quella in cui si trova l'eroe
   const groundDrops = [outside?.drops || game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat();
   const ok = Save.save({
+    schema: SAVE_SCHEMA,
     worldSeed: game.worldSeed,
     classId: h.classId,
     name: game.heroName,
@@ -68,9 +70,8 @@ export function saveGame(game) {
     // Solo il loot prezioso ancora a terra sopravvive al ricaricamento
     groundLoot: groundDrops.filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item),
     quest: game.quest,
-    progression: game.prog.serialize(),
-    pendingDrafts: game.pendingDrafts,
-    draftCount: game.draftCount,
+    relicSeen: game.relicSeen,
+    relicRolls: game.relicRolls,
     auto: game.auto.enabled,
   });
   if (!ok) return false;
@@ -94,6 +95,7 @@ export function loadGame(game) {
   if (needsMigration4(d)) backup4(d);
   if (needsMigration6(d)) backup6(d);
   if (needsMigration7b(d)) backup7b(d);
+  if (needsMigration9(d)) backup9(d);
   try {
     initState(game, d.worldSeed, d.classId);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
@@ -111,9 +113,8 @@ export function loadGame(game) {
     game.quest = { index: num(d.quest?.index, 0), progress: num(d.quest?.progress, 0) };
     if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
     if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
-    game.prog.load(d.progression);
-    game.pendingDrafts = num(d.pendingDrafts, 0);
-    game.draftCount = num(d.draftCount, 0);
+    game.relicSeen = Boolean(d.relicSeen);
+    game.relicRolls = num(d.relicRolls, 0);
     game.auto.enabled = Boolean(d.auto);
 
     const h = game.hero;
@@ -151,6 +152,7 @@ export function loadGame(game) {
     if (needsMigration4(d)) migrate4(game);
     for (const item of (d.groundLoot || []).filter(isValidItem)) dropItem(game, h, normalizeItem(item), { spread: 40, silent: true });
     if (needsMigration3b(d)) migrate3b(game, d);
+    if (needsMigration9(d)) migrate9(game, d);
     return d;
   } catch (e) {
     console.warn('Errore caricamento salvataggio:', e);

@@ -5,6 +5,8 @@ import './ui/styles/orbs.css';
 import './ui/styles/actionbar.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
+import './ui/styles/enhance.css';
+import './ui/styles/talents.css';
 import './ui/styles/endgame.css';
 import './ui/styles/dungeon.css';
 import './ui/styles/gear.css';
@@ -26,7 +28,7 @@ import {
 import { savePreset, applyPreset } from './game/PresetSystem.js';
 import { enhanceSlot } from './game/EnhanceSystem.js';
 import { learnTalent, resetTalents } from './game/TalentSystem.js';
-import { openRelicDraft, pickRelic, rerollRelicDraft } from './game/RelicSystem.js';
+import { upgradeRelic } from './game/RelicSystem.js';
 import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
@@ -104,11 +106,9 @@ const ACTIONS = {
   autosalvage: (rarity) => toggleAutoSalvage(game, rarity),
   tab: (id) => { selectTab(id); game.emitHud(); },
   enhance: (slot) => enhanceSlot(game, slot),
-  learn: (arg) => learnTalent(game, ...arg.split(':')),
+  learn: (id) => learnTalent(game, id),
   respec: () => resetTalents(game),
-  draft: () => openRelicDraft(game),
-  pick: (id) => pickRelic(game, id),
-  reroll: () => rerollRelicDraft(game),
+  relicup: (uid) => upgradeRelic(game, Number(uid)),
   offline: () => game.closeOffline(),
   star: (id) => learnStar(game, id),
   starreset: () => resetStars(game),

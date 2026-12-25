@@ -55,7 +55,7 @@ export function scaleMob(base, level, difficulty) {
 
 // Rigenera la campagna con la nuova taratura. `force`: scelta dalla Pre-Home, a partita appena aperta
 export function setDifficulty(game, id, { force = false } = {}) {
-  if (id === game.difficulty || game.dungeon || (!force && (game.hero.dead || game.relicDraft))) return false;
+  if (id === game.difficulty || game.dungeon || (!force && game.hero.dead)) return false;
   if (!isDifficultyUnlocked(profileOf(game), id)) return false;
   // Il loot prezioso ancora a terra, di ogni zona, segue l'eroe
   const precious = [game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat()

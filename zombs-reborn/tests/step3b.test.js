@@ -8,6 +8,8 @@ import {
   enterDungeon, scaleEnemy, toggleAuto, saveGame, loadGame, computeSkillRefund, config,
 } from './helpers3b.js';
 
+const { createRelic } = await import('../src/game/RelicSystem.js');
+
 beforeEach(resetWorld);
 afterEach(restoreRandom);
 
@@ -36,11 +38,11 @@ test('penalità di livello: nulla fino a +3, poi cala il danno e cresce quello s
   assert.equal(hp - game.hero.hp, Math.round(50 * taken * (1 - defenseReduction(game.hero.stats.defense, 10))));
 });
 
-test('bucket del danno: i bonus percentuali si sommano, artefatti compresi', () => {
+test('bucket del danno: i bonus percentuali si sommano, Reliquia compresa', () => {
   const game = newGame();
   const base = game.hero.stats;
-  game.prog.addRelic('glass_heart');
-  game.prog.addRelic('heavy_barrels');
+  // Cuore di Vetro al Grado V: +120% nello stesso bucket
+  game.equipped.relic = { ...createRelic(game, 'glass_heart', 5) };
   refill(game);
   const { stats } = game.hero;
   near(stats.damagePct, 1.2);
@@ -49,8 +51,8 @@ test('bucket del danno: i bonus percentuali si sommano, artefatti compresi', () 
   assert.equal(rollHit(stats, { mult: 2, bonus: 0.3 }).dmg, Math.round(base.baseAttack * 2.5 * 2));
 });
 
-test('economia: Enhance ×1,22 e oro ×1,10 per livello del nemico', () => {
-  assert.equal(config.getEnhanceCost(10).gold, Math.round(40 * 1.22 ** 10));
+test('economia: Enhance ×1,25 e oro ×1,10 per livello del nemico', () => {
+  assert.equal(config.getEnhanceCost(10).gold, Math.round(60 * 1.25 ** 10));
   const game = newGame();
   Math.random = () => 0.5;
   const king = game.mobs.find((m) => m.def.isBoss);
@@ -70,7 +72,7 @@ test('dungeon: la Cripta usa nemici di Lv. 30 sulla curva ×1,12', () => {
 function dungeonRun({ level, rarity, enhance, modifier, seed }) {
   seedRandom(seed);
   const game = newGame(level);
-  for (const { id } of config.ITEM_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity, level });
+  for (const { id } of config.GEAR_SLOTS) game.equipped[id] = createItem(game, { slot: id, rarity, level });
   for (const id of Object.keys(game.enhance)) game.enhance[id] = enhance;
   game.hero.level = Math.max(level, config.DUNGEON.unlockLevel);
   assert.ok(enterDungeon(game, 'crypt'));
@@ -185,38 +187,40 @@ test('Grido: Furia, Bastione e Caccia', () => {
   assert.ok(game.hero.mana > 10);
 });
 
-test('talenti del colpo: Slancio, Onda, Lacerazione, Inerzia', () => {
+test('talenti del colpo: Slancio, Colpo Stordente, Lacerazione, Inerzia', () => {
   const game = newGame();
   const swing = () => { game.hero.swingCooldown = 0; run(game, 0.05); };
-  const hit = (talents, prepare = () => {}) => {
+  const hit = (talents) => {
     game.talents = talents;
     const mob = dummy(game);
     mob.stun = 99;
-    prepare(mob);
     Math.random = () => 0.5;
     swing();
     return 1e7 - mob.hp;
   };
   const plain = hit({});
   game.hero.mana = game.hero.stats.maxMana;
-  game.talents = { r5: 'momentum' };
+  game.talents = { wa_root: true };
   castSkill(game, 'warcry');
   assert.ok(game.hero.empowered);
   game.hero.buffTimer = 0;
   refreshHeroStats(game);
-  assert.equal(hit({ r5: 'momentum' }), plain * 2);
-  assert.equal(hit({ r5: 'momentum' }), plain, 'si consuma');
+  near(hit({ wa_root: true }), Math.round(plain * 1.5));
+  assert.equal(hit({ wa_root: true }), plain, 'si consuma');
 
-  game.hero.swings = 2;
-  assert.ok(hit({ r5: 'shockwave' }) > plain);
+  game.talents = { wb_bash: true };
+  game.hero.counters = { wb_bash: 3 };
+  const stunned = dummy(game);
+  swing();
+  assert.ok(stunned.stun > 0);
 
-  game.talents = { r10: 'laceration' };
+  game.talents = { wa_lacerate: true };
   const mob = dummy(game);
   Math.random = () => 0.1;
   swing();
   assert.ok(mob.bleed);
 
-  game.talents = { r25: 'inertia' };
+  game.talents = { wc_inertia: true };
   selectVariant(game, 'charge', 'tactic');
   dummy(game, 200);
   game.skillCd.charge = 0;
@@ -231,14 +235,14 @@ test('talenti di sopravvivenza e di uccisione', () => {
   const game = newGame();
   const bleeding = (mob) => { applyBleed(mob); return mob; };
 
-  game.talents = { r10: 'reflexes' };
+  game.talents = { wc_reflexes: true };
   game.skillCd.whirlwind = 5;
   Math.random = () => 0;
   hitMob(game, dummy(game), 1);
   hitMob(game, game.mobs[0], 1);
   near(game.skillCd.whirlwind, 4.5);
 
-  game.talents = { r15: 'lastStand' };
+  game.talents = { wb_stand: true };
   game.hero.hp = game.hero.stats.maxHp * 0.36;
   damageHero(game, 40);
   assert.ok(game.hero.shield > 0 && game.hero.lastStand > 0);
@@ -247,12 +251,13 @@ test('talenti di sopravvivenza e di uccisione', () => {
   hitMob(game, dummy(game), 1);
   assert.ok(game.hero.hp > hp, 'rubavita minimo');
 
-  game.talents = { r15: 'secondWind' };
-  Object.assign(game.hero, { hp: 100, lastStand: 0 });
-  damageMob(game, dummy(game), 1e9);
-  near(game.hero.hp, 100 + game.hero.stats.maxHp * 0.04);
+  game.talents = { wa_thirst: true };
+  Object.assign(game.hero, { hp: 100, lastStand: 0, healCd: 0 });
+  Math.random = () => 0;
+  hitMob(game, dummy(game), 1);
+  near(game.hero.hp, 100 + game.hero.stats.maxHp * 0.03);
 
-  game.talents = { r20: 'corpseBlast' };
+  game.talents = { wa_corpse: true };
   const corpse = bleeding(dummy(game));
   const other = { ...corpse, x: corpse.x + 40, hp: 1e7, bleed: null };
   game.mobs.push(other);
@@ -260,6 +265,7 @@ test('talenti di sopravvivenza e di uccisione', () => {
   damageMob(game, corpse, 1e9);
   assert.ok(other.hp < 1e7);
 
+  Math.random = () => 0.5;
   const damage = (talents, prepare) => {
     game.talents = talents;
     const mob = dummy(game);
@@ -269,14 +275,14 @@ test('talenti di sopravvivenza e di uccisione', () => {
   };
   const low = (mob) => { mob.hp = mob.maxHp * 0.3; };
   const lost = (mob) => mob.maxHp * 0.3 - mob.hp;
-  assert.ok(lost(damage({ r20: 'executioner' }, low)) > lost(damage({}, low)));
+  assert.ok(lost(damage({ wa_execute: true }, low)) > lost(damage({}, low)));
   const plain = 1e7 - damage({}, bleeding).hp;
-  assert.ok(1e7 - damage({ r30: 'bloodFury' }, bleeding).hp > plain);
+  assert.ok(1e7 - damage({ wa_carnage: true }, bleeding).hp > plain);
 });
 
 test('talenti del Grido: Slancio di Guerra e Signore della Guerra', () => {
   const game = newGame();
-  game.talents = { r25: 'warMomentum', r30: 'warlord' };
+  game.talents = { wc_momentum: true, wc_command: true };
   game.skillCd.whirlwind = 8;
   assert.ok(castSkill(game, 'warcry'));
   near(game.skillCd.whirlwind, 4);
@@ -322,12 +328,12 @@ test('migrazione 3 → 3B: rimborso, talenti azzerati, backup una volta, nessun 
 
   game.started = true;
   selectVariant(game, 'cleave', 'brutal');
-  assert.ok(learnTalent(game, 'r5', 'momentum'));
+  assert.ok(learnTalent(game, 'wa_root'));
   saveGame(game);
   assert.ok(loadGame(game));
   assert.equal(game.gold, old.gold + refund.gold);
   assert.equal(game.skillVariants.cleave, 'brutal');
-  assert.deepEqual(game.talents, { r5: 'momentum' });
+  assert.deepEqual(game.talents, { wa_root: true });
   assert.equal(store.get('idle_rpg_save_v1_pre3b'), backup);
   assert.equal(JSON.parse(store.get('idle_rpg_save_v1')).skillLevels, undefined);
 });

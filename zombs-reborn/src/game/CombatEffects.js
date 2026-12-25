@@ -2,6 +2,7 @@ import { BLEED, PULL } from '../data/config.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { resolveCollisions } from './WorldSystem.js';
 import { updateComboTimers } from './ComboSystem.js';
+import { onShieldEnd } from './TalentDefense.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { formatNumber } from '../core/format.js';
 
@@ -59,7 +60,9 @@ export function updateShield(game, dt) {
   if (hero.shieldCd > 0) hero.shieldCd -= dt;
   if (hero.shieldTime <= 0) return;
   hero.shieldTime -= dt;
-  if (hero.shieldTime <= 0) hero.shield = 0;
+  if (hero.shieldTime > 0 || hero.shield <= 0) return;
+  hero.shield = 0;
+  onShieldEnd(game);
 }
 
 // Trascina verso l'eroe i nemici nel raggio (il boss resta dov'è)

@@ -25,7 +25,7 @@ export const ENEMY_XP_GROWTH = 1.1;
 
 // Economia: l’oro cresce col livello del nemico, l’Enhance col livello dello slot
 export const GOLD_GROWTH = 1.1;
-export const ENHANCE_COST = { gold: 40, growth: 1.22 };
+export const ENHANCE_COST = { gold: 60, growth: 1.25 };
 
 // Tetti ai bonus da gear e talenti
 export const STAT_CAPS = { crit: 0.75, cdr: 0.4, lifesteal: 0.1 };

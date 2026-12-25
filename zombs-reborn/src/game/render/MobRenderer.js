@@ -1,4 +1,5 @@
 import { RUIN_SHAPES } from './RuinMobShapes.js';
+import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { COMBO_STATES, ELITE, ELITE_AFFIXES } from '../../data/config.js';
 
 function ellipse(ctx, x, y, rx, ry, fill) {
@@ -57,7 +58,7 @@ function drawKing(ctx, r, m, color, accent, step) {
   ctx.stroke();
 }
 
-const SHAPES = { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES };
+registerSprites('mob', { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES });
 
 // Micro-spinta lontano dall'eroe e tremolio finché dura il flash: solo disegno
 function hitOffset(m, hero, now) {
@@ -151,7 +152,7 @@ export function drawMob(ctx, m, now, hero) {
   ctx.translate(m.x + hit.x, m.y + hit.y);
   ctx.rotate(m.angle);
   ctx.translate(lunge, 0);
-  SHAPES[def.shape || def.id](ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
+  getSprite(`mob/${def.shape || def.id}`)(ctx, r, m, flash ? '#ffffff' : def.color, flash ? '#ffffff' : def.accent, step);
   ctx.fillStyle = '#ef4444';
   for (const side of [-1, 1]) {
     ctx.beginPath();

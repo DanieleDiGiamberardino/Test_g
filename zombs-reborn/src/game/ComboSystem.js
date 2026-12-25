@@ -1,6 +1,7 @@
 import { COMBOS, COMBO_STATES, COMBO_COOLDOWN, JUDGEMENT, SKILL_BY_ID } from '../data/config.js';
 import { damageMob, forEachMobInRadius } from './CombatSystem.js';
 import { rollHit } from './DamageSystem.js';
+import { comboModifiers, spreadBurn } from './TalentEffects.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
 
@@ -36,16 +37,19 @@ function burst(game, mob, id, combo, holy) {
   addFloatingText(game, mob.x, mob.y - mob.radius - 24, combo.name, combo.color, 1.3, 'combo');
   spawnFx(game, 'combo', mob.x, mob.y, combo.color);
   if (!combo.mult) return;
-  const mult = combo.mult * (holy ? 1 + JUDGEMENT.bonus : 1);
+  const talent = comboModifiers(game, id);
+  const mult = combo.mult * (holy ? 1 + JUDGEMENT.bonus : 1) * talent.damage;
+  const radius = combo.radius * talent.radius;
   const { dmg, isCrit } = rollHit(hero.stats, { mult, forceCrit: combo.crit });
-  addRing(game, mob.x, mob.y, combo.radius, combo.color, 0.4);
-  forEachMobInRadius(game, mob.x, mob.y, combo.radius, (m) => {
+  addRing(game, mob.x, mob.y, radius, combo.color, 0.4);
+  forEachMobInRadius(game, mob.x, mob.y, radius, (m) => {
     // Un'esplosione per mischia: chi è colpito non ne scatena subito un'altra uguale
     cool(m, id);
     if (combo.sunder) m.sunder = combo.sunder.duration;
     damageMob(game, m, dmg, { isCrit, silent: true });
   });
   if (combo.sunder) mob.sunder = combo.sunder.duration;
+  if (id === 'ignite') spreadBurn(game, mob);
 }
 
 function detonate(game, mob, tags) {

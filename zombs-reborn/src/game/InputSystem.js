@@ -1,6 +1,5 @@
 import { castSkill, getSkills } from './SkillSystem.js';
 import { toggleAuto, holdAuto } from './AutoPilot.js';
-import { pickRelic, rerollRelicDraft } from './RelicSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { orderAt } from './InteractionSystem.js';
 import { applyOfflineRewards } from './OfflineSystem.js';
@@ -19,12 +18,6 @@ function handleKey(game, e) {
   if (e.target?.matches?.('input, textarea')) return;
   if (game.inMenu) return;
 
-  if (game.relicDraft) {
-    const pick = game.relicDraft[Number(k) - 1];
-    if (pick) pickRelic(game, pick.id);
-    else if (k === 'r') rerollRelicDraft(game);
-    return;
-  }
   if (k === 'escape') {
     if (game.offlineSummary) game.closeOffline();
     else if (game.panel === 'role' && game.overlay) game.setOverlay(null);

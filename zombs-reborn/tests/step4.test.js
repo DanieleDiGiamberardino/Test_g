@@ -59,7 +59,6 @@ function duel(type, heroLevel, mobLevel, { dodge = false, seed = 1 } = {}) {
       }
     }
     game.update(0.05);
-    game.relicDraft = null;
   }
   return { win: mob.dead, t };
 }

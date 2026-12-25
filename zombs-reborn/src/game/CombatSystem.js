@@ -1,14 +1,15 @@
-import { GOLD_GROWTH, ASH_MARK, SET_TUNING, COMBOS } from '../data/config.js';
+import { GOLD_GROWTH, ASH_MARK, SET_TUNING, COMBOS, ZONE_FRAGMENTS } from '../data/config.js';
 import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
-import { onBossDefeated } from './RelicSystem.js';
+import { dropRelic, getRelicEffects } from './RelicSystem.js';
 import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
 import { onMobKilled } from './QuestSystem.js';
-import { applyBleed } from './CombatEffects.js';
+import { applyBleed, applyStun } from './CombatEffects.js';
 import { rollHit, levelPenalty, defenseReduction } from './DamageSystem.js';
-import { targetModifiers, getLifesteal, onHit, onKill } from './TalentEffects.js';
+import { targetModifiers, onHit, onKill } from './TalentEffects.js';
+import { getLifesteal } from './TalentDefense.js';
 import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
 import { spawnFx } from './VisualFx.js';
@@ -52,14 +53,14 @@ function dropGold(game, m) {
   const { goldPct, afkGoldPct } = game.hero.stats;
   const bonus = 1 + goldPct + (game.auto.enabled ? afkGoldPct : 0);
   const levelMult = GOLD_GROWTH ** (m.def.level - 1);
-  const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * game.prog.getStats().goldDropMult * bonus);
+  const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * (1 + getRelicEffects(game).goldDrop) * bonus);
   game.gold += gold;
   addFloatingText(game, m.x, m.y + 6, `+${formatNumber(gold)}G`, '#facc15', 0.95, 'gold');
 }
 
 function killMob(game, m, depth) {
   const { def } = m;
-  const mods = game.prog.getMods();
+  const relic = getRelicEffects(game);
   m.dead = true;
   game.kills += 1;
   addDecal(game, m.x, m.y, def.isBoss ? 30 : 12 + Math.random() * 5);
@@ -70,15 +71,17 @@ function killMob(game, m, depth) {
   if (game.dungeon) onDungeonKill(game, m);
   else {
     dropGold(game, m);
-    if (def.fragments) {
-      const fragments = withFragmentBonus(game, def.fragments);
+    const zone = def.isBoss ? ZONE_FRAGMENTS.boss : def.elite ? ZONE_FRAGMENTS.elite : 0;
+    const base = def.fragments || zone;
+    if (base) {
+      const fragments = withFragmentBonus(game, base);
       game.fragments += fragments;
       addFloatingText(game, m.x, m.y - 18, `+${formatNumber(fragments)}◆`, '#c084fc');
     }
     if (def.blast) addBlast(game, m);
   }
 
-  if (mods.vampHeal > 0) healHero(game, mods.vampHeal);
+  if (relic.vampHeal > 0) healHero(game, relic.vampHeal);
   const { manaOnKill, maxMana } = game.hero.stats;
   game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
   registerKill(game, def.id);
@@ -87,18 +90,19 @@ function killMob(game, m, depth) {
   onSetKill(game, m);
   if (!game.dungeon) {
     dropLoot(game, m);
+    if (def.isBoss || def.elite) dropRelic(game, m);
     onMobKilled(game, def.id);
   }
 
   if (def.isBoss) {
     addShake(game, 16);
     game.sound.playUpgrade();
-    if (!game.dungeon) onBossDefeated(game);
+    if (!game.dungeon) game.bossKills += 1;
   }
 
-  if (mods.explodeOnKillPct > 0 && depth < 3) {
-    const radius = 82 + mods.explodeRadiusAdd;
-    const blast = Math.max(8, Math.round(m.maxHp * mods.explodeOnKillPct));
+  if (relic.explodeOnKillPct > 0 && depth < 3) {
+    const radius = 82;
+    const blast = Math.max(8, Math.round(m.maxHp * relic.explodeOnKillPct));
     addRing(game, m.x, m.y, radius, '#fb923c');
     if (depth === 0) game.sound.playExplosion();
     forEachMobInRadius(game, m.x, m.y, radius, (o) => damageMob(game, o, blast, { silent: true, depth: depth + 1 }));
@@ -125,7 +129,7 @@ export function teslaChain(game, source, baseDmg, jumps) {
 }
 
 // Colpo diretto dell'eroe: bucket del danno, rubavita, sanguinamento e talenti passano da qui
-export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null } = {}) {
+export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situational = 1, bonus: extra = 0, mark = false, skill = false, skillId = null, states = null, stun = 0, echo = false } = {}) {
   if (m.dead) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m);
@@ -136,9 +140,10 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   if (bleed) applyBleed(m, bleed);
   const dealt = damageMob(game, m, dmg, { isCrit });
   if (mark) m.ash = ASH_MARK.duration;
+  if (stun) applyStun(m, stun);
   const lifesteal = getLifesteal(game);
   if (lifesteal > 0) healHero(game, dealt * lifesteal);
-  onHit(game, m, { isCrit, dealt, bleeding });
+  onHit(game, m, { isCrit, dealt, bleeding, echo });
   onSetHit(game, m, { isCrit, skill });
   onComboHit(game, m, skillId, states);
 }
@@ -153,7 +158,7 @@ export function arcAttack(game, { range, arc, mult, color, ...hit }) {
     if (Math.abs(angleDiff(a, hero.angle)) <= arc / 2) targets.push(m);
   });
   for (const m of targets) hitMob(game, m, mult, hit);
-  const jumps = game.prog.getMods().teslaChain;
+  const jumps = getRelicEffects(game).teslaChain;
   if (jumps > 0 && targets.length > 0) teslaChain(game, targets[0], rollHit(hero.stats, { mult }).dmg, jumps);
   return targets.length;
 }

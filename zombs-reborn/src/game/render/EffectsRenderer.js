@@ -1,3 +1,4 @@
+import { allyAlpha } from './allyAlpha.js';
 import { drawShape } from './TelegraphRenderer.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 function telegraphPath(ctx, t, radius) {
@@ -137,7 +138,7 @@ export function drawCombatEffects(ctx, game) {
   ctx.lineCap = 'round';
   for (const s of game.slashes) {
     const alpha = Math.max(0, s.life / s.maxLife);
-    ctx.globalAlpha = alpha * 0.85;
+    ctx.globalAlpha = alpha * 0.85 * allyAlpha(s);
     ctx.strokeStyle = s.color;
     ctx.lineWidth = 12 * alpha + 3;
     ctx.beginPath();
@@ -146,7 +147,7 @@ export function drawCombatEffects(ctx, game) {
   }
   for (const r of game.rings) {
     const p = 1 - r.life / r.maxLife;
-    ctx.globalAlpha = 1 - p;
+    ctx.globalAlpha = (1 - p) * allyAlpha(r);
     ctx.strokeStyle = r.color;
     ctx.lineWidth = 9 * (1 - p) + 2;
     ctx.beginPath();
@@ -156,7 +157,7 @@ export function drawCombatEffects(ctx, game) {
   ctx.strokeStyle = '#bae6fd';
   ctx.lineWidth = 3;
   for (const l of game.lightnings) {
-    ctx.globalAlpha = Math.max(0, l.life / l.maxLife);
+    ctx.globalAlpha = Math.max(0, l.life / l.maxLife) * allyAlpha(l);
     ctx.beginPath();
     ctx.moveTo(l.x1, l.y1);
     ctx.lineTo((l.x1 + l.x2) / 2 + 9, (l.y1 + l.y2) / 2 - 9);

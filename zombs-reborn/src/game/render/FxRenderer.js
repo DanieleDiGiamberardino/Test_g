@@ -1,3 +1,4 @@
+import { allyAlpha } from './allyAlpha.js';
 import { TEXT_STYLES, TEXT_POP_TIME } from '../../data/fx.js';
 
 function circle(ctx, x, y, r) {
@@ -71,7 +72,7 @@ export function drawFloatingTexts(ctx, texts) {
     ctx.font = `800 ${Math.round(style.size * scale)}px Rubik, sans-serif`;
     ctx.lineWidth = style.width;
     ctx.strokeStyle = style.stroke;
-    ctx.globalAlpha = Math.min(1, t.life / 0.35);
+    ctx.globalAlpha = Math.min(1, t.life / 0.35) * allyAlpha(t);
     ctx.strokeText(t.text, t.x, t.y);
     ctx.fillStyle = style.fill || t.color;
     ctx.fillText(t.text, t.x, t.y);

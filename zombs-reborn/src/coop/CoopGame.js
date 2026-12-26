@@ -1,7 +1,6 @@
 // La simulazione di squadra: gli stessi sistemi del Solo, con i campi dell'eroe scambiati a turno.
 // Non salva mai (`started` resta falso) e non tocca il DOM
 import { NET, DIFFICULTY_BY_ID, ZONES } from '../data/config.js';
-import { Save } from '../core/Save.js';
 import { Game } from '../game/Game.js';
 import { loadZone, getZone } from '../game/ZoneSystem.js';
 import { refreshHeroStats } from '../game/HeroStats.js';
@@ -18,9 +17,7 @@ import { BUILD_FIELDS, DUNGEON_LOCKED_FIELDS } from './buildFields.js';
 
 export class CoopGame extends Game {
   constructor({ sound, seed, difficulty = 'normal', zone = 'lightshire' }) {
-    const slot = Save.slot;
     withStorage(createStorage(), () => super({ sound }));
-    Save.slot = slot;
     this.active = createContext(null, pluck(this));
     for (const key of HERO_FIELDS) {
       Object.defineProperty(this, key, {
@@ -61,6 +58,8 @@ export class CoopGame extends Game {
       refreshHeroStats(this);
       Object.assign(this.hero, { x: at.x + (this.party.size - 1) * 34, y: at.y, hp: this.hero.stats.maxHp, mana: this.hero.stats.maxMana, dead: false });
     });
+    // Anche chi c'era già ricalcola il Level Sync (chi giocava da solo non lo aveva)
+    for (const m of this.party.members.values()) m.syncKey = null;
     this.scaledSize = this.party.size;
     return ctx;
   }

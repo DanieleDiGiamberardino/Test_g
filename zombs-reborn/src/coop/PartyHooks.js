@@ -8,6 +8,7 @@ import { LagComp, rewindTicks } from './LagComp.js';
 import { knockDown } from './Revive.js';
 import { onReward, onPartyEvent } from './CoopRewards.js';
 import { moveParty } from './PartyTravel.js';
+import { receiveAura, shareVoidHit } from './TeamBuffs.js';
 
 export class Party {
   constructor(game) {
@@ -49,6 +50,7 @@ export class Party {
   // Veleno, corrosione e misure della spedizione sono di chi li subisce
   bind(ctx, id) {
     const { game } = this;
+    this.tagFx();
     const d = game.dungeon;
     if (d) {
       const out = game.active;
@@ -61,6 +63,13 @@ export class Party {
     game.active = ctx;
     this.activeId = id;
     setApplier(id);
+  }
+
+  // Gli effetti nati finora sono di chi era attivo (0 = di nessuno): i compagni possono attenuarli
+  tagFx() {
+    const by = this.hostile ? 0 : this.activeId ?? 0;
+    const { game } = this;
+    for (const list of [game.floatingTexts, game.rings, game.slashes, game.lightnings]) for (const o of list) o.by ??= by;
   }
 
   each(fn) {
@@ -124,6 +133,12 @@ export class Party {
 
   synergy(mob, state) {
     return this.activeId ? synergyBonus(this.game, mob, state) : 1;
+  }
+
+  onAura(area) { receiveAura(this.game, area); }
+
+  onSetHit(mob) {
+    if (this.activeId) shareVoidHit(this.game, mob);
   }
 
   syncStats(stats) {

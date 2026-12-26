@@ -1,11 +1,11 @@
 // Messaggi tra client e server: JSON con un campo `t`
-export const PROTOCOL = 1;
+export const PROTOCOL = 2;
 
 export const ERRORS = {
   not_found: 'Stanza non trovata o scaduta.',
   expired: 'La stanza è scaduta.',
   full: 'La stanza è piena (3/3).',
-  running: 'La partita è già in corso.',
+  running: 'Spedizione in corso: entra quando la squadra torna in Campagna.',
   bad_hero: 'Il salvataggio dell’eroe non è valido.',
   offline: 'Server offline o irraggiungibile.',
   rate: 'Troppi messaggi: connessione limitata.',

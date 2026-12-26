@@ -78,6 +78,7 @@ function updateOwn(view, mine, me) {
   view.dodgeState = { charges: me.dc, recharge: me.dr, icd: 0, staggerBonus: 0, last: null };
   getSkills(view).forEach((skill, i) => { if (skill) view.skillCd[skill.id] = me.cd[i] || 0; });
   view.buffDue = me.bf;
+  view.tpWait = me.tp || 0;
   if (me.ev > view.hitstopSeq) view.hitstopSeq = me.ev;
 }
 
@@ -118,13 +119,13 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
   const others = Object.fromEntries(Object.entries(state.h).filter(([id]) => id !== view.youId));
   sync(maps.a, others, (raw, id) => newAlly(id), (ally, raw, id) => updateAlly(ally, raw, cards.get(id)));
   view.projectiles = sync(maps.pr, state.pr || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
-    (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, style: raw.s, color: raw.c, size: raw.z }));
+    (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, style: raw.s, color: raw.c, size: raw.z, ally: Boolean(raw.al) }));
   const shots = sync(maps.sh, state.sh || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
     (s, raw) => Object.assign(s, { vx: raw.vx, vy: raw.vy, radius: raw.r, color: raw.c }));
   const spots = (section, extra) => Object.values(state[section] || {}).map((o) => ({
     x: o.x, y: o.y, radius: o.r, due: o.due, duration: o.dur, windup: o.dur, delay: o.dur, ...extra?.(o),
   }));
-  view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr) }));
+  view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr), ally: Boolean(o.al) }));
   const pools = spots('pl');
   view.blasts = spots('bl', () => ({ shape: 'circle' }));
   if (view.dungeon) {
@@ -150,6 +151,6 @@ export function updateTimers(view, tick) {
   for (const m of view.mobs) if (m.telegraph) left(m.telegraph);
   const d = view.dungeon;
   if (d) for (const list of [d.pools, d.hazards, d.telegraphs]) list.forEach(left);
-  view.buffs = Object.fromEntries((view.buffDue || []).map(([id, stacks, due, duration]) => (
-    [id, { stacks, duration, time: Math.max(0, (due - tick) / NET.tickRate) }])));
+  view.buffs = Object.fromEntries((view.buffDue || []).map(([id, stacks, due, duration, mods = {}]) => (
+    [id, { stacks, duration, mods, time: Math.max(0, (due - tick) / NET.tickRate) }])));
 }

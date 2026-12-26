@@ -31,7 +31,8 @@ test('7° slot: la Reliquia si equipaggia e agisce solo da indossata', () => {
   assert.equal(game.hero.stats.maxHp, base, 'nello zaino non agisce');
   equipItem(game, heart.uid);
   assert.equal(game.equipped.relic.relicId, 'iron_heart');
-  assert.equal(game.hero.stats.maxHp, base + 60);
+  // +12% degli HP, nello stesso bucket degli altri bonus percentuali
+  assert.ok(Math.abs(game.hero.stats.maxHp - base * 1.12) <= 1);
   // Una sola alla volta: la nuova manda la vecchia nello zaino
   equipItem(game, give(game, 'midas').uid);
   assert.equal(game.hero.stats.maxHp, base);

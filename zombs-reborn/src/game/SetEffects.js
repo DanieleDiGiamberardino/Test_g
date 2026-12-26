@@ -9,14 +9,21 @@ import { formatNumber } from '../core/format.js';
 // Colpo diretto dell'eroe: marchio, cariche del Cercatore e contatore del Vuoto
 export function onSetHit(game, mob, { isCrit, skill }) {
   const hero = game.hero;
-  const { skillMark, hunter, voidBurst } = hero.stats;
+  const { skillMark, hunter } = hero.stats;
   if (skill && skillMark && !mob.dead) mob.mark = SET_TUNING.mark.duration;
   if (hunter && isCrit) {
     hero.hunterStacks = Math.min(SET_TUNING.hunter.max, hero.hunterStacks + 1);
     hero.hunterTime = SET_TUNING.hunter.duration;
     refreshHeroStats(game);
   }
-  if (!voidBurst) return;
+  countVoidHit(game, mob);
+  game.party?.onSetHit(mob);
+}
+
+// Ogni 10° colpo del portatore (in squadra contano anche quelli degli alleati)
+export function countVoidHit(game, mob) {
+  const hero = game.hero;
+  if (!hero.stats.voidBurst) return;
   const { every, mult, radius } = SET_TUNING.voidBurst;
   hero.voidHits = (hero.voidHits + 1) % every;
   if (hero.voidHits !== 0) return;

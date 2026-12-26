@@ -3,6 +3,7 @@ import { GEAR_SLOTS, ITEM_SETS, GOLD_GROWTH, INVENTORY_SIZE, RARITIES } from '..
 import { FORGE } from '../data/camp.js';
 import { RNG } from '../core/RNG.js';
 import { createItem } from './LootSystem.js';
+import { stampClass } from './ClassLoot.js';
 import { addItem } from './InventorySystem.js';
 import { canUseCamp, stationLevel } from './CampSystem.js';
 import { saveGame } from './SaveSystem.js';
@@ -45,7 +46,7 @@ export function forgeItem(game, slot, tier) {
   const odds = forgeOdds(game, tier, slot);
   const setId = rng.chance(odds.set) ? rng.pick(forgeSets(game, slot)) : null;
   const rarity = rng.chance(odds.upgrade) ? def.upgrade : def.rarity;
-  const item = createItem(game, { slot, rarity, setId, level: game.hero.level });
+  const item = stampClass(game, createItem(game, { slot, rarity, setId, level: game.hero.level }), { own: true });
   if (!addItem(game, item)) return false;
   game.gold -= cost.gold;
   game.fragments -= cost.fragments;

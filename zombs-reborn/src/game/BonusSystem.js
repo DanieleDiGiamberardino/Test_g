@@ -3,12 +3,11 @@ import {
 } from '../data/config.js';
 import { talentsOf } from './TalentSystem.js';
 import { BLESSING_BY_ID, blessingValue } from '../data/camp.js';
-import { Save } from '../core/Save.js';
 
 const BONUS_KEYS = [
   'crit', 'critDamage', 'atkSpeed', 'cdr', 'lifesteal', 'bossDamage', 'eliteDamage', 'thorns', 'manaOnKill',
   'hpPct', 'defensePct', 'damageReduction', 'maxManaPct', 'speedPct', 'manaRegen',
-  'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage', 'xpPct', 'fragmentPct',
+  'attackPct', 'goldPct', 'afkGoldPct', 'dropRate', 'dungeonDamage', 'xpPct', 'fragmentPct', 'staggerPct', 'aoePct', 'supportPct',
   ...Object.keys(AFFIXES).filter((k) => AFFIXES[k].skill),
 ];
 
@@ -43,10 +42,15 @@ export function collectBonuses(game) {
   const total = Object.fromEntries(BONUS_KEYS.map((k) => [k, 0]));
   const effects = { cleaveBleed: false, bleedBonus: 0, whirlwindPull: false, whirlwindCostMult: 1, vortexRadiusMult: 1, vortexDamageMult: 1, chargeDamage: 0, ashMark: false, cryRefund: 0, cryCritDamage: 0, xpOrb: 0, setCdr: 0, hunter: false, skillMark: false, eclipse: false, voidBurst: false };
 
+  // Implicita e Potere valgono solo per la classe dell'oggetto
+  const powers = new Set();
   for (const item of Object.values(game.equipped)) {
     for (const { key, value } of item?.affixes || []) {
       if (AFFIXES[key]) total[key] += value;
     }
+    if (!item?.classId || item.classId !== game.hero.classId) continue;
+    if (item.implicit) total[item.implicit.key] += item.implicit.value;
+    if (item.power) powers.add(item.power);
   }
   for (const [setId, count] of Object.entries(getSetCounts(game.equipped))) {
     for (const bonus of ITEM_SETS[setId]?.bonuses || []) {
@@ -69,7 +73,7 @@ export function collectBonuses(game) {
   }
 
   // Benedizione del Campo scelta da questo eroe
-  const blessing = BLESSING_BY_ID[game.camp?.blessings[Save.slot]];
+  const blessing = BLESSING_BY_ID[game.camp?.blessings[game.saveSlot]];
   if (blessing) for (const key of blessing.stats) total[key] += blessingValue(blessing, game.camp.stations.altar);
 
   // Talenti statici: nel bucket e sotto gli stessi tetti di tutto il resto
@@ -92,5 +96,5 @@ export function collectBonuses(game) {
 
   total.cdr = Math.min(STAT_CAPS.cdr, total.cdr);
   total.lifesteal = Math.min(STAT_CAPS.lifesteal, total.lifesteal);
-  return { ...total, ...effects, healPower, skillBonus };
+  return { ...total, ...effects, healPower: healPower + total.supportPct, skillBonus, powers: [...powers] };
 }

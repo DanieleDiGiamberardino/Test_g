@@ -17,10 +17,13 @@ import { createDodgeState } from './DodgeSystem.js';
 import { createLootFeed } from './LootFeedSystem.js';
 import { createHeroExtras } from './MigrationTappa4.js';
 import { loadAccount } from './AccountStore.js';
+import { newHeroUid } from './heroUid.js';
 
 export function initState(game, seed = null, classId = 'warrior') {
   const cls = getClass(classId);
   game.heroName = cls.name;
+  game.heroUid = newHeroUid();
+  game.saveWarned = false;
   game.worldSeed = seed ?? RNG.createSeed();
   game.time = 0;
   game.tick = 0;

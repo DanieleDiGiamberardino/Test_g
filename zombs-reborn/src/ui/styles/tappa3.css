@@ -28,12 +28,15 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 4px;
-  width: 300px;
+  /* Si stringe per non toccare la sfera del Mana */
+  width: clamp(170px, calc(50vw - 299px), 300px);
   height: 186px;
   overflow: hidden;
   pointer-events: none;
   contain: layout style;
 }
+/* Troppo stretto per starle accanto: passa sopra le sfere, più basso per non salire sulla colonna destra */
+@media (max-width: 940px) { #loot-feed { bottom: 136px; height: clamp(72px, calc(100vh - 632px), 186px); } }
 .feed-row {
   display: flex;
   flex: none;

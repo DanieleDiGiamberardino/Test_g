@@ -5,6 +5,7 @@ import { healHero, refreshHeroStats } from './HeroSystem.js';
 import { applyStun, pullMobs } from './CombatEffects.js';
 import { applyState } from './ComboSystem.js';
 import { onChargeEnd } from './TalentEffects.js';
+import { powerSpinMult } from './LegendaryPowers.js';
 import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 
 // Effetti delle abilità e delle loro varianti. `variant` arriva da skills.js
@@ -28,7 +29,7 @@ function spinTick(game) {
   spawnParticles(game, hero.x, hero.y, '#bae6fd', 8);
   addShake(game, 4);
   game.sound.playShockwave();
-  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult, { skill: true, skillId: 'whirlwind' });
+  areaAttack(game, hero.x, hero.y, spin.radius, spin.mult * powerSpinMult(game, spin), { skill: true, skillId: 'whirlwind' });
   spin.left -= 1;
   spin.next += spin.interval;
 }
@@ -83,7 +84,7 @@ export const SKILL_EFFECTS = {
     const total = def.mult * power * (variant.damageMult || 1) * (vortexSet ? stats.vortexDamageMult : 1);
     const pulls = variant.pull || stats.whirlwindPull;
     hero.spin = {
-      time: def.duration, interval: def.duration / ticks, next: 0, left: ticks, mult: total / ticks, radius,
+      time: def.duration, interval: def.duration / ticks, next: 0, left: ticks, ticks, mult: total / ticks, radius,
       pullRadius: pulls ? radius * PULL.radiusMult * (vortexSet ? stats.vortexRadiusMult : 1) : 0,
       speedPct: variant.speedPct || 0,
     };

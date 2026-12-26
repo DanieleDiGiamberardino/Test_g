@@ -35,7 +35,7 @@ export function computeHeroStats(game) {
   }
 
   const buff = game.hero.buffTimer > 0 ? 1 + game.hero.buffPower : 1;
-  const maxHp = Math.round((total.hp + relic.bonusHp * growth) * (1 + b.hpPct) * relic.hpMult);
+  const maxHp = Math.round(total.hp * (1 + b.hpPct + relic.relicHpPct) * relic.hpMult);
   // Bucket Bonus%: Reliquia, attackPct, Grido e proc si sommano
   const basePct = relic.heroDmgBonus + b.attackPct;
   const { hunter, eclipse } = SET_TUNING;

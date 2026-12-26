@@ -27,12 +27,14 @@ export function attackReach(game, target) {
   return range + target.radius - (isRanged(game) ? 20 : 8);
 }
 
+const widerSplash = (game, splash) => ({ ...splash, radius: splash.radius * (1 + (game.hero.stats.aoePct || 0)) });
+
 function shoot(game, attack) {
   const hero = game.hero;
   const { situational, bonus, explode, states, chain, volley } = takeAttack(game);
   const shot = {
     angle: hero.angle, speed: attack.speed, range: attack.range + 60, style: attack.style,
-    color: PROJECTILE_COLORS[attack.style], mult: 1, splash: attack.splash, explode, chain,
+    color: PROJECTILE_COLORS[attack.style], mult: 1, splash: attack.splash && widerSplash(game, attack.splash), explode, chain,
     hit: { situational, bonus, states, basic: true },
   };
   spawnProjectile(game, shot);

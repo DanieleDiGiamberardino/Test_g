@@ -3,6 +3,7 @@ import {
 } from '../data/config.js';
 import { Save } from '../core/Save.js';
 import { initState } from './GameState.js';
+import { legacyHeroUid } from './heroUid.js';
 import { refreshHeroStats } from './HeroSystem.js';
 import { sanitizeEnhance } from './EnhanceSystem.js';
 import { sanitizeTalents } from './TalentSystem.js';
@@ -12,6 +13,7 @@ import { isValidItem, normalizeItem } from './ItemData.js';
 import { isDifficultyUnlocked, profileOf, recordUnlocks } from './DifficultySystem.js';
 import { needsMigration7b, backup7b } from './Migration7b.js';
 import { reconcileWithStash } from './StashSystem.js';
+import { reconcileWithEscrow } from './TeamEscrow.js';
 import { initSpawns } from './SpawnSystem.js';
 import { sanitizePresets } from './PresetSystem.js';
 import { loadZone } from './ZoneSystem.js';
@@ -35,15 +37,16 @@ const PRE_2B_KEY = 'idle_rpg_save_v1_pre2b';
 const PRE_3_KEY = 'idle_rpg_save_v1_pre3';
 
 // Ritorna true se la partita è stata scritta
-export function saveGame(game) {
+export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
   if (!game.started) return false;
   const h = game.hero;
   // Durante un dungeon si salva la posizione (e il loot) di Lightshire
   const outside = game.dungeon?.world;
   // Il loot di ogni zona visitata, non solo di quella in cui si trova l'eroe
   const groundDrops = [outside?.drops || game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat();
-  const ok = Save.save({
+  const payload = {
     schema: SAVE_SCHEMA,
+    uid: game.heroUid,
     worldSeed: game.worldSeed,
     classId: h.classId,
     name: game.heroName,
@@ -85,9 +88,18 @@ export function saveGame(game) {
     warmth: Math.round(game.warmth),
     syncMax: game.syncMax,
     threat: game.threat,
-  });
-  if (!ok) return false;
-  writeSummary(Save.slot, game);
+  };
+  if (!Save.save(payload, slot)) {
+    game.saveStatus = 'Salvataggio non riuscito';
+    // Un avviso solo: l'autosave riproverebbe ogni pochi secondi
+    if (!game.saveWarned && Save.refusal(payload, slot)) {
+      game.saveWarned = true;
+      game.pushToast('Salvataggio bloccato', `Lo slot ${slot} contiene un altro eroe: non è stato toccato.`);
+    }
+    return false;
+  }
+  game.saveWarned = false;
+  writeSummary(slot, game);
   game.camp = recordUnlocks(profileOf(game), game.camp.unlocked) || game.camp;
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
@@ -108,23 +120,24 @@ function repairUids(game) {
 }
 
 // Ritorna il salvataggio caricato, o null se non c'è (o è illeggibile)
-export function loadGame(game) {
-  const d = Save.load();
+export function loadGame(game, slot = game.saveSlot ?? Save.slot) {
+  const d = Save.load(slot);
   if (!d) return null;
   // Copia di sicurezza, una volta sola, prima di convertire un salvataggio di Fase 1
   if (d.enhance === undefined) Save.preserve(PRE_2A_KEY, d);
   if (d.paragon === undefined) Save.preserve(PRE_2B_KEY, d);
   if (d.presets === undefined) Save.preserve(PRE_3_KEY, d);
-  if (needsMigration3b(d)) backup3b(d);
-  if (needsMigration4(d)) backup4(d);
-  if (needsMigration6(d)) backup6(d);
-  if (needsMigration7b(d)) backup7b(d);
-  if (needsMigration9(d)) backup9(d);
-  if (needsMigrationT2(d)) backupT2(d);
-  if (needsMigrationT3b(d)) backupT3b(d);
-  if (needsMigrationT4(d)) backupT4(d);
+  if (needsMigration3b(d)) backup3b(d, slot);
+  if (needsMigration4(d)) backup4(d, slot);
+  if (needsMigration6(d)) backup6(d, slot);
+  if (needsMigration7b(d)) backup7b(d, slot);
+  if (needsMigration9(d)) backup9(d, slot);
+  if (needsMigrationT2(d)) backupT2(d, slot);
+  if (needsMigrationT3b(d)) backupT3b(d, slot);
+  if (needsMigrationT4(d)) backupT4(d, slot);
   try {
     initState(game, d.worldSeed, d.classId);
+    game.heroUid = d.uid || legacyHeroUid(d);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
     game.heroName = cleanName(d.name) || getClass(d.classId).name;
     game.gold = num(d.gold, 0);
@@ -168,6 +181,7 @@ export function loadGame(game) {
     game.presets = sanitizePresets(d.presets);
     game.skillAutoCast = game.skillAutoCast.map((_, i) => d.skillAutoCast?.[i] === true);
     reconcileWithStash(game);
+    reconcileWithEscrow(game);
     h.stats = null;
     refreshHeroStats(game);
     h.hp = Math.min(h.stats.maxHp, num(d.hero.hp, h.stats.maxHp, 1));

@@ -12,6 +12,8 @@ const UI_FIELDS = ['panel', 'overlay', 'batch', 'campTab', 'forgeTab', 'mapTab']
 
 export function mirror(view, profile) {
   for (const key of MIRRORED) view[key] = profile[key];
+  // Le benedizioni del Campo sono per slot
+  view.saveSlot = profile.saveSlot;
   Object.assign(view.hero, { level: profile.hero.level, xp: profile.hero.xp });
 }
 
@@ -63,11 +65,11 @@ export function buildSignature(profile, slot) {
   return JSON.stringify([
     hero.level, computeHeroStats(profile), equipped, relic && [relic.uid, relic.grade || 0], profile.enhance,
     profile.talents, profile.equippedSkills, profile.skillVariants, profile.presets, profile.paragon.ranks,
-    camp?.stations, camp?.blessings?.[slot], profile.warmth > 0,
+    camp?.stations, camp?.blessings?.[slot], profile.warmth > 0, profile.inventory.length,
   ]);
 }
 
 export function heroUpdate(profile, slot) {
   saveGame(profile);
-  return { t: 'UPDATE_HERO', save: Save.load(), camp: profile.camp, slot };
+  return { t: 'UPDATE_HERO', save: Save.load(profile.saveSlot), camp: profile.camp, slot };
 }

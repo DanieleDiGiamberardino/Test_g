@@ -1,7 +1,8 @@
-// Esporta e importa i 4 slot, l'indice e il Baule in un unico testo JSON
+// Esporta e importa i 4 slot, l'indice, il Baule e il registro del Baule di Squadra in un unico testo JSON
 import { Save, SLOT_COUNT, slotKeys } from '../core/Save.js';
 import { INDEX_KEY, readIndex } from './SlotStore.js';
 import { STASH_KEY } from './StashSystem.js';
+import { ESCROW_KEY, readEscrow, writeEscrow } from './TeamEscrow.js';
 import { isValidItem } from './ItemData.js';
 import { saveGame } from './SaveSystem.js';
 import { SCHEMA_T3B } from './MigrationTappa3b.js';
@@ -15,7 +16,7 @@ export const TRANSFER_FORMAT = 'lightshire-save';
 export const TRANSFER_VERSION = 1;
 
 const SLOTS = Array.from({ length: SLOT_COUNT }, (_, i) => i + 1);
-const allKeys = () => [...SLOTS.flatMap(slotKeys), INDEX_KEY, STASH_KEY, CAMP_KEY];
+const allKeys = () => [...SLOTS.flatMap(slotKeys), INDEX_KEY, STASH_KEY, CAMP_KEY, ESCROW_KEY];
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 
 function readStashRaw(warnings) {
@@ -57,6 +58,7 @@ export function exportSave(game = null) {
       slots,
       stash,
       camp: readCamp(warnings),
+      escrow: readEscrow() || [],
     });
     return { ok: true, json, warnings };
   } catch (e) {
@@ -129,7 +131,7 @@ function restore(snapshot) {
 export function importSave(text) {
   const checked = validateImport(text);
   if (!checked.ok) return checked;
-  const { slots, index, stash, camp } = checked.data;
+  const { slots, index, stash, camp, escrow } = checked.data;
 
   let snapshot;
   try {
@@ -151,6 +153,8 @@ export function importSave(text) {
     localStorage.setItem(INDEX_KEY, JSON.stringify({ active: index.active, heroes: isObject(index.heroes) ? index.heroes : {} }));
     if (stash) localStorage.setItem(STASH_KEY, JSON.stringify(stash));
     if (camp) localStorage.setItem(CAMP_KEY, JSON.stringify(sanitizeAccount(camp)));
+    // Campo facoltativo: oggetti che erano in prestito a una stanza
+    if (Array.isArray(escrow) && escrow.length && !writeEscrow(escrow.filter((e) => isValidItem(e?.item)))) throw new Error('registro');
   } catch {
     try {
       restore(snapshot);

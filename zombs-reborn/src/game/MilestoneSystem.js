@@ -4,6 +4,7 @@ import { MILESTONES, MILESTONE_BY_ID } from '../data/milestones.js';
 import { isDifficultyUnlocked } from './DifficultySystem.js';
 import { isSkillUnlocked } from './LoadoutRules.js';
 import { createItem, dropItem } from './LootSystem.js';
+import { stampClass } from './ClassLoot.js';
 import { addItem, withFragmentBonus } from './InventorySystem.js';
 import { createRelic, pickNewRelic, relicRng } from './RelicSystem.js';
 import { gainXp } from './HeroSystem.js';
@@ -42,7 +43,7 @@ export const currentMilestone = (game) => MILESTONES.find((m) => milestoneState(
   || MILESTONES.find((m) => milestoneState(game, m.id) === 'open') || null;
 
 export function grantItem(game, data) {
-  const item = createItem(game, { ...data, level: game.hero.level });
+  const item = stampClass(game, createItem(game, { ...data, level: game.hero.level }), { own: true });
   // Zaino pieno di oggetti protetti: resta ai piedi dell'eroe
   if (!addItem(game, item)) dropItem(game, game.hero, item, { spread: 0 });
   return item;

@@ -45,7 +45,8 @@ export class Game {
     this.inMenu = true;
     this.started = false;
 
-    Save.slot = ensureIndex().active;
+    // Lo slot è di questa istanza: nessun'altra partita o scheda può spostarlo
+    this.saveSlot = ensureIndex().active;
     // Gli sblocchi degli eroi già creati valgono per tutto l'account
     for (const { profile } of listSlots()) if (profile) recordUnlocks(profile);
     this.loadedSlot = null;
@@ -58,15 +59,15 @@ export class Game {
 
   get localHeroId() { return 'local'; }
 
-  // Carica lo slot corrente; false se è vuoto o illeggibile
+  // Carica lo slot di questa partita; false se è vuoto o illeggibile
   load() {
     this.started = false;
     const data = loadGame(this);
     if (!data) return false;
     this.started = true;
     this.hasSave = true;
-    this.loadedSlot = Save.slot;
-    writeSummary(Save.slot, this);
+    this.loadedSlot = this.saveSlot;
+    writeSummary(this.saveSlot, this);
     applyOfflineRewards(this, data.lastSavedAt);
     return true;
   }
@@ -74,14 +75,14 @@ export class Game {
   startFromMenu(continueSave, { classId = 'warrior', name = '' } = {}) {
     this.sound.unlock();
     if (!continueSave) {
-      Save.clear();
+      Save.clear(this.saveSlot);
       initState(this, null, classId);
       this.heroName = cleanName(name) || this.heroName;
       this.onWorldChange();
     }
     this.started = true;
     this.hasSave = true;
-    this.loadedSlot = Save.slot;
+    this.loadedSlot = this.saveSlot;
     this.inMenu = false;
     this.paused = false;
     // Le tappe già raggiunte si segnano senza avvisi
@@ -94,12 +95,12 @@ export class Game {
   // "Gioca" dalla Pre-Home. Lo slot già in memoria non si ricarica: resta il riepilogo offline
   selectHero(slot) {
     if (this.loadedSlot !== slot) {
-      const previous = Save.slot;
+      const previous = this.saveSlot;
       if (this.started) saveGame(this);
-      Save.slot = slot;
+      this.saveSlot = slot;
       if (!this.load()) {
         // Illeggibile: non si tocca, e si torna allo slot di prima
-        Save.slot = previous;
+        this.saveSlot = previous;
         this.loadedSlot = null;
         initState(this);
         return false;
@@ -114,7 +115,7 @@ export class Game {
   createHero(slot, hero) {
     if (Save.has(slot)) return false;
     if (this.started) saveGame(this);
-    Save.slot = slot;
+    this.saveSlot = slot;
     setActiveSlot(slot);
     this.startFromMenu(false, hero);
     return true;

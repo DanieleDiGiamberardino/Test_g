@@ -9,6 +9,7 @@ import { collectRewards } from '../src/coop/CoopRewards.js';
 import { sanitizeAccount } from '../src/game/AccountStore.js';
 import { ERRORS } from '../src/net/protocol.js';
 import { createRecorder } from './fxRecorder.js';
+import { TeamStash } from './teamStash.js';
 
 const gearOf = (equipped) => Object.fromEntries(Object.entries(equipped).map(([slot, item]) => [slot, item?.rarity || null]));
 
@@ -31,6 +32,7 @@ export class Room {
     this.ticks = 0;
     this.emptyAt = null;
     this.nextId = 0;
+    this.stash = new TeamStash(this);
   }
 
   get state() {
@@ -58,9 +60,10 @@ export class Room {
     const leader = this.members.get(this.leader);
     return {
       code: this.code, state: this.state, leader: this.leader, countdown: Math.ceil(this.countdown),
+      expedition: Boolean(this.sim?.game.dungeon),
       settings: this.settings, size: ROOM_SIZE,
       unlocked: leader ? unlockedFor(leader.profile) : { expeditions: [], difficulties: [] },
-      players: [...this.members.values()].map((m) => ({ id: m.id, ...m.card, ready: m.ready, connected: m.connected })),
+      players: [...this.members.values()].map((m) => ({ id: m.id, ...m.card, bag: m.profile.bag, ready: m.ready, connected: m.connected })),
     };
   }
 
@@ -76,6 +79,7 @@ export class Room {
     member.link.send({ t: 'WELCOME', you: member.id, token: member.token, room: this.view() });
     for (const p of member.pending) member.link.send({ t: 'REWARD', ...p });
     this.publish();
+    this.stash.publish();
   }
 
   reward(member, data) {
@@ -105,6 +109,7 @@ export class Room {
     if (ctx) Object.assign(ctx, { connected: false, keys: {}, reviving: null });
     this.migrate();
     this.publish();
+    this.stash.publish();
   }
 
   restore(member, link) {
@@ -128,6 +133,7 @@ export class Room {
     }
     if (!this.members.size) this.emptyAt = this.time;
     this.publish();
+    this.stash.drop(id);
   }
 
   canStart() {
@@ -157,6 +163,7 @@ export class Room {
     const { classId, level } = fields.hero;
     member.profile = {
       classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, account: sanitizeAccount(message.camp),
+      bag: message.save.inventory?.length || 0,
     };
     const ctx = this.sim?.game.party.members.get(member.id);
     if (ctx) {
@@ -174,6 +181,23 @@ export class Room {
     this.publish();
   }
 
+  // Il Leader chiude la partita: spedizione abbandonata, premi consegnati, Baule di Squadra conservato
+  toLobby() {
+    const { game } = this.sim;
+    game.abandon();
+    for (const member of this.members.values()) {
+      const ctx = game.party.members.get(member.id);
+      const rewards = ctx && collectRewards(ctx);
+      if (rewards) this.reward(member, rewards);
+      Object.assign(member, { ready: false, sent: null });
+      member.input.reset();
+    }
+    this.sim = null;
+    this.countdown = 0;
+    if (!settingsValid(this.settings, this.members.get(this.leader).profile)) this.settings = defaultSettings();
+    this.publish();
+  }
+
   // Messaggi di un giocatore già dentro
   handle(member, message) {
     const leader = member.id === this.leader;
@@ -188,7 +212,13 @@ export class Room {
       const ctx = this.sim?.game.party.members.get(member.id);
       if (ctx) ctx.lag = member.lag;
     } else if (message.t === 'ACK') {
+      const done = member.pending.filter((p) => p.rseq <= message.rseq);
       member.pending = member.pending.filter((p) => p.rseq > message.rseq);
+      for (const { rseq, data } of done) {
+        if (data.transfer) this.stash.acked(member, data.transfer.eid, rseq === message.rseq && message.refused === true);
+      }
+    } else if (['STASH_PUT', 'STASH_TAKE', 'SEND_ITEM'].includes(message.t)) {
+      this.stash.handle(member, message);
     } else if (message.t === 'READY' && lobby) {
       member.ready = message.ready === true;
       this.checkReady();
@@ -201,6 +231,8 @@ export class Room {
       if (!this.sim.game.startDungeon(String(message.id))) member.link.send({ t: 'ERROR', code: 'locked' });
     } else if (message.t === 'ABANDON' && this.sim && leader) {
       this.sim.game.abandon();
+    } else if (message.t === 'LOBBY' && this.sim && leader) {
+      this.toLobby();
     }
   }
 

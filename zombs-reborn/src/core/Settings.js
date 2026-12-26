@@ -1,10 +1,12 @@
-import { SETTINGS_KEY, DEFAULT_SETTINGS } from '../data/settings.js';
+import { SETTINGS_KEY, DEFAULT_SETTINGS, CHOICE_SETTINGS } from '../data/settings.js';
 
 // Lettura e scrittura delle impostazioni. Senza localStorage valgono solo per la sessione
 let current = null;
 
 function clean(key, value) {
   const fallback = DEFAULT_SETTINGS[key];
+  const choice = CHOICE_SETTINGS.find((c) => c.id === key);
+  if (choice) return choice.options.some(([v]) => v === value) ? value : fallback;
   if (typeof fallback === 'boolean') return typeof value === 'boolean' ? value : fallback;
   const n = typeof value === 'string' && value.trim() !== '' ? Number(value) : value;
   return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : fallback;

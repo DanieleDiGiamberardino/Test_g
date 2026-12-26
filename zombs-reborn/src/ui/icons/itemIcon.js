@@ -18,6 +18,7 @@ const FINISH = {
 // L'arma mostra la classe per cui è nata: origine, poi nome, poi l'eroe attivo.
 // Alcuni nomi sono condivisi (es. Scettro del Drago): in quel caso vale l'eroe attivo, se è tra loro
 export function weaponClass(item, activeClassId = 'warrior') {
+  if (CLASSES[item?.classId]) return item.classId;
   if (CLASSES[item?.originClass]) return item.originClass;
   const active = CLASSES[activeClassId] ? activeClassId : 'warrior';
   const named = CLASS_IDS.filter((id) => (CLASSES[id].weaponNames || ITEM_NAMES.weapon).includes(item?.name));

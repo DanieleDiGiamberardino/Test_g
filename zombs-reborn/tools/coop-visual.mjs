@@ -76,6 +76,14 @@ async function openPage(classId, level) {
   const run = async (expression) => (await call('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true })).result.value;
   const go = async (path) => { await call('Page.navigate', { url: `http://localhost:${PORT}${path}` }); await sleep(1500); };
   const { save, camp } = makeSave(classId, level);
+  // Il Guerriero parte con un'arma Leggendaria nello zaino: implicita e Potere sulla card
+  if (classId === 'warrior') {
+    save.inventory.push({
+      uid: 900, slot: 'weapon', rarity: 'legendary', level: 30, name: 'Lama del Tramonto', stats: { attack: 40 }, affixes: [], locked: false,
+      classId: 'warrior', implicit: { key: 'staggerPct', value: 0.15 }, power: 'emberTrail',
+    });
+    save.nextUid = 901;
+  }
   await go('/');
   await run(`localStorage.setItem('idle_rpg_save_v1', ${JSON.stringify(JSON.stringify(save))});
     localStorage.setItem(${JSON.stringify(CAMP_KEY)}, ${JSON.stringify(JSON.stringify(camp))});`);
@@ -293,6 +301,42 @@ try {
     };
   })()`)));
   console.log('sovrapposizioni', JSON.stringify(await a.run(OVERLAPS)));
+  // Tappa 6A: card arma, Baule a due schede, TP sull'alleato, Effetti Alleati, ritorno in lobby
+  await a.key('c');
+  await sleep(400);
+  await a.click('#role-panel [data-action="tab"][data-arg="gear"]');
+  await a.click('#role-panel [data-action="select"][data-arg="900"]');
+  await a.shot('16-card-arma');
+  console.log('card arma', JSON.stringify(await a.run("document.querySelector('.class-box')?.innerText")));
+  await a.key('Escape');
+  await a.key('Escape');
+  Object.assign(d1.hero, { x: zone.stash.x + 40, y: zone.stash.y + 30 });
+  await canvasClick(zone.stash);
+  await a.click('#stash-panel [data-action="sttab"][data-arg="team"]');
+  await a.click('#stash-panel [data-action="stsel"]');
+  await a.run("document.querySelector('#stash-panel [data-action=\"tput\"]')?.click()");
+  await sleep(1200);
+  await a.shot('17-baule-squadra');
+  console.log('Baule di Squadra sul server', rooms.rooms.get(duoCode).stash.items.length);
+  await a.key('Escape');
+  Object.assign(d2.hero, { x: zone.village.x + 900, y: zone.village.y + 300 });
+  Object.assign(d1.hero, { x: zone.village.x, y: zone.village.y });
+  await sleep(1200);
+  await a.shot('18-tp');
+  console.log('tp', JSON.stringify(await a.run("(() => { const t = document.querySelector('.ally-tp'); const r = t.getBoundingClientRect(); return { testo: t.textContent, attivo: !t.disabled, box: [r.left, r.top, r.right, r.bottom].map(Math.round) }; })()")));
+  await a.click('.ally-tp');
+  await sleep(600);
+  console.log('dopo il TP: distanza', Math.round(Math.hypot(d1.hero.x - d2.hero.x, d1.hero.y - d2.hero.y)));
+  await a.shot('19-dopo-tp');
+  console.log('sovrapposizioni', JSON.stringify(await a.run(OVERLAPS)));
+  await a.click('#btn-settings');
+  await sleep(300);
+  await a.shot('20-impostazioni');
+  await a.run("document.querySelector('[data-action=\"setclose\"]')?.click()");
+  await a.click('#coop-allies [data-action="clobby"]');
+  await sleep(1500);
+  await a.shot('21-tornati-in-lobby');
+  console.log('dopo Torna in Lobby: stato', rooms.rooms.get(duoCode).view().state, 'Baule', rooms.rooms.get(duoCode).stash.items.length);
   console.log('errori pagina:', errors.length ? errors.slice(0, 5) : 'nessuno');
   console.log('schermate in', OUT);
 } finally {

@@ -20,8 +20,8 @@ export const createRelic = (game, relicId, grade = 1) => ({
 });
 
 const NO_EFFECTS = {
-  heroDmgBonus: 0, heroAtkSpeedMult: 1, bonusHp: 0, goldDrop: 0, dropRate: 0,
-  hpMult: 1, vampHeal: 0, teslaChain: 0, explodeOnKillPct: 0,
+  heroDmgBonus: 0, heroAtkSpeedMult: 1, relicHpPct: 0, goldDrop: 0, dropRate: 0,
+  hpMult: 1, vampHealPct: 0, teslaChain: 0, explodeOnKillPct: 0,
 };
 
 export const relicEffects = (item) => RELICS[item.relicId].effects(RELIC_GRADES.mult[item.grade - 1]);

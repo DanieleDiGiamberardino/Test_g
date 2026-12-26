@@ -8,6 +8,7 @@ import { toggleSkillAutoCast, holdManualCast } from '../game/ManualAutoCast.js';
 import { travelTo } from '../game/ZoneSystem.js';
 import { setDummyMode, togglePractice, resetMeter } from '../game/DummySystem.js';
 import { respawnAtCamp } from './Revive.js';
+import { teleport, onManualCommand } from './Teleport.js';
 
 const num = (v, limit = 1e5) => (Number.isFinite(v) ? Math.max(-limit, Math.min(limit, v)) : 0);
 
@@ -51,6 +52,9 @@ const HANDLERS = {
   AUTOCAST(game, ctx, { slot }) {
     toggleSkillAutoCast(game, slot);
   },
+  TP(game, ctx, { target }) {
+    teleport(game, ctx, target);
+  },
   RESPAWN(game, ctx) {
     respawnAtCamp(game, ctx);
   },
@@ -68,6 +72,8 @@ export function applyCommand(game, id, type, payload = {}) {
   const ctx = game.party.members.get(id);
   if (!ctx || !ctx.connected || !Object.hasOwn(HANDLERS, type)) return false;
   if (type !== 'MOVE_VEC' && type !== 'REVIVE_HOLD') ctx.idleSince = game.time;
-  game.party.runAs(id, () => HANDLERS[type](game, ctx, payload && typeof payload === 'object' ? payload : {}));
+  const data = payload && typeof payload === 'object' ? payload : {};
+  onManualCommand(ctx, type, data);
+  game.party.runAs(id, () => HANDLERS[type](game, ctx, data));
   return true;
 }

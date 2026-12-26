@@ -6,6 +6,7 @@ import { formatNumber } from '../core/format.js';
 import { STAT_LABELS, formatStat, affixText } from './role/shared.js';
 import { findInferiorItems } from '../game/BatchInventorySystem.js';
 import { findOwnedItem } from '../game/InventorySystem.js';
+import { sendButtons, sendSignature } from './coop/SendButtons.js';
 
 let selected = null;
 
@@ -41,6 +42,7 @@ function cardHtml(game, drop) {
       ${bag ? `<button class="game-btn" data-action="sumequip" data-arg="${item.uid}">Equipaggia</button>` : ''}
       <button class="game-btn" data-action="sumlock" data-arg="${item.uid}">${live.locked ? 'Sblocca' : 'Lucchetto'}</button>
       ${bag && !live.locked ? `<button class="game-btn btn-red" data-action="sumrecycle" data-arg="${item.uid}">Ricicla</button>` : ''}
+      ${bag ? sendButtons(game, live) : ''}
     </span>` : '';
   return `
     <div class="sum-card ${open ? 'open' : ''} ${drop.salvaged ? 'salvaged' : ''}" style="--color:${RARITIES[item.rarity].color}">
@@ -99,7 +101,7 @@ export function renderDungeonSummary(game) {
   const el = $('summary-modal');
   const owned = [...game.inventory, ...Object.values(game.equipped)].map((i) => (i ? `${i.uid}${i.locked ? 'L' : ''}` : '')).join();
   const scroll = el.querySelector('.sum-loot')?.scrollTop || 0;
-  if (setHtml(el, `${game.hero.classId}|${summary.seq}|${selected}|${Boolean(game.rerun)}|${owned}`, () => html(game, summary))) {
+  if (setHtml(el, `${game.hero.classId}|${summary.seq}|${selected}|${Boolean(game.rerun)}|${owned}|${sendSignature(game)}`, () => html(game, summary))) {
     el.querySelector('.sum-loot').scrollTop = scroll;
   }
   const count = el.querySelector('.sum-count');

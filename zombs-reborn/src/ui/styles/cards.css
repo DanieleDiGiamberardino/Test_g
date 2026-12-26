@@ -29,3 +29,8 @@
 .item-slot.selected { box-shadow: 0 0 0 2px var(--text); }
 
 .dungeon-tag { padding: 0 4px; border: 1px solid #c084fc; border-radius: 4px; color: #e9d5ff; font-size: 8px; text-transform: uppercase; }
+
+.class-box { border-left: 3px solid var(--cls); padding: 4px 8px; margin: 6px 0; font-size: 12px; }
+.class-box p { margin: 2px 0 0; }
+.class-box .power b { color: var(--gold); font-family: var(--font-display); margin-right: 4px; }
+.class-box.off { opacity: 0.55; }

@@ -1,18 +1,25 @@
 import { $, setHtml, show } from './dom.js';
-import { INVENTORY_SIZE, STASH_SIZE } from '../data/config.js';
+import { INVENTORY_SIZE, STASH_SIZE, TEAM_STASH_SIZE } from '../data/config.js';
 import { readStash, meetsLevel } from '../game/StashSystem.js';
 import { slotButton } from './role/shared.js';
 import { itemCardHtml } from './role/ItemCard.js';
 
-// Oggetto selezionato: { from: 'bag' | 'stash', id }
+// Oggetto selezionato: { from: 'bag' | 'stash' | 'team', id }
 let picked = null;
+// Scheda aperta in squadra: 'personal' | 'team'
+let tab = 'personal';
 
 export function selectStashItem(arg) {
-  const [from, id] = arg.split(':');
+  const [from, id] = arg.split(/:(.*)/);
   picked = { from, id };
 }
 
-const keyOf = (from, item) => String(from === 'bag' ? item.uid : item.stashId);
+export function selectStashTab(next) {
+  tab = next === 'team' ? 'team' : 'personal';
+  picked = null;
+}
+
+const keyOf = (from, item) => String(from === 'bag' ? item.uid : from === 'team' ? item.eid : item.stashId);
 
 function grid(items, size, from, classId) {
   const cells = Array.from({ length: size }, (_, i) => {
@@ -26,33 +33,50 @@ function grid(items, size, from, classId) {
   return `<div class="inv-grid stash-grid">${cells}</div>`;
 }
 
-function preview(game, item) {
+const button = (action, arg, label, note) => `<button class="game-btn btn-green" data-action="${action}" data-arg="${arg}" ${note ? 'disabled' : ''}>${note || label}</button>`;
+
+function preview(game, item, team) {
   if (!item) return '<p class="hint">Scegli un oggetto per vedere l’anteprima.</p>';
   const bag = picked.from === 'bag';
-  const full = bag ? (readStash()?.items.length || 0) >= STASH_SIZE : game.inventory.length >= INVENTORY_SIZE;
-  const label = bag ? 'DEPOSITA' : 'RITIRA';
-  const note = full ? (bag ? 'Baule pieno' : 'Zaino pieno') : '';
+  const bagFull = game.inventory.length >= INVENTORY_SIZE;
+  let act;
+  if (bag && team) act = button('tput', picked.id, 'METTI IN SQUADRA', game.net.stash.length >= TEAM_STASH_SIZE ? 'Baule pieno' : '');
+  else if (bag) act = button('stput', picked.id, 'DEPOSITA', (readStash()?.items.length || 0) >= STASH_SIZE ? 'Baule pieno' : '');
+  else if (team) {
+    const mine = item.owner === game.net.you;
+    act = button('ttake', picked.id, mine ? 'RIPRENDI' : 'PRENDI', bagFull ? 'Zaino pieno' : item.locked && !mine ? 'Proprietario scollegato' : '')
+      + `<p class="hint">Messo da ${mine ? 'te' : item.ownerName}</p>`;
+  } else act = button('sttake', picked.id, 'RITIRA', bagFull ? 'Zaino pieno' : '');
+  const shown = bag || (team && item.owner === game.net.you) ? item : { ...item, fromStash: true };
   return `
-    <button class="game-btn btn-green" data-action="${bag ? 'stput' : 'sttake'}" data-arg="${picked.id}" ${full ? 'disabled' : ''}>${note || label}</button>
-    ${!bag && !meetsLevel(game, item) ? '<p class="stash-warning">Puoi ritirarlo, ma il livello non basta per indossarlo.</p>' : ''}
-    ${itemCardHtml(game, bag ? item : { ...item, fromStash: true }, { interactive: false, other: game.equipped[item.slot] })}`;
+    ${act}
+    ${!bag && !meetsLevel(game, shown) ? '<p class="stash-warning">Puoi ritirarlo, ma il livello non basta per indossarlo.</p>' : ''}
+    ${itemCardHtml(game, shown, { interactive: false, other: game.equipped[item.slot] })}`;
 }
+
+const tabs = (team) => `<nav class="stash-tabs">${[['personal', 'PERSONALE'], ['team', 'SQUADRA']].map(([id, label]) => (
+  `<button class="game-btn ${(id === 'team') === team ? 'btn-gold' : ''}" data-action="sttab" data-arg="${id}">${label}</button>`)).join('')}</nav>`;
 
 export function renderStashPanel(game) {
   const el = $('stash-panel');
   const open = game.panel === 'stash';
   show(el, open);
   if (!open) return;
-  const stash = readStash();
-  const stored = stash?.items || [];
+  const team = Boolean(game.net) && tab === 'team';
+  const stash = team ? null : readStash();
+  // La griglia vuole un numero proprio per ogni casella
+  const stored = team ? game.net.stash.map((e) => ({ ...e.item, uid: `t:${e.eid}`, eid: e.eid, owner: e.owner, ownerName: e.ownerName, locked: e.locked }))
+    : stash?.items || [];
   const list = picked?.from === 'bag' ? game.inventory : stored;
   const item = picked && list.find((i) => keyOf(picked.from, i) === picked.id);
-  const sig = JSON.stringify([picked, game.inventory, stored, game.equipped, game.hero.level, Boolean(stash)]);
+  const size = team ? TEAM_STASH_SIZE : STASH_SIZE;
+  const source = team ? 'team' : 'stash';
+  const sig = JSON.stringify([picked, tab, Boolean(game.net), game.inventory, stored, game.equipped, game.hero.level, Boolean(stash)]);
   setHtml(el, sig, () => `
-    <header><h2>BAULE CONDIVISO</h2><span>Comune a tutti i tuoi eroi</span><button class="close-btn" data-action="battle">✕</button></header>
+    <header><h2>${team ? 'BAULE DI SQUADRA' : 'BAULE CONDIVISO'}</h2><span>${team ? 'Visibile a tutta la stanza' : 'Comune a tutti i tuoi eroi'}</span>${game.net ? tabs(team) : ''}<button class="close-btn" data-action="battle">✕</button></header>
     <div class="stash-columns">
       <section><h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>${grid(game.inventory, INVENTORY_SIZE, 'bag', game.hero.classId)}</section>
-      <section><h3>BAULE ${stored.length}/${STASH_SIZE}</h3>${stash ? grid(stored, STASH_SIZE, 'stash', game.hero.classId) : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>
-      <section class="stash-preview">${preview(game, item)}</section>
+      <section><h3>${team ? 'SQUADRA' : 'BAULE'} ${stored.length}/${size}</h3>${team || stash ? grid(stored, size, source, game.hero.classId) : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>
+      <section class="stash-preview">${preview(game, item, team)}</section>
     </div>`);
 }

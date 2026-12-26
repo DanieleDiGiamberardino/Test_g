@@ -1,0 +1,13 @@
+# Render Free: un solo Web Service per il gioco compilato e il WebSocket co-op
+services:
+  - type: web
+    name: zombs-reborn-coop
+    runtime: node
+    plan: free
+    rootDir: zombs-reborn
+    buildCommand: npm ci && npm run build
+    startCommand: npm run server
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

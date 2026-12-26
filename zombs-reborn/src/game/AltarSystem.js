@@ -1,7 +1,6 @@
 // Altare delle Reliquie: Trasmutazione verso una Reliquia mancante e Benedizione passiva del Campo
 import { TRANSMUTE, BLESSING_BY_ID, BLESSING_FROM } from '../data/camp.js';
 import { INVENTORY_SIZE } from '../data/config.js';
-import { Save } from '../core/Save.js';
 import { updateAccount } from './AccountStore.js';
 import { createRelic, pickNewRelic, relicRng, relicDescription } from './RelicSystem.js';
 import { addItem } from './InventorySystem.js';
@@ -68,11 +67,11 @@ export function transmute(game, mode) {
   return item;
 }
 
-export const activeBlessing = (game) => BLESSING_BY_ID[game.camp?.blessings[Save.slot]] || null;
+export const activeBlessing = (game) => BLESSING_BY_ID[game.camp?.blessings[game.saveSlot]] || null;
 
 export function chooseBlessing(game, id) {
   if (!canUseCamp(game) || !BLESSING_BY_ID[id] || stationLevel(game, 'altar') < BLESSING_FROM) return false;
-  const account = updateAccount((a) => { a.blessings[Save.slot] = id; });
+  const account = updateAccount((a) => { a.blessings[game.saveSlot] = id; });
   if (!account) return false;
   game.camp = account;
   refreshHeroStats(game);

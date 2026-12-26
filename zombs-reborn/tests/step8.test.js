@@ -24,7 +24,7 @@ test('impostazioni: valori di base, persistenza e clamp', () => {
   setSetting('damageNumbers', false);
   setSetting('reducedFx', 'sì');
   setSetting('sconosciuta', 1);
-  assert.deepEqual(reloadSettings(), { music: 1, sfx: 0, damageNumbers: false, reducedFx: false });
+  assert.deepEqual(reloadSettings(), { music: 1, sfx: 0, damageNumbers: false, reducedFx: false, allClassLoot: false, allyFx: 'reduced' });
   setSetting('music', '0.35');
   assert.equal(reloadSettings().music, 0.35);
   setSetting('music', NaN);

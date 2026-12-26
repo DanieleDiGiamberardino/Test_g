@@ -29,6 +29,15 @@ function writeStash(stash) {
   }
 }
 
+// Deposito diretto, senza passare dallo zaino (ritorno dal Baule di Squadra)
+export function storeInStash(item) {
+  const stash = readStash();
+  if (!stash || stash.items.length >= STASH_SIZE) return false;
+  stash.seq += 1;
+  stash.items.push({ ...item, stashId: `${Date.now().toString(36)}-${stash.seq.toString(36)}` });
+  return writeStash(stash);
+}
+
 // Solo in area sicura, fuori dai dungeon
 export const canOpenStash = (game) => !game.inMenu && !game.dungeon && !game.hero.dead
   && isInVillage(game, game.hero.x, game.hero.y);

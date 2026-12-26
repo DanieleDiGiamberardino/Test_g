@@ -1,6 +1,7 @@
 // Fotografia compatta della stanza vista da un giocatore, e differenza rispetto all'ultima spedita
 import { NET } from '../data/config.js';
 import { getSkills } from '../game/SkillSystem.js';
+import { teleportWait } from '../coop/Teleport.js';
 
 const r = Math.round;
 const r2 = (v) => r(v * 100) / 100;
@@ -56,7 +57,8 @@ function ownState(game, ctx) {
     mr: meterState(game.meter), dp: game.dummyPractice ? 1 : 0,
     cd: getSkills(game).map((k) => (k ? r(game.skillCd[k.id] * 10) / 10 : 0)),
     dc: state.charges, dr: r(state.recharge * 10) / 10,
-    bf: Object.entries(game.buffs).map(([id, b]) => [id, b.stacks, due(game, b.time), r2(b.duration)]),
+    tp: Math.ceil(teleportWait(game, ctx)),
+    bf: Object.entries(game.buffs).map(([id, b]) => [id, b.stacks, due(game, b.time), r2(b.duration), b.mods]),
     au: game.auto.enabled ? 1 : 0, ac: game.skillAutoCast.map(Number),
     ev: game.hitstopSeq,
     mt: game.dungeon ? Object.fromEntries(Object.entries(ctx.metrics).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v])) : 0,
@@ -93,17 +95,21 @@ export function buildState(game, ctx) {
   };
   state.h = Object.fromEntries([...party.members.values()].map((m) => [m.id, heroState(game, m, m === ctx)]));
   state.me = party.runAs(ctx.id, () => ownState(game, ctx));
+  // Grandi cerchi: conta il bordo, non il centro
+  const reach = (o) => !!d || Math.hypot(o.x - me.x, o.y - me.y) - (o.radius || 0) <= NET.viewRadius;
+  // Colpi e aree dei compagni (le aure che aiutano no): il client li può attenuare
+  const ally = (o) => (o.owner && o.owner !== ctx.id ? { al: 1 } : {});
   const mobs = game.mobs.filter((m) => !m.dead && (near(m) || m.def.isBoss));
   state.m = byId(mobs, (m) => mobState(game, state, m));
-  state.pr = byId(game.projectiles.filter(near), (p) => ({ x: r(p.x), y: r(p.y), vx: r(p.vx), vy: r(p.vy), s: p.style, c: p.color, z: p.size }));
-  state.ar = byId(game.areas.filter((a) => near(a) && a.radius < 2000), (a) => ({ ...spot(game, a), s: a.style || 0, c: a.color || a.ring || 0, tr: a.trap ? 1 : 0 }));
+  state.pr = byId(game.projectiles.filter(near), (p) => ({ x: r(p.x), y: r(p.y), vx: r(p.vx), vy: r(p.vy), s: p.style, c: p.color, z: p.size, ...ally(p) }));
+  state.ar = byId(game.areas.filter((a) => near(a) && a.radius < 2000), (a) => ({ ...spot(game, a), s: a.style || 0, c: a.color || a.ring || 0, tr: a.trap ? 1 : 0, ...(a.aura || a.regenPct || a.manaPct ? {} : ally(a)) }));
   state.sh = byId(d?.shots || [], (s) => ({ x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), r: s.radius, c: s.color }));
   state.tg = byId(d?.telegraphs || [], (t) => ({
     k: t.key, x: r(t.x), y: r(t.y), ux: r2(t.ux), uy: r2(t.uy), due: due(game, t.time), w: r2(t.windup),
     tw: t.towers ? t.towers.map((p) => [r(p.x), r(p.y)]) : 0,
   }));
-  state.pl = byId(d ? d.pools : game.pools, (p) => spot(game, p));
-  state.bl = byId(d ? [] : game.blasts, (b) => spot(game, b));
+  state.pl = byId((d ? d.pools : game.pools).filter(reach), (p) => spot(game, p));
+  state.bl = byId(d ? [] : game.blasts.filter(reach), (b) => spot(game, b));
   state.hz = byId(d?.hazards || [], (h) => spot(game, h));
   state.dr = byId(ctx.drops.filter(near), (o) => ({ x: r(o.x), y: r(o.y), c: o.color, k: o.kind, rr: o.item?.rarity || 0 }));
   state.pg = byId(game.pings, (p) => ({ by: p.by, k: p.kind, x: p.x, y: p.y }));

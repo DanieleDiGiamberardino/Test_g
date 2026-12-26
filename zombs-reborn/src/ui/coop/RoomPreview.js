@@ -6,7 +6,7 @@ import { activityText, playersHtml, STATES } from './roomSummary.js';
 export function previewHtml(coop, choices) {
   const { room } = coop.session;
   const leader = room.players.find((p) => p.id === room.leader);
-  const blocked = room.state === 'running' ? 'La partita è già in corso.' : room.players.length >= ROOM_SIZE ? 'La stanza è piena (3/3).' : '';
+  const blocked = room.expedition ? 'Spedizione in corso: si entra quando tornano in Campagna.' : room.players.length >= ROOM_SIZE ? 'La stanza è piena (3/3).' : '';
   return `
     <p class="coop-code">${formatCode(room.code)}</p>
     <p>Leader <b>${leader?.name || '—'}</b> • ${activityText(room.settings)} • ${room.players.length}/${ROOM_SIZE} • ${STATES[room.state]}</p>

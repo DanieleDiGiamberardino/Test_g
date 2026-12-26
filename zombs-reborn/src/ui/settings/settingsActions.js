@@ -61,6 +61,7 @@ export function settingsActions(game) {
     },
     setclose: () => { game.settingsOpen = false; refresh(); },
     settoggle: (key) => { setSetting(key, !getSettings()[key]); applyGraphics(); refresh(); },
+    setchoice: (arg) => { setSetting(...arg.split(':')); refresh(); },
     sexport: () => {
       const result = exportSave(game);
       if (result.ok) {

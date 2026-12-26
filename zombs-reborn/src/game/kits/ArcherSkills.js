@@ -3,6 +3,7 @@ import { hasState } from '../ComboSystem.js';
 import { resolveCollisions } from '../WorldSystem.js';
 import { spawnParticles } from '../Effects.js';
 import { getExtraCount } from '../TalentEffects.js';
+import { powerArrows, powerLeapTrap } from '../LegendaryPowers.js';
 import { aim, nearestMob, slotHit, thirdSlotMods, startBuff } from './kitUtils.js';
 
 const ARROW = '#e2e8f0';
@@ -21,7 +22,7 @@ export const ARCHER_EFFECTS = {
     if (!target) return false;
     const marked = variant.markedBonus && hasState(target, 'mark') ? variant.markedBonus : 0;
     const hit = slotHit(game, def);
-    volley(game, def.count + (variant.extra || 0) + getExtraCount(game, def.id), variant.spread || 0.12, {
+    volley(game, def.count + (variant.extra || 0) + getExtraCount(game, def.id) + powerArrows(game), variant.spread || 0.12, {
       speed: def.speed, range: def.range + 40, mult: def.mult * power, hit: { ...hit, bonus: hit.bonus + marked },
     });
     game.sound.playSwordSlash();
@@ -65,6 +66,7 @@ export const ARCHER_EFFECTS = {
     hero.moveTarget = null;
     spawnParticles(game, from.x, from.y, '#86efac', 12);
     startBuff(game, def, variant, power);
+    powerLeapTrap(game, from, def, power);
     if (variant.trap) {
       const { radius, mult, stun } = variant.trap;
       spawnArea(game, {

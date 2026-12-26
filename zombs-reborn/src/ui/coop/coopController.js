@@ -1,6 +1,7 @@
 // Collega la sessione co-op al gioco: il profilo locale resta fermo e salvabile, si gioca sulla vista
 import { Save } from '../../core/Save.js';
 import { saveGame } from '../../game/SaveSystem.js';
+import { legacyHeroUid } from '../../game/heroUid.js';
 import { importHero } from '../../coop/HeroImport.js';
 import { ClientSession } from '../../net/ClientSession.js';
 import { WsTransport } from '../../net/WsTransport.js';
@@ -13,19 +14,25 @@ import { FIXED_STEP_MS } from '../../data/config.js';
 import { resetSignatures } from '../dom.js';
 import { renderCoopLobby } from './CoopLobby.js';
 import { mirror, buildSignature, heroUpdate } from './coopProfile.js';
+import { createCoopStash } from './coopStash.js';
 import { arrive, INTERACT_RANGE } from '../../game/InteractionSystem.js';
 import { updateCamp } from '../../game/CampSystem.js';
 import { canOpenStash } from '../../game/StashSystem.js';
 
 const STEP = FIXED_STEP_MS / 1000;
 
-export function createCoop({ profile, updateHud, onWorldChange }) {
+// `transport` e `wake` si sostituiscono nei test
+export function createCoop({ profile, updateHud, onWorldChange, transport = (url) => new WsTransport(url), wake = wakeServer }) {
   const ui = { open: false, slot: null, code: '', server: '', custom: false, wake: 'idle', busy: false };
   const coop = {
     ui, profile, session: null, keys: {}, debt: 0, hudClock: 0, wasPlaying: false,
     // Stazione o NPC cliccato da lontano, firma dell'ultima build spedita, Calore visto l'ultima volta
     pending: null, sentSig: null, lastWarmth: 0,
+    // Cambia a ogni uscita: ciò che era in attesa da prima non deve più agire
+    epoch: 0,
   };
+
+  coop.team = createCoopStash(coop);
 
   const server = () => {
     const found = resolveServer({ search: window.location.search, storage: localStorage, env: import.meta.env || {}, location: window.location });
@@ -44,10 +51,10 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
   coop.pushHero = (force = false) => {
     const { session } = coop;
     if (session?.status !== 'joined' || !session.transport) return;
-    const sig = buildSignature(profile, ui.slot);
+    const sig = buildSignature(profile, profile.saveSlot);
     if (!force && sig === coop.sentSig) return;
     coop.sentSig = sig;
-    session.send(heroUpdate(profile, ui.slot));
+    session.send(heroUpdate(profile, profile.saveSlot));
   };
 
   // Sveglia il server in anticipo, appena si apre la lobby
@@ -56,7 +63,7 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
     const current = () => ui.open && ui.server === url;
     ui.wake = 'checking';
     coop.render();
-    return wakeServer(url, { alive: current, onWaking: () => { if (current()) { ui.wake = 'waking'; coop.render(); } } })
+    return wake(url, { alive: current, onWaking: () => { if (current()) { ui.wake = 'waking'; coop.render(); } } })
       .then((ok) => {
         if (ui.server === url) ui.wake = ok ? 'ready' : 'offline';
         coop.render();
@@ -65,7 +72,6 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
   };
 
   coop.open = (code = '') => {
-    ui.fromMenu = profile.inMenu;
     const slots = listSlots().filter((s) => !s.empty && !s.corrupted);
     const active = readIndex()?.active;
     ui.open = true;
@@ -74,11 +80,19 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
     coop.wake().then((ok) => { if (ok && ui.code && !coop.session) coop.preview(); });
   };
 
+  // Il link d'invito è servito: ricaricando non si deve tornare nella stanza
+  function dropInvite() {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('room')) return;
+    url.searchParams.delete('room');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}`);
+  }
+
+  // "Cambia Eroe" e "Indietro": fuori dalla stanza e di nuovo alla scelta dell'eroe
   coop.close = () => {
     coop.leave();
-    ui.open = false;
-    // Si torna dove si era: la Pre-Home non deve ritrovarsi dentro la partita
-    if (ui.fromMenu !== false && profile.started && !profile.inMenu) profile.returnToMenu();
+    Object.assign(ui, { open: false, code: '' });
+    dropInvite();
     profile.emitHud();
     coop.render();
   };
@@ -91,22 +105,29 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
     coop.wake();
   };
 
-  // Lo slot scelto diventa il profilo attivo; il server ne riceve una copia
+  // L'eroe scelto diventa il profilo: da qui ogni salvataggio va nel suo slot (`profile.saveSlot`)
+  function bind(slot) {
+    if (!profile.selectHero(slot)) throw new Error('Eroe non disponibile');
+  }
+
+  // Lo salva e ne prepara la copia per il server
   function payload() {
-    if (!profile.selectHero(ui.slot)) throw new Error('Eroe non disponibile');
     saveGame(profile);
-    coop.sentSig = buildSignature(profile, ui.slot);
-    return { save: Save.load(), camp: profile.camp, slot: ui.slot };
+    coop.sentSig = buildSignature(profile, profile.saveSlot);
+    return { save: Save.load(profile.saveSlot), camp: profile.camp, slot: profile.saveSlot };
   }
 
   function newSession() {
-    let cached = null;
-    const hello = () => (cached ||= payload());
     return new ClientSession({
-      open: () => new WsTransport(ui.server),
-      hello,
+      open: () => transport(ui.server),
+      hello: () => {
+        bind(ui.slot);
+        return payload();
+      },
+      meta: () => ({ slot: profile.saveSlot, uid: profile.heroUid }),
       createView: () => {
-        // Dalla lobby l'eroe può essere cambiato: la vista parte dal profilo di adesso
+        // Dalla lobby l'eroe può essere cambiato: la vista parte dal profilo di adesso, sullo stesso slot
+        bind(profile.saveSlot);
         const view = createView(importHero(payload(), profile.sound), { sound: profile.sound, onHudUpdate: updateHud, onWorldChange });
         mirror(view, profile);
         view.net = coop.session;
@@ -120,12 +141,14 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
       store: sessionStorage,
       onChange: () => coop.render(),
       onRewards: (data) => {
+        if (data.transfer || data.escrow) return coop.team.deliver(data);
         applyRewards(profile, data);
         const { view } = coop.session;
-        if (!view) return;
+        if (!view) return true;
         mirror(view, profile);
         view.toasts = [...view.toasts, ...profile.toasts.splice(0)].slice(-5);
         if (data.summary) view.dungeonSummary = profile.dungeonSummary;
+        return true;
       },
     });
   }
@@ -133,16 +156,17 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
   async function connect(intent) {
     if (ui.busy) return;
     ui.busy = true;
+    const { epoch } = coop;
     try {
       coop.session?.leave();
       coop.session = null;
       const ok = ui.wake === 'ready' || await coop.wake();
-      if (!ok || !ui.open) return;
+      if (!ok || !ui.open || epoch !== coop.epoch) return;
       if (intent.action !== 'preview' && ui.slot === null) return;
       coop.session = newSession();
       coop.session.connect(intent);
     } finally {
-      ui.busy = false;
+      if (epoch === coop.epoch) ui.busy = false;
       coop.render();
     }
   }
@@ -155,27 +179,49 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
     else connect({ action: 'join', code: ui.code });
   };
 
+  // Uscita dalla stanza, la stessa per ogni strada: salva, avvisa il server e non lascia residui
   coop.leave = () => {
-    coop.session?.leave();
+    const { session } = coop;
+    coop.epoch += 1;
+    if (session && profile.started) saveGame(profile);
+    const left = session?.token;
+    session?.leave();
     coop.session = null;
-    coop.keys = {};
-    // La scheda aperta nella stanza si chiude con essa
-    if (profile.panel || profile.overlay) {
-      Object.assign(profile, { panel: null, overlay: null });
-      profile.emitHud();
+    sessionStorage.removeItem('coop.session');
+    coop.team.release(left);
+    Object.assign(coop, { keys: {}, debt: 0, hudClock: 0, pending: null, sentSig: null, lastWarmth: 0 });
+    ui.busy = false;
+    coop.resetInput?.();
+    if (session) {
+      // Ciò che la stanza ha aperto o accodato si chiude con essa
+      Object.assign(profile, {
+        panel: null, overlay: null, batch: null, keys: {}, settingsOpen: false,
+        dungeonSummary: null, offlineSummary: null, rerun: null,
+      });
+      if (profile.started && !profile.inMenu) profile.returnToMenu();
     }
     coop.sync();
+    profile.emitHud();
   };
 
-  // Ricarica della pagina: si rientra nella stanza col token della scheda
+  // Ricarica della pagina: si rientra nella stanza col token della scheda, con l'eroe di prima
   coop.resume = () => {
     let saved = null;
     try { saved = JSON.parse(sessionStorage.getItem('coop.session')); } catch { /* voce illeggibile */ }
     if (!saved?.token) return false;
-    ui.open = true;
-    ui.slot ??= readIndex()?.active ?? null;
+    // Lo slot è quello della scheda: l'indice è condiviso e un'altra scheda può averlo cambiato
+    const slot = saved.slot ?? readIndex()?.active;
+    const hero = slot ? Save.load(slot) : null;
+    const same = hero && (!saved.uid || (hero.uid || legacyHeroUid(hero)) === saved.uid);
+    // L'eroe si lega subito: i premi arretrati possono arrivare prima della vista
+    if (!same || !profile.selectHero(slot)) {
+      sessionStorage.removeItem('coop.session');
+      return false;
+    }
+    Object.assign(ui, { open: true, slot });
+    const { epoch } = coop;
     coop.wake().then((ok) => {
-      if (!ok || coop.session) return;
+      if (!ok || coop.session || epoch !== coop.epoch) return;
       coop.session = newSession();
       Object.assign(coop.session, { token: saved.token, room: { code: saved.code, players: [] } });
       coop.session.connect({ action: 'join', code: saved.code });
@@ -194,6 +240,8 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
     if (!playing) {
       coop.pending = null;
       coop.keys = {};
+      // Tornati in lobby il server deve ripartire dall'eroe di adesso, non da quello dell'ingresso
+      coop.sentSig = null;
       if (profile.started && !profile.inMenu) profile.returnToMenu();
       profile.emitHud();
     } else document.getElementById('lobby-overlay').classList.add('hidden');
@@ -223,6 +271,7 @@ export function createCoop({ profile, updateHud, onWorldChange }) {
   }
 
   coop.loop = (dt) => {
+    coop.team.tick(dt);
     const { session } = coop;
     if (!session) return;
     coop.debt = Math.min(coop.debt + dt, STEP * 6);

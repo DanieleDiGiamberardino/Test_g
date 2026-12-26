@@ -4,6 +4,7 @@ import { applyState } from '../ComboSystem.js';
 import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
 import { getExtraCount } from '../TalentEffects.js';
+import { powerJumps } from '../LegendaryPowers.js';
 import { aim, nearestMob, slotHit, thirdSlotMods, startBuff } from './kitUtils.js';
 
 export const MAGE_EFFECTS = {
@@ -49,7 +50,8 @@ export const MAGE_EFFECTS = {
     const boost = thirdSlotMods(game, def, variant, target, def.jumpRange);
     const hit = new Set();
     let from = game.hero;
-    for (let i = 0; target && i <= def.jumps + (variant.jumps || 0) + getExtraCount(game, def.id); i++) {
+    const jumps = def.jumps + (variant.jumps || 0) + getExtraCount(game, def.id) + powerJumps(game, target);
+    for (let i = 0; target && i <= jumps; i++) {
       hit.add(target);
       game.lightnings.push({ x1: from.x, y1: from.y, x2: target.x, y2: target.y, life: 0.22, maxLife: 0.22 });
       hitMob(game, target, def.mult * power * boost * (i === 0 ? variant.firstMult || 1 : 1), slotHit(game, def));

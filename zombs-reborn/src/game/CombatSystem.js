@@ -13,6 +13,7 @@ import { registerKill } from './BestiarySystem.js';
 import { onDungeonKill } from './DungeonModifiers.js';
 import { spawnFx } from './VisualFx.js';
 import { onSetHit, onSetKill } from './SetEffects.js';
+import { onPowerHit, powerHitBonus } from './LegendaryPowers.js';
 import { onComboHit } from './ComboSystem.js';
 import { formatNumber } from '../core/format.js';
 import { damageFactor, onHeroStrike } from './StaggerSystem.js';
@@ -104,7 +105,7 @@ function killMob(game, m, depth) {
     if (def.blast) addBlast(game, m);
   }
 
-  if (relic.vampHeal > 0) healHero(game, relic.vampHeal);
+  if (relic.vampHealPct > 0) healHero(game, game.hero.stats.maxHp * relic.vampHealPct);
   const { manaOnKill, maxMana } = game.hero.stats;
   game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
   eachPresent(game, () => registerKill(game, def.id));
@@ -164,7 +165,7 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   if (m.dead || !canStrike(game, m)) return;
   const { stats } = game.hero;
   const target = targetModifiers(game, m, skillId);
-  const bonus = extra + target.bonus + (m.def.isBoss ? stats.bossDamage : 0) + (m.def.elite ? stats.eliteDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
+  const bonus = extra + target.bonus + powerHitBonus(game, m, skillId) + (m.def.isBoss ? stats.bossDamage : 0) + (m.def.elite ? stats.eliteDamage : 0) + (game.dungeon ? stats.dungeonDamage : 0);
   const critBonus = m.ash > 0 ? ASH_MARK.crit : 0;
   const own = rider ? riderModifiers(game, m, rider) : { bonus: 0, situational: 1 };
   // Passo d'Ombra: il primo colpo dopo la parata è critico
@@ -189,6 +190,8 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
   onHit(game, m, { isCrit, dealt, bleeding, echo });
   onSetHit(game, m, { isCrit, skill });
   onComboHit(game, m, skillId, states);
+  // Dopo le combo, come i rider: la skill non detona lo stato che lascia
+  onPowerHit(game, m, skillId);
   // Dopo le combo: la skill non detona gli stati che lascia lei stessa
   if (rider) afflict(game, m, rider, { dealt, bleeding });
 }

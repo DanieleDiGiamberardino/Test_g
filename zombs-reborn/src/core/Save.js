@@ -13,12 +13,30 @@ function isValidSaveData(d) {
   return Boolean(d && typeof d === 'object' && d.hero && Number.isFinite(d.hero.level));
 }
 
+// I salvataggi senza classe precedono lo Step 7A: sono Guerrieri
+const classOf = (d) => d.classId || 'warrior';
+
 export class Save {
-  // Slot su cui scrive la partita in corso
+  // Solo un valore di ripiego: chi gioca passa sempre il proprio slot
   static slot = 1;
 
-  static save(payload) {
-    const [mainKey, ...backups] = slotKeys(Save.slot);
+  // Perché in quello slot non si può scrivere questo eroe, o null. Per cambiare eroe lo slot va prima svuotato
+  static refusal(payload, slot) {
+    if (!Save.has(slot)) return null;
+    const current = Save.load(slot);
+    if (!current) return 'il salvataggio presente è illeggibile';
+    if (classOf(current) !== classOf(payload)) return `c'è un eroe di classe ${classOf(current)}`;
+    if (current.uid && current.uid !== payload.uid) return 'c\'è un altro eroe';
+    return null;
+  }
+
+  static save(payload, slot = Save.slot) {
+    const refused = Save.refusal(payload, slot);
+    if (refused) {
+      console.error(`Salvataggio bloccato sullo slot ${slot}: ${refused}`);
+      return false;
+    }
+    const [mainKey, ...backups] = slotKeys(slot);
     const serialized = JSON.stringify({ ...payload, v: CURRENT_VERSION, lastSavedAt: Date.now() });
     try {
       for (let i = backups.length - 1; i > 0; i--) {

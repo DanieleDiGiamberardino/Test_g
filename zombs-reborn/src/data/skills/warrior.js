@@ -28,7 +28,7 @@ export const WARRIOR_BASE = [
     ],
   },
   {
-    id: 'warcry', name: 'Grido di Guerra', desc: 'Ti curi e aumenti l’Attacco per qualche secondo.', unlockLevel: 6, mana: 30, cooldown: 18, healPct: 0.3, atkBuff: 0.3, duration: 8, markRadius: 170, stagger: 25, ai: 'buff', buff: true,
+    id: 'warcry', name: 'Grido di Guerra', desc: 'Ti curi e aumenti l’Attacco per qualche secondo (in squadra anche agli alleati vicini).', unlockLevel: 6, mana: 30, cooldown: 18, healPct: 0.3, atkBuff: 0.3, duration: 8, markRadius: 170, stagger: 25, ai: 'buff', buff: true,
     variants: [
       { id: 'fury', name: 'Furia', desc: 'Ancora più Attacco e +25% velocità d’attacco.', atkBuff: 0.15, atkSpeed: 0.25 },
       { id: 'bastion', name: 'Bastione', desc: 'Scudo pari al 20% degli HP e 30% di spine.', shieldPct: 0.2, thorns: 0.3 },

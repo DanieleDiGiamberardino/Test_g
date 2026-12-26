@@ -5,6 +5,7 @@ import { removeBuff, flushBuffs } from '../game/BuffSystem.js';
 import { talentsOf } from '../game/TalentSystem.js';
 import { addFloatingText, addRing } from '../game/Effects.js';
 import { taunt } from './Aggro.js';
+import { shareCastBuffs } from './TeamBuffs.js';
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const share = (ctx) => ctx.hero.hp / ctx.hero.stats.maxHp;
@@ -35,9 +36,10 @@ export function onPartyCast(game, def, variant, power) {
   const caster = party.current();
   if (isTaunt(game, def)) taunt(game.mobs, caster.id, caster.hero);
   if (party.size < 2) return;
+  shareCastBuffs(game, def, variant, power);
   const d = { ...def, ...variant.set };
   const healPct = (d.healPct || d.heal || 0) * power;
-  const shieldPct = (d.shieldPct || d.shield || variant.shieldPct || 0) * power;
+  const shieldPct = (d.shieldPct || d.shield || variant.shieldPct || 0) * power * (1 + (caster.hero.stats.supportPct || 0));
   if (!healPct && !shieldPct && !d.cleanse) return;
   const at = { x: caster.hero.x, y: caster.hero.y };
   const allies = [...party.members.values()].filter((m) => m !== caster && m.connected && !m.hero.dead);

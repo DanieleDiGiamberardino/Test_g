@@ -52,10 +52,15 @@ export function updateViewFrame(session, dt) {
 // Numeri, anelli, fendenti e suoni arrivati col pacchetto
 export function playFx(view, snap) {
   for (const [kind, ...v] of snap.fx || []) {
-    if (kind === 't') addFloatingText(view, v[0], v[1], v[2], v[3], 0.95, v[4]);
-    else if (kind === 'r') addRing(view, v[0], v[1], v[2], v[3]);
-    else if (kind === 's') view.slashes.push({ x: v[0], y: v[1], angle: v[2], radius: v[3], arc: v[4], color: v[5], life: 0.16, maxLife: 0.16 });
-    else if (kind === 'l') view.lightnings.push({ x1: v[0], y1: v[1], x2: v[2], y2: v[3], life: 0.16, maxLife: 0.16 });
+    if (kind === 't') {
+      addFloatingText(view, v[0], v[1], v[2], v[3], 0.95, v[4]);
+      if (v[5]) view.floatingTexts.at(-1).ally = true;
+    } else if (kind === 'r') {
+      addRing(view, v[0], v[1], v[2], v[3]);
+      if (v[4]) view.rings.at(-1).ally = true;
+    }
+    else if (kind === 's') view.slashes.push({ x: v[0], y: v[1], angle: v[2], radius: v[3], arc: v[4], color: v[5], life: 0.16, maxLife: 0.16, ally: Boolean(v[6]) });
+    else if (kind === 'l') view.lightnings.push({ x1: v[0], y1: v[1], x2: v[2], y2: v[3], life: 0.16, maxLife: 0.16, ally: Boolean(v[4]) });
     else if (kind === 'combo') view.combo = { classes: v.slice(2), until: view.time + 1.6 };
   }
   for (const name of snap.snd || []) view.sound[name]?.();

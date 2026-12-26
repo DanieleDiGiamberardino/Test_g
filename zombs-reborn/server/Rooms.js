@@ -80,7 +80,8 @@ export class Rooms {
     if (creating && this.rooms.size >= NET.maxRooms) { this.error(conn, 'busy'); return; }
     let room = creating ? null : this.find(conn, message.code);
     if (!creating && !room) return;
-    if (room?.sim) { this.error(conn, 'running'); return; }
+    // A Campagna in corso si entra; a Spedizione in corso no
+    if (room?.sim?.game.dungeon) { this.error(conn, 'running'); return; }
     if (room && room.members.size >= ROOM_SIZE) { this.error(conn, 'full'); return; }
     let fields;
     try {
@@ -97,9 +98,11 @@ export class Rooms {
     const { classId, level } = fields.hero;
     const profile = {
       classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, account: sanitizeAccount(message.camp),
+      bag: message.save.inventory?.length || 0,
     };
     conn.room = room;
     conn.member = room.add(conn.link, fields, profile);
+    room.sim?.join(conn.member);
     room.welcome(conn.member);
   }
 

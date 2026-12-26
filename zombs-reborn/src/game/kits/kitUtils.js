@@ -64,7 +64,7 @@ export function startBuff(game, def, variant, power) {
 
 export function giveShield(game, pct, duration) {
   const hero = game.hero;
-  hero.shield = Math.max(hero.shield, Math.round(hero.stats.maxHp * pct));
+  hero.shield = Math.max(hero.shield, Math.round(hero.stats.maxHp * pct * (1 + (hero.stats.supportPct || 0))));
   hero.shieldTime = Math.max(hero.shieldTime, duration);
 }
 

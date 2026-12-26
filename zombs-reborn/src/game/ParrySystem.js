@@ -10,6 +10,7 @@ import { cutCooldowns } from './TalentProcs.js';
 import { addStagger } from './StaggerSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
+import { powerParry } from './LegendaryPowers.js';
 import { emitCombatEvent } from './CombatEvents.js';
 
 const REACH = 260;
@@ -81,6 +82,7 @@ export function resolveParry(game, dmg, source) {
     if (boss) addStagger(game, boss, p.stagger * (p.manual ? 1 : STAGGER.autoFactor));
   }
   strikeBack(game, p, foe);
+  powerParry(game);
   if (c.heal) healHero(game, hero.stats.maxHp * c.heal * p.power);
   if (c.toHeal) healHero(game, blocked * c.toHeal);
   if (c.shield) giveShield(game, c.shield * p.power, 6);

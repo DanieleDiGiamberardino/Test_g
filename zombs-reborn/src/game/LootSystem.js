@@ -5,6 +5,7 @@ import {
 import { swapPop } from './gameUtils.js';
 import { formatNumber } from '../core/format.js';
 import { rollAffixes } from './AffixSystem.js';
+import { stampClass } from './ClassLoot.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
 import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, grantRecycle } from './InventorySystem.js';
 import { pushItem, pushCurrency } from './LootFeedSystem.js';
@@ -100,7 +101,7 @@ export function dropLoot(game, mob) {
   }
   if (Math.random() >= def.dropChance * (1 + dropRate)) return;
   for (let i = 0; i < (def.dropCount || 1); i++) {
-    dropItem(game, mob, createItem(game, { rarity: rollRarity(def.minRarity, dropRate, def.rarityMult), level: def.level }));
+    dropItem(game, mob, stampClass(game, createItem(game, { rarity: rollRarity(def.minRarity, dropRate, def.rarityMult), level: def.level })));
   }
 }
 

@@ -3,13 +3,14 @@
 import {
   CLASSES, AFFIXES, RARITIES, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, ITEM_SLOTS, MAX_HERO_LEVEL, endgameScale,
 } from '../data/config.js';
-import { Save, SAVE_KEY } from '../core/Save.js';
+import { SAVE_KEY } from '../core/Save.js';
 import { Game } from '../game/Game.js';
 import { CAMP_KEY, sanitizeAccount } from '../game/AccountStore.js';
 import { cleanName } from '../game/heroName.js';
 import { refreshHeroStats } from '../game/HeroStats.js';
 import { createStorage, withStorage } from './memoryStorage.js';
 import { pluck } from './HeroContext.js';
+import { cleanClassFields } from '../game/ClassFields.js';
 
 export const NAME_MAX = 16;
 
@@ -42,7 +43,7 @@ export function clampItem(item) {
     seen.add(a.key);
     return true;
   }).map((a) => ({ key: a.key, value: clamp(a.value, 0, AFFIXES[a.key].max) }));
-  return { ...item, level, stats, affixes };
+  return cleanClassFields({ ...item, level, stats, affixes });
 }
 
 function cleanSave(save) {
@@ -76,20 +77,15 @@ export function importHero({ save, camp, slot = 1 } = {}, sound) {
   const account = sanitizeAccount(camp);
   account.blessings = account.blessings[slot] ? { 1: account.blessings[slot] } : {};
   const storage = createStorage([[SAVE_KEY, JSON.stringify(clean)], [CAMP_KEY, JSON.stringify(account)]]);
-  const previous = Save.slot;
-  try {
-    return withStorage(storage, () => {
-      const game = new Game({ sound });
-      if (!game.started) throw new Error('Salvataggio non leggibile');
-      refreshHeroStats(game);
-      const { hero } = game;
-      for (const [key, value] of Object.entries(hero.stats)) {
-        if (typeof value === 'number' && !Number.isFinite(value)) throw new Error(`Statistica non valida: ${key}`);
-      }
-      Object.assign(hero, { hp: hero.stats.maxHp, mana: hero.stats.maxMana });
-      return { ...pluck(game), heroName: game.heroName.slice(0, NAME_MAX), inventory: game.inventory };
-    });
-  } finally {
-    Save.slot = previous;
-  }
+  return withStorage(storage, () => {
+    const game = new Game({ sound });
+    if (!game.started) throw new Error('Salvataggio non leggibile');
+    refreshHeroStats(game);
+    const { hero } = game;
+    for (const [key, value] of Object.entries(hero.stats)) {
+      if (typeof value === 'number' && !Number.isFinite(value)) throw new Error(`Statistica non valida: ${key}`);
+    }
+    Object.assign(hero, { hp: hero.stats.maxHp, mana: hero.stats.maxMana });
+    return { ...pluck(game), heroName: game.heroName.slice(0, NAME_MAX), inventory: game.inventory };
+  });
 }

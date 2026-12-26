@@ -28,7 +28,7 @@ export const CLERIC_BASE = [
     ],
   },
   {
-    id: 'blessing', name: 'Benedizione', desc: 'Più Attacco e Marchi i nemici vicini.', unlockLevel: 6, mana: 28, cooldown: 18,
+    id: 'blessing', name: 'Benedizione', desc: 'Più Attacco (anche agli alleati vicini) e Marchi i nemici.', unlockLevel: 6, mana: 28, cooldown: 18,
     radius: 220, atkBuff: 0.25, duration: 8, stagger: 25, ai: 'buff', buff: true, applies: ['mark'], cleanse: true,
     variants: [
       { id: 'fervor', name: 'Fervore', desc: '+25% velocità d’attacco.', atkSpeed: 0.25 },
@@ -133,7 +133,7 @@ export const CLERIC_SPECS = [
       ],
     },
     {
-      id: 'fervorhymn', name: 'Inno di Fervore', desc: 'Più Attacco e Velocità d’Attacco.', mana: 24, cooldown: 18, shape: 'none', effect: { duration: 8, mods: { damagePct: 0.2, atkSpeed: 0.2 } }, stagger: 0, ai: 'buff', buff: true,
+      id: 'fervorhymn', name: 'Inno di Fervore', desc: 'Più Attacco e Velocità d’Attacco, anche agli alleati vicini.', mana: 24, cooldown: 18, shape: 'none', effect: { duration: 8, mods: { damagePct: 0.2, atkSpeed: 0.2 } }, stagger: 0, ai: 'buff', buff: true,
       variants: [
         rune('march', 'Marcia', 'Anche +20% velocità.', { effect: { duration: 8, mods: { damagePct: 0.2, atkSpeed: 0.2, speedPct: 0.2 } } }),
         rune('crescendo', 'Crescendo', 'Danno +30%.', { effect: { duration: 8, mods: { damagePct: 0.3, atkSpeed: 0.2 } } }),

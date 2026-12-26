@@ -5,6 +5,7 @@ import { resolveCollisions } from '../WorldSystem.js';
 import { pullMobs } from '../CombatEffects.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
 import { aim, nearestMob } from '../kits/kitUtils.js';
+import { powerJumps, powerPool } from '../LegendaryPowers.js';
 
 const color = (d) => d.color || '#fbbf24';
 const hitOf = (d) => ({ skill: true, skillId: d.id, rider: d });
@@ -25,7 +26,7 @@ export function dashImpact(game, { def, power }) {
 function shot(game, d, angle, power) {
   spawnProjectile(game, {
     angle, speed: d.speed, range: d.range, size: d.size || 10, style: d.style, color: color(d),
-    pierce: d.pierce, explode: d.explode, mult: d.mult * power, hit: hitOf(d),
+    pierce: d.pierce, explode: d.explode, mult: d.mult * power, hit: hitOf(d), pool: powerPool(game, d, power),
   });
 }
 
@@ -77,7 +78,8 @@ export const SHAPES = {
     if (!target) return false;
     const hit = new Set();
     let from = game.hero;
-    for (let i = 0; target && i <= d.jumps; i++) {
+    const jumps = d.jumps + powerJumps(game, target);
+    for (let i = 0; target && i <= jumps; i++) {
       hit.add(target);
       game.lightnings.push({ x1: from.x, y1: from.y, x2: target.x, y2: target.y, life: 0.22, maxLife: 0.22 });
       hitMob(game, target, d.mult * power, hitOf(d));

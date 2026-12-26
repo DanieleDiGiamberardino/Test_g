@@ -1,6 +1,7 @@
 import { BUFFS, BUFF_CATEGORY_RANK, SET_TUNING, DUNGEON_MODIFIERS, SKILL_BY_ID, getClass } from '../data/config.js';
 import { WARMTH } from '../data/camp.js';
 import { refreshHeroStats } from './HeroStats.js';
+import { TEAM_CAPPED, settle, ageSources, excessOverOwn } from './BuffSources.js';
 
 // Buff a tempo dei proc (`game.buffs`, mai salvati) più la lettura di quelli che vivono altrove
 // (Grido e simili, scudo, Set, veleno). Nessuna casualità qui
@@ -31,6 +32,12 @@ export function applyBuff(game, id, { duration, mods = {}, stacks = 1, maxStacks
   const time = duration ?? def.duration;
   const cap = maxStacks ?? def.maxStacks;
   const prev = game.buffs[id];
+  // Già ricevuto da un compagno: il proprio lancio è una fonte in più
+  if (prev?.from) {
+    prev.from.own = { time, mods };
+    settle(game, prev);
+    return true;
+  }
   const entry = prev || { stacks: 0, time: 0, duration: time, mods, instances: [] };
   const before = entry.stacks;
   if (def.stackMode === 'independent') {
@@ -47,6 +54,19 @@ export function applyBuff(game, id, { duration, mods = {}, stacks = 1, maxStacks
   if (!prev || entry.stacks !== before || !sameMods(entry.mods, mods)) game.buffsDirty = true;
   entry.mods = mods;
   game.buffs[id] = entry;
+  return true;
+}
+
+// Copia di un buff o di un'aura di squadra: `source` è chi l'ha lanciata
+export function receiveBuff(game, id, source, { duration, mods }) {
+  if (!BUFFS[id]) return false;
+  let entry = game.buffs[id];
+  if (!entry) {
+    entry = game.buffs[id] = { stacks: 1, time: duration, duration, mods: {}, instances: [], from: {} };
+    game.buffsDirty = true;
+  } else entry.from ||= { own: { time: entry.time, mods: entry.mods } };
+  entry.from[source] = { time: duration, mods };
+  settle(game, entry);
   return true;
 }
 
@@ -79,7 +99,8 @@ export function updateBuffs(game, dt) {
     if (game.buffIcds[id] <= 0) delete game.buffIcds[id];
   }
   for (const [id, entry] of Object.entries(game.buffs)) {
-    if (BUFFS[id].stackMode === 'independent') {
+    if (entry.from) ageSources(game, entry, dt);
+    else if (BUFFS[id].stackMode === 'independent') {
       entry.instances = entry.instances.map((t) => t - dt).filter((t) => t > 1e-9);
       if (entry.instances.length !== entry.stacks) game.buffsDirty = true;
       entry.stacks = entry.instances.length;
@@ -93,11 +114,17 @@ export function updateBuffs(game, dt) {
 // Somma dei bonus di tutti i proc attivi: stat → valore
 export function sumBuffStats(game) {
   const total = {};
+  const team = {};
   for (const [id, entry] of Object.entries(game.buffs || {})) {
-    const stats = BUFFS[id].statsFn?.(entry.stacks, entry.mods)
+    let stats = BUFFS[id].statsFn?.(entry.stacks, entry.mods)
       ?? Object.fromEntries(Object.entries(entry.mods).map(([k, v]) => [k, v * entry.stacks]));
-    for (const [k, v] of Object.entries(stats)) total[k] = (total[k] || 0) + v;
+    if (entry.team) stats = excessOverOwn(game, id, stats);
+    for (const [k, v] of Object.entries(stats)) {
+      if (entry.team && TEAM_CAPPED.includes(k)) team[k] = Math.max(team[k] || 0, v);
+      else total[k] = (total[k] || 0) + v;
+    }
   }
+  for (const [k, v] of Object.entries(team)) total[k] = (total[k] || 0) + v;
   return total;
 }
 
@@ -150,7 +177,9 @@ export function listActiveBuffs(game) {
     const live = adapter(game);
     if (live) list.push({ ...BUFFS[id], stacks: 1, mods: {}, ...live });
   }
-  for (const [id, { stacks, time, duration, mods }] of Object.entries(game.buffs || {})) {
+  for (const [id, { stacks, time, duration, mods = {} }] of Object.entries(game.buffs || {})) {
+    // Set o potenziamento proprio e copia ricevuta: un'icona sola
+    if (list.some((b) => b.id === id)) continue;
     const total = Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, v * stacks]));
     list.push({ ...BUFFS[id], stacks, time, duration, mods: total });
   }

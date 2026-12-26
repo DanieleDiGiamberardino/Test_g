@@ -105,7 +105,11 @@ function springTrap(game, a) {
 }
 
 function tickArea(game, a) {
-  if (a.ring) addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
+  if (a.ring) {
+    addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
+    // In squadra l'anello di un'aura utile non si attenua mai
+    if (game.party && (a.aura || a.regenPct || a.manaPct)) game.rings.at(-1).support = true;
+  }
   if (a.mult) areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
   if (a.slow) forEachMobInRadius(game, a.x, a.y, a.radius, (m) => { m.slow = a.interval + 0.15; });
   // Mana, stendardi, aure e cure a terra valgono per tutta la squadra
@@ -119,7 +123,8 @@ function tickAlly(game, a) {
     hero.mana = Math.min(hero.stats.maxMana, hero.mana + hero.stats.maxMana * a.manaPct);
   }
   // Il bonus vale finché ci si resta dentro
-  if (a.aura) applyBuff(game, a.aura.id, { duration: a.interval + 0.1, mods: a.aura.mods });
+  if (a.aura && game.party) game.party.onAura(a);
+  else if (a.aura) applyBuff(game, a.aura.id, { duration: a.interval + 0.1, mods: a.aura.mods });
   if (a.regenPct) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
 }
 

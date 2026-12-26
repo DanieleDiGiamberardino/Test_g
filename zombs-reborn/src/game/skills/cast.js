@@ -15,7 +15,8 @@ function applySelf(game, d, power) {
   if (d.manaPct) hero.mana = Math.min(hero.stats.maxMana, hero.mana + hero.stats.maxMana * d.manaPct);
   if (d.cdr) cutCooldowns(game, (cd) => cd - d.cdr, d.id);
   const effect = d.effect || d.aura;
-  if (effect) applyBuff(game, d.id, { duration: d.effect ? d.effect.duration : d.interval + 0.1, mods: scaled(effect.mods, power) });
+  // In squadra le aure arrivano tutte dall'area a terra, così valgono le regole di squadra
+  if (effect && !(d.aura && game.party)) applyBuff(game, d.id, { duration: d.effect ? d.effect.duration : d.interval + 0.1, mods: scaled(effect.mods, power) });
 }
 
 export function castData(game, def, variant, power) {

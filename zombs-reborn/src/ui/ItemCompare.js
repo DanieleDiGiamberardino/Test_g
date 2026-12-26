@@ -1,6 +1,7 @@
 import { $, setHtml, show } from './dom.js';
 import { findOwnedItem } from '../game/InventorySystem.js';
 import { itemCardHtml } from './role/ItemCard.js';
+import { sendSignature } from './coop/SendButtons.js';
 
 // Oggetto in borsa: due card (equipaggiato e selezionato). Pezzo indossato: una sola
 export function renderItemCompare(game) {
@@ -10,7 +11,7 @@ export function renderItemCompare(game) {
   if (!item) return;
 
   const sig = JSON.stringify([
-    item, game.equipped, game.gold, game.fragments, game.enhance, game.inventory.length,
+    item, game.equipped, game.gold, game.fragments, game.enhance, game.inventory.length, sendSignature(game),
   ]);
   setHtml($('item-modal'), sig, () => {
     const current = game.equipped[item.slot];

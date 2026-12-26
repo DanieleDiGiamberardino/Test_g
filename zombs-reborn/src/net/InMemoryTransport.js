@@ -54,6 +54,12 @@ export class MemoryNetwork {
     this.now = end;
   }
 
+  flush(client) {
+    const sent = this.queue.filter((i) => i.client === client && i.kind === 'up');
+    this.queue = this.queue.filter((i) => !sent.includes(i));
+    for (const item of sent.sort((a, b) => a.order - b.order)) this.deliver(item);
+  }
+
   deliver({ client, kind, data }) {
     if (client.dead) return;
     if (kind === 'up') {
@@ -80,6 +86,8 @@ export class MemoryTransport extends NetTransport {
 
   close() {
     if (this.dead) return;
+    // Come un WebSocket: quel che era già stato spedito arriva prima della chiusura
+    this.network.flush(this);
     this.dead = true;
     this.open = false;
     this.peer.close();

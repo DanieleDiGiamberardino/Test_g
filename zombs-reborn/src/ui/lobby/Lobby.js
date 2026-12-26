@@ -73,7 +73,7 @@ function listHtml() {
     ${difficultyRow()}
     <button class="game-btn btn-green play-btn" data-action="lplay" ${canPlay ? '' : 'disabled'}>GIOCA</button>
     <div class="menu-keys">
-      <span><b>WASD</b> Muovi</span><span><b>Clic</b> Attacca / Raccogli / Parla</span><span><b>1-4</b> Abilità</span>
+      <span><b>WASD</b> Muovi</span><span><b>Clic</b> Attacca / Raccogli / Parla</span><span><b>1-5</b> Abilità</span>
       <span><b>F</b> AFK</span><span><b>C</b> Role</span><span><b>J</b> Quest</span><span><b>M</b> Mappa</span>
       <span><b>N</b> Viaggio</span><span><b>G</b> Dungeon</span><span><b>P</b> Pausa</span><span><b>U</b> Audio</span>
     </div>`;

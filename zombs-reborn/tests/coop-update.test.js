@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { match, makeSave, coopGame, hero, member, step } from './helpers-coop.js';
 import { store, sound, Game, createItem, talentState, config } from './helpers3b.js';
 
+const { PROTOCOL } = await import('../src/net/protocol.js');
 const { Save } = await import('../src/core/Save.js');
 const { saveGame } = await import('../src/game/SaveSystem.js');
 const { createRelic, upgradeRelic } = await import('../src/game/RelicSystem.js');
@@ -164,7 +165,7 @@ test('UPDATE_HERO nella stanza: la card cambia e la partita parte con la nuova b
   const room = match([['warrior', 30], ['cleric', 30]], { setup: { t: 'SETUP', activity: 'campaign' } });
   const { hub, client, run } = room;
   const c = client();
-  c.send({ t: 'HELLO_HERO', v: 1, action: 'create', ...makeSave('warrior', 30) });
+  c.send({ t: 'HELLO_HERO', v: PROTOCOL, action: 'create', ...makeSave('warrior', 30) });
   run(400);
   const { code } = c.last('WELCOME').room;
   c.send(changed(makeSave('warrior', 30), (game) => { game.hero.level = 45; }));

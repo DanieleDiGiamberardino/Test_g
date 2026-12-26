@@ -25,6 +25,9 @@ export const BUFFS = Object.fromEntries([
   buff('apex_power', 'proc', 2, 'Potere dell’Apice', 'Danni aumentati.', '#fbbf24', { duration: 4 }),
   buff('apex_focus', 'proc', 3, 'Mira dell’Apice', 'Danno Critico aumentato.', '#f472b6', { duration: 4 }),
   buff('apex_haste', 'proc', 4, 'Impeto dell’Apice', 'Velocità d’attacco aumentata.', '#4ade80', { duration: 4 }),
+  // Copie ricevute da un compagno (co-op)
+  buff('warcry', 'major', 6, 'Grido di Guerra', 'Attacco dal Grido di un compagno.', '#f59e0b', { duration: 8, iconKey: 'skill:warcry' }),
+  buff('blessing', 'major', 7, 'Benedizione', 'Potere dalla Benedizione di un compagno.', '#fde68a', { duration: 8, iconKey: 'skill:blessing' }),
   // Keystone
   buff('carnage_fury', 'major', 10, 'Carneficina', 'I critici ti caricano di furia.', '#f87171', { duration: 5, visualHint: 'aura' }),
   buff('bastion_guard', 'major', 11, 'Bastione', 'Lo scudo è esploso: sei protetto.', '#60a5fa', { duration: 6, visualHint: 'aura' }),

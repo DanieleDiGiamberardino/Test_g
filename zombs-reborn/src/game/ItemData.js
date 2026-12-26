@@ -1,5 +1,6 @@
 import { ITEM_SLOTS, RARITIES, AFFIXES, ITEM_SETS, RELICS, RELIC_GRADES } from '../data/config.js';
 import { sanitizeReforge } from './ReforgeSystem.js';
+import { cleanClassFields } from './ClassFields.js';
 
 // Di una Reliquia contano `relicId` e Grado: il resto si ricostruisce dai dati
 function repairRelic(item) {
@@ -17,7 +18,7 @@ export function isValidItem(item) {
 
 // I salvataggi precedenti non hanno affissi: restano senza, niente nuovo tiro
 export function normalizeItem(item) {
-  const { setId, reforge, ...rest } = repairRelic(item);
+  const { setId, reforge, ...rest } = cleanClassFields(repairRelic(item));
   const clean = {
     ...rest,
     locked: Boolean(item.locked),

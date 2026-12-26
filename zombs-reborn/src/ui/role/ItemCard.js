@@ -6,6 +6,8 @@ import { scaledStats, getSetCounts } from '../../game/BonusSystem.js';
 import { getAffixQuality, getAffixTier, getItemQuality, getQualityTier } from '../../game/AffixSystem.js';
 import { getRelicUpgradeCost, canUpgradeRelic, relicDescription } from '../../game/RelicSystem.js';
 import { UI_SVGS, itemIcon } from '../icons.js';
+import { classBlock } from './ClassBlock.js';
+import { sendButtons } from '../coop/SendButtons.js';
 import { formatNumber } from '../../core/format.js';
 import { STAT_LABELS, formatStat, formatAffix, affixText, itemColor, setFrame, percent } from './shared.js';
 
@@ -107,7 +109,8 @@ function actions(game, item, equipped) {
   const low = meetsLevel(game, item) ? '' : `disabled title="Richiede Lv. ${requiredLevel(item)}"`;
   return `
     <button class="game-btn btn-green" data-action="equip" data-arg="${item.uid}" ${low}>EQUIPAGGIA</button>
-    <button class="game-btn btn-red" data-action="recycle" data-arg="${item.uid}" ${off}>RICICLA ${formatNumber(gold)}G ${fragments}◆</button>`;
+    <button class="game-btn btn-red" data-action="recycle" data-arg="${item.uid}" ${off}>RICICLA ${formatNumber(gold)}G ${fragments}◆</button>
+    ${sendButtons(game, item)}`;
 }
 
 function relicBlock(game, item, other, interactive) {
@@ -143,7 +146,7 @@ export function itemCardHtml(game, item, { equipped = false, other = null, inter
       ${qualityBar(item)}
       ${notes(game, item)}
       ${relic ? relicBlock(game, item, other, interactive)
-        : `<ul class="stat-list">${statRows(game, item, other)}</ul>${affixSection(game, item, other, interactive)}`}
+        : `<ul class="stat-list">${statRows(game, item, other)}</ul>${classBlock(game, item)}${affixSection(game, item, other, interactive)}`}
       ${setBlock(game, item, equipped)}
       ${lore}
       ${interactive ? `<div class="detail-actions">${actions(game, item, equipped)}</div>` : ''}

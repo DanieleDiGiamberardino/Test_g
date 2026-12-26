@@ -28,6 +28,8 @@ export function bindCoopInput(coop, canvas, actions) {
     reviving = target;
     order('REVIVE_HOLD', { target });
   };
+  // Uscendo dalla stanza un Revive tenuto premuto non deve restare in memoria
+  coop.resetInput = () => { reviving = null; };
   // Il compagno a terra più vicino, entro la portata
   const nearestDowned = () => {
     const { hero, allies } = view();

@@ -37,6 +37,8 @@
 .coop-server input { width: 320px; font-size: 12px; }
 
 /* In partita co-op non c'è pausa, e il Riepilogo non tocca lo zaino (si fa dalla scheda [C]) */
+#btn-settings { display: none; }
+body.coop #btn-settings { display: inline-flex; align-items: center; justify-content: center; }
 body.coop [data-action="pause"], body.coop [data-action="sumequip"],
 body.coop [data-action="sumlock"], body.coop [data-action="sumrecycle"], body.coop [data-action="sumclean"],
 body.coop [data-action="sumauto"], body.coop [data-action="sumrepeat"], body.coop [data-action="sumstop"],
@@ -56,6 +58,10 @@ body.coop [data-action="sdownload"] { display: none; }
 
 #coop-allies { position: absolute; top: 332px; right: 12px; display: flex; flex-direction: column; gap: 8px; width: 232px; }
 .ally-card { display: flex; align-items: center; gap: 8px; width: 232px; height: 74px; padding: 6px 8px; border: 2px solid var(--bronze-dark); border-left: 4px solid var(--cls); border-radius: 8px; background: var(--panel); text-align: left; pointer-events: auto; }
+.ally-lobby { align-self: flex-end; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--slate-deep); font-size: 11px; pointer-events: auto; }
+.ally-wrap { position: relative; }
+.ally-tp { position: absolute; right: 6px; bottom: 6px; width: 26px; height: 22px; border: 1px solid var(--line); border-radius: 6px; background: var(--slate-deep); font-size: 13px; pointer-events: auto; }
+.ally-tp:disabled { opacity: 0.45; }
 .ally-card.focus { border-color: #4ade80; }
 .ally-card.down { border-color: #f87171; animation: ally-down 0.9s ease-in-out infinite alternate; }
 .ally-card.lost { opacity: 0.5; }

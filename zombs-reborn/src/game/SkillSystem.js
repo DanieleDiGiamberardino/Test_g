@@ -9,6 +9,7 @@ import { CLERIC_EFFECTS } from './kits/ClericSkills.js';
 import { isHoldingFire } from './BasicAttack.js';
 import { onSkillCast } from './TalentEffects.js';
 import { onSetSkill } from './SetEffects.js';
+import { onPowerCast } from './LegendaryPowers.js';
 import { saveGame } from './SaveSystem.js';
 import { cancelIframes } from './DodgeSystem.js';
 
@@ -61,10 +62,19 @@ export function isSkillReady(game, id) {
   return !hero.dead && !hero.dash && hero.level >= (def.unlockLevel || 1) && game.skillCd[id] <= 0 && hero.mana >= getSkillCost(game, id);
 }
 
+// Implicita del Mago: raggi ed esplosioni più larghi, anche quelli scritti nella variante
+function widened(game, data) {
+  const grow = 1 + (game.hero.stats.aoePct || 0);
+  if (grow === 1) return data;
+  return { ...data, ...(data.radius ? { radius: data.radius * grow } : {}), ...(data.explode ? { explode: data.explode * grow } : {}) };
+}
+
 // `manual`: lanciata dal giocatore (conta per interruzioni e Stagger)
 export function castSkill(game, id, { manual = false } = {}) {
   if (game.isBlocked() || !isMounted(game, id) || !isSkillReady(game, id)) return false;
-  const { def, variant } = resolveSkill(game, id);
+  const resolved = resolveSkill(game, id);
+  const def = widened(game, resolved.def);
+  const variant = resolved.variant.set ? { ...resolved.variant, set: widened(game, resolved.variant.set) } : resolved.variant;
   if (!def.buff && isHoldingFire(game)) return false;
   // Mana e cooldown si pagano prima: l'effetto può far salire di livello e ricaricare il mana
   const mana = game.hero.mana;
@@ -90,6 +100,7 @@ export function castSkill(game, id, { manual = false } = {}) {
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);
   onSetSkill(game);
+  onPowerCast(game, def, getSkillPower(game, id));
   game.party?.onCast(def, variant, getSkillPower(game, id));
   flushBuffs(game);
   game.hero.combatTimer = 4;

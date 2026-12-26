@@ -1,6 +1,6 @@
 import { $, setHtml, show } from '../dom.js';
 import { getSettings } from '../../core/Settings.js';
-import { VOLUME_SETTINGS, TOGGLE_SETTINGS } from '../../data/settings.js';
+import { VOLUME_SETTINGS, TOGGLE_SETTINGS, CHOICE_SETTINGS } from '../../data/settings.js';
 import { escapeHtml } from '../lobby/lobbyState.js';
 import { settingsState as state } from './settingsState.js';
 
@@ -22,6 +22,15 @@ function toggleRow({ id, label, hint }) {
     <button class="toggle-row ${on ? 'on' : ''}" data-action="settoggle" data-arg="${id}" aria-pressed="${on}">
       <i class="switch"></i><span><strong>${label}</strong><small>${hint}</small></span>
     </button>`;
+}
+
+function choiceRow({ id, label, hint, options }) {
+  const value = getSettings()[id];
+  return `
+    <div class="choice-row">
+      <span><strong>${label}</strong><small>${hint}</small></span>
+      <div>${options.map(([v, name]) => `<button class="${value === v ? 'on' : ''}" data-action="setchoice" data-arg="${id}:${v}" aria-pressed="${value === v}">${name}</button>`).join('')}</div>
+    </div>`;
 }
 
 function confirmHtml() {
@@ -50,6 +59,7 @@ function panelHtml() {
         <h3>AUDIO E GRAFICA</h3>
         ${VOLUME_SETTINGS.map(volumeRow).join('')}
         ${TOGGLE_SETTINGS.map(toggleRow).join('')}
+        ${CHOICE_SETTINGS.map(choiceRow).join('')}
         <small class="hint">Il tasto U silenzia tutto senza cambiare i volumi.</small>
       </section>
       <section>
@@ -73,7 +83,7 @@ export function renderSettings(game) {
   const settings = getSettings();
   const sig = JSON.stringify([
     state.message, state.kind, state.exportText, state.confirm && [state.confirm.heroes, state.confirm.stashed],
-    TOGGLE_SETTINGS.map((t) => settings[t.id]),
+    [...TOGGLE_SETTINGS, ...CHOICE_SETTINGS].map((t) => settings[t.id]),
   ]);
   setHtml($('settings-modal'), sig, panelHtml);
 }

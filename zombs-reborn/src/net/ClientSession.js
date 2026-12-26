@@ -13,9 +13,10 @@ const RETRY = 1.5;
 const SILENCE = 8;
 
 export class ClientSession {
-  // `open()` ritorna un trasporto; `hello()` il salvataggio dello slot; `createView()` la vista
-  constructor({ open, hello, createView, onChange = () => {}, onRewards = () => {}, store = null }) {
-    Object.assign(this, { open, hello, createView, onChange, onRewards, store });
+  // `open()` ritorna un trasporto; `hello()` il salvataggio dello slot; `createView()` la vista;
+  // `meta()` ciò che la scheda deve ricordare per rientrare con lo stesso eroe
+  constructor({ open, hello, createView, onChange = () => {}, onRewards = () => {}, store = null, meta = () => ({}) }) {
+    Object.assign(this, { open, hello, createView, onChange, onRewards, store, meta });
     this.status = 'idle'; // idle | connecting | preview | joined | reconnecting | closed
     this.room = null;
     this.error = null;
@@ -26,6 +27,8 @@ export class ClientSession {
     this.rtt = 0;
     this.jitter = 0;
     this.lastReward = 0;
+    this.refused = new Set();
+    this.stash = [];
     this.state = {};
     this.interp = new Interpolation();
     this.queue = [];
@@ -93,14 +96,29 @@ export class ClientSession {
 
   onWELCOME({ you, token, room }) {
     Object.assign(this, { status: 'joined', you, token, room, error: null });
-    this.store?.setItem('coop.session', JSON.stringify({ code: room.code, token }));
+    this.dropView();
+    this.remember();
     this.onChange();
   }
 
   onROOM({ room }) {
     this.room = room;
-    if (this.token) this.store?.setItem('coop.session', JSON.stringify({ code: room.code, token: this.token }));
+    this.dropView();
+    if (this.token) this.remember();
     this.onChange();
+  }
+
+  remember() {
+    this.store?.setItem('coop.session', JSON.stringify({ code: this.room.code, token: this.token, ...this.meta() }));
+  }
+
+  // La stanza è tornata in lobby: vista e predizione della partita si buttano
+  dropView() {
+    if (this.room.state === 'running' || !this.view) return;
+    this.view = null;
+    this.prediction = null;
+    this.state = {};
+    this.queue = [];
   }
 
   onERROR({ code, message }) {
@@ -132,11 +150,17 @@ export class ClientSession {
     this.send({ t: 'NET', rtt: Math.round(this.rtt), jitter: Math.round(this.jitter) });
   }
 
+  // La conferma parte dopo aver salvato; `refused` = l'oggetto non ci sta e torna indietro
   onREWARD({ rseq, data }) {
-    this.send({ t: 'ACK', rseq });
-    if (rseq <= this.lastReward) return;
-    this.lastReward = rseq;
-    this.onRewards(data);
+    if (rseq > this.lastReward) {
+      this.lastReward = rseq;
+      if (this.onRewards(data) === false) this.refused.add(rseq);
+    }
+    this.send({ t: 'ACK', rseq, ...(this.refused.has(rseq) ? { refused: true } : {}) });
+  }
+
+  onSTASH({ items }) {
+    this.stash = items;
   }
 
   onSNAP(snap) {

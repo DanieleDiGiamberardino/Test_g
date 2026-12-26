@@ -1,12 +1,16 @@
 // Proiettili e aree a terra dell'eroe: solo disegno
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
+import { allyAlpha } from './allyAlpha.js';
 
 // Alone pre-cotto al posto di `shadowBlur`
 function glow(ctx, color, radius) {
   const halo = getRaster('fx/halo', { color });
   if (halo) drawSprite(ctx, halo, 0, 0, { scale: radius / 16 });
 }
+
+// Opacità di ciò che si sta disegnando (effetti dei compagni)
+let fade = 1;
 
 function disc(ctx, x, y, r) {
   ctx.beginPath();
@@ -22,9 +26,9 @@ function orb(ctx, p, r, core) {
   ctx.fillStyle = core;
   disc(ctx, r * 0.2, 0, r * 0.45);
   ctx.fillStyle = p.color;
-  ctx.globalAlpha = 0.45;
+  ctx.globalAlpha = 0.45 * fade;
   ctx.fillRect(-r * 3.2, -r * 0.4, r * 2.4, r * 0.8);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = fade;
 }
 
 const SHAPES = {
@@ -71,7 +75,10 @@ const SHAPES = {
 
 export function drawProjectiles(ctx, game, now) {
   for (const p of game.projectiles || []) {
+    fade = allyAlpha(p);
+    if (!fade) continue;
     ctx.save();
+    ctx.globalAlpha = fade;
     ctx.translate(p.x, p.y);
     ctx.rotate(p.angle);
     ctx.strokeStyle = '#1e293b';
@@ -82,7 +89,7 @@ export function drawProjectiles(ctx, game, now) {
 }
 
 function zone(ctx, a, fill, stroke, alpha) {
-  ctx.globalAlpha = alpha;
+  ctx.globalAlpha = alpha * fade;
   ctx.fillStyle = fill;
   ctx.strokeStyle = stroke;
   ctx.lineWidth = 3;
@@ -96,9 +103,9 @@ function ringZone(ctx, a, spin, marks) {
   ctx.strokeStyle = color;
   ctx.beginPath();
   ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
-  ctx.globalAlpha = 0.12;
+  ctx.globalAlpha = 0.12 * fade;
   ctx.fill();
-  ctx.globalAlpha = 0.8;
+  ctx.globalAlpha = 0.8 * fade;
   ctx.lineWidth = 2;
   ctx.stroke();
   for (let i = 0; i < marks; i++) {
@@ -165,8 +172,10 @@ const AREAS = {
 
 export function drawAreas(ctx, game, now) {
   for (const a of game.areas || []) {
-    if (!AREAS[a.style]) continue;
+    fade = allyAlpha(a);
+    if (!AREAS[a.style] || !fade) continue;
     ctx.save();
+    ctx.globalAlpha = fade;
     AREAS[a.style](ctx, a, now);
     ctx.restore();
   }

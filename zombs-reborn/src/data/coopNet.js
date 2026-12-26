@@ -27,6 +27,9 @@ export const PING_KINDS = {
 };
 
 export const ROOM_SIZE = 3;
+export const TEAM_STASH_SIZE = 16;
+// TP su un alleato in Campagna: distanza d'arrivo (px), ricarica e invulnerabilità (s)
+export const TEAM_TP = { distance: 80, cooldown: 10, guard: 2 };
 
 export const CLASS_ROLE = { warrior: 'Tank', cleric: 'Cure', mage: 'Area', archer: 'Danno' };
 // Senza vocali né caratteri ambigui (0/O, 1/I/L)

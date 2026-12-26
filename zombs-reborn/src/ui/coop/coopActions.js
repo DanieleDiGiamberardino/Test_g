@@ -10,6 +10,7 @@ import { selectQuestTab } from '../QuestHud.js';
 import { toggleQuestTracker } from '../QuestTracker.js';
 import { applyGraphics } from '../settings/settingsActions.js';
 import { editProfile } from './coopProfile.js';
+import { selectStashTab } from '../StashPanel.js';
 
 // Azioni del Solo che in partita lavorano sul profilo: scheda Personaggio, Baule, Campo Base e riscossioni
 const PROFILE_ACTIONS = [
@@ -105,12 +106,22 @@ export function playCoopActions(coop, actions) {
     settings: () => { view().settingsOpen = true; refresh(); },
     setclose: () => { view().settingsOpen = false; refresh(); },
     settoggle: (key) => { setSetting(key, !getSettings()[key]); applyGraphics(); refresh(); },
+    setchoice: (arg) => { setSetting(...arg.split(':')); refresh(); },
     dummymode: (mode) => order('DUMMY', { action: 'mode', mode }),
     dummypractice: () => order('DUMMY', { action: 'practice' }),
     dummyreset: () => order('DUMMY', { action: 'reset' }),
     cfocus: (id) => { view().focusId = view().focusId === id ? null : id; order('FOCUS', { target: view().focusId }); refresh(); },
     crespawn: () => order('RESPAWN'),
+    ctp: (target) => order('TP', { target }),
+    clobby: () => coop.session.send({ t: 'LOBBY' }),
     ccopy: () => copyLink(coop),
+    sttab: (tab) => { selectStashTab(tab); refresh(); },
+    tput: (uid) => coop.team.put(Number(uid)),
+    ttake: (eid) => coop.team.take(eid),
+    csend: (arg) => {
+      const [uid, to] = arg.split(':');
+      coop.team.send(Number(uid), to);
+    },
     cexit: () => coop.close(),
     menu: () => coop.close(),
   };

@@ -1,6 +1,7 @@
 // Premi di fine spedizione e Riepilogo (`game.dungeonSummary`, mai salvato)
 import { DUNGEON_REWARDS, EXPEDITION_BY_ID, MASTERY, CP_BANDS } from '../data/config.js';
 import { createItem, dropItem, pickSetSlot } from './LootSystem.js';
+import { stampClass } from './ClassLoot.js';
 import { addItem, withFragmentBonus, shouldAutoSalvage, grantRecycle, isUpgrade } from './InventorySystem.js';
 import { rollRelicDrop } from './RelicSystem.js';
 import { gainXp } from './HeroSystem.js';
@@ -39,7 +40,7 @@ function rollItem(game, { level, setId, setChance }) {
   const data = Math.random() < setChance * (1 + dropRate)
     ? { slot: pickSetSlot(game, setId, level), setId }
     : { rarity: rollRewardRarity(level, dropRate) };
-  return createItem(game, { ...data, level, fromDungeon: true });
+  return stampClass(game, createItem(game, { ...data, level, fromDungeon: true }));
 }
 
 // Accredita tutto subito. Ritorna ciò che il Riepilogo deve mostrare
@@ -59,7 +60,7 @@ export function grantRewards(game, expedition, metrics) {
   if (mastery) {
     // I pesi delle spedizioni partono da Raro
     const rarity = rollRewardRarity(expedition.level, game.hero.stats.dropRate);
-    drops.push(record(game, createItem(game, { rarity, level: expedition.level, fromDungeon: true })));
+    drops.push(record(game, stampClass(game, createItem(game, { rarity, level: expedition.level, fromDungeon: true }))));
   }
   const relic = rollRelicDrop(game, 'dungeon');
   if (relic) drops.push(record(game, relic));

@@ -67,7 +67,7 @@ export function onHeroStrike(game, m, skillId) {
     gain += STAGGER.basic + bonus;
     game.dodgeState.staggerBonus = 0;
   }
-  addStagger(game, m, gain);
+  addStagger(game, m, gain * (1 + (game.hero.stats.staggerPct || 0)));
 }
 
 // Scudo del Custode sugli alleati vicini e vulnerabilità dopo la rottura

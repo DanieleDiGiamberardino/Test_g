@@ -24,13 +24,15 @@ export const RELIC_DROP = {
 };
 
 const pc = (v) => `${Math.round(v * 100)}%`;
+// Con un decimale quando serve (Grado II: 3,75%)
+const fine = (v) => `${String(Math.round(v * 1000) / 10).replace('.', ',')}%`;
 
 // `effects(m)` riceve il moltiplicatore del Grado
 const relic = (id, name, rarity, effects, desc) => ({ id, name, rarity, effects, desc });
 
 export const RELICS = Object.fromEntries([
-  relic('vampirism', 'Calice Ematico', 'epic', (m) => ({ vampHeal: Math.round(5 * m) }),
-    (e) => `Ogni uccisione ti cura di +${e.vampHeal} HP.`),
+  relic('vampirism', 'Calice Ematico', 'epic', (m) => ({ vampHealPct: 0.03 * m }),
+    (e) => `Ogni uccisione ti cura del ${fine(e.vampHealPct)} degli HP massimi.`),
   relic('glass_heart', 'Cuore di Vetro', 'legendary', (m) => ({ heroDmgBonus: 0.6 * m, hpMult: 0.65 }),
     (e) => `+${pc(e.heroDmgBonus)} Danno, ma HP massimi ridotti del 35%.`),
   relic('volatile_corpse', 'Polvere Necrotica', 'epic', (m) => ({ explodeOnKillPct: 0.35 * m }),
@@ -43,8 +45,8 @@ export const RELICS = Object.fromEntries([
     (e) => `Cadenza d’attacco x${e.heroAtkSpeedMult.toFixed(2).replace('.', ',')}, ma -20% Danno.`),
   relic('midas', 'Tocco di Mida', 'common', (m) => ({ goldDrop: 0.5 * m }),
     (e) => `+${pc(e.goldDrop)} Oro dai nemici.`),
-  relic('iron_heart', 'Cuore di Ferro', 'common', (m) => ({ bonusHp: Math.round(60 * m) }),
-    (e) => `+${e.bonusHp} HP massimi.`),
+  relic('iron_heart', 'Cuore di Ferro', 'common', (m) => ({ relicHpPct: 0.12 * m }),
+    (e) => `+${fine(e.relicHpPct)} HP massimi.`),
   relic('d6_dice', 'Dado D6', 'rare', (m) => ({ dropRate: 0.25 * m }),
     (e) => `+${pc(e.dropRate)} di trovare bottino e rarità alte.`),
 ].map((r) => [r.id, r]));

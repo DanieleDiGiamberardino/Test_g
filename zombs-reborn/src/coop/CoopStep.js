@@ -21,6 +21,7 @@ import { crawl, updateRevive } from './Revive.js';
 import { updateCoopDungeon } from './CoopDungeon.js';
 import { syncFor, contentLevel } from './LevelSync.js';
 import { scaleMobs } from './Scaling.js';
+import { endTeleportGuard } from './Teleport.js';
 
 // Ricalcola il Level Sync quando cambia il contenuto, conservando le quote di HP
 function updateSync(game) {
@@ -50,6 +51,7 @@ function stepHero(game, ctx, dt) {
   if (game.dungeon) game.auto.enabled = false;
   if (Object.values(game.keys).some(Boolean)) {
     ctx.idleSince = game.time;
+    endTeleportGuard(ctx);
     game.lastManualInput = game.time;
     holdAuto(game);
   }
@@ -93,9 +95,13 @@ export function stepCoop(game, dt) {
     if (ctx.connected) party.runAs(ctx.id, () => stepHero(game, ctx, dt));
   }
   updateSync(game);
+  // Ciò che producono i nemici non è di nessun eroe: resta a piena intensità
+  party.hostile = true;
   stepMobs(game, dt);
   party.runAs(lead, () => {
     updateBlasts(game, dt);
+    party.tagFx();
+    party.hostile = false;
     updateProjectiles(game, dt);
     updateAreas(game, dt);
     updateStatusEffects(game, dt);

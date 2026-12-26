@@ -27,6 +27,7 @@ function cleanse(game) {
     }
   }
   if (game.dungeon) game.dungeon.poison = null;
+  game.hero.venom = null;
   flushBuffs(game);
 }
 

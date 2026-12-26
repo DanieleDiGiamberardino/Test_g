@@ -100,6 +100,7 @@ export function castSkill(game, id, { manual = false, combo = false, boost = 1 }
   if (def.cleanse) {
     for (const debuff of CLEANSABLE) removeBuff(game, debuff);
     if (game.dungeon) game.dungeon.poison = null;
+    game.hero.venom = null;
   }
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);

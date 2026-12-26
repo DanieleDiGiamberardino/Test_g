@@ -3,6 +3,7 @@ import { skillIcon } from '../icons.js';
 
 // Motivo di ogni buff (stesse sagome dei nodi talento, col colore del buff)
 const MOTIFS = {
+  shrine_fury: 'claw', shrine_wind: 'wind', shrine_aegis: 'shield',
   campfire: 'fire', poison: 'drop', shield: 'shield', consecrated_ground: 'circle', hunter: 'bow', eclipse: 'sun',
   apex_guard: 'wall', apex_power: 'star', apex_focus: 'eye', apex_haste: 'wings',
   carnage_fury: 'claw', bastion_guard: 'spikes', war_command: 'banner', pyre_flames: 'fire', glacial_heart: 'crystal',

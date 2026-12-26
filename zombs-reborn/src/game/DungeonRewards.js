@@ -27,7 +27,7 @@ function store(game, item) {
   if (!addItem(game, item)) dropItem(game, game.hero, item);
 }
 
-function record(game, item) {
+export function record(game, item) {
   const salvaged = shouldAutoSalvage(game, item);
   const upgrade = !salvaged && item.slot !== 'relic' && isUpgrade(game, item);
   pushItem(game, item, { salvaged });
@@ -38,7 +38,7 @@ function record(game, item) {
 
 const magicFind = (game) => game.hero.stats.dropRate + survivalBonuses(game.survival).mf;
 
-function rollItem(game, { level, setId, setChance }) {
+export function rollItem(game, { level, setId, setChance }) {
   const dropRate = magicFind(game);
   const data = Math.random() < setChance * (1 + dropRate)
     ? { slot: pickSetSlot(game, setId, level), setId }
@@ -82,11 +82,11 @@ function freeze(value) {
 }
 
 export function victorySummary(game, id, metrics, rewards) {
-  const { gold, fragments, xp, drops, mastery } = rewards;
+  const { gold, fragments, xp, drops, mastery, sigils = 0 } = rewards;
   game.summarySeq += 1;
   game.dungeonSummary = freeze({
     seq: game.summarySeq, won: true, id, name: EXPEDITION_BY_ID[id].name, mastery, stats: runStats(metrics),
-    totals: { gold: gold + drops.reduce((s, d) => s + d.gold, 0), fragments: fragments + drops.reduce((s, d) => s + d.fragments, 0), xp }, drops, cause: null,
+    totals: { gold: gold + drops.reduce((s, d) => s + d.gold, 0), fragments: fragments + drops.reduce((s, d) => s + d.fragments, 0), xp, sigils }, drops, cause: null,
   });
 }
 

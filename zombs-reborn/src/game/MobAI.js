@@ -1,10 +1,11 @@
 import { MAX_ENTITY_PAD } from './gameUtils.js';
-import { steerToward, isInVillage } from './WorldSystem.js';
+import { steerToward, isInVillage, resolveCollisions } from './WorldSystem.js';
 import { damageHero } from './HeroSystem.js';
 import { updateAttacks } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
 import { updateDungeonMob, onMobStunned } from './MinionSystem.js';
 
+import { routeStep, lineOfSight } from './DungeonLayout.js';
 import { MOUNT } from '../data/mounts.js';
 
 const LEASH = 520;
@@ -56,6 +57,8 @@ export function updateMob(game, m, dt, heroSafe) {
     if (m.broken > 0) m.broken -= dt;
     // Gli Obelischi sono strutture: non si muovono e non attaccano
     if (m.def.obelisk || m.def.dummy) return;
+    // Nelle spedizioni chi è in una sala non ancora raggiunta resta fermo
+    if (m.dormant && m.state !== 'chase') return;
     if (m.stun > 0) {
       m.stun -= dt;
       if (game.dungeon) onMobStunned(game, m);
@@ -77,9 +80,11 @@ export function updateMob(game, m, dt, heroSafe) {
       if (game.dungeon && updateDungeonMob(game, m, dist, dt)) return;
       if (updateAttacks(game, m, dist, dt)) return;
       const reach = m.radius + hero.radius + 6;
-      // Chi attacca da lontano si ferma alla sua distanza
-      if (dist > Math.max(reach, m.def.keepRange || 0)) {
-        steerToward(game, m, hero.x, hero.y, speed, dt);
+      const d = game.dungeon;
+      // Chi attacca da lontano si ferma alla sua distanza, se non ha muri davanti
+      if (dist > Math.max(reach, m.def.keepRange || 0) || (d && !lineOfSight(d.layout, d.open, m, hero))) {
+        const to = d ? routeStep(d.layout, d.open, m, hero, m.radius) : hero;
+        steerToward(game, m, to.x, to.y, speed, dt);
       } else {
         m.angle = Math.atan2(hero.y - m.y, hero.x - m.x);
         if (dist <= reach && m.attackCooldown <= 0) {
@@ -105,5 +110,7 @@ export function updateMob(game, m, dt, heroSafe) {
     }
 
     separate(game, m);
+    // La spinta tra nemici non deve portarli dentro muri e pilastri
+    if (game.dungeon) resolveCollisions(game, m);
     keepOutOfVillage(game, m);
 }

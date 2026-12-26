@@ -34,11 +34,9 @@ function voided(def, base) {
 
 function veteranDef(def) {
   const v = VETERANS[def.id];
-  const { key, name, color, accent, slam, cone } = v;
-  return {
-    ...withMods(def, v), variant: key, sprite: key, name, color, accent,
-    ...(slam ? { slam } : {}), ...(cone ? { cone } : {}),
-  };
+  // Tutto ciò che non è un moltiplicatore è una mossa, che si aggiunge o sostituisce quella base
+  const { key, name, color, accent, hp, damage, speed, attackRate, ...moves } = v;
+  return { ...withMods(def, v), ...moves, variant: key, sprite: key, name, color, accent };
 }
 
 function tacticalDef(id, level, difficulty) {

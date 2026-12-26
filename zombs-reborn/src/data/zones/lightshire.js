@@ -19,6 +19,11 @@ export const LIGHTSHIRE = {
   // Varchi verso altre zone; `arrive` è dove compare chi entra in questa zona da quel varco
   // Posizione sulla Mappa del Mondo (percentuali) e Portali di Aldemara
   map: { x: 15, y: 72 },
+  // Ingressi delle spedizioni (id in `dungeons.js`), accanto a una strada: restano liberi con ogni seed
+  entrances: [
+    { id: 'crypt', x: 1332, y: 1299 },
+    { id: 'citadel', x: 1127, y: 1874 },
+  ],
   waypoints: [
     { id: 'lightshire', name: 'Portale di Lightshire', short: 'Villaggio', x: 1440, y: 2555 },
   ],

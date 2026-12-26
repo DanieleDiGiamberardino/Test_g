@@ -78,7 +78,7 @@ function stepMobs(game, dt) {
 
 // Ogni entità ha un numero stabile: serve agli snapshot
 export function assignIds(game) {
-  for (const list of [game.mobs, game.projectiles, game.areas, game.dungeon?.shots || [], game.dungeon?.telegraphs || []]) {
+  for (const list of [game.mobs, game.projectiles, game.areas, game.dungeon?.shots || game.shots, game.dungeon?.telegraphs || []]) {
     for (const o of list) o.id ??= (game.nextEntityId = (game.nextEntityId || 0) + 1);
   }
 }

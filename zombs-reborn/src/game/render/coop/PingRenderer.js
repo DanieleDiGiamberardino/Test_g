@@ -1,5 +1,6 @@
 // Ping tattici nel mondo e sulla minimappa, più i compagni sulla minimappa
 import { PING_KINDS, WORLD_SIZE, getClass } from '../../../data/config.js';
+import { dungeonView } from '../DungeonMinimap.js';
 
 export function drawPings(ctx, game, now) {
   for (const p of game.pings) {
@@ -32,7 +33,10 @@ function dot(ctx, x, y, r, color) {
 }
 
 export function drawCoopMinimap(ctx, game, size, now) {
-  const s = size / WORLD_SIZE;
+  const view = game.dungeon ? dungeonView(game.dungeon.layout, size) : { s: size / WORLD_SIZE, ox: 0, oy: 0 };
+  const { s } = view;
+  ctx.save();
+  ctx.translate(view.ox, view.oy);
   for (const ally of game.allies.values()) {
     dot(ctx, ally.hero.x * s, ally.hero.y * s, 4.2, '#000');
     dot(ctx, ally.hero.x * s, ally.hero.y * s, 3, ally.down ? '#f87171' : getClass(ally.classId).color);
@@ -44,4 +48,5 @@ export function drawCoopMinimap(ctx, game, size, now) {
     ctx.arc(p.x * s, p.y * s, 5 + Math.sin(now * 8) * 2, 0, Math.PI * 2);
     ctx.stroke();
   }
+  ctx.restore();
 }

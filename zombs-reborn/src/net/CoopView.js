@@ -3,6 +3,7 @@ import { getChapter, ZONES } from '../data/config.js';
 import { createStorage, withStorage } from '../coop/memoryStorage.js';
 import { Game } from '../game/Game.js';
 import { generateWorld } from '../game/WorldSystem.js';
+import { layoutFor, pillarNodes } from '../game/DungeonLayout.js';
 import { getZone } from '../game/ZoneSystem.js';
 
 // `fields` = gli stessi campi che il server importa da HELLO_HERO
@@ -11,7 +12,7 @@ export function createView(fields, { sound, onHudUpdate, onWorldChange } = {}) {
   Object.assign(view, structuredClone(fields));
   Object.assign(view, {
     started: false, inMenu: false, paused: false, panel: null, overlay: null, rerun: null, offlineReport: null,
-    mobs: [], projectiles: [], areas: [], pools: [], blasts: [], drops: [], pings: [], nodes: [], packs: [],
+    mobs: [], projectiles: [], areas: [], pools: [], blasts: [], shots: [], drops: [], pings: [], nodes: [], packs: [],
     allies: new Map(), youId: null, dungeon: null, worldKey: null,
   });
   return view;
@@ -27,7 +28,8 @@ export function setWorld(view, seed, zone, dungeonId) {
   view.chapter = getChapter(getZone(view).chapterId);
   view.nodes = [];
   view.mobs = [];
-  if (!dungeonId) generateWorld(view);
+  if (dungeonId) view.nodes = pillarNodes(layoutFor(dungeonId));
+  else generateWorld(view);
   view.nodeGrid.rebuild(view.nodes);
   for (const list of [view.particles, view.floatingTexts, view.decals, view.rings, view.slashes, view.lightnings]) list.length = 0;
   view.onWorldChange?.();

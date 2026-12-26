@@ -15,6 +15,11 @@ export const TUNDRA = {
   ...outpost(1440, 2300, { radius: 270, safeName: 'Forte', roofs: ['#475569', '#1e3a8a', '#7c2d12'] }),
   // Posizione sulla Mappa del Mondo (percentuali) e Portali di Aldemara
   map: { x: 50, y: 26 },
+  // Ingressi delle spedizioni (id in `dungeons.js`), accanto a una strada: restano liberi con ogni seed
+  entrances: [
+    { id: 'ossuary', x: 1221, y: 1494 },
+    { id: 'vault', x: 1841, y: 1455 },
+  ],
   waypoints: [
     { id: 'tundra', name: 'Portale del Forte', short: 'Forte', x: 1560, y: 2515 },
     { id: 'tundra_north', name: 'Portale Boreale', short: 'Boreale', x: 1440, y: 950 },
@@ -38,10 +43,10 @@ export const TUNDRA = {
       lines: ['Non fa freddo. Fa freddissimo: qui siamo precisi.', 'Turno di guardia: dodici ore. Sensibilità ai piedi: zero.', 'Se il vento ha le scaglie, non era vento.'] },
   ],
   spawns: [
-    { id: 'frost_pack', tier: 0, name: 'Pista dei Razziatori', type: 'ruin_raider', x: 2150, y: 2050, radius: 250, packs: 3, packSize: 3, respawn: 10, levels: [18, 19] },
-    { id: 'frost_barrow', tier: 1, name: 'Tumuli Gelati', type: 'bone_guardian', x: 700, y: 2000, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [19, 20] },
-    { id: 'frost_circle', tier: 1, name: 'Cerchio di Brina', type: 'shadow_cultist', x: 800, y: 900, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [21, 22] },
-    { id: 'frost_gorge', tier: 2, name: 'Gola dei Ghiacci', type: 'bone_guardian', x: 2100, y: 850, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [23, 24] },
+    { id: 'frost_pack', tier: 0, name: 'Pista dei Razziatori', type: 'frost_brute', x: 2150, y: 2050, radius: 250, packs: 3, packSize: 3, respawn: 10, levels: [18, 19] },
+    { id: 'frost_barrow', tier: 1, name: 'Tumuli Gelati', type: 'frost_brute', x: 700, y: 2000, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [19, 20] },
+    { id: 'frost_circle', tier: 1, name: 'Cerchio di Brina', type: 'rime_elemental', x: 800, y: 900, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [21, 22] },
+    { id: 'frost_gorge', tier: 2, name: 'Gola dei Ghiacci', type: 'rime_elemental', x: 2100, y: 850, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [23, 24] },
     { id: 'frost_lair', tier: 2, name: 'Trono di Brina', type: 'frost_dragon', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 240, levels: [25, 25] },
   ],
 };

@@ -4,6 +4,7 @@ import { createMob } from './SpawnSystem.js';
 import { scaleEnemy } from './DungeonSystem.js';
 import { spawnTelegraph, spawnShot, cancelCasts } from './TelegraphSystem.js';
 import { updateBoss } from './BossDirector.js';
+import { lineOfSight } from './DungeonLayout.js';
 import { createStagger } from './StaggerSystem.js';
 import { spawnParticles } from './Effects.js';
 
@@ -45,16 +46,18 @@ export function updateDungeonMob(game, m, dist, dt) {
   if (m.cast) return true;
   const { hero } = game;
   const angle = Math.atan2(hero.y - m.y, hero.x - m.x);
+  const { layout, open } = game.dungeon;
+  const sees = () => lineOfSight(layout, open, m, hero);
   m.moveTimer -= dt;
   if (m.def.shot) {
-    if (m.moveTimer <= 0 && dist <= m.def.shot.range) {
+    if (m.moveTimer <= 0 && dist <= m.def.shot.range && sees()) {
       m.moveTimer = m.def.shot.cooldown;
       spawnShot(game, m, angle);
     }
     return false;
   }
   const a = m.def.archetype && MINION_ARCHETYPES[m.def.archetype];
-  if (!a || m.moveTimer > 0 || dist > a.range) return false;
+  if (!a || m.moveTimer > 0 || dist > a.range || !sees()) return false;
   const at = TELEGRAPHS[a.move].at === 'hero' ? hero : m;
   const cast = spawnTelegraph(game, a.move, { x: at.x, y: at.y, angle, source: m });
   m.moveTimer = cast ? a.cooldown : 0.3;

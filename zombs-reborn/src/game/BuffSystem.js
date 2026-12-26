@@ -164,8 +164,11 @@ const ADAPTERS = {
   },
   eclipse: (game) => (game.hero.eclipseTime > 0
     ? { time: game.hero.eclipseTime, duration: SET_TUNING.eclipse.duration, mods: { damagePct: SET_TUNING.eclipse.attack } } : null),
-  poison: (game) => (game.dungeon?.poison
-    ? { time: game.dungeon.poison.time, duration: DUNGEON_MODIFIERS.poison.duration } : null),
+  // Veleno delle spedizioni (modificatore) o morso di un nemico (`hero.venom`)
+  poison(game) {
+    const poison = game.dungeon?.poison || game.hero.venom;
+    return poison ? { time: poison.time, duration: poison.duration || DUNGEON_MODIFIERS.poison.duration } : null;
+  },
 };
 
 const compare = (a, b) => BUFF_CATEGORY_RANK[a.category] - BUFF_CATEGORY_RANK[b.category] || a.order - b.order || a.id.localeCompare(b.id);

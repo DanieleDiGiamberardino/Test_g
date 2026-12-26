@@ -1,5 +1,6 @@
 // Schema di attacco dei Boss Mitici: mosse in ordine fisso, rinforzi a metà vita
-import { TELEGRAPHS, BOSS_ADDS, DUNGEON, soakTowers, stackMult, CORROSION } from '../data/config.js';
+import { TELEGRAPHS, BOSS_ADDS, soakTowers, stackMult, CORROSION } from '../data/config.js';
+import { BOSS_ROOM } from '../data/dungeonLayouts.js';
 import { spawnTelegraph, mechanicDamage } from './TelegraphSystem.js';
 import { damageHero } from './HeroSystem.js';
 import { archetypeDef, spawnDungeonMob } from './MinionSystem.js';
@@ -7,7 +8,7 @@ import { archetypeDef, spawnDungeonMob } from './MinionSystem.js';
 const FIRST_MOVE = 1.5;
 
 function towers(game, count) {
-  const { x, y, radius } = DUNGEON.arena;
+  const { x, y, radius } = BOSS_ROOM;
   const start = game.dungeon.rng.next() * Math.PI * 2;
   const r = TELEGRAPHS.soak.radius;
   return Array.from({ length: count }, (_, i) => {

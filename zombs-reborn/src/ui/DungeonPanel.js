@@ -69,6 +69,11 @@ export function renderDungeonPanel(game) {
     piece = null;
     return;
   }
+  if (game.dungeonPick) {
+    ({ id: selected, mode } = EXPEDITION_BY_ID[game.dungeonPick]);
+    piece = null;
+    game.dungeonPick = null;
+  }
   selected ??= defaultSelection(game);
 
   const owned = [...game.inventory, ...Object.values(game.equipped)]

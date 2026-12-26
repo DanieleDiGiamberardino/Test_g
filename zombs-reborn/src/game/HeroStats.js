@@ -64,7 +64,7 @@ export function computeHeroStats(game) {
     baseAttack: total.attack,
     speed: Math.round((HERO.speed + total.speed) * (1 + b.speedPct + (cry.speedPct || 0) + spinSpeed + (temp.speedPct || 0))),
     attackCooldown: cls.attack.cooldown / (relic.heroAtkSpeedMult * (1 + b.atkSpeed + (cry.atkSpeed || 0) + stacks * hunter.atkSpeed + (temp.atkSpeed || 0))),
-    cooldownMult: (1 - b.cdr) * (1 - b.setCdr),
+    cooldownMult: (1 - b.cdr) * (1 - b.setCdr) * (1 - (temp.cdr || 0)),
     manaRegen: HERO.manaRegen + b.manaRegen + (temp.manaRegen || 0),
     lifesteal: Math.min(STAT_CAPS.lifesteal, b.lifesteal + (temp.lifesteal || 0)),
     thorns: b.thorns + (cry.thorns || 0) + (temp.thorns || 0),

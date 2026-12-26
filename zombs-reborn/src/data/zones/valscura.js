@@ -20,6 +20,11 @@ export const VALSCURA = {
   stash: { id: 'stash', name: 'Baule Condiviso', x: 1555, y: 2578 },
   // Posizione sulla Mappa del Mondo (percentuali) e Portali di Aldemara
   map: { x: 15, y: 26 },
+  // Ingressi delle spedizioni (id in `dungeons.js`), accanto a una strada: restano liberi con ogni seed
+  entrances: [
+    { id: 'spire', x: 1520, y: 1463 },
+    { id: 'throne', x: 1213, y: 1982 },
+  ],
   waypoints: [
     { id: 'valscura', name: 'Portale di Valscura', short: 'Accampamento', x: 1560, y: 2670 },
   ],

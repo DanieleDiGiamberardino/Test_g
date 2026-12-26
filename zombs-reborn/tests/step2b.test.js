@@ -56,6 +56,8 @@ function loadRaw(data) {
   return new Game({ sound });
 }
 
+const { CHESTS } = await import('../src/data/dungeonInteractables.js');
+
 beforeEach(() => store.clear());
 
 test('curva XP: invariata fino a 10, poi ×1,10', () => {
@@ -176,14 +178,16 @@ test('Dungeon: vittoria, premi e mondo ripristinato', () => {
   assert.equal(enterDungeon(game, 'den'), false, 'spedizione bloccata');
   assert.ok(enterDungeon(game, 'crypt'));
   assert.notEqual(game.mobs, world.mobs);
-  assert.equal(game.nodes.length, 0);
+  // Dentro restano solo i pilastri delle sale
+  assert.ok(game.nodes.every((n) => n.type === 'dpillar'));
   toggleAuto(game, true);
   run(game, crypt.duration, () => !game.dungeon);
   assert.equal(game.dungeon, null);
   assert.deepEqual(game.dungeonClears, { crypt: 1 });
   assert.equal(game.mobs, world.mobs);
   assert.equal(game.nodes, world.nodes);
-  assert.equal(game.gold, gold + crypt.gold);
+  // L'AFK apre anche il Baule sul percorso
+  assert.equal(game.gold, gold + crypt.gold + Math.round(crypt.gold * CHESTS.ordinary.goldShare));
   assert.ok(game.fragments >= fragments + crypt.fragments);
   assert.ok(game.inventory.length >= 2);
   // La Reliquia che a volte accompagna il premio ha una sua scala di rarità

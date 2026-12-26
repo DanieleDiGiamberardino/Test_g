@@ -1,4 +1,5 @@
-import { WORLD_SIZE, DUNGEON, EXPEDITION_BY_ID } from '../../data/config.js';
+import { WORLD_SIZE, EXPEDITION_BY_ID } from '../../data/config.js';
+import { dungeonView, drawDungeonPlan } from './DungeonMinimap.js';
 import { getZone } from '../ZoneSystem.js';
 import { difficultyLook, sceneTheme } from './DifficultyScenery.js';
 import { getObjectiveSpawn, getObjectiveExit } from '../ObjectiveGuide.js';
@@ -45,12 +46,14 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
   const ctx = renderer.minimapCtx;
   const size = renderer.minimapCanvas.width;
   if (renderer.minimapDirty) rebuildBackground(renderer, game, size);
-  const s = size / WORLD_SIZE;
+  const view = game.dungeon ? dungeonView(game.dungeon.layout, size) : { s: size / WORLD_SIZE, ox: 0, oy: 0 };
+  const { s } = view;
+  ctx.save();
   if (game.dungeon) {
-    const a = DUNGEON.arena;
     ctx.fillStyle = '#0b1120';
     ctx.fillRect(0, 0, size, size);
-    dot(ctx, a.x * s, a.y * s, a.radius * s, EXPEDITION_BY_ID[game.dungeon.id].theme.floor);
+    ctx.translate(view.ox, view.oy);
+    drawDungeonPlan(ctx, game, s);
   } else ctx.drawImage(renderer.minimapBg, 0, 0);
 
   // Cerchio giallo sull'obiettivo, o sul varco che porta alla sua zona
@@ -69,6 +72,7 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     for (const npc of npcs) dot(ctx, npc.x * s, npc.y * s, 2.4, '#38bdf8');
     if (portal) dot(ctx, portal.x * s, portal.y * s, 3.2, '#f0abfc');
     for (const w of getZone(game).waypoints) dot(ctx, w.x * s, w.y * s, 3.2, '#7dd3fc');
+    for (const e of getZone(game).entrances) dot(ctx, e.x * s, e.y * s, 3.2, EXPEDITION_BY_ID[e.id].theme.ring);
     for (const e of exits) dot(ctx, e.x * s, e.y * s, 3.2, '#fdba74');
   }
   for (const m of game.mobs) {
@@ -88,4 +92,5 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
   ctx.strokeRect(camX * s, camY * s, viewW * s, viewH * s);
   dot(ctx, game.hero.x * s, game.hero.y * s, 4, '#0f172a');
   dot(ctx, game.hero.x * s, game.hero.y * s, 2.8, '#ffffff');
+  ctx.restore();
 }

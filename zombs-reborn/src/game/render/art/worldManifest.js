@@ -8,6 +8,7 @@ import * as ruinNodes from './world/nodes.js';
 import * as biomeNodes from './world/biomeNodes.js';
 import * as props from './world/props.js';
 import { waypoint } from './world/waypoint.js';
+import * as dungeonProps from './world/dungeonProps.js';
 
 const nodes = { ...ruinNodes, ...biomeNodes };
 
@@ -29,6 +30,10 @@ export function worldEntries() {
   for (const id of ['elder', 'guard', 'scout', 'nomad', 'warden', 'smith']) out[`npc/${id}`] = make((k) => `<g transform="translate(0 4)">${folk[id](k)}</g>`, 64, 64, 32, 60);
   const sized = { size: (o) => [o.sw + 20, o.sh + 24], ax: 10, ay: 14, stroke: STROKE.structure, tints: ['sw', 'sh', 'roof'], baked: true };
   out['world/waypoint'] = make(waypoint, 88, 92, 44, 86, { tints: ['lit'] });
+  out['dprop/chest'] = make(dungeonProps.chest, 64, 64, 32, 58, { tints: ['open'] });
+  out['dprop/treasure'] = make(dungeonProps.treasure, 64, 64, 32, 58, { tints: ['open'] });
+  out['dprop/shrine'] = make(dungeonProps.shrine, 64, 66, 32, 60, { tints: ['rune', 'color', 'used'] });
+  out['dprop/entrance'] = make(dungeonProps.entrance, 96, 102, 48, 92, { tints: ['color'], top: 6 });
   out['world/house'] = { draw: house, ...sized };
   out['world/tent'] = { draw: tent, ...sized };
   for (const id of Object.keys(nodes)) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });

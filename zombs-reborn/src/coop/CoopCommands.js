@@ -2,7 +2,7 @@
 import { PING_KINDS, NET } from '../data/config.js';
 import { pushCommand } from '../game/CommandQueue.js';
 import { getSkills } from '../game/SkillSystem.js';
-import { orderAt } from '../game/InteractionSystem.js';
+import { orderAt, interactNearby } from '../game/InteractionSystem.js';
 import { toggleAuto } from '../game/AutoPilot.js';
 import { toggleSkillAutoCast, holdManualCast } from '../game/ManualAutoCast.js';
 import { teleportToPortal } from '../game/PortalSystem.js';
@@ -38,6 +38,10 @@ const HANDLERS = {
   },
   BASIC_TARGET(game, ctx, { x, y }) {
     if (!ctx.down) orderAt(game, num(x), num(y));
+  },
+  // Tasto E in spedizione: Bauli e Santuario sono del server
+  INTERACT_DUNGEON(game, ctx) {
+    if (game.dungeon && !ctx.down) interactNearby(game);
   },
   REVIVE_HOLD(game, ctx, { target }) {
     ctx.reviving = !ctx.down && target !== ctx.id && game.party.members.has(target) ? target : null;

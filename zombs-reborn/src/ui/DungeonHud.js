@@ -17,8 +17,9 @@ export function renderDungeonHud(game) {
     return;
   }
 
-  const { name, waves } = EXPEDITION_BY_ID[d.id];
-  const stage = d.boss ? 'Boss' : `Gruppo ${d.wave}/${waves.length}`;
+  const { name } = EXPEDITION_BY_ID[d.id];
+  const rooms = d.layout.rooms.filter((r) => r.critical).length;
+  const stage = d.boss ? 'Boss' : `Sala ${Math.min(d.wave + 1, rooms)}/${rooms}`;
   setHtml(el, `${d.id}|${stage}|${d.modifiers.join()}|${Boolean(d.poison)}`, () => `
     <span class="box-title">${name}</span>
     <strong class="dungeon-time"></strong>

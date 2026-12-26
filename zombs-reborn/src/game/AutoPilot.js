@@ -1,6 +1,9 @@
 import { ENEMY_TYPES, HERO, LEVEL_DELTA } from '../data/config.js';
 import { steerToward, isInVillage } from './WorldSystem.js';
 import { autoCast } from './AutoCast.js';
+import { nextRoom } from './DungeonRooms.js';
+import { afkChest } from './DungeonInteract.js';
+import { roomCircle } from './DungeonLayout.js';
 import { findKitePoint } from './Kiting.js';
 import { getZone } from './ZoneSystem.js';
 import { canCollect } from './LootSystem.js';
@@ -51,8 +54,15 @@ function pickGoal(game) {
   const dist = (o) => Math.hypot(o.x - hero.x, o.y - hero.y);
   const nearest = (list) => list.reduce((best, m) => (!best || dist(m) < dist(best) ? m : best), null);
   if (game.dungeon) {
-    const foe = nearest(game.mobs.filter((m) => !m.dead && !m.def.dummy));
-    return foe ? { mob: foe } : null;
+    // Prima chi ci ha visto, poi la prossima sala del percorso; l'alcova resta a chi gioca
+    const room = nextRoom(game);
+    const foes = game.mobs.filter((m) => !m.dead && !m.def.dummy);
+    const hunter = nearest(foes.filter((m) => m.state === 'chase' || !m.room));
+    if (hunter) return { mob: hunter };
+    const chest = afkChest(game);
+    if (chest) return { point: chest };
+    const foe = nearest(foes.filter((m) => m.room === room.id));
+    return foe ? { mob: foe } : { point: roomCircle(room.shape) };
   }
   const boss = getZone(game).spawns.find((s) => ENEMY_TYPES[s.type].isBoss);
   const bossOk = Boolean(boss) && canFightBoss(game, areaLevels(game, boss)[0]);
@@ -116,7 +126,7 @@ export function updateAutoPilot(game, dt) {
   }
 
   auto.retarget -= dt;
-  const stale = !auto.goal || auto.goal.mob?.dead || (auto.goal.point && !game.drops.includes(auto.goal.point));
+  const stale = !auto.goal || auto.goal.mob?.dead || (!game.dungeon && auto.goal.point && !game.drops.includes(auto.goal.point));
   if (auto.retarget <= 0 || stale) {
     auto.retarget = 0.35;
     auto.goal = pickGoal(game);

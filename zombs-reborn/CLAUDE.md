@@ -5,7 +5,7 @@
 - **Dev server**: `npm run dev`
 - **Test headless**: `npm test` (`node:test`, cartella `tests/`)
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
-- **Server co-op**: `npm run server` (porta `PORT` o 8787; serve anche `dist/`). Prova col server vero: `npm run build && npm run smoke:coop`. Schermate 1280×720 e sovrapposizioni HUD: `node tools/coop-visual.mjs <cartella>` (usa Chrome, o la variabile `CHROME`); regioni `tools/world-visual.mjs`, Sopravvivenza/Destrieri/Combo `tools/fase2-visual.mjs`.
+- **Server co-op**: `npm run server` (porta `PORT` o 8787; serve anche `dist/`). Prova col server vero: `npm run build && npm run smoke:coop`. Schermate 1280×720 e sovrapposizioni HUD: `node tools/coop-visual.mjs <cartella>` (usa Chrome, o la variabile `CHROME`); regioni `tools/world-visual.mjs`, Sopravvivenza/Destrieri/Combo `tools/fase2-visual.mjs`, mob di bioma/dungeon/ingressi `tools/fase3a-visual.mjs`.
 
 ## Co-op: avvio e pubblicazione
 1. **Render Free (senza carta)**: fai commit e push su GitHub; su render.com scegli *New → Blueprint* e il repository (legge `render.yaml` nella radice): l'indirizzo `https://….onrender.com` è già gioco e server.
@@ -19,7 +19,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 
 ## Architettura dei moduli (`src/`)
 - `src/core/` — `format.js` (numeri grandi: 12,4K / 1,2M), `RNG.js`, `Settings.js` (volumi e opzioni grafiche, chiave `idle_rpg_settings_v1`), `Save.js` (localStorage con backup per slot; lo slot 1 usa la chiave storica `idle_rpg_save_v1`), `SpatialGrid.js`.
-- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js` (barrel; una regione per file in `zones/`), `hero.js`, `enemies.js`, `skills/` (un file per classe: 4 Base + 5 Evolute per ramo; `make.js`, `index.js`), `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents/` (un albero per classe, forma in `talents/index.js`), `buffs.js`, `skillMastery/` (Maestria e Apice delle 16 skill storiche), `milestones.js`, `bounties.js`, `camp.js`, `dummy.js`, `regionBands.js`, `variants.js`, `difficultyThemes.js`, `relics.js`, `classLoot.js` (pesi Smart-Party e implicite), `legendaryPowers.js` (16 Poteri e tarature), `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `difficulties.js`, `elites.js`, `fx.js` (stili dei numeri ed effetti visivi), `settings.js` (valori di base delle Impostazioni), `classes.js` (stat, attacco base e armi per classe), `combos.js`.
+- `src/data/` — `config.js` (entry point), `balance.js`, `chapters.js`, `zones.js` (barrel; una regione per file in `zones/`), `hero.js`, `enemies.js`, `skills/` (un file per classe: 4 Base + 5 Evolute per ramo; `make.js`, `index.js`), `items.js` (rarità, affissi e tier, set, lore, preset), `statInfo.js`, `enhance.js`, `talents/` (un albero per classe, forma in `talents/index.js`), `buffs.js`, `skillMastery/` (Maestria e Apice delle 16 skill storiche), `milestones.js`, `bounties.js`, `camp.js`, `dummy.js`, `regionBands.js`, `variants.js`, `difficultyThemes.js`, `relics.js`, `classLoot.js` (pesi Smart-Party e implicite), `legendaryPowers.js` (16 Poteri e tarature), `paragon.js`, `bestiary.js`, `dungeons.js` (catalogo spedizioni, premi, co-op), `dungeonLayouts.js` (piante multi-sala), `dungeonInteractables.js` (Bauli, Santuari, Guardiano), `dungeonBosses.js`, `dungeonSets.js`, `reforge.js`, `difficulties.js`, `elites.js`, `fx.js` (stili dei numeri ed effetti visivi), `settings.js` (valori di base delle Impostazioni), `classes.js` (stat, attacco base e armi per classe), `combos.js`.
 - `src/game/` — Simulazione (nessun accesso a canvas o DOM, tranne `InputSystem.js`, `Renderer.js` e `Sound.js`):
   - `Game.js` (orchestratore), `GameState.js`, `SaveSystem.js`, `OfflineSystem.js`, `SlotStore.js` (indice degli slot, migrazione `pre7a`)
   - `BasicAttack.js` (mischia o proiettile), `ProjectileSystem.js` (`game.projectiles`, `game.areas`), `ComboSystem.js` (stati e detonazioni), `AutoCast.js`, `Kiting.js`
@@ -34,6 +34,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
   - `ParagonSystem.js`, `BestiarySystem.js`, `ReforgeSystem.js`
   - `ClassLoot.js` (classe delle armi trovate), `ClassFields.js` (validazione di `classId`/implicita/Potere), `LegendaryPowers.js`, `BuffSources.js` (buff ricevuti dai compagni), `TeamEscrow.js` (registro dei prestiti al Baule di Squadra)
   - `DungeonSystem.js` (istanza: mette da parte il mondo della zona corrente in `game.dungeon.world`), `DungeonModifiers.js`
+  - `DungeonLayout.js` (geometria, linea di tiro, percorso), `DungeonRooms.js` (risveglio delle sale, barriera, vittoria), `DungeonInteract.js` (Bauli e Santuari)
   - `SetEffects.js` (meccaniche dei Set da spedizione), `Migration6.js`
   - `DifficultySystem.js` (sblocco d'account, fasce regionali, cambio difficoltà), `VariantSystem.js`, `ObeliskSystem.js`, `ThreatSystem.js` (Minaccia e Cacciatore del Vuoto), `EliteSystem.js`, `StashSystem.js` (Baule, chiave `idle_rpg_stash_v1`), `ItemData.js` (validazione degli oggetti salvati), `Migration7b.js`
   - `BonusSystem.js` (somma affissi/set/Risvegli/Stelle/Bestiario, usata da `computeHeroStats`), `CombatEffects.js`
@@ -57,7 +58,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - **Sopravvivenza** (`data/survival.js`, `SurvivalSystem.js`, `ui/SurvivalHud.js`): `hero.survival` 0..100 sul proprio slot, +25% XP, +30% Magic Find, +20% Oro al massimo, Élite ×1,10 relativo (la Normale resta senza). Cresce solo con `game.survivalOn` (acceso da `main.js` e `server/RoomSim.js`: i `Game` headless e i golden restano senza), AFK spento e input manuale negli ultimi 10 s (`game.lastManualInput`; in co-op lo segnano i comandi in `CoopCommands.js`). Morte Solo, dissanguamento e Campo con R → 0; rianimato → 50%.
 - **Destrieri** (`data/mounts.js`, `MountSystem.js`, `render/MountRenderer.js`, `ui/camp/StablePanel.js`): tasto H, proprietà d'account (`camp.mounts`), velocità ×1,55 (×1,65 su strada). In sella niente attacco automatico né Auto-Cast; skill, schivata, attacco ordinato e colpi diretti fanno scendere (dopo un colpo 2,5 s d'attesa); Dungeon e `DOWNED` la vietano. La velocità passa da `moveSpeed(game)`, anche nella predizione.
 - **Combo** (`data/comboChains.js`, `ComboRules.js`, `ComboChain.js`): 2 catene da 2–3 skill in `game.skillCombos`, tasti Q/T, passo 0,28 s, attesa massima 1,5 s; Schivata e Parata a mano la annullano. Catena completa: rimborso 12% del Mana, ultima skill +10% (ogni effetto deve usare la `power` ricevuta). Diverse da `ComboSystem.js` (stati e detonazioni).
-- Protocollo co-op `PROTOCOL` 3: `sv` (Sopravvivenza), `mt` (destriero), `cc` (ricariche delle combo).
+- Protocollo co-op `PROTOCOL` 4: `sv` (Sopravvivenza), `mt` (destriero), `cc` (ricariche delle combo); in spedizione `br` (barriera), `ch` (Bauli), `sh` (Santuario).
 
 ## Grafica (tema dark fantasy)
 - Colori, cornici, pulsanti e font stanno in `ui/styles/theme.css`: usare i token (`--obsidian`, `--bronze`, `--gold`, `--font-display`…), non colori scritti a mano.
@@ -103,6 +104,14 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Co-op: la scoperta di un eroe vale per tutta la squadra, `discoveredPortals` si unisce (mai sostituzione) e viaggia solo il Leader. La lobby offre le zone che il Leader può raggiungere (`server/settings.js`).
 - Draghi (`dragon: true` in `enemies.js`, mosse su `MobAttacks.js`): Sigilli, Bestiario e Pietra Miliare vanno a tutti i membri connessi nella zona. Taratura (banco `tests/helpers-dragons.js`) solo sul Guerriero.
 - Schermate 1280×720 e sovrapposizioni: `node tools/world-visual.mjs <cartella>`.
+
+## Spedizioni: piante, Bauli, ingressi
+- Una pianta (`data/dungeonLayouts.js`) è fatta di sale e corridoi da 170 px; il percorso va solo da sud a nord. La barriera del Boss si apre quando le sale `critical` sono pulite. Vittoria = Boss e rinforzi della sua sala morti (`isDungeonWon`, Solo e squadra), non "nessun nemico".
+- Muri, barriera e pilastri (`game.nodes` di tipo `dpillar`) valgono anche nella predizione: la geometria si cambia solo in `DungeonLayout.js`. Chi si muove da solo (AFK, mob) usa `routeStep`.
+- In spedizione `isInVillage` è sempre falso: le coordinate sono della pianta, non della zona.
+- Baule sul percorso (l'AFK lo apre); Baule del Tesoro nell'alcova, chiuso finché vive il Guardiano. Oro, ◆ e oggetto subito; i Sigilli (`d.chestSigils`) solo alla vittoria. Un Santuario a sorte per spedizione, per tutta la squadra.
+- Ogni spedizione ha un arco in una zona (`entrances`, entro ~40 px da una `road`, così resta libero con ogni seed): apre il pannello su quella spedizione (`game.dungeonPick`). Il Portale Mitico resta.
+- Nello snapshot co-op gli oggetti mutabili (bauli, Santuario) si mandano in copia, o il delta non vede il cambiamento.
 
 ## Combattimento nelle spedizioni
 - La simulazione non dipende dal frame: a 60/120 Hz lo stato è identico. Disegno, audio e sistemi nuovi non chiamano `Math.random` (usano `new RNG(seme)` o `game.dungeon.rng`). Il fermo immagine di 45 ms è solo nel `Renderer`.

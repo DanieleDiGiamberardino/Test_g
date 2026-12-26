@@ -1,7 +1,7 @@
 import { emitCombatEvent } from './CombatEvents.js';
 import {
-  DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, DUNGEON_BOSSES, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
-  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, ENEMY_TYPES, WAVE_ARCHETYPES, INVENTORY_SIZE,
+  DUNGEON, DUNGEON_ENEMIES, DUNGEON_DEFENSE_PER_LEVEL, EXPEDITIONS, EXPEDITION_BY_ID, PARTY,
+  ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH, INVENTORY_SIZE,
 } from '../data/config.js';
 import { formatNumber } from '../core/format.js';
 import { RNG } from '../core/RNG.js';
@@ -10,12 +10,15 @@ import { createDodgeState } from './DodgeSystem.js';
 import { createRunMetrics, updateRunMetrics } from './RunMetrics.js';
 import { grantRewards, victorySummary, defeatSummary } from './DungeonRewards.js';
 import { getZone } from './ZoneSystem.js';
-import { spawnDungeonMob, archetypeDef } from './MinionSystem.js';
+import { setupRooms, updateRooms, isDungeonWon } from './DungeonRooms.js';
+import { layoutFor, pillarNodes } from './DungeonLayout.js';
 import { updateTelegraphs } from './TelegraphSystem.js';
 import { updateDebuffs } from './BossDirector.js';
-import { isJackpot } from './LootSystem.js';
+import { isJackpot, dropItem } from './LootSystem.js';
+import { isProtected } from './InventorySystem.js';
 import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
+import { setupInteractables, updateChests, updateShrine, grantChestSigils } from './DungeonInteract.js';
 import { updateModifiers } from './DungeonModifiers.js';
 import { clearEffects, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
@@ -49,31 +52,6 @@ export function scaleEnemy(base, expedition, partySize = 1) {
     gold: [0, 0],
     dropChance: 0,
   };
-}
-
-const spawn = (game, base, at, spread) => {
-  const { id, partySize } = game.dungeon;
-  spawnDungeonMob(game, scaleEnemy(base, EXPEDITION_BY_ID[id], partySize), at, spread);
-};
-
-export function spawnNext(game) {
-  const d = game.dungeon;
-  const { waves, name } = EXPEDITION_BY_ID[d.id];
-  if (d.wave < waves.length) {
-    const at = DUNGEON.waveSpawns[d.wave % DUNGEON.waveSpawns.length];
-    for (const [type, count] of waves[d.wave]) {
-      for (let i = 0; i < count; i++) spawn(game, ENEMY_TYPES[type], at, 170);
-    }
-    for (const key of WAVE_ARCHETYPES[d.wave] || []) spawnDungeonMob(game, archetypeDef(game, key), at, 170, () => d.rng.next());
-    d.wave += 1;
-  } else {
-    d.boss = true;
-    const boss = DUNGEON_BOSSES[d.id];
-    spawn(game, boss, DUNGEON.bossSpawn, 0);
-    game.pushBanner('boss', name.toUpperCase(), boss.name.toUpperCase(), '', null, 2200);
-    game.sound.playRoar();
-  }
-  game.mobGrid.rebuild(game.mobs);
 }
 
 // Stato dell'eroe all'ingresso e all'uscita: pieno e senza ordini in corso
@@ -113,6 +91,9 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
     rng: new RNG(game.worldSeed).fork(`dungeon:${id}:${game.dungeonAttempts++}`),
     wave: 0,
     boss: false,
+    layout: layoutFor(id),
+    // Barriera della Sala Boss
+    open: false,
     modifiers: [...modifiers],
     hazards: [],
     telegraphs: [],
@@ -125,14 +106,15 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
   };
   game.mobs = [];
   game.packs = [];
-  game.nodes = [];
+  game.nodes = pillarNodes(game.dungeon.layout);
   game.drops = [];
   game.nodeGrid.rebuild(game.nodes);
   clearEffects(game);
   clearCommands(game);
-  resetHero(game, DUNGEON.entry);
+  resetHero(game, game.dungeon.layout.entry);
   game.panel = null;
-  spawnNext(game);
+  setupInteractables(game);
+  setupRooms(game);
   game.sound.playDawn();
   game.emitHud();
   return true;
@@ -141,11 +123,14 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
 // Rimette al suo posto il mondo della zona e riporta l'eroe al villaggio
 function leaveDungeon(game) {
   const { mobs, packs, nodes, drops } = game.dungeon.world;
+  // Un pezzo di valore preso da un Baule a zaino pieno non resta nella spedizione
+  const left = game.drops.filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item);
   Object.assign(game, { mobs, packs, nodes, drops, dungeon: null });
   game.nodeGrid.rebuild(game.nodes);
   game.mobGrid.rebuild(game.mobs);
   clearEffects(game);
   resetHero(game, getZone(game).village);
+  for (const item of left) dropItem(game, game.hero, item, { spread: 40, silent: true });
 }
 
 function fail(game, reason, { summary = true } = {}) {
@@ -177,12 +162,13 @@ function pauseIfFull(game) {
 }
 
 function win(game) {
-  const { id, partySize, metrics } = game.dungeon;
+  const { id, partySize, metrics, chestSigils } = game.dungeon;
   const expedition = EXPEDITION_BY_ID[id];
   leaveDungeon(game);
   const first = !isCleared(game, id);
   game.dungeonClears[id] = (game.dungeonClears[id] || 0) + 1;
   const rewards = grantRewards(game, expedition, metrics);
+  rewards.sigils = grantChestSigils(game, chestSigils);
   emitCombatEvent(game, 'expedition');
   victorySummary(game, id, metrics, rewards);
   const { gold, fragments, xp, drops } = rewards;
@@ -244,8 +230,7 @@ export function updateDungeon(game, dt) {
   for (let i = game.mobs.length - 1; i >= 0; i--) {
     if (game.mobs[i].dead) swapPop(game.mobs, i);
   }
-  const cleared = game.mobs.length === 0;
-  if (cleared && d.boss) { win(game); return; }
+  if (isDungeonWon(game)) { win(game); return; }
   if (game.hero.dead) { fail(game, 'SEI CADUTO'); return; }
   d.time -= dt;
   if (d.time <= 0) { fail(game, 'TEMPO SCADUTO'); return; }
@@ -254,5 +239,7 @@ export function updateDungeon(game, dt) {
   updateTelegraphs(game, dt);
   updateDebuffs(game, dt);
   if (game.hero.dead) return;
-  if (cleared) spawnNext(game);
+  updateShrine(game, dt);
+  updateRooms(game);
+  updateChests(game);
 }

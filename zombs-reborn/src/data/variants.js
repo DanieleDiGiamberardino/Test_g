@@ -11,6 +11,15 @@ export const VETERANS = {
   shadow_cultist: { key: 'pyro_cultist', name: 'Cultista Piromante', hp: 1.15, damage: 1.1, color: '#7c2d12', accent: '#fdba74', cone: { radius: 210, arc: 0.9, cooldown: 7, windup: 1.15, mult: 1.7 } },
 };
 
+Object.assign(VETERANS, {
+  dune_scorpion: { key: 'royal_scorpion', name: 'Scorpione Reale', hp: 1.3, damage: 1.1, color: '#7f1d1d', accent: '#facc15', slam: circle(75, 8, 0.9, 1.4) },
+  sun_priest: { key: 'sun_hierophant', name: 'Ierofante Solare', hp: 1.2, damage: 1.1, color: '#fde68a', accent: '#dc2626', cone: { radius: 200, arc: 0.9, cooldown: 8, windup: 1.15, mult: 1.6 } },
+  frost_brute: { key: 'glacier_brute', name: 'Bruto Antico', hp: 1.25, damage: 1.1, color: '#1e5f8a', accent: '#f0f9ff', slam: circle(100, 9, 1, 1.5) },
+  rime_elemental: { key: 'blizzard_elemental', name: 'Elementale della Bufera', hp: 1.2, damage: 1.1, color: '#4f46e5', accent: '#e0e7ff', fan: { range: 340, count: 5, spread: 0.26, speed: 270, radius: 8, cooldown: 5, windup: 0.9, mult: 0.75 } },
+  basalt_golem: { key: 'magma_golem', name: 'Golem di Magma', hp: 1.25, damage: 1.1, color: '#7c2d12', accent: '#fde047', cone: { radius: 160, arc: 1.2, cooldown: 9, windup: 1.2, mult: 1.6 } },
+  obsidian_fury: { key: 'ember_fury', name: 'Furia Ardente', hp: 1.2, damage: 1.1, speed: 1.15, attackRate: 0.8, color: '#9f1239', accent: '#fde047', slam: circle(80, 7, 0.9, 1.5) },
+});
+
 // Un preavviso in più per i Boss di zona, da Eroica
 export const BOSS_EXTRA = {
   ratkin_king: { cast: { range: 380, radius: 95, cooldown: 10, windup: 1.2, mult: 1.5 } },

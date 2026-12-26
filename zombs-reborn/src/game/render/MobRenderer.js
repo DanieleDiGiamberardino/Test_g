@@ -1,5 +1,6 @@
 import { DRAGON_SHAPES } from './DragonShapes.js';
 import { RUIN_SHAPES } from './RuinMobShapes.js';
+import { BIOME_SHAPES } from './BiomeMobShapes.js';
 import { registerVariantSprites } from './VariantOrnaments.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawMobSprite, spriteId } from './MobSprite.js';
@@ -64,7 +65,7 @@ function drawKing(ctx, r, m, color, accent, step) {
   ctx.stroke();
 }
 
-registerSprites('mob', { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES, ...DRAGON_SHAPES });
+registerSprites('mob', { ratkin: drawRatkin, wolf: drawWolf, ratkin_king: drawKing, ...RUIN_SHAPES, ...BIOME_SHAPES, ...DRAGON_SHAPES });
 registerVariantSprites();
 
 // Micro-spinta lontano dall'eroe e tremolio finché dura il flash: solo disegno

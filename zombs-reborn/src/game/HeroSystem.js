@@ -26,6 +26,7 @@ import { combatLevel } from './partyHooks.js';
 import { keyAxis, stepKeys } from './HeroMovement.js';
 import { moveSpeed } from './MountSystem.js';
 import { updateCombo } from './ComboChain.js';
+import { routeStep, lineOfSight } from './DungeonLayout.js';
 import { MOUNT } from '../data/mounts.js';
 
 const KITE_SPEED = 0.7;
@@ -36,7 +37,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 export const freshCombatState = () => ({
   dash: null, dodge: null, spin: null, parry: null, empoweredCrit: false, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
-  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, combo: null,
+  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, combo: null, venom: null,
 });
 
 // `show: false` per la rigenerazione, che non produce numeri
@@ -205,6 +206,13 @@ function updateDash(game, dt) {
   }
 }
 
+// Nelle spedizioni si cammina per sale e corridoi, non in linea retta
+function walkTo(game, to, dt) {
+  const d = game.dungeon;
+  const step = d ? routeStep(d.layout, d.open, game.hero, to, game.hero.radius) : to;
+  steerToward(game, game.hero, step.x, step.y, moveSpeed(game), dt);
+}
+
 function moveHero(game, dt) {
   const hero = game.hero;
   const { x: mx, y: my } = keyAxis(game.keys);
@@ -227,8 +235,9 @@ function moveHero(game, dt) {
   if (target) {
     if (target.dead) { hero.attackTarget = null; return false; }
     const reach = attackReach(game, target);
-    if (Math.hypot(target.x - hero.x, target.y - hero.y) > reach) {
-      steerToward(game, hero, target.x, target.y, moveSpeed(game), dt);
+    const d = game.dungeon;
+    if (Math.hypot(target.x - hero.x, target.y - hero.y) > reach || (d && !lineOfSight(d.layout, d.open, hero, target))) {
+      walkTo(game, target, dt);
       return true;
     }
     return false;
@@ -237,7 +246,7 @@ function moveHero(game, dt) {
   const point = hero.moveTarget;
   if (point) {
     if (Math.hypot(point.x - hero.x, point.y - hero.y) < 10) { hero.moveTarget = null; return false; }
-    steerToward(game, hero, point.x, point.y, moveSpeed(game), dt);
+    walkTo(game, point, dt);
     return true;
   }
   return false;

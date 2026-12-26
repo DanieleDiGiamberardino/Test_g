@@ -40,6 +40,10 @@ export const BUFFS = Object.fromEntries([
   buff('divine_sentence', 'major', 18, 'Sentenza Divina', 'Il giudizio ti infiamma.', '#f87171', { duration: 6, visualHint: 'aura' }),
   buff('light_aegis', 'major', 19, 'Egida della Luce', 'La luce in eccesso ti protegge.', '#fde68a', { duration: 8, visualHint: 'aura' }),
   buff('sanctuary', 'major', 20, 'Santuario Mobile', 'Il suolo sacro cammina con te.', '#fde68a', { duration: 9, visualHint: 'aura' }),
+  // Santuari delle spedizioni
+  buff('shrine_fury', 'major', 21, 'Furia', 'Velocità d’attacco e Critico dal Santuario.', '#f87171', { duration: 35, visualHint: 'aura' }),
+  buff('shrine_wind', 'major', 22, 'Vento', 'Più veloce e ricariche ridotte dal Santuario.', '#4ade80', { duration: 35, visualHint: 'trail' }),
+  buff('shrine_aegis', 'major', 23, 'Egida', 'Scudo e rigenerazione dal Santuario.', '#fde68a', { duration: 35, visualHint: 'shield' }),
   // Proc dei talenti
   buff('frenzy', 'proc', 10, 'Frenesia', 'Velocità d’attacco e Danno Critico.', '#f87171', { duration: 6, maxStacks: 5, visualHint: 'orbit' }),
   buff('ferocity', 'proc', 11, 'Ferocia', 'Danno aumentato dopo un’uccisione.', '#f87171', { duration: 6 }),

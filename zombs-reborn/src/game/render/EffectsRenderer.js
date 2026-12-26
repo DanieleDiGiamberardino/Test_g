@@ -11,10 +11,30 @@ function telegraphPath(ctx, t, radius) {
 }
 
 // `blasts` = esplosioni degli Élite, che restano dopo la morte
+function drawAim(ctx, t) {
+  const grow = 1 - t.time / t.windup;
+  ctx.strokeStyle = `rgba(125, 211, 252, ${0.35 + 0.5 * grow})`;
+  ctx.lineWidth = 2 + 3 * grow;
+  ctx.setLineDash([12, 10]);
+  for (let i = 0; i < t.count; i++) {
+    const a = t.angle + (i - (t.count - 1) / 2) * t.spread;
+    ctx.beginPath();
+    ctx.moveTo(t.x, t.y);
+    ctx.lineTo(t.x + Math.cos(a) * t.length * 0.7, t.y + Math.sin(a) * t.length * 0.7);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+}
+
 export function drawTelegraphs(ctx, mobs, blasts = []) {
   for (const t of [...mobs.filter((m) => !m.dead && m.telegraph).map((m) => m.telegraph), ...blasts]) {
     if (t.shape === 'line' || t.shape === 'donut') {
       drawShape(ctx, { ...t, color: '#ef4444' }, 1 - t.time / t.windup);
+      continue;
+    }
+    // Ventaglio di dardi: solo le traiettorie, il danno è delle schegge
+    if (t.shape === 'fan') {
+      drawAim(ctx, t);
       continue;
     }
     ctx.fillStyle = 'rgba(239, 68, 68, 0.2)';

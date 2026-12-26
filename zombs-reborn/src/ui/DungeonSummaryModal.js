@@ -73,6 +73,7 @@ function html(game, s) {
     ['Perfette / Parate', `${stats.perfectDodges} / ${stats.parries}`], ['Stagger / Interr.', `${stats.breaks} / ${stats.interrupts}`],
     ['Danno evitato', formatNumber(stats.avoided)], ['Oro', formatNumber(totals.gold)],
     ['XP', formatNumber(totals.xp)], ['◆', formatNumber(totals.fragments)],
+    ...(totals.sigils ? [['Sigilli', `+${totals.sigils}`]] : []),
   ].map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join('');
   const drops = [...s.drops].sort((a, b) => rank(b) - rank(a)).map((d) => cardHtml(game, d)).join('');
   const inferior = inferiorDrops(game).length;

@@ -11,6 +11,8 @@ const { playDungeon } = await import('./helpers-tappa3.js');
 const { isUnlocked, toggleRepeat, abandonDungeon } = await import('../src/game/DungeonSystem.js');
 const { recycleItem } = await import('../src/game/InventorySystem.js');
 const { affixPool } = await import('../src/game/AffixSystem.js');
+const { nextRoom } = await import('../src/game/DungeonRooms.js');
+const { roomCircle } = await import('../src/game/DungeonLayout.js');
 const { getXpForLevel, EXPEDITIONS, EXPEDITION_BY_ID, ITEM_SETS, AFFIXES, SET_TUNING } = config;
 
 beforeEach(resetWorld);
@@ -25,6 +27,9 @@ const SET_OF = {
 function clear(game, id) {
   assert.ok(enterDungeon(game, id), `ingresso ${id}`);
   while (game.dungeon) {
+    // Le imboscate compaiono solo quando qualcuno entra nella sala
+    const { x, y } = roomCircle(nextRoom(game).shape);
+    Object.assign(game.hero, { x, y });
     for (const m of game.mobs) damageMob(game, m, 1e12, { silent: true });
     game.update(0.05);
   }

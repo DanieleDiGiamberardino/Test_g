@@ -9,7 +9,7 @@ const due = (game, seconds) => game.tick + Math.ceil(seconds * NET.tickRate);
 
 const DEF_KEYS = [
   'id', 'archetype', 'name', 'color', 'accent', 'radius', 'level', 'isBoss', 'elite', 'variant', 'sprite', 'art', 'aura',
-  'buffRadius', 'dummy', 'hunter', 'mapColor', 'obelisk', 'order', 'shape', 'visualHint', 'void', 'staggerMult', 'affixName',
+  'buffRadius', 'dummy', 'guardian', 'hunter', 'mapColor', 'obelisk', 'order', 'shape', 'visualHint', 'void', 'staggerMult', 'affixName',
 ];
 
 // Le definizioni uguali viaggiano una volta sola, per chiave
@@ -24,7 +24,7 @@ function defKey(state, def) {
   return key;
 }
 
-const TELEGRAPH_FIELDS = ['shape', 'radius', 'angle', 'arc', 'length', 'width', 'inner', 'windup', 'interruptible'];
+const TELEGRAPH_FIELDS = ['shape', 'radius', 'angle', 'arc', 'length', 'width', 'inner', 'windup', 'interruptible', 'count', 'spread'];
 
 function heroState(game, ctx, own) {
   const h = ctx.hero;
@@ -38,7 +38,8 @@ function heroState(game, ctx, own) {
     mp: r(h.mana), mm: h.stats.maxMana,
     idle: game.dungeon && game.time - ctx.idleSince >= NET.idle ? 1 : 0,
     rv: ctx.reviving || 0, sy: ctx.sync?.mode || 0,
-    db: ctx.buffs.corrosion || (ctx.id === game.party.activeId ? game.dungeon?.poison : ctx.poison) ? 1 : 0,
+    db: ctx.buffs.corrosion || h.venom || (ctx.id === game.party.activeId ? game.dungeon?.poison : ctx.poison) ? 1 : 0,
+    vn: h.venom ? r2(h.venom.time) : 0,
   };
 }
 
@@ -95,7 +96,7 @@ export function buildState(game, ctx) {
   const state = { df: {} };
   state.g = {
     zone: game.currentZone, diff: game.difficulty, lead: party.leaderId, ch: party.charges,
-    cl: party.content, dm: game.dummyMode, du: d ? { id: d.id, t: Math.ceil(d.time), w: d.wave, b: d.boss ? 1 : 0, ps: d.partySize } : 0,
+    cl: party.content, dm: game.dummyMode, du: d ? { id: d.id, t: Math.ceil(d.time), w: d.wave, b: d.boss ? 1 : 0, ps: d.partySize, br: d.open ? 1 : 0, ch: d.chests.map((c) => ({ ...c })), sh: { ...d.shrine } } : 0,
   };
   state.h = Object.fromEntries([...party.members.values()].map((m) => [m.id, heroState(game, m, m === ctx)]));
   state.me = party.runAs(ctx.id, () => ownState(game, ctx));
@@ -107,13 +108,13 @@ export function buildState(game, ctx) {
   state.m = byId(mobs, (m) => mobState(game, state, m));
   state.pr = byId(game.projectiles.filter(near), (p) => ({ x: r(p.x), y: r(p.y), vx: r(p.vx), vy: r(p.vy), s: p.style, c: p.color, z: p.size, ...ally(p) }));
   state.ar = byId(game.areas.filter((a) => near(a) && a.radius < 2000), (a) => ({ ...spot(game, a), s: a.style || 0, c: a.color || a.ring || 0, tr: a.trap ? 1 : 0, ...(a.aura || a.regenPct || a.manaPct ? {} : ally(a)) }));
-  state.sh = byId(d?.shots || [], (s) => ({ x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), r: s.radius, c: s.color }));
+  state.sh = byId(d ? d.shots : game.shots.filter(near), (s) => ({ x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), r: s.radius, c: s.color }));
   state.tg = byId(d?.telegraphs || [], (t) => ({
     k: t.key, x: r(t.x), y: r(t.y), ux: r2(t.ux), uy: r2(t.uy), due: due(game, t.time), w: r2(t.windup),
     tw: t.towers ? t.towers.map((p) => [r(p.x), r(p.y)]) : 0,
   }));
-  state.pl = byId((d ? d.pools : game.pools).filter(reach), (p) => spot(game, p));
-  state.bl = byId(d ? [] : game.blasts.filter(reach), (b) => spot(game, b));
+  state.pl = byId((d ? [...d.pools, ...game.pools] : game.pools).filter(reach), (p) => spot(game, p));
+  state.bl = byId(game.blasts.filter(reach), (b) => spot(game, b));
   state.hz = byId(d?.hazards || [], (h) => spot(game, h));
   state.dr = byId(ctx.drops.filter(near), (o) => ({ x: r(o.x), y: r(o.y), c: o.color, k: o.kind, rr: o.item?.rarity || 0 }));
   state.pg = byId(game.pings, (p) => ({ by: p.by, k: p.kind, x: p.x, y: p.y }));

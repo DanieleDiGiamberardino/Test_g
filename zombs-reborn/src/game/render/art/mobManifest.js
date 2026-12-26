@@ -8,6 +8,9 @@ import { shade, STROKE } from './bible.js';
 import { ratkin, wolf, RATKIN_POINTS, WOLF_POINTS } from './mobs/beasts.js';
 import { raider, guardian, cultist, RAIDER_POINTS, GUARDIAN_POINTS, CULTIST_POINTS } from './mobs/ruins.js';
 import { sniper, shielder, detonator, artillery, TACTICAL_POINTS } from './mobs/tactical.js';
+import { scorpion, priest, SCORPION_POINTS, PRIEST_POINTS } from './mobs/desert.js';
+import { brute, rime, BRUTE_POINTS, RIME_POINTS } from './mobs/frost.js';
+import { golem, fury, GOLEM_POINTS, FURY_POINTS } from './mobs/obsidian.js';
 import { TRAITS, TIERS } from './mobs/overlays.js';
 import { king, ashLord, hunter, obelisk, KING_POINTS, LORD_POINTS, HUNTER_POINTS } from './bosses/zone.js';
 import { EXTRAS } from './bosses/dungeon.js';
@@ -18,14 +21,23 @@ const SHAPES = {
   bone_guardian: [guardian, GUARDIAN_POINTS], shadow_cultist: [cultist, CULTIST_POINTS],
   dune_dragon: [duneDragon, DRAGON_POINTS], frost_dragon: [frostDragon, DRAGON_POINTS], obsidian_dragon: [obsidianDragon, DRAGON_POINTS],
   ratkin_king: [king, KING_POINTS], ash_lord: [ashLord, LORD_POINTS], void_hunter: [hunter, HUNTER_POINTS],
+  dune_scorpion: [scorpion, SCORPION_POINTS], sun_priest: [priest, PRIEST_POINTS],
+  frost_brute: [brute, BRUTE_POINTS], rime_elemental: [rime, RIME_POINTS],
+  basalt_golem: [golem, GOLEM_POINTS], obsidian_fury: [fury, FURY_POINTS],
   sniper: [sniper, TACTICAL_POINTS], shielder: [shielder, TACTICAL_POINTS],
   detonator: [detonator, TACTICAL_POINTS], hazard_placer: [artillery, TACTICAL_POINTS],
 };
 
 // Accento dei nemici base: pancia del ratto, petto del lupo, finiture
-const ACCENT = { ratkin: '#f9a8d4', wolf: '#e2e8f0', ruin_raider: '#fde68a', bone_guardian: '#7d756c', shadow_cultist: '#22d3ee' };
+const ACCENT = {
+  ratkin: '#f9a8d4', wolf: '#e2e8f0', ruin_raider: '#fde68a', bone_guardian: '#7d756c', shadow_cultist: '#22d3ee',
+  dune_scorpion: '#a3e635', sun_priest: '#f59e0b', frost_brute: '#e0f2fe', rime_elemental: '#f0f9ff', basalt_golem: '#fb923c', obsidian_fury: '#f97316',
+};
 
-const TRAIT_OF = { ratkin_berserker: 'horns', alpha_wolf: 'mane', veteran_raider: 'spikes', veteran_guardian: 'spikes', pyro_cultist: 'flame' };
+const TRAIT_OF = {
+  ratkin_berserker: 'horns', alpha_wolf: 'mane', veteran_raider: 'spikes', veteran_guardian: 'spikes', pyro_cultist: 'flame',
+  royal_scorpion: 'spikes', sun_hierophant: 'flame', glacier_brute: 'horns', blizzard_elemental: 'mane', magma_golem: 'spikes', ember_fury: 'flame',
+};
 
 const pair = (color) => [color, shade(color, -0.45)];
 

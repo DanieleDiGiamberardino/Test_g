@@ -1,4 +1,5 @@
-import { getClass, WORLD_SIZE, DUNGEON } from '../data/config.js';
+import { getClass, WORLD_SIZE } from '../data/config.js';
+import { walkable } from './DungeonLayout.js';
 import { isInVillage } from './WorldSystem.js';
 
 const STEP = 70;
@@ -10,7 +11,10 @@ const TURNS = [0, 1.1, -1.1, 1.9, -1.9];
 function isFree(game, x, y) {
   const pad = game.hero.radius;
   if (x < pad || y < pad || x > WORLD_SIZE - pad || y > WORLD_SIZE - pad) return false;
-  if (game.dungeon) return Math.hypot(x - DUNGEON.arena.x, y - DUNGEON.arena.y) < DUNGEON.arena.radius - pad;
+  if (game.dungeon) {
+    return walkable(game.dungeon.layout, game.dungeon.open, x, y, pad)
+      && !game.nodes.some((n) => Math.hypot(x - n.x, y - n.y) < pad + n.radius * 0.75);
+  }
   if (isInVillage(game, x, y, pad)) return false;
   return !game.nodes.some((n) => Math.hypot(x - n.x, y - n.y) < pad + n.radius * 0.75);
 }

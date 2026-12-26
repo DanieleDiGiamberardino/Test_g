@@ -4,7 +4,8 @@ import { RNG } from '../core/RNG.js';
 import { visibleTexts, visibleParticles } from './render/fxFilters.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
-import { drawArena, drawHazards } from './render/DungeonRenderer.js';
+import { drawDungeon, drawPillar, drawHazards } from './render/DungeonRenderer.js';
+import { drawInteractables, drawEntrances } from './render/DungeonProps.js';
 import { drawDodgeFx, drawParry } from './render/DodgeFxRenderer.js';
 import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
@@ -89,16 +90,15 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(-camX, -camY);
-    if (game.dungeon) drawArena(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, now);
+    if (game.dungeon) drawDungeon(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, game.dungeon, now);
     else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     drawTelegraphs(ctx, game.mobs, game.blasts);
-    if (!game.dungeon) {
-      drawObeliskAuras(ctx, game.mobs, now);
-      drawPools(ctx, game.pools);
-    }
+    if (!game.dungeon) drawObeliskAuras(ctx, game.mobs, now);
+    drawPools(ctx, game.pools);
     if (game.dungeon) {
+      drawInteractables(ctx, game.dungeon, now);
       drawHazards(ctx, game.dungeon.hazards);
       drawDungeonTelegraphs(ctx, game);
     }
@@ -109,6 +109,7 @@ export class Renderer {
       drawPortals(ctx, game, now);
       drawCamp(ctx, game, now);
       drawWaypoints(ctx, game, now);
+      drawEntrances(ctx, game, now);
       drawNpcs(ctx, game, now);
     }
     // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)
@@ -127,11 +128,13 @@ export class Renderer {
     if (game.allies) drawAllies(ctx, game, now);
     const theme = sceneTheme(game);
     for (const n of game.nodes) {
-      if (visible(n, n.radius + 20)) drawNode(ctx, n, theme);
+      if (!visible(n, n.radius + 90)) continue;
+      if (n.type === 'dpillar') drawPillar(ctx, n, EXPEDITION_BY_ID[game.dungeon.id].theme);
+      else drawNode(ctx, n, theme);
     }
     drawProjectiles(ctx, game, now);
+    drawHostileShots(ctx, game.dungeon?.shots || game.shots);
     if (game.dungeon) {
-      drawHostileShots(ctx, game.dungeon.shots);
       drawDungeonMarks(ctx, game, now);
     }
     drawCombatEffects(ctx, game);

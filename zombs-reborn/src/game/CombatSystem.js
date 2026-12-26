@@ -20,7 +20,7 @@ import { formatNumber } from '../core/format.js';
 import { damageFactor, onHeroStrike } from './StaggerSystem.js';
 import { pushCurrency } from './LootFeedSystem.js';
 import { riderModifiers, afflict } from './skills/riders.js';
-import { addBlast } from './MobAttacks.js';
+import { addBlast, addDeathPool } from './MobAttacks.js';
 import { withFragmentBonus } from './InventorySystem.js';
 import { destroyObelisk } from './ObeliskSystem.js';
 import { recordHit } from './DpsMeter.js';
@@ -107,6 +107,7 @@ function killMob(game, m, depth) {
     eachPresent(game, () => zoneCoins(game, m));
     if (def.blast) addBlast(game, m);
   }
+  if (def.deathPool) addDeathPool(game, m);
 
   if (relic.vampHealPct > 0) healHero(game, game.hero.stats.maxHp * relic.vampHealPct);
   const { manaOnKill, maxMana } = game.hero.stats;

@@ -6,6 +6,9 @@ const { castSkill, isSkillReady, getSkills } = await import('../src/game/SkillSy
 const { enterDungeon } = await import('../src/game/DungeonSystem.js');
 const { toggleAuto } = await import('../src/game/AutoPilot.js');
 const { pushCommand } = await import('../src/game/CommandQueue.js');
+const { roomCircle } = await import('../src/game/DungeonLayout.js');
+const { routeStep, lineOfSight } = await import('../src/game/DungeonLayout.js');
+const { nextRoom } = await import('../src/game/DungeonRooms.js');
 const { shapeContains } = await import('../src/game/telegraphShapes.js');
 
 export const DT = 1 / 60;
@@ -80,13 +83,23 @@ export function createBot() {
       if (!seen.has(o)) seen.set(o, game.time);
       return game.time - seen.get(o) >= REACTION - 1e-9;
     };
-    const mobs = game.mobs.filter((m) => !m.dead);
-    if (!mobs.length) return;
+    // Solo chi è nella prossima sala del percorso o ha già visto l'eroe
+    const room = nextRoom(game);
+    const mobs = game.mobs.filter((m) => !m.dead && (m.state === 'chase' || !m.room || m.room === room.id));
+    const walk = (to) => {
+      const step = routeStep(d.layout, d.open, hero, to, hero.radius);
+      return { dx: step.x - hero.x, dy: step.y - hero.y };
+    };
+    if (!mobs.length) {
+      const move = walk(roomCircle(room.shape));
+      setKeys(game, move.dx, move.dy);
+      return;
+    }
     const rank = (m) => PRIORITY[m.def.archetype] ?? 4;
     const target = mobs.reduce((best, m) => (!best || rank(m) < rank(best) || (rank(m) === rank(best) && dist(m, hero) < dist(best, hero)) ? m : best), null);
     hero.attackTarget = target;
     const reach = hero.classId === 'warrior' ? 55 : 200;
-    let move = dist(target, hero) - target.radius > reach ? { dx: target.x - hero.x, dy: target.y - hero.y } : { dx: 0, dy: 0 };
+    let move = dist(target, hero) - target.radius > reach || !lineOfSight(d.layout, d.open, hero, target) ? walk(target) : { dx: 0, dy: 0 };
 
     // Lancio da interrompere: si spende la prima skill pronta
     const casting = mobs.find((m) => m.cast?.interruptible && aware(m.cast));

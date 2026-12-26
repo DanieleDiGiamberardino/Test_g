@@ -5,6 +5,7 @@ import { holdAuto } from './AutoPilot.js';
 import { openStation } from './CampSystem.js';
 import { canCollect } from './LootSystem.js';
 import { addFloatingText } from './Effects.js';
+import { interactables, openChest, useShrine } from './DungeonInteract.js';
 
 const MOB_PICK_PAD = 10;
 const DROP_PICK_RADIUS = 20;
@@ -23,7 +24,7 @@ export function findTarget(game, x, y) {
   if (mob) return { kind: 'attack', target: mob };
   const drop = game.drops.find((d) => near(d, DROP_PICK_RADIUS));
   if (drop) return { kind: 'drop', target: drop };
-  if (game.dungeon) return null;
+  if (game.dungeon) return interactables(game).find((s) => near(s.target, PORTAL_PICK_RADIUS)) || null;
   const zone = getZone(game);
   const station = Object.keys(STATIONS).find((id) => near(zone.camp[id], STATION_PICK_RADIUS));
   if (station) return { kind: 'station', target: { id: station, ...zone.camp[station] } };
@@ -31,6 +32,8 @@ export function findTarget(game, x, y) {
   if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
   const waypoint = zone.waypoints.find((w) => near(w, PORTAL_PICK_RADIUS));
   if (waypoint) return { kind: 'waypoint', target: waypoint };
+  const entrance = zone.entrances.find((e) => near(e, PORTAL_PICK_RADIUS));
+  if (entrance) return { kind: 'entrance', target: entrance };
   const exit = zone.exits.find((e) => near(e, PORTAL_PICK_RADIUS));
   if (exit) return { kind: 'exit', target: exit };
   const npc = zone.npcs.find((n) => near(n, NPC_PICK_RADIUS));
@@ -51,9 +54,16 @@ function useExit(game, exit) {
 
 export function arrive(game, { kind, target }) {
   // In squadra il server muove solo i passaggi: finestre e battute le apre il client di chi arriva
-  if (game.party && kind !== 'exit') return;
-  if (kind === 'portal' || kind === 'stash') {
+  if (game.party && !['exit', 'chest', 'shrine'].includes(kind)) return;
+  if (kind === 'chest') openChest(game, target);
+  else if (kind === 'shrine') useShrine(game);
+  else if (kind === 'portal' || kind === 'stash') {
     game.panel = kind === 'portal' ? 'dungeon' : 'stash';
+    game.emitHud();
+  } else if (kind === 'entrance') {
+    // Il pannello si apre già sulla spedizione di quell'arco
+    game.dungeonPick = target.id;
+    game.panel = 'dungeon';
     game.emitHud();
   } else if (kind === 'waypoint') {
     game.mapTab = 'travel';
@@ -64,16 +74,17 @@ export function arrive(game, { kind, target }) {
   else interact(game, target);
 }
 
-// Tasto E: la stazione, il Baule, il Portale o l'NPC più vicino, se a portata
+// Tasto E: la stazione, il Baule, il Portale, l'NPC (in spedizione: baule o Santuario) più vicino, se a portata
 export function interactNearby(game) {
-  if (game.dungeon || game.hero.dead) return false;
-  const zone = getZone(game);
-  const spots = [
+  if (game.hero.dead) return false;
+  const zone = game.dungeon ? null : getZone(game);
+  const spots = game.dungeon ? interactables(game) : [
     ...Object.keys(STATIONS).map((id) => ({ kind: 'station', target: { id, ...zone.camp[id] } })),
     { kind: 'stash', target: zone.stash },
     ...(zone.portal ? [{ kind: 'portal', target: zone.portal }] : []),
     ...zone.npcs.map((npc) => ({ kind: 'npc', target: npc })),
     ...zone.waypoints.map((w) => ({ kind: 'waypoint', target: w })),
+    ...zone.entrances.map((e) => ({ kind: 'entrance', target: e })),
   ];
   const range = ({ target }) => Math.hypot(target.x - game.hero.x, target.y - game.hero.y);
   const found = spots.filter((s) => range(s) <= INTERACT_RANGE).sort((a, b) => range(a) - range(b))[0];

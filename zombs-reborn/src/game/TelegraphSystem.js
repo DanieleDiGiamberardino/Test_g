@@ -3,6 +3,7 @@ import {
   TELEGRAPHS, HOSTILE_SHOT, LETHAL_GAP, CORROSION, DUNGEON_ENEMIES, ENEMY_LEVEL_GROWTH, EXPEDITION_BY_ID, PARTY,
 } from '../data/config.js';
 import { shapeContains, fitsArena } from './telegraphShapes.js';
+import { walkable, roomAt, roomCircle, PILLAR_BLOCK } from './DungeonLayout.js';
 import { checkPerfectDodge, awardPerfectDodge, isInvulnerable } from './DodgeSystem.js';
 import { damageHero } from './HeroSystem.js';
 import { applyBuff, flushBuffs } from './BuffSystem.js';
@@ -25,7 +26,8 @@ export function spawnTelegraph(game, key, { x, y, angle = 0, source = null, dama
     ...def, key, x, y, ux: Math.cos(angle), uy: Math.sin(angle), source, pdConsumed: false,
     damage: damage ?? mechanicDamage(game, def.mult), time: def.windup,
   };
-  if (!fitsArena(telegraphs, t)) return null;
+  const room = roomAt(game.dungeon.layout, x, y);
+  if (!fitsArena(telegraphs, t, room ? roomCircle(room.shape) : undefined)) return null;
   if (t.shape !== 'none') {
     const lethal = telegraphs.filter((o) => o.shape !== 'none').sort((a, b) => a.time - b.time);
     for (const o of lethal) if (Math.abs(o.time - t.time) < LETHAL_GAP - 1e-9) t.time = o.time + LETHAL_GAP;
@@ -126,7 +128,7 @@ function shotHits(game, s) {
   const { hero } = game;
   if (hero.dead || Math.hypot(hero.x - s.x, hero.y - s.y) > hero.radius + s.radius - 3) return false;
   if (!isInvulnerable(game)) {
-    damageHero(game, s.damage, s.source, { label: 'Dardo d’ombra', telegraph: true });
+    damageHero(game, s.damage, s.source, { label: s.label || 'Dardo d’ombra', telegraph: true });
     return true;
   }
   // Attraversa l'eroe in i-frame: vale una Schivata Perfetta, una volta sola per eroe
@@ -138,14 +140,22 @@ function shotHits(game, s) {
   return false;
 }
 
-function updateShots(game, dt) {
-  const { shots } = game.dungeon;
+// Muri e pilastri delle sale fermano i dardi
+function stopped(game, s) {
+  const d = game.dungeon;
+  return Boolean(d) && (!walkable(d.layout, d.open, s.x, s.y)
+    || game.nodes.some((n) => (s.x - n.x) ** 2 + (s.y - n.y) ** 2 < PILLAR_BLOCK ** 2));
+}
+
+// I dardi stanno nella spedizione, o in `game.shots` in campagna
+export function updateShots(game, dt) {
+  const shots = game.dungeon ? game.dungeon.shots : game.shots;
   for (let i = shots.length - 1; i >= 0; i--) {
     const s = shots[i];
     s.x += s.vx * dt;
     s.y += s.vy * dt;
     s.life -= dt;
-    let spent = false;
+    let spent = stopped(game, s);
     eachTarget(game, () => { if (!spent) spent = shotHits(game, s); });
     if (spent || s.life <= 0) shots.splice(i, 1);
   }

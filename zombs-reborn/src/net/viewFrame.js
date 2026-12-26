@@ -28,7 +28,7 @@ export function updateViewFrame(session, dt) {
     ally.hero.hitFlash = decay(ally.hero.hitFlash, dt, 5);
   }
   for (const p of view.projectiles) place(p, interp, 'pr', p.id);
-  for (const s of view.dungeon?.shots || []) place(s, interp, 'sh', s.id);
+  for (const s of view.dungeon?.shots || view.shots) place(s, interp, 'sh', s.id);
 
   const { hero } = view;
   const walking = Math.hypot(prediction.x - hero.x, prediction.y - hero.y) > 0.2;

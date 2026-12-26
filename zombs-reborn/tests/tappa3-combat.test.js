@@ -20,8 +20,10 @@ const { updateBoss } = await import('../src/game/BossDirector.js');
 beforeEach(resetWorld);
 afterEach(restoreRandom);
 
-const { EXPEDITION_BY_ID: EXP, DUNGEON, TELEGRAPHS } = config;
-const CENTER = DUNGEON.arena;
+const { BOSS_ROOM } = await import('../src/data/dungeonLayouts.js');
+const { EXPEDITION_BY_ID: EXP, TELEGRAPHS } = config;
+// La Sala Boss fa da arena di prova: stesso raggio per tutte le piante
+const CENTER = BOSS_ROOM;
 const run = (game, ticks) => { for (let i = 0; i < ticks; i++) game.update(DT); };
 
 // Spedizione vuota, eroe al centro: ogni prova mette in campo solo ciò che le serve
@@ -32,6 +34,11 @@ function arena(classId = 'warrior', id = 'crypt', options) {
   game.mobs = [];
   game.mobGrid.rebuild(game.mobs);
   game.dungeon.modifiers = [];
+  // Barriera già aperta e sale vuote: nessuna ondata o Boss arriva da solo
+  game.dungeon.open = true;
+  for (const room of Object.values(game.dungeon.rooms)) Object.assign(room, { queue: [], cleared: true });
+  game.nodes = [];
+  game.nodeGrid.rebuild(game.nodes);
   return game;
 }
 // Un manichino tiene viva la spedizione

@@ -1,5 +1,5 @@
 // Finestre aperte solo dal client: nessuna arriva al server
-const LOCAL_SPOTS = ['station', 'stash', 'portal', 'npc', 'waypoint'];
+const LOCAL_SPOTS = ['station', 'stash', 'portal', 'npc', 'waypoint', 'entrance'];
 
 // Tasti e clic in partita co-op: diventano ordini per il server (e predizione per passi e schivata)
 import { getSkills } from '../../game/SkillSystem.js';
@@ -75,7 +75,9 @@ export function bindCoopInput(coop, canvas, actions) {
     if (k === 'e') {
       const downed = nearestDowned();
       if (downed) revive(downed);
-      else if (!view().down) interactNearby(view());
+      else if (view().down) return;
+      else if (view().dungeon) order('INTERACT_DUNGEON');
+      else interactNearby(view());
     } else if (k === 'c') actions.role();
     else if (k === 'h') order('TOGGLE_MOUNT');
     else if (k === 'q' || k === 't') order('CAST_COMBO', { index: k === 'q' ? 0 : 1 });

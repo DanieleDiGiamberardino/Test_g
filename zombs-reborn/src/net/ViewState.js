@@ -5,6 +5,7 @@ import { getSkills } from '../game/SkillSystem.js';
 import { createRunMetrics } from '../game/RunMetrics.js';
 import { createMeter } from '../game/DpsMeter.js';
 import { setWorld } from './CoopView.js';
+import { layoutFor } from '../game/DungeonLayout.js';
 
 const SWING = 0.2;
 
@@ -68,6 +69,7 @@ function updateOwn(view, mine, me) {
   hero.stats = { ...hero.stats, ...me.st };
   Object.assign(hero, {
     hp: mine.hp, shield: mine.sh, level: mine.lv, mana: mine.mp, dead: Boolean(mine.dd), parry: mine.pa ? {} : null,
+    venom: mine.vn ? { time: mine.vn } : null,
     respawnTimer: mine.dn ? Infinity : 0, mount: mine.mt || null,
   });
   view.down = mine.dn ? { bleed: mine.dn[0], progress: mine.dn[1] / 100, out: Boolean(mine.dn[2]) } : null;
@@ -101,7 +103,7 @@ function updateDungeon(view, state, me) {
     return;
   }
   view.dungeon = {
-    id: du.id, wave: du.w, boss: Boolean(du.b), partySize: du.ps, time: du.t, modifiers: EXPEDITION_BY_ID[du.id].modifiers,
+    id: du.id, layout: layoutFor(du.id), open: Boolean(du.br), chests: du.ch, shrine: du.sh, wave: du.w, boss: Boolean(du.b), partySize: du.ps, time: du.t, modifiers: EXPEDITION_BY_ID[du.id].modifiers,
     metrics: me.mt || createRunMetrics(), poison: state.h[view.youId].db ? {} : null,
     telegraphs: [], pools: [], hazards: [], shots: [],
   };
@@ -140,7 +142,7 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
       })),
     });
     view.pools = [];
-  } else view.pools = pools;
+  } else Object.assign(view, { pools, shots });
   view.drops = Object.values(state.dr || {}).map((o) => ({
     x: o.x, y: o.y, color: o.c, kind: o.k, life: 30, item: o.rr ? { rarity: o.rr, stats: {} } : undefined,
   }));

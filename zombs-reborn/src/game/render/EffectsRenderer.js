@@ -1,5 +1,6 @@
 import { allyAlpha } from './allyAlpha.js';
 import { drawShape } from './TelegraphRenderer.js';
+import { hash, jagged } from './vfx/seed.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 function telegraphPath(ctx, t, radius) {
   ctx.beginPath();
@@ -156,7 +157,9 @@ export function drawDrops(ctx, drops, now) {
 export function drawCombatEffects(ctx, game) {
   ctx.save();
   ctx.lineCap = 'round';
+  // Chi ha un archetipo si disegna in SkillVfxRenderer
   for (const s of game.slashes) {
+    if (s.vfx) continue;
     const alpha = Math.max(0, s.life / s.maxLife);
     ctx.globalAlpha = alpha * 0.85 * allyAlpha(s);
     ctx.strokeStyle = s.color;
@@ -166,6 +169,7 @@ export function drawCombatEffects(ctx, game) {
     ctx.stroke();
   }
   for (const r of game.rings) {
+    if (r.vfx) continue;
     const p = 1 - r.life / r.maxLife;
     ctx.globalAlpha = (1 - p) * allyAlpha(r);
     ctx.strokeStyle = r.color;
@@ -174,15 +178,15 @@ export function drawCombatEffects(ctx, game) {
     ctx.arc(r.x, r.y, r.radius * (0.25 + p * 0.8), 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.strokeStyle = '#bae6fd';
-  ctx.lineWidth = 3;
+  // Saette spezzate: alone e nucleo chiaro
   for (const l of game.lightnings) {
-    ctx.globalAlpha = Math.max(0, l.life / l.maxLife) * allyAlpha(l);
-    ctx.beginPath();
-    ctx.moveTo(l.x1, l.y1);
-    ctx.lineTo((l.x1 + l.x2) / 2 + 9, (l.y1 + l.y2) / 2 - 9);
-    ctx.lineTo(l.x2, l.y2);
-    ctx.stroke();
+    const seed = hash(l.x1, l.y1, l.x2, l.y2);
+    for (const [width, color, k] of [[8, '#818cf8', 0.45], [2.5, '#f8fafc', 1]]) {
+      ctx.globalAlpha = Math.max(0, l.life / l.maxLife) * allyAlpha(l) * k;
+      ctx.lineWidth = width;
+      ctx.strokeStyle = color;
+      jagged(ctx, l.x1, l.y1, l.x2, l.y2, seed, 14, 6);
+    }
   }
   ctx.restore();
 }

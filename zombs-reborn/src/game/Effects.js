@@ -2,6 +2,7 @@ import { MAX_PARTICLES, MAX_DECALS, swapPop } from './gameUtils.js';
 import { HEAL_TEXT_INTERVAL } from '../data/fx.js';
 import { updateFx } from './VisualFx.js';
 import { formatNumber } from '../core/format.js';
+import { vfxLife } from '../data/vfx.js';
 
 export function clearEffects(game) {
   game.particles = [];
@@ -51,8 +52,10 @@ function flushHeal(game, dt) {
   game.healTimer = 0;
 }
 
-export function addRing(game, x, y, radius, color, life = 0.3) {
-  game.rings.push({ x, y, radius, color, life, maxLife: life });
+export function addRing(game, x, y, radius, color, life = 0.3, vfx = null) {
+  // Un archetipo ha il suo disegno e la sua durata
+  const own = vfxLife(vfx);
+  game.rings.push({ x, y, radius, color, life: own || life, maxLife: own || life, ...(own ? { vfx } : {}) });
 }
 
 export function addShake(game, amount) {

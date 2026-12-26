@@ -15,8 +15,8 @@ export function loadoutBar(game) {
   const cells = getSkills(game).map((s, i) => {
     const auto = game.skillAutoCast[i];
     return `
-      <div class="load-slot ${buildUi.skillSlot === i ? 'selected' : ''}">
-        <button class="load-btn" data-action="lslot" data-arg="${i}" aria-pressed="${buildUi.skillSlot === i}" aria-label="Posto ${i + 1}: ${s ? s.name : 'vuoto'}" ${s ? `data-tip="skill:${s.id}"` : ''}>
+      <div class="load-slot ${buildUi.skillSlot === i ? 'selected' : ''}" data-drop="slot:${i}">
+        <button class="load-btn" data-action="lslot" data-arg="${i}" aria-pressed="${buildUi.skillSlot === i}" aria-label="Posto ${i + 1}: ${s ? s.name : 'vuoto'}" ${s ? `data-tip="skill:${s.id}"` : ''} ${s && !game.dungeon ? `data-drag="slot:${i}"` : ''}>
           ${s ? `${skillIcon(s.id)}${gearBadge(game, s.id)}` : '<span class="load-empty">+</span>'}
           <span class="keycap">${i + 1}</span>
         </button>
@@ -24,7 +24,8 @@ export function loadoutBar(game) {
         <button class="load-auto ${auto ? 'on' : ''}" data-action="acast" data-arg="${i}" aria-pressed="${auto}">Auto ${auto ? 'ON' : 'OFF'}</button>
       </div>`;
   }).join('');
-  return `<div class="load-bar">${cells}</div>`;
+  const remove = game.dungeon ? '' : '<div class="load-remove" data-drop="remove">Trascina le abilità sui posti o nelle Combo • lascia qui per toglierle</div>';
+  return `<div class="load-bar" data-drop="bar">${cells}</div>${remove}`;
 }
 
 export function skillDetail(game) {
@@ -51,7 +52,7 @@ export function catalogGroup(game, title, color, skills) {
     const mountable = !s.spec || isOpen(game, s);
     const at = game.equippedSkills.indexOf(s.id);
     return `
-      <button class="skill-chip ${mountable ? '' : 'locked'} ${at >= 0 ? 'mounted' : ''}" data-action="lequip" data-arg="${s.id}" data-tip="skill:${s.id}" ${mountable && !game.dungeon ? '' : 'aria-disabled="true"'}>
+      <button class="skill-chip ${mountable ? '' : 'locked'} ${at >= 0 ? 'mounted' : ''}" data-action="lequip" data-arg="${s.id}" data-tip="skill:${s.id}" ${mountable && !game.dungeon ? `data-drag="skill:${s.id}"` : 'aria-disabled="true"'}>
         <span class="chip-ico">${skillIcon(s.id)}</span>
         <b>${s.name}</b>
         <small>${mountable ? (at >= 0 ? `Posto ${at + 1}` : (s.tier ? `T${s.tier}` : requirementText(game, s))) : `<i class="chip-lock">${UI_SVGS.lock}</i>${requirementText(game, s)}`}</small>

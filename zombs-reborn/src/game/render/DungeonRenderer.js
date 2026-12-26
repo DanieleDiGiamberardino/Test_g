@@ -3,6 +3,7 @@
 import { arenaFloor } from './sprites/tiles.js';
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
+import { openShapes } from '../DungeonLayout.js';
 
 const MARGIN = 24;
 const floors = new Map();
@@ -22,6 +23,29 @@ export function layoutBounds(layout) {
   const [x0, y0] = [0, 1].map((i) => Math.min(...boxes.map((b) => b[i])) - MARGIN);
   const [x1, y1] = [2, 3].map((i) => Math.max(...boxes.map((b) => b[i])) + MARGIN);
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+}
+
+// Ritaglio sull'area percorribile. Forme tutte nello stesso verso (orario) e regola `nonzero`: dove un
+// corridoio entra in una sala le aree si sommano invece di bucarsi
+export function clipDungeon(ctx, dungeon) {
+  ctx.beginPath();
+  for (const s of openShapes(dungeon.layout, dungeon.open)) {
+    if (s.radius === undefined) ctx.rect(s.x, s.y, s.w, s.h);
+    else {
+      ctx.moveTo(s.x + s.radius, s.y);
+      ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2, false);
+    }
+  }
+  ctx.clip('nonzero');
+}
+
+// Preavvisi e pericoli a terra non escono dai muri; all'aperto si disegnano e basta
+export function withDungeonClip(ctx, dungeon, draw) {
+  if (!dungeon) return draw();
+  ctx.save();
+  clipDungeon(ctx, dungeon);
+  draw();
+  ctx.restore();
 }
 
 // Prima i contorni di tutte le forme, poi i pavimenti: restano visibili solo i bordi esterni

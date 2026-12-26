@@ -12,6 +12,8 @@ import { normalizeCode } from '../../net/protocol.js';
 import { readIndex, listSlots } from '../../game/SlotStore.js';
 import { FIXED_STEP_MS } from '../../data/config.js';
 import { resetSignatures } from '../dom.js';
+import { resetHeroUi } from '../resetHeroUi.js';
+import { pickSlot } from './pickSlot.js';
 import { renderCoopLobby } from './CoopLobby.js';
 import { mirror, buildSignature, heroUpdate } from './coopProfile.js';
 import { createCoopStash } from './coopStash.js';
@@ -71,11 +73,12 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
       });
   };
 
+  // Lo slot scelto può essere stato cancellato nel frattempo
+  const checkSlot = () => { ui.slot = pickSlot(listSlots(), ui.slot, readIndex()?.active); };
+
   coop.open = (code = '') => {
-    const slots = listSlots().filter((s) => !s.empty && !s.corrupted);
-    const active = readIndex()?.active;
     ui.open = true;
-    ui.slot ??= (slots.find((s) => s.slot === active) || slots[0])?.slot ?? null;
+    checkSlot();
     ui.code = normalizeCode(code);
     coop.wake().then((ok) => { if (ok && ui.code && !coop.session) coop.preview(); });
   };
@@ -107,6 +110,7 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
 
   // L'eroe scelto diventa il profilo: da qui ogni salvataggio va nel suo slot (`profile.saveSlot`)
   function bind(slot) {
+    if (profile.saveSlot !== slot) resetHeroUi(profile);
     if (!profile.selectHero(slot)) throw new Error('Eroe non disponibile');
   }
 
@@ -162,6 +166,7 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
       coop.session = null;
       const ok = ui.wake === 'ready' || await coop.wake();
       if (!ok || !ui.open || epoch !== coop.epoch) return;
+      if (intent.action !== 'preview') checkSlot();
       if (intent.action !== 'preview' && ui.slot === null) return;
       coop.session = newSession();
       coop.session.connect(intent);
@@ -174,6 +179,7 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
   coop.create = () => connect({ action: 'create' });
   coop.preview = () => (ui.code.length === 6 ? connect({ action: 'preview', code: ui.code }) : coop.render());
   coop.join = () => {
+    checkSlot();
     if (ui.slot === null) return;
     if (coop.session?.status === 'preview') coop.session.join(ui.code);
     else connect({ action: 'join', code: ui.code });

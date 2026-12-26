@@ -3,6 +3,7 @@ import { CHESTS, SHRINES } from '../../data/dungeonInteractables.js';
 import { EXPEDITION_BY_ID } from '../../data/config.js';
 import { getZone } from '../ZoneSystem.js';
 import { isUnlocked } from '../DungeonSystem.js';
+import { inShape } from '../DungeonLayout.js';
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 
@@ -34,10 +35,6 @@ function drawChest(ctx, chest) {
     ctx.fillStyle = '#facc15';
     ctx.fillRect(chest.x - 22, chest.y + 2, 44, 5);
   }
-  if (chest.open) return;
-  const text = chest.locked ? CHESTS[chest.kind].locked : `${CHESTS[chest.kind].name} [E]`;
-  // Bloccato: sotto, per non coprire la targhetta del Guardiano che gli sta davanti
-  drawLabel(ctx, text, chest.x, chest.y + (chest.locked ? 38 : -38), chest.locked ? '#fca5a5' : '#fde68a');
 }
 
 function drawShrine(ctx, shrine, now) {
@@ -55,12 +52,67 @@ function drawShrine(ctx, shrine, now) {
   ctx.beginPath();
   ctx.ellipse(shrine.x, shrine.y + 22, 36 + Math.sin(now * 3) * 3, 13, 0, 0, Math.PI * 2);
   ctx.stroke();
-  drawLabel(ctx, `${def.name} [E]`, shrine.x, shrine.y - 56, def.color);
 }
 
 export function drawInteractables(ctx, d, now) {
   for (const chest of d.chests || []) drawChest(ctx, chest);
   if (d.shrine) drawShrine(ctx, d.shrine, now);
+}
+
+const PLATE = 18;
+const EDGE = 8;
+
+// Dove sta la targhetta larga `width` di un oggetto in (x, y): a distanza `up` sopra, o `down` sotto se
+// sopra la sala è finita, sempre dentro i muri (rettangolo o corda del cerchio). Ritorna il centro
+export function labelSpot(layout, x, y, width, { up, down, below = false }) {
+  const room = layout?.rooms.find((r) => inShape(r.shape, x, y, 0))?.shape;
+  if (!room) return { x, y: below ? y + down : y - up };
+  const top = room.radius === undefined ? room.y : room.y - room.radius;
+  const bottom = room.radius === undefined ? room.y + room.h : room.y + room.radius;
+  const fits = (cy) => cy - PLATE / 2 >= top + EDGE && cy + PLATE / 2 <= bottom - EDGE
+    && (room.radius === undefined || chord(room, cy) * 2 >= width + EDGE * 2);
+  const [first, second] = below ? [y + down, y - up] : [y - up, y + down];
+  const cy = fits(first) ? first : second;
+  const [left, right] = room.radius === undefined ? [room.x, room.x + room.w] : [room.x - chord(room, cy), room.x + chord(room, cy)];
+  return { x: Math.max(left + EDGE + width / 2, Math.min(right - EDGE - width / 2, x)), y: cy };
+}
+
+// Metà larghezza della sala tonda al bordo della targhetta più lontano dal centro
+function chord(room, cy) {
+  const dy = Math.abs(cy - room.y) + PLATE / 2;
+  return Math.sqrt(Math.max(0, room.radius ** 2 - dy ** 2));
+}
+
+function plate(ctx, layout, ent, text, color, offsets) {
+  const w = ctx.measureText(text).width + 16;
+  const at = labelSpot(layout, ent.x, ent.y, w, offsets);
+  ctx.fillStyle = 'rgba(8, 12, 22, 0.92)';
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.roundRect(at.x - w / 2, at.y - PLATE / 2, w, PLATE, 5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fillText(text, at.x, at.y + 4);
+}
+
+// Targhette scure, disegnate sopra nemici e pilastri
+export function drawInteractableLabels(ctx, d) {
+  ctx.font = '800 12px Rubik, sans-serif';
+  ctx.textAlign = 'center';
+  for (const chest of d.chests || []) {
+    if (chest.open) continue;
+    const def = CHESTS[chest.kind];
+    // Bloccato: sotto, per non coprire la targhetta del Guardiano che gli sta davanti
+    plate(ctx, d.layout, chest, chest.locked ? def.locked : `${def.name} [E]`, chest.locked ? '#fca5a5' : '#fde68a',
+      { up: 42, down: 38, below: chest.locked });
+  }
+  const { shrine } = d;
+  if (shrine && !shrine.used) {
+    const def = SHRINES[shrine.id];
+    plate(ctx, d.layout, shrine, `${def.name} [E]`, def.color, { up: 60, down: 46 });
+  }
 }
 
 // Gli archi nel mondo aperto: nome e livello richiesto, spenti se la spedizione è ancora chiusa

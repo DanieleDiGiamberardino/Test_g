@@ -4,9 +4,11 @@ import { RNG } from '../core/RNG.js';
 import { visibleTexts, visibleParticles } from './render/fxFilters.js';
 import { inViewCircle } from './render/renderUtils.js';
 import { rebuildTerrainCache, drawDecals, drawNode } from './render/TerrainRenderer.js';
-import { drawDungeon, drawPillar, drawHazards } from './render/DungeonRenderer.js';
-import { drawInteractables, drawEntrances } from './render/DungeonProps.js';
-import { drawDodgeFx, drawParry } from './render/DodgeFxRenderer.js';
+import { drawDungeon, drawPillar, drawHazards, withDungeonClip } from './render/DungeonRenderer.js';
+import { drawInteractables, drawInteractableLabels, drawEntrances } from './render/DungeonProps.js';
+import { drawDodgeFx } from './render/DodgeFxRenderer.js';
+import { drawParry } from './render/ParryRenderer.js';
+import { drawGroundVfx, drawAirVfx } from './render/SkillVfxRenderer.js';
 import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
@@ -94,15 +96,18 @@ export class Renderer {
     else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
-    drawTelegraphs(ctx, game.mobs, game.blasts);
+    withDungeonClip(ctx, game.dungeon, () => drawTelegraphs(ctx, game.mobs, game.blasts));
     if (!game.dungeon) drawObeliskAuras(ctx, game.mobs, now);
-    drawPools(ctx, game.pools);
+    withDungeonClip(ctx, game.dungeon, () => drawPools(ctx, game.pools));
     if (game.dungeon) {
       drawInteractables(ctx, game.dungeon, now);
-      drawHazards(ctx, game.dungeon.hazards);
-      drawDungeonTelegraphs(ctx, game);
+      withDungeonClip(ctx, game.dungeon, () => {
+        drawHazards(ctx, game.dungeon.hazards);
+        drawDungeonTelegraphs(ctx, game);
+      });
     }
     drawAreas(ctx, game, now);
+    drawGroundVfx(ctx, game, now, settings.reducedFx);
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
     if (!game.dungeon) {
@@ -136,8 +141,10 @@ export class Renderer {
     drawHostileShots(ctx, game.dungeon?.shots || game.shots);
     if (game.dungeon) {
       drawDungeonMarks(ctx, game, now);
+      drawInteractableLabels(ctx, game.dungeon);
     }
     drawCombatEffects(ctx, game);
+    drawAirVfx(ctx, game, now, settings.reducedFx);
     drawParticles(ctx, visibleParticles(game.particles, settings));
     drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);

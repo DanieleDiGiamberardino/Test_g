@@ -2,6 +2,9 @@
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 import { allyAlpha } from './allyAlpha.js';
+import { isFieldVfx } from './SkillVfxRenderer.js';
+import { drawLance } from './vfx/flows.js';
+import { getSettings } from '../../core/Settings.js';
 
 // Alone pre-cotto al posto di `shadowBlur`
 function glow(ctx, color, radius) {
@@ -83,7 +86,8 @@ export function drawProjectiles(ctx, game, now) {
     ctx.rotate(p.angle);
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
-    (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now);
+    if (p.vfx === 'lance') drawLance(ctx, p, getSettings().reducedFx);
+    else (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now);
     ctx.restore();
   }
 }
@@ -124,8 +128,13 @@ const AREAS = {
     }
   },
   rain(ctx, a, now) {
-    zone(ctx, a, 'rgba(134, 239, 172, 0.14)', 'rgba(134, 239, 172, 0.8)', 1);
-    ctx.strokeStyle = '#e2e8f0';
+    // Disco e bordo nel colore della skill (verde per la Pioggia di Frecce)
+    const color = a.color || '#86efac';
+    zone(ctx, a, color, color, 0.14);
+    ctx.globalAlpha = 0.8 * fade;
+    ctx.stroke();
+    ctx.globalAlpha = fade;
+    ctx.strokeStyle = a.color ? color : '#e2e8f0';
     ctx.lineWidth = 2.5;
     for (let i = 0; i < 14; i++) {
       const r = a.radius * Math.sqrt((i * 0.618) % 1);
@@ -165,7 +174,13 @@ const AREAS = {
   },
   trap(ctx, a, now) {
     ctx.setLineDash([8, 6]);
-    zone(ctx, a, 'rgba(250, 204, 21, 0.1)', '#facc15', 0.6 + Math.sin(now * 5) * 0.2);
+    const color = a.color || '#facc15';
+    ctx.fillStyle = color;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    disc(ctx, a.x, a.y, a.radius);
+    ctx.globalAlpha = (0.6 + Math.sin(now * 5) * 0.2) * fade;
+    ctx.stroke();
     ctx.setLineDash([]);
   },
 };
@@ -173,7 +188,7 @@ const AREAS = {
 export function drawAreas(ctx, game, now) {
   for (const a of game.areas || []) {
     fade = allyAlpha(a);
-    if (!AREAS[a.style] || !fade) continue;
+    if (!AREAS[a.style] || !fade || isFieldVfx(a)) continue;
     ctx.save();
     ctx.globalAlpha = fade;
     AREAS[a.style](ctx, a, now);

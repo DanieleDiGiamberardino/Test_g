@@ -38,6 +38,15 @@ export function sanitizeLoadout(data, classId, talents) {
   });
 }
 
+// Il flag Auto-Cast accompagna la skill che cambia posto; una nuova prende quello del posto, un vuoto è spento
+export function carryAutoCast(before, after, flags) {
+  return after.map((id, i) => {
+    if (!id) return false;
+    const from = before.indexOf(id);
+    return Boolean(flags[from >= 0 ? from : i]);
+  });
+}
+
 // Catene del Maestro d'Armi: solo skill sbloccate della classe, senza doppioni, al massimo 3.
 // Con meno di 2 restano come bozza ma non si eseguono
 export function sanitizeCombos(data, classId, talents, level) {

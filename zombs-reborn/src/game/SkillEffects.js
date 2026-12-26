@@ -1,4 +1,4 @@
-import { CHARGE_IMPACT, PULL } from '../data/config.js';
+import { CHARGE_IMPACT, PULL, SKILL_BY_ID } from '../data/config.js';
 import { resolveSkill } from './SkillScaling.js';
 import { arcAttack, areaAttack, forEachMobInRadius } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
@@ -26,7 +26,7 @@ function spinTick(game) {
   const hero = game.hero;
   const spin = hero.spin;
   if (spin.pullRadius) pullMobs(game, spin.pullRadius);
-  addRing(game, hero.x, hero.y, spin.radius, '#38bdf8');
+  addRing(game, hero.x, hero.y, spin.radius, '#38bdf8', 0.3, SKILL_BY_ID.whirlwind.vfx);
   spawnParticles(game, hero.x, hero.y, '#bae6fd', 8);
   addShake(game, 4);
   game.sound.playShockwave();
@@ -126,6 +126,7 @@ export const SKILL_EFFECTS = {
 export function chargeImpact(game, { mult, variant, power }) {
   const { x, y, stats } = game.hero;
   const hit = { bonus: stats.chargeDamage, mark: stats.ashMark, skill: true, skillId: 'charge' };
+  addRing(game, x, y, CHARGE_IMPACT.radius, '#fbbf24', 0.3, SKILL_BY_ID.charge.vfx);
   areaAttack(game, x, y, CHARGE_IMPACT.radius, mult, hit);
   if (variant.stun) forEachMobInRadius(game, x, y, variant.stunRadius, (m) => applyStun(m, variant.stun));
   if (variant.explodeMult) {

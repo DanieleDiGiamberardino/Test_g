@@ -24,6 +24,7 @@ import './ui/styles/tappa3.css';
 import './ui/styles/camp.css';
 import './ui/styles/coop.css';
 import './ui/styles/survival.css';
+import './ui/styles/drag.css';
 import { Game } from './game/Game.js';
 import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
@@ -80,6 +81,7 @@ import { setDummyMode, togglePractice, resetMeter } from './game/DummySystem.js'
 import { getCapacity } from './game/StaggerSystem.js';
 import { campActions } from './ui/camp/campActions.js';
 import { bagActions } from './ui/bagActions.js';
+import { bindDragDrop } from './ui/dragDrop.js';
 import { createCoop } from './ui/coop/coopController.js';
 import { lobbyCoopActions, playCoopActions } from './ui/coop/coopActions.js';
 import { bindCoopInput } from './ui/coop/coopInput.js';
@@ -197,6 +199,14 @@ $('hud').addEventListener('click', (e) => {
   game.sound.unlock();
   actionFor(btn.dataset.action)?.(btn.dataset.arg);
   btn.blur();
+});
+
+bindDragDrop({
+  game: () => (coop.playing() ? coop.session.view : game),
+  dispatch: (name, arg) => {
+    game.sound.unlock();
+    actionFor(name)?.(arg);
+  },
 });
 
 registerTooltip('talent', talentTooltip);

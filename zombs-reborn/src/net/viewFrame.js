@@ -1,6 +1,7 @@
 // Tra uno snapshot e l'altro: posizioni interpolate, proprio eroe predetto, camera ed effetti
 import { updateEffects, addFloatingText, addRing } from '../game/Effects.js';
 import { updateLootFeed } from '../game/LootFeedSystem.js';
+import { vfxLife } from '../data/vfx.js';
 
 const decay = (v, dt, rate) => Math.max(0, (v || 0) - dt * rate);
 
@@ -56,10 +57,13 @@ export function playFx(view, snap) {
       addFloatingText(view, v[0], v[1], v[2], v[3], 0.95, v[4]);
       if (v[5]) view.floatingTexts.at(-1).ally = true;
     } else if (kind === 'r') {
-      addRing(view, v[0], v[1], v[2], v[3]);
-      if (v[4]) view.rings.at(-1).ally = true;
+      addRing(view, v[0], v[1], v[2], v[3], 0.3, v[4]);
+      if (v[5]) view.rings.at(-1).ally = true;
     }
-    else if (kind === 's') view.slashes.push({ x: v[0], y: v[1], angle: v[2], radius: v[3], arc: v[4], color: v[5], life: 0.16, maxLife: 0.16, ally: Boolean(v[6]) });
+    else if (kind === 's') {
+      const life = vfxLife(v[6]) || 0.16;
+      view.slashes.push({ x: v[0], y: v[1], angle: v[2], radius: v[3], arc: v[4], color: v[5], vfx: v[6] || undefined, life, maxLife: life, ally: Boolean(v[7]) });
+    }
     else if (kind === 'l') view.lightnings.push({ x1: v[0], y1: v[1], x2: v[2], y2: v[3], life: 0.16, maxLife: 0.16, ally: Boolean(v[4]) });
     else if (kind === 'combo') view.combo = { classes: v.slice(2), until: view.time + 1.6 };
   }

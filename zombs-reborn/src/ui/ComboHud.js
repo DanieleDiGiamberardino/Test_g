@@ -10,7 +10,7 @@ export function renderComboHud(game) {
     const el = $(`combo-${i}`);
     const ids = game.skillCombos?.[i] || [];
     const usable = ids.length >= CHAIN.min;
-    setHtml(el, `${ids}`, () => `${usable ? ids.map((id) => `<span class="combo-ico">${skillIcon(id)}</span>`).join('') : '<span class="combo-empty">+</span>'}<span class="keycap">${key}</span>`);
+    setHtml(el, `${ids}`, () => `${usable ? ids.map((id, at) => `<span class="combo-ico" data-drag="step:${i}:${at}" data-drop="step:${i}:${at}">${skillIcon(id)}</span>`).join('') : '<span class="combo-empty">+</span>'}<span class="keycap">${key}</span>`);
     el.dataset.action = usable ? 'combo' : 'combobook';
     const title = usable ? `Combo ${i + 1} [${key}]: ${ids.map((id) => SKILL_BY_ID[id].name).join(' → ')}` : `Combo ${i + 1} vuota: componila nella scheda Skill`;
     if (el.title !== title) el.title = title;

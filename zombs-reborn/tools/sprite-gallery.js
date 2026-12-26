@@ -1,6 +1,7 @@
 // Foglio di controllo degli sprite: usa il renderer vero con un gioco finto. Solo sviluppo
 import { drawHero } from '../src/game/render/HeroRenderer.js';
-import { drawDodgeFx, drawParry } from '../src/game/render/DodgeFxRenderer.js';
+import { drawDodgeFx } from '../src/game/render/DodgeFxRenderer.js';
+import { drawParry } from '../src/game/render/ParryRenderer.js';
 import { rasterStats } from '../src/game/render/sprites/SpriteCache.js';
 import { CLASS_IDS, CLASSES, HERO } from '../src/data/config.js';
 import { itemIcon } from '../src/ui/icons/itemIcon.js';

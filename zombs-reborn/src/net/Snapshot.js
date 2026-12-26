@@ -34,7 +34,7 @@ function heroState(game, ctx, own) {
     lv: h.level, dd: h.dead ? 1 : 0, sw: h.swingTimer > 0 ? 1 : 0, co: ctx.connected ? 1 : 0,
     dn: ctx.down ? [Math.ceil(ctx.down.bleed), r(ctx.down.progress * 100), ctx.down.out ? 1 : 0] : 0,
     dg: d ? (own ? [d.f, d.ux, d.uy, d.cancelled ? 1 : 0] : 1) : 0,
-    pa: h.parry ? 1 : 0, mt: h.mount || 0,
+    pa: h.parry ? [h.parry.id, due(game, h.parry.time), r2(h.parry.window)] : 0, mt: h.mount || 0,
     mp: r(h.mana), mm: h.stats.maxMana,
     idle: game.dungeon && game.time - ctx.idleSince >= NET.idle ? 1 : 0,
     rv: ctx.reviving || 0, sy: ctx.sync?.mode || 0,
@@ -108,8 +108,8 @@ export function buildState(game, ctx) {
   const ally = (o) => (o.owner && o.owner !== ctx.id ? { al: 1 } : {});
   const mobs = game.mobs.filter((m) => !m.dead && (near(m) || m.def.isBoss));
   state.m = byId(mobs, (m) => mobState(game, state, m));
-  state.pr = byId(game.projectiles.filter(near), (p) => ({ x: r(p.x), y: r(p.y), vx: r(p.vx), vy: r(p.vy), s: p.style, c: p.color, z: p.size, ...ally(p) }));
-  state.ar = byId(game.areas.filter((a) => near(a) && a.radius < 2000), (a) => ({ ...spot(game, a), s: a.style || 0, c: a.color || a.ring || 0, tr: a.trap ? 1 : 0, ...(a.aura || a.regenPct || a.manaPct ? {} : ally(a)) }));
+  state.pr = byId(game.projectiles.filter(near), (p) => ({ x: r(p.x), y: r(p.y), vx: r(p.vx), vy: r(p.vy), s: p.style, c: p.color, z: p.size, v: p.vfx || 0, ...ally(p) }));
+  state.ar = byId(game.areas.filter((a) => near(a) && a.radius < 2000), (a) => ({ ...spot(game, a), s: a.style || 0, c: a.color || a.ring || 0, v: a.vfx || 0, tr: a.trap ? 1 : 0, ...(a.aura || a.regenPct || a.manaPct ? {} : ally(a)) }));
   state.sh = byId(d ? d.shots : game.shots.filter(near), (s) => ({ x: r(s.x), y: r(s.y), vx: r(s.vx), vy: r(s.vy), r: s.radius, c: s.color }));
   state.tg = byId(d?.telegraphs || [], (t) => ({
     k: t.key, x: r(t.x), y: r(t.y), ux: r2(t.ux), uy: r2(t.uy), due: due(game, t.time), w: r2(t.windup),

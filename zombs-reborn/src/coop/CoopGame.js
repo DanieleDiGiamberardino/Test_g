@@ -15,6 +15,7 @@ import { ABANDONED } from '../game/DungeonSystem.js';
 import { enterCoopDungeon, failCoopDungeon } from './CoopDungeon.js';
 import { rescaleParty } from './Scaling.js';
 import { sanitizePortals } from '../game/Portals.js';
+import { carryAutoCast } from '../game/LoadoutRules.js';
 import { BUILD_FIELDS, DUNGEON_LOCKED_FIELDS } from './buildFields.js';
 
 export class CoopGame extends Game {
@@ -98,6 +99,8 @@ export class CoopGame extends Game {
     const mana = h.mana / (h.stats.maxMana || 1);
     const nextUid = Math.max(ctx.nextUid, fields.nextUid);
     const skillCd = { ...fields.skillCd, ...ctx.skillCd };
+    // Barra cambiata: l'Auto-Cast del server segue le skill, come sul client
+    if (!this.dungeon) ctx.skillAutoCast = carryAutoCast(ctx.equippedSkills, fields.equippedSkills, ctx.skillAutoCast);
     for (const key of BUILD_FIELDS) {
       if (!this.dungeon || !DUNGEON_LOCKED_FIELDS.includes(key)) ctx[key] = fields[key];
     }

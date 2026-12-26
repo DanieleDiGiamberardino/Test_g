@@ -108,14 +108,14 @@ function inside(a, o) {
 }
 
 function springTrap(game, a) {
-  addRing(game, a.x, a.y, a.radius, '#facc15', 0.4);
+  addRing(game, a.x, a.y, a.radius, a.color || '#facc15', 0.4, a.vfx);
   areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
   forEachMobInRadius(game, a.x, a.y, a.radius, (m) => applyStun(m, a.stun));
 }
 
 function tickArea(game, a) {
   if (a.ring) {
-    addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
+    addRing(game, a.x, a.y, a.radius, a.ring, 0.3, a.vfx);
     // In squadra l'anello di un'aura utile non si attenua mai
     if (game.party && (a.aura || a.regenPct || a.manaPct)) game.rings.at(-1).support = true;
   }

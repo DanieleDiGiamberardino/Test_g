@@ -30,6 +30,7 @@ import { isInVillage } from './WorldSystem.js';
 import { emitCombatEvent } from './CombatEvents.js';
 import { eachPresent, combatLevel, rewardLevel } from './partyHooks.js';
 import { survivalBonuses, gainSurvival } from './SurvivalSystem.js';
+import { vfxLife } from '../data/vfx.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -204,9 +205,10 @@ export function hitMob(game, m, mult, { bleed = 0, forceCrit = false, situationa
 }
 
 // Colpo ad arco davanti all'eroe. Ritorna il numero di nemici colpiti.
-export function arcAttack(game, { range, arc, mult, color, ...hit }) {
+export function arcAttack(game, { range, arc, mult, color, vfx, ...hit }) {
   const hero = game.hero;
-  game.slashes.push({ x: hero.x, y: hero.y, angle: hero.angle, radius: range, arc, color, life: 0.16, maxLife: 0.16 });
+  const own = vfxLife(vfx);
+  game.slashes.push({ x: hero.x, y: hero.y, angle: hero.angle, radius: range, arc, color, life: own || 0.16, maxLife: own || 0.16, ...(own ? { vfx } : {}) });
   const targets = [];
   forEachMobInRadius(game, hero.x, hero.y, range, (m) => {
     const a = Math.atan2(m.y - hero.y, m.x - hero.x);

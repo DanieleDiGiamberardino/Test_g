@@ -31,7 +31,7 @@ export const ARCHER_EFFECTS = {
   pierce(game, def, variant, power) {
     if (!aim(game, def.range)) return false;
     volley(game, variant.count || 1, 0.1, {
-      speed: def.speed, range: def.range, size: variant.size || 11, pierce: true, color: '#fde68a',
+      speed: def.speed, range: def.range, size: variant.size || 11, pierce: true, color: '#fde68a', vfx: def.vfx,
       mult: def.mult * power * (variant.damageMult || 1) * (variant.countMult || 1),
       hit: { ...slotHit(game, def), ...(variant.bleedStacks ? { bleed: variant.bleedStacks } : {}) },
     });

@@ -9,6 +9,11 @@ let picked = null;
 // Scheda aperta in squadra: 'personal' | 'team'
 let tab = 'personal';
 
+export function resetStashUi() {
+  picked = null;
+  tab = 'personal';
+}
+
 export function selectStashItem(arg) {
   const [from, id] = arg.split(/:(.*)/);
   picked = { from, id };
@@ -27,10 +32,10 @@ function grid(items, size, from, classId) {
     if (!item) return slotButton(null, null);
     const id = keyOf(from, item);
     const on = picked?.from === from && picked.id === id;
-    return slotButton(item, null, { classId, selected: on ? item.uid : null })
+    return slotButton(item, null, { classId, selected: on ? item.uid : null, drag: `${from}:${id}` })
       .replace(/data-action="select" data-arg="[^"]*"/, `data-action="stsel" data-arg="${from}:${id}"`);
   }).join('');
-  return `<div class="inv-grid stash-grid">${cells}</div>`;
+  return `<div class="inv-grid stash-grid" data-drop="${from}">${cells}</div>`;
 }
 
 const button = (action, arg, label, note) => `<button class="game-btn btn-green" data-action="${action}" data-arg="${arg}" ${note ? 'disabled' : ''}>${note || label}</button>`;

@@ -3,7 +3,7 @@ import { refreshHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
 import { meetsLevel } from './StashSystem.js';
-import { sanitizeLoadout } from './LoadoutRules.js';
+import { sanitizeLoadout, carryAutoCast } from './LoadoutRules.js';
 
 export const createPresets = () => GEAR_PRESETS.map(() => null);
 
@@ -57,7 +57,11 @@ export function applyPreset(game, index) {
   }
   if (missing) addFloatingText(game, game.hero.x, game.hero.y - 46, `Pezzi mancanti o di livello troppo alto: ${missing}`, '#f87171', 1.8);
   // Fuori dalle Spedizioni torna anche la barra, con le sole skill oggi sbloccate
-  if (preset.skills && !game.dungeon) game.equippedSkills = sanitizeLoadout(preset.skills, game.hero.classId, game.talents);
+  if (preset.skills && !game.dungeon) {
+    const next = sanitizeLoadout(preset.skills, game.hero.classId, game.talents);
+    game.skillAutoCast = carryAutoCast(game.equippedSkills, next, game.skillAutoCast);
+    game.equippedSkills = next;
+  }
   game.batch = null;
   refreshHeroStats(game);
   game.sound.playUpgrade();

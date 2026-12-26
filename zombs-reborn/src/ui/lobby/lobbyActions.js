@@ -1,5 +1,5 @@
 import { resetSignatures } from '../dom.js';
-import { selectTab } from '../RoleModal.js';
+import { resetHeroUi } from '../resetHeroUi.js';
 import { lobby } from './lobbyState.js';
 import { restoreTrash } from '../../game/SlotStore.js';
 import { setDifficulty } from '../../game/DifficultySystem.js';
@@ -13,7 +13,7 @@ export function lobbyActions(game) {
   // La scheda riparte dal primo tab e nessun pannello conserva l'HTML dell'eroe di prima
   const enter = (start) => {
     resetSignatures();
-    selectTab('gear');
+    resetHeroUi(game);
     if (start()) Object.assign(lobby, { view: 'list', confirm: null, name: '', difficulty: {} });
     refresh();
   };

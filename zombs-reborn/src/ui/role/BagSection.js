@@ -51,6 +51,7 @@ export function bagHtml(game) {
     return slotButton(item, null, {
       classId: game.hero.classId, selected: game.overlay?.uid,
       upgrade: Boolean(item) && isUpgrade(game, item), pinned: Boolean(item) && uids.includes(item.uid),
+      drag: item && !game.batch ? `bag:${item.uid}` : null,
     });
   }).join('');
 
@@ -63,5 +64,5 @@ export function bagHtml(game) {
     </div>
     ${toolsHtml(game)}
     ${batchHtml(game, uids)}
-    <div class="inv-grid ${game.batch ? 'selecting' : ''}">${grid}</div>`;
+    <div class="inv-grid ${game.batch ? 'selecting' : ''}" data-drop="bag">${grid}</div>`;
 }

@@ -42,7 +42,7 @@ function flashReady(btn, cooling) {
 
 function emptySlot(i) {
   return `
-    <div class="skill-slot empty" data-slot="${i}">
+    <div class="skill-slot empty" data-slot="${i}" data-drop="slot:${i}">
       <button class="skill-btn empty-btn" data-action="skillbook" data-arg="${i}" title="Posto vuoto: apri il Libro Abilità">+<span class="keycap">${i + 1}</span></button>
     </div>`;
 }
@@ -54,8 +54,8 @@ function slotHtml(game, s, i, cost, bonus) {
   const gear = bonus ? ` (+${bonus} gear)` : '';
   // Badge e skill sono fratelli: un pulsante non può contenerne un altro
   return `
-    <div class="skill-slot ${auto ? 'autocast' : ''}" data-slot="${i}">
-      <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" title="${s.name}${gear}: ${s.desc} (${cost} Mana)&#10;${autoTip}">
+    <div class="skill-slot ${auto ? 'autocast' : ''}" data-slot="${i}" data-drop="slot:${i}">
+      <button class="skill-btn ${locked ? 'locked' : ''}" data-action="cast" data-arg="${s.id}" data-drag="slot:${i}" title="${s.name}${gear}: ${s.desc} (${cost} Mana)&#10;${autoTip}">
         ${skillIcon(s.id)}
         <span class="skill-cd"></span>
         <span class="skill-cd-text"></span>
@@ -84,8 +84,9 @@ export function renderSkillHud(game) {
 
   // I cooldown cambiano di continuo: si aggiornano via stile, senza ricreare il DOM
   list.forEach((s, i) => {
-    if (!s) return;
-    const btn = bar.children[i].firstElementChild;
+    // Durante un trascinamento la barra può essere ancora quella di prima
+    const btn = bar.children[i]?.firstElementChild;
+    if (!s || !btn?.querySelector('.skill-cd-text')) return;
     const cd = game.skillCd[s.id];
     btn.style.setProperty('--cd', ratio(cd, getSkillCooldown(game, s.id)));
     flashReady(btn, cd > 0);

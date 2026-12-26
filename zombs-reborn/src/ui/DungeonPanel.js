@@ -9,6 +9,12 @@ let mode = 'solo';
 let selected = null;
 let piece = null;
 
+export function resetDungeonUi() {
+  mode = 'solo';
+  selected = null;
+  piece = null;
+}
+
 export function selectDungeonMode(id) {
   mode = id;
   selected = null;

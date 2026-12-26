@@ -12,7 +12,7 @@ const color = (d) => d.color || '#fbbf24';
 const hitOf = (d) => ({ skill: true, skillId: d.id, rider: d });
 
 function burst(game, d, x, y, power) {
-  addRing(game, x, y, d.radius, color(d), 0.45);
+  addRing(game, x, y, d.radius, color(d), 0.45, d.vfx);
   spawnParticles(game, x, y, color(d), 10);
   addShake(game, 4);
   game.sound.playShockwave();
@@ -27,7 +27,7 @@ export function dashImpact(game, { def, power }) {
 function shot(game, d, angle, power) {
   spawnProjectile(game, {
     angle, speed: d.speed, range: d.range, size: d.size || 10, style: d.style, color: color(d),
-    pierce: d.pierce, explode: d.explode, mult: d.mult * power, hit: hitOf(d), pool: powerPool(game, d, power),
+    pierce: d.pierce, explode: d.explode, mult: d.mult * power, hit: hitOf(d), pool: powerPool(game, d, power), vfx: d.vfx,
   });
 }
 
@@ -37,7 +37,7 @@ export const SHAPES = {
     aim(game, d.range + 40);
     game.hero.swingTimer = 0.2;
     game.sound.playSwordSlash();
-    arcAttack(game, { range: d.range, arc: d.arc, mult: d.mult * power, color: color(d), ...hitOf(d) });
+    arcAttack(game, { range: d.range, arc: d.arc, mult: d.mult * power, color: color(d), vfx: d.vfx, ...hitOf(d) });
     return true;
   },
   area(game, d, power) {
@@ -52,7 +52,7 @@ export const SHAPES = {
     const { x, y } = target;
     burst(game, d, x, y, power);
     // La seconda deflagrazione parte dopo un attimo
-    if (d.echo) spawnArea(game, { x, y, radius: d.radius, delay: d.echo, interval: 0.1, ring: color(d), mult: d.mult * power, hit: hitOf(d) });
+    if (d.echo) spawnArea(game, { x, y, radius: d.radius, delay: d.echo, interval: 0.1, ring: color(d), vfx: d.vfx, mult: d.mult * power, hit: hitOf(d) });
     return true;
   },
   shot(game, d, power) {
@@ -96,7 +96,7 @@ export const SHAPES = {
     const ticks = Math.round(d.duration / d.interval);
     spawnArea(game, {
       x: target.x, y: target.y, radius: d.radius, duration: d.duration, interval: d.interval, style: d.style || 'banner',
-      color: color(d), follow: d.follow, regenPct: d.regenPct, mult: ((d.mult || 0) * power) / ticks, hit: hitOf(d),
+      color: color(d), vfx: d.vfx, follow: d.follow, regenPct: d.regenPct, mult: ((d.mult || 0) * power) / ticks, hit: hitOf(d),
       aura: d.aura && { id: d.id, mods: Object.fromEntries(Object.entries(d.aura.mods).map(([k, v]) => [k, v * power])) },
     });
     addRing(game, target.x, target.y, d.radius, color(d), 0.5);
@@ -105,7 +105,7 @@ export const SHAPES = {
   },
   trap(game, d, power) {
     const { x, y } = game.hero;
-    spawnArea(game, { x, y, radius: d.radius, duration: 10, trap: true, style: 'trap', mult: d.mult * power, stun: d.stun, hit: hitOf(d) });
+    spawnArea(game, { x, y, radius: d.radius, duration: 10, trap: true, style: 'trap', color: color(d), vfx: d.vfx, mult: d.mult * power, stun: d.stun, hit: hitOf(d) });
     game.sound.playPlace();
     return true;
   },

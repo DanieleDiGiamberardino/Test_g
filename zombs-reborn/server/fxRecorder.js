@@ -2,6 +2,7 @@
 import { NET } from '../src/data/config.js';
 
 const MAX = 24;
+const MAX_RINGS = 8;
 const r = Math.round;
 
 export function createRecorder() {
@@ -33,9 +34,14 @@ export function drainFx(game) {
   for (const t of game.floatingTexts.slice(-MAX)) {
     fx.push(owned(t, SUPPORT_TEXT.has(t.kind) || SUPPORT_COLORS.has(t.color), ['t', r(t.x), r(t.y), t.text, t.color, t.kind]));
   }
-  for (const o of game.rings.slice(-8)) fx.push(owned(o, o.support || SUPPORT_RINGS.has(o.color), ['r', r(o.x), r(o.y), r(o.radius), o.color]));
+  // Gli anelli delle skill (`vfx`) passano per primi: le combo ne creano molti nello stesso tick
+  const tagged = game.rings.filter((o) => o.vfx).slice(-MAX_RINGS);
+  const room = MAX_RINGS - tagged.length;
+  const plain = room > 0 ? game.rings.filter((o) => !o.vfx).slice(-room) : [];
+  // Un colpo con archetipo non è un aiuto, anche se è dorato
+  for (const o of [...plain, ...tagged]) fx.push(owned(o, o.support || (!o.vfx && SUPPORT_RINGS.has(o.color)), ['r', r(o.x), r(o.y), r(o.radius), o.color, o.vfx || 0]));
   for (const o of game.slashes.slice(-6)) {
-    fx.push(owned(o, false, ['s', r(o.x), r(o.y), Math.round(o.angle * 100) / 100, r(o.radius), Math.round(o.arc * 100) / 100, o.color]));
+    fx.push(owned(o, false, ['s', r(o.x), r(o.y), Math.round(o.angle * 100) / 100, r(o.radius), Math.round(o.arc * 100) / 100, o.color, o.vfx || 0]));
   }
   for (const o of game.lightnings.slice(-6)) fx.push(owned(o, false, ['l', r(o.x1), r(o.y1), r(o.x2), r(o.y2)]));
   for (const list of [game.floatingTexts, game.rings, game.slashes, game.lightnings, game.particles, game.decals, game.fx]) list.length = 0;

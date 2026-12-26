@@ -9,14 +9,14 @@ import { buildUi } from '../buildState.js';
 function comboCard(game, i) {
   const ids = game.skillCombos[i];
   const { steps, mana, refund, synergies } = comboPreview(game, ids);
-  const sequence = steps.map(({ skill, cost, cooldown }) => `
-    <span class="chain-step" data-tip="skill:${skill.id}">${skillIcon(skill.id)}<small>${cost} Mana • ${cooldown.toFixed(1)}s</small></span>`)
+  const sequence = steps.map(({ skill, cost, cooldown }, at) => `
+    <span class="chain-step" data-tip="skill:${skill.id}" ${game.dungeon ? '' : `data-drag="step:${i}:${at}" data-drop="step:${i}:${at}"`}>${skillIcon(skill.id)}<small>${cost} Mana • ${cooldown.toFixed(1)}s</small></span>`)
     .join('<i class="chain-arrow">→</i>') || '<span class="hint">Scegli le abilità qui sotto.</span>';
   const note = ids.length < CHAIN.min ? `<p class="hint">Servono almeno ${CHAIN.min} abilità.</p>`
     : `<p class="chain-note">Mana ${mana} (−${refund} a catena completa) • ultimo colpo +${Math.round(CHAIN.boost * 100)}%</p>`;
   const links = synergies.map((s) => `<p class="chain-synergy">${SKILL_BY_ID[s.from].name} (${s.state}) → ${SKILL_BY_ID[s.to].name}: <b>${s.name}</b></p>`).join('');
   return `
-    <div class="chain ${buildUi.combo === i ? 'selected' : ''}">
+    <div class="chain ${buildUi.combo === i ? 'selected' : ''}" data-drop="combo:${i}">
       <header>
         <button class="chain-pick" data-action="cbsel" data-arg="${i}" aria-pressed="${buildUi.combo === i}">Combo ${i + 1} <span class="keycap">${CHAIN.keys[i]}</span></button>
         <button class="chain-clear" data-action="cbclear" data-arg="${i}" ${ids.length && !game.dungeon ? '' : 'disabled'}>Svuota</button>
@@ -33,7 +33,7 @@ export function comboSectionHtml(game) {
   const chips = pool.map((s) => {
     const at = ids.indexOf(s.id);
     const open = !game.dungeon && (at >= 0 || ids.length < CHAIN.max);
-    return `<button class="skill-chip ${at >= 0 ? 'mounted' : ''}" data-action="cbadd" data-arg="${s.id}" data-tip="skill:${s.id}" ${open ? '' : 'aria-disabled="true"'}>
+    return `<button class="skill-chip ${at >= 0 ? 'mounted' : ''}" data-action="cbadd" data-arg="${s.id}" data-tip="skill:${s.id}" ${open ? '' : 'aria-disabled="true"'} ${game.dungeon ? '' : `data-drag="skill:${s.id}"`}>
       <span class="chip-ico">${skillIcon(s.id)}</span><b>${s.name}</b><small>${at >= 0 ? `Passo ${at + 1}` : ' '}</small></button>`;
   }).join('');
   return `

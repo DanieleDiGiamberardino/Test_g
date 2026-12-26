@@ -10,16 +10,16 @@ const RIGHT_SLOTS = ['weapon', 'ring', 'boots'];
 function dollColumn(game, ids) {
   const cells = ids.map((id) => {
     const name = ITEM_SLOTS.find((s) => s.id === id).name;
-    const button = slotButton(game.equipped[id], id, { classId: game.hero.classId, selected: game.overlay?.uid, enhanceLevel: game.enhance[id] });
-    return `<div class="equip-cell">${button}<span>${name}</span></div>`;
+    const button = slotButton(game.equipped[id], id, { classId: game.hero.classId, selected: game.overlay?.uid, enhanceLevel: game.enhance[id], drag: `equip:${id}` });
+    return `<div class="equip-cell" data-drop="equip:${id}">${button}<span>${name}</span></div>`;
   }).join('');
   return `<div class="doll-column">${cells}</div>`;
 }
 
 // La Reliquia sta al centro, sotto l'eroe: lo stesso spazio da entrambi i lati
 function relicCell(game) {
-  const button = slotButton(game.equipped.relic, 'relic', { classId: game.hero.classId, selected: game.overlay?.uid });
-  return `<div class="equip-cell relic-cell">${button}<span>Reliquia</span></div>`;
+  const button = slotButton(game.equipped.relic, 'relic', { classId: game.hero.classId, selected: game.overlay?.uid, drag: 'equip:relic' });
+  return `<div class="equip-cell relic-cell" data-drop="equip:relic">${button}<span>Reliquia</span></div>`;
 }
 
 function presetsHtml(game) {

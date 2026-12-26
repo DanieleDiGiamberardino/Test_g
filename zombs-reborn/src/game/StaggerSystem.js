@@ -10,7 +10,7 @@ import { emitCombatEvent } from './CombatEvents.js';
 export const createStagger = () => ({ value: 0, breaks: 0 });
 
 // Fuori dalle spedizioni vale il gruppo di uno; il Cacciatore del Vuoto ha la barra ridotta
-export const getCapacity = (game, m) => staggerCapacity(game.dungeon?.partySize ?? 1, m.stagger.breaks) * (m.def.staggerMult ?? 1);
+export const getCapacity = (game, m) => staggerCapacity(game.dungeon?.partySize ?? game.party?.size ?? 1, m.stagger.breaks) * (m.def.staggerMult ?? 1);
 
 function breakBoss(game, m) {
   m.stagger.value = 0;

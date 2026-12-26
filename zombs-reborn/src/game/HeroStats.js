@@ -77,6 +77,7 @@ export function refreshHeroStats(game) {
   const hero = game.hero;
   const prev = hero.stats;
   hero.stats = computeHeroStats(game);
+  game.party?.syncStats(hero.stats);
   if (prev && hero.stats.maxHp > prev.maxHp) hero.hp += hero.stats.maxHp - prev.maxHp;
   hero.hp = Math.min(hero.hp, hero.stats.maxHp);
   hero.mana = Math.min(hero.mana, hero.stats.maxMana);

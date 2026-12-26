@@ -1,0 +1,117 @@
+// Voci `data-action` della lobby co-op e, in partita, le sole azioni permesse sulla vista
+import { $ } from '../dom.js';
+import { normalizeCode } from '../../net/protocol.js';
+import { toggleMap } from '../../game/MapModel.js';
+import { closeSummary } from '../../game/DungeonSystem.js';
+import { getSettings, setSetting } from '../../core/Settings.js';
+import { selectDungeonMode, selectExpedition, selectSetPiece } from '../DungeonPanel.js';
+import { selectDrop } from '../DungeonSummaryModal.js';
+import { selectQuestTab } from '../QuestHud.js';
+import { toggleQuestTracker } from '../QuestTracker.js';
+import { applyGraphics } from '../settings/settingsActions.js';
+import { editProfile } from './coopProfile.js';
+
+// Azioni del Solo che in partita lavorano sul profilo: scheda Personaggio, Baule, Campo Base e riscossioni
+const PROFILE_ACTIONS = [
+  'role', 'tab', 'select', 'autoequip', 'bstart', 'bcancel', 'bprotect', 'ballstart', 'brecycle', 'lock', 'psave', 'papply',
+  'equip', 'unequip', 'recycle', 'autosalvage', 'enhance', 'relicup', 'star', 'starreset', 'reforge', 'rkeep', 'rdiscard',
+  'stash', 'stsel', 'stput', 'sttake', 'campopen', 'campup', 'forge', 'forgetab', 'transmute', 'bless', 'claimm', 'claimb',
+  'chest', 'tbranch', 'lslot', 'lequip', 'skillbook', 'learn', 'refund', 'respec',
+];
+// In Spedizione talenti, barra e preset non si toccano; lo zaino resta come nel Solo
+const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip'];
+
+// `?room=XXXXXX`, più `?ws=` se il server è personalizzato: chi apre il link finisce sullo stesso
+async function copyLink(coop) {
+  const link = new URL(window.location.href);
+  link.search = '';
+  link.searchParams.set('room', coop.session.room.code);
+  if (coop.ui.custom) link.searchParams.set('ws', coop.ui.server);
+  try {
+    await navigator.clipboard.writeText(link.toString());
+  } catch {
+    // Senza permesso per gli appunti il link si copia a mano
+    window.prompt('Copia il link della stanza', link.toString());
+  }
+}
+
+export function lobbyCoopActions(coop) {
+  const send = (message) => coop.session?.send(message);
+  const root = $('coop-lobby');
+  root.addEventListener('input', (e) => {
+    if (e.target.id === 'coop-code') coop.ui.code = normalizeCode(e.target.value);
+  });
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.id === 'coop-code') coop.preview();
+  });
+  return {
+    coopopen: () => { coop.open(); coop.render(); },
+    cclose: () => coop.close(),
+    cexit: () => { coop.leave(); coop.render(); },
+    cslot: (slot) => { coop.ui.slot = Number(slot); coop.render(); },
+    ccreate: () => coop.create(),
+    cpreview: () => coop.preview(),
+    cjoin: () => coop.join(),
+    cretry: () => coop.wake(),
+    cserver: () => coop.setServer($('coop-server').value),
+    cserverreset: () => coop.setServer(''),
+    ccopy: () => copyLink(coop),
+    cregen: () => send({ t: 'REGEN_CODE' }),
+    cready: () => {
+      const me = coop.session.room.players.find((p) => p.id === coop.session.you);
+      send({ t: 'READY', ready: !me?.ready });
+    },
+    cactivity: (activity) => send({ t: 'SETUP', activity }),
+    cexp: (expedition) => send({ t: 'SETUP', expedition }),
+    cdiff: (difficulty) => send({ t: 'SETUP', difficulty }),
+    czone: (zone) => send({ t: 'SETUP', zone }),
+  };
+}
+
+export function playCoopActions(coop, actions) {
+  const view = () => coop.session.view;
+  const refresh = () => view().emitHud();
+  const order = (type, payload) => coop.session.command(type, payload);
+  const edit = (name) => (arg) => {
+    if (view().dungeon && DUNGEON_LOCKED.includes(name)) return;
+    editProfile(coop.profile, view(), () => actions[name](arg));
+    coop.pushHero();
+  };
+  return {
+    ...Object.fromEntries(PROFILE_ACTIONS.map((name) => [name, edit(name)])),
+    cast: (skillId) => order('CAST_SKILL', { skillId }),
+    acast: (slot) => order('AUTOCAST', { slot: Number(slot) }),
+    bounties: () => { selectQuestTab('bounties'); if (view().panel !== 'quest') view().setPanel('quest'); else refresh(); },
+    battle: () => { view().panel = null; refresh(); },
+    quest: () => view().setPanel('quest'),
+    dungeon: () => view().setPanel('dungeon'),
+    map: () => toggleMap(view(), 'zone'),
+    mtab: (tab) => { view().mapTab = tab; refresh(); },
+    travel: (zone) => { order('TRAVEL', { zone }); view().panel = null; refresh(); },
+    dtab: (id) => { selectDungeonMode(id); refresh(); },
+    dsel: (id) => { selectExpedition(id); refresh(); },
+    dpiece: (slot) => { selectSetPiece(slot); refresh(); },
+    denter: (id) => { coop.session.send({ t: 'ENTER', id }); view().panel = null; refresh(); },
+    dquit: () => coop.session.send({ t: 'ABANDON' }),
+    sumsel: (uid) => { selectDrop(Number(uid)); refresh(); },
+    sumclose: () => closeSummary(view()),
+    qtab: (id) => { selectQuestTab(id); refresh(); },
+    qtoggle: () => { toggleQuestTracker(); refresh(); },
+    auto: () => order('TOGGLE_AFK'),
+    closeoverlay: () => view().setOverlay(null),
+    stats: () => view().setOverlay({ type: 'stats', stat: null }),
+    stat: (stat) => view().setOverlay({ type: 'stats', stat }),
+    mute: () => { view().sound.toggleMute(); refresh(); },
+    settings: () => { view().settingsOpen = true; refresh(); },
+    setclose: () => { view().settingsOpen = false; refresh(); },
+    settoggle: (key) => { setSetting(key, !getSettings()[key]); applyGraphics(); refresh(); },
+    dummymode: (mode) => order('DUMMY', { action: 'mode', mode }),
+    dummypractice: () => order('DUMMY', { action: 'practice' }),
+    dummyreset: () => order('DUMMY', { action: 'reset' }),
+    cfocus: (id) => { view().focusId = view().focusId === id ? null : id; order('FOCUS', { target: view().focusId }); refresh(); },
+    crespawn: () => order('RESPAWN'),
+    ccopy: () => copyLink(coop),
+    cexit: () => coop.close(),
+    menu: () => coop.close(),
+  };
+}

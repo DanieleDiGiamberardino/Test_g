@@ -4,6 +4,7 @@ import { damageHero } from './HeroSystem.js';
 import { addRing, addShake } from './Effects.js';
 import { checkPerfectDodge } from './DodgeSystem.js';
 import { shapeContains } from './telegraphShapes.js';
+import { eachTarget } from './partyHooks.js';
 
 // Attacchi speciali con preavviso a terra, definiti sul nemico:
 // `slam` = cerchio attorno al nemico, `cone` = soffio frontale, `cast` = cerchio sull'eroe,
@@ -49,7 +50,9 @@ function updatePools(game, dt) {
     p.next -= dt;
     if (p.next <= 0) {
       p.next += p.tick;
-      if (Math.hypot(game.hero.x - p.x, game.hero.y - p.y) <= p.radius - 5) damageHero(game, p.damage, null, { label: 'Pozza corrotta' });
+      eachTarget(game, () => {
+        if (Math.hypot(game.hero.x - p.x, game.hero.y - p.y) <= p.radius - 5) damageHero(game, p.damage, null, { label: 'Pozza corrotta' });
+      });
     }
     if (p.time <= 0) game.pools.splice(i, 1);
   }
@@ -65,14 +68,18 @@ export function updateBlasts(game, dt) {
     addRing(game, blast.x, blast.y, blast.radius, '#f97316', 0.35);
     addShake(game, 8);
     game.sound.playExplosion();
-    checkPerfectDodge(game, blast, (p) => isInTelegraph(blast, { x: p.x, y: p.y, radius: game.hero.radius }));
-    // Attacco di prova del Manichino: nessun danno, ma la Parata risponde
-    if (blast.harmless) {
-      if (game.hero.parry && isInTelegraph(blast, game.hero)) resolveParry(game, 0, blast.source);
-      continue;
-    }
-    if (isInTelegraph(blast, game.hero)) damageHero(game, blast.damage, blast.source);
+    eachTarget(game, () => hitByBlast(game, blast));
   }
+}
+
+function hitByBlast(game, blast) {
+  checkPerfectDodge(game, blast, (p) => isInTelegraph(blast, { x: p.x, y: p.y, radius: game.hero.radius }));
+  // Attacco di prova del Manichino: nessun danno, ma la Parata risponde
+  if (blast.harmless) {
+    if (game.hero.parry && isInTelegraph(blast, game.hero)) resolveParry(game, 0, blast.source);
+    return;
+  }
+  if (isInTelegraph(blast, game.hero)) damageHero(game, blast.damage, blast.source, { telegraph: true });
 }
 
 function resolve(game, m) {
@@ -81,8 +88,10 @@ function resolve(game, m) {
   addRing(game, t.x, t.y, t.radius || t.width, '#ef4444', 0.35);
   addShake(game, m.def.isBoss ? 12 : 6);
   game.sound.playExplosion();
-  checkPerfectDodge(game, t, (p) => isInTelegraph(t, { x: p.x, y: p.y, radius: game.hero.radius }));
-  if (isInTelegraph(t, game.hero)) damageHero(game, m.def.damage * t.mult, m);
+  eachTarget(game, () => {
+    checkPerfectDodge(game, t, (p) => isInTelegraph(t, { x: p.x, y: p.y, radius: game.hero.radius }));
+    if (isInTelegraph(t, game.hero)) damageHero(game, m.def.damage * t.mult, m, { telegraph: true });
+  });
   if (t.pool) {
     const { duration, tick, mult } = t.pool;
     game.pools.push({ x: t.x, y: t.y, radius: t.radius, time: duration, duration, next: tick, tick, damage: m.def.damage * mult });

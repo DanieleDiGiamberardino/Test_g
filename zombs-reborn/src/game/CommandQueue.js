@@ -2,6 +2,7 @@
 // Un ordine che non può ancora partire resta in attesa per la durata del buffer
 import { castSkill } from './SkillSystem.js';
 import { startDodge } from './DodgeSystem.js';
+import { asOwner } from './partyHooks.js';
 
 export const BUFFER_MS = 95;
 export const LOCAL_HERO = 'local';
@@ -31,7 +32,7 @@ export function processCommands(game) {
       continue;
     }
     command.queuedAt ??= game.time;
-    if (HANDLERS[command.type](game, command.payload)) {
+    if (asOwner(game, command.heroId, () => HANDLERS[command.type](game, command.payload))) {
       // Partito: i doppioni ancora in coda si buttano, niente doppia esecuzione
       game.commands = game.commands.filter((c) => !sameIntent(c, command));
       i = 0;

@@ -90,6 +90,7 @@ export function castSkill(game, id, { manual = false } = {}) {
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);
   onSetSkill(game);
+  game.party?.onCast(def, variant, getSkillPower(game, id));
   flushBuffs(game);
   game.hero.combatTimer = 4;
   game.emitHud();

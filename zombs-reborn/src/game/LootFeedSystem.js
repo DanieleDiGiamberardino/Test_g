@@ -30,6 +30,7 @@ export function pushCurrency(game, kind, amount) {
 }
 
 export function pushItem(game, item, { salvaged = false } = {}) {
+  game.party?.onItem(item, salvaged);
   const rare = item.slot === 'relic' || item.setId || RARITY_ORDER.indexOf(item.rarity) >= RARITY_ORDER.indexOf('rare');
   if (!rare) {
     if (!merge(game, 'junk', 1)) push(game, { kind: 'junk', amount: 1 });

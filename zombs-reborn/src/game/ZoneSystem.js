@@ -35,6 +35,8 @@ export function loadZone(game) {
 // `viaGate`: si arriva accanto al varco di ritorno; altrimenti nell'area sicura
 export function travelTo(game, id, { viaGate = false } = {}) {
   if (id === game.currentZone || game.dungeon || game.hero.dead || !canTravel(game, id)) return false;
+  // In squadra viaggia solo il Leader
+  if (game.party && !game.party.mayTravel()) return false;
   const from = game.currentZone;
   const { mobs, packs, nodes, drops, hero } = game;
   // I branchi in caccia tornano a casa: al rientro non devono stare addosso all'eroe
@@ -53,6 +55,7 @@ export function travelTo(game, id, { viaGate = false } = {}) {
   game.auto.retreating = false;
   game.panel = null;
   clearEffects(game);
+  game.party?.afterTravel(at);
   game.onWorldChange();
   game.pushBanner('chapter', `LIVELLO CONSIGLIATO ${zoneLevels(game, zone).join('–')}`, zone.name.toUpperCase(), '', game.chapter.accent, 2600);
   game.sound.playDawn();

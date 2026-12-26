@@ -51,7 +51,7 @@ function panelHtml(game) {
   const locked = game.hero.level < DUNGEON.unlockLevel
     ? `<p class="danger-badge">Le spedizioni si aprono al Lv. ${DUNGEON.unlockLevel}</p>` : '';
   return `
-    <header><h2>SPEDIZIONI</h2><button class="close-btn" data-action="battle">✕</button></header>
+    <header><h2>SPEDIZIONI</h2>${game.net ? '' : '<button class="game-btn" data-action="coopopen">Duo / Trio Online</button>'}<button class="close-btn" data-action="battle">✕</button></header>
     <nav class="role-tabs">${tabs}</nav>
     ${locked}
     <div class="dungeon-columns">

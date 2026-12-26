@@ -103,7 +103,7 @@ export function updateSpawns(game, dt) {
     pack.timer -= dt;
     if (pack.timer > 0) continue;
     // Non far ricomparire un branco addosso all'eroe
-    if (Math.hypot(game.hero.x - pack.x, game.hero.y - pack.y) < 190) continue;
+    if (Math.hypot(game.hero.x - pack.x, game.hero.y - pack.y) < 190 || game.party?.anyNear(pack, 190)) continue;
     spawnPack(game, pack);
     spawnParticles(game, pack.x, pack.y, '#c4b5fd', 8);
   }

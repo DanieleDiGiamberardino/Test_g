@@ -1,0 +1,75 @@
+// Gli alleati sulla mappa: stesso disegno dell'eroe, nome, HP e stato di chi è a terra
+import { drawHero } from '../HeroRenderer.js';
+import { getClass } from '../../../data/config.js';
+
+const proxies = new WeakMap();
+
+// Il renderer dell'eroe legge `game.hero` ed equip: per un alleato si sostituiscono solo quelli
+function sceneFor(game, ally) {
+  let scene = proxies.get(ally);
+  if (!scene || Object.getPrototypeOf(scene) !== game) {
+    scene = Object.create(game);
+    proxies.set(ally, scene);
+  }
+  return Object.assign(scene, { hero: ally.hero, equipped: ally.equipped, buffs: {} });
+}
+
+function drawDowned(ctx, hero, down, name, color, now) {
+  ctx.save();
+  ctx.translate(hero.x, hero.y);
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(0, 6, hero.radius, hero.radius * 0.55, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = '#f87171';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(0, 0, hero.radius + 10 + Math.sin(now * 6) * 2, 0, Math.PI * 2);
+  ctx.stroke();
+  if (down.progress > 0) {
+    ctx.strokeStyle = '#4ade80';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(0, 0, hero.radius + 10, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * down.progress);
+    ctx.stroke();
+  }
+  ctx.textAlign = 'center';
+  ctx.font = '800 12px Rubik, sans-serif';
+  ctx.fillStyle = '#fecaca';
+  ctx.fillText(down.out ? `${name} • fuori combattimento` : `${name} • [E] rianima`, 0, -hero.radius - 20);
+  ctx.restore();
+}
+
+function drawLabel(ctx, ally, color) {
+  const { hero } = ally;
+  const w = 46;
+  const x = hero.x - w / 2;
+  const y = hero.y - hero.radius - 30;
+  ctx.textAlign = 'center';
+  ctx.font = '700 11px Rubik, sans-serif';
+  ctx.fillStyle = color;
+  ctx.fillText(ally.name, hero.x, y - 4);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
+  ctx.fillRect(x, y, w, 5);
+  ctx.fillStyle = '#4ade80';
+  ctx.fillRect(x, y, w * Math.max(0, Math.min(1, hero.hp / hero.stats.maxHp)), 5);
+}
+
+export function drawAllies(ctx, game, now) {
+  for (const ally of game.allies.values()) {
+    const { color } = getClass(ally.classId);
+    if (ally.down) {
+      drawDowned(ctx, ally.hero, ally.down, ally.name, color, now);
+      continue;
+    }
+    if (ally.hero.dead || !ally.hero.stats) continue;
+    ctx.save();
+    if (!ally.connected) ctx.globalAlpha = 0.4;
+    drawHero(ctx, sceneFor(game, ally), now);
+    drawLabel(ctx, ally, color);
+    ctx.restore();
+  }
+  if (game.down) drawDowned(ctx, game.hero, game.down, game.heroName, getClass(game.hero.classId).color, now);
+}

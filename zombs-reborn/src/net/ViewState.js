@@ -1,0 +1,155 @@
+// Dallo stato ricostruito degli snapshot agli oggetti che il renderer si aspetta.
+// Gli oggetti restano gli stessi tra un aggiornamento e l'altro: sprite e animazioni li usano come chiave
+import { TELEGRAPHS, EXPEDITION_BY_ID, NET } from '../data/config.js';
+import { getSkills } from '../game/SkillSystem.js';
+import { createRunMetrics } from '../game/RunMetrics.js';
+import { createMeter } from '../game/DpsMeter.js';
+import { setWorld } from './CoopView.js';
+
+const SWING = 0.2;
+
+function sync(map, data, make, update) {
+  for (const id of map.keys()) if (!data[id]) map.delete(id);
+  for (const [id, raw] of Object.entries(data)) {
+    let obj = map.get(id);
+    if (!obj) {
+      obj = make(raw, id);
+      map.set(id, obj);
+    }
+    update(obj, raw, id);
+  }
+  return [...map.values()];
+}
+
+const newMob = (raw, id, defs) => ({ id, def: defs[raw.d], x: raw.x, y: raw.y, hitFlash: 0, attackAnim: 0, flags: 0 });
+
+function updateMob(m, raw, view) {
+  const f = raw.f;
+  const rose = f & ~m.flags;
+  m.def = view.defs[raw.d] || m.def;
+  Object.assign(m, {
+    radius: m.def.radius, hp: raw.h, maxHp: raw.mh, angle: raw.a, flags: f, dead: false, state: raw.c ? 'chase' : 'idle',
+    states: { burn: f & 1 ? 1 : 0, frozen: f & 2 ? 1 : 0, mark: f & 4 ? 1 : 0, consecrated: f & 8 ? 1 : 0 },
+    mark: f & 4 ? 1 : 0, stun: f & 16 ? 1 : 0, bleed: f & 32 ? {} : null, ash: f & 2048 ? 1 : 0,
+    cast: f & 512 ? { interruptible: Boolean(f & 1024), time: 1, duration: 1 } : null,
+    broken: raw.bk || 0, targetId: raw.tg || null, telegraph: raw.t || null,
+    stagger: raw.sg === undefined ? null : { value: raw.sg, breaks: raw.br },
+  });
+  if (rose & 128) m.hitFlash = 1;
+  if (rose & 256) m.attackAnim = 1;
+}
+
+const newAlly = (id) => ({ id, hero: { x: 0, y: 0, angle: 0, radius: 16, walkPhase: 0, swingTimer: 0, hitFlash: 0, hunterStacks: 0, eclipseTime: 0 }, equipped: {} });
+
+function updateAlly(ally, raw, card) {
+  const { hero } = ally;
+  ally.name = card?.name || '';
+  ally.cp = card?.cp || 0;
+  ally.classId = card?.classId || 'warrior';
+  ally.equipped = Object.fromEntries(Object.entries(card?.gear || {}).map(([slot, rarity]) => [slot, rarity ? { rarity } : null]));
+  if (raw.hp < hero.hp) hero.hitFlash = 1;
+  if (raw.sw && !hero.swung) hero.swingTimer = SWING;
+  hero.swung = raw.sw;
+  Object.assign(hero, {
+    classId: ally.classId, hp: raw.hp, stats: { maxHp: raw.mh, maxMana: raw.mm }, mana: raw.mp, shield: raw.sh, level: raw.lv,
+    angle: raw.a, dead: Boolean(raw.dd), dodging: Boolean(raw.dg), parry: raw.pa ? {} : null,
+  });
+  Object.assign(ally, {
+    down: raw.dn ? { bleed: raw.dn[0], progress: raw.dn[1] / 100, out: Boolean(raw.dn[2]) } : null,
+    connected: Boolean(raw.co), idle: Boolean(raw.idle), debuff: Boolean(raw.db), sync: raw.sy || null, reviving: raw.rv || null,
+  });
+}
+
+function updateOwn(view, mine, me) {
+  const { hero } = view;
+  if (mine.hp < hero.hp) hero.hitFlash = 1;
+  if (mine.sw && !hero.swung) hero.swingTimer = SWING;
+  hero.swung = mine.sw;
+  hero.stats = { ...hero.stats, ...me.st };
+  Object.assign(hero, {
+    hp: mine.hp, shield: mine.sh, level: mine.lv, mana: mine.mp, dead: Boolean(mine.dd), parry: mine.pa ? {} : null,
+    respawnTimer: mine.dn ? Infinity : 0,
+  });
+  view.down = mine.dn ? { bleed: mine.dn[0], progress: mine.dn[1] / 100, out: Boolean(mine.dn[2]) } : null;
+  view.reviving = mine.rv || null;
+  view.sync = mine.sy || null;
+  view.auto.enabled = Boolean(me.au);
+  view.skillAutoCast = me.ac.map(Boolean);
+  view.dodgeState = { charges: me.dc, recharge: me.dr, icd: 0, staggerBonus: 0, last: null };
+  getSkills(view).forEach((skill, i) => { if (skill) view.skillCd[skill.id] = me.cd[i] || 0; });
+  view.buffDue = me.bf;
+  if (me.ev > view.hitstopSeq) view.hitstopSeq = me.ev;
+}
+
+// L'orologio della vista non è quello della stanza: si conservano le distanze da adesso
+function updateDummyState(view, g, me, tick) {
+  const offset = view.time - tick / NET.tickRate;
+  const m = me.mr;
+  view.meter = m ? { start: m.s + offset, last: m.l + offset, total: m.t, max: m.x, stagger: m.g, bySource: m.src } : createMeter();
+  view.dummyMode = g.dm;
+  view.dummyPractice = Boolean(me.dp);
+}
+
+function updateDungeon(view, state, me) {
+  const du = state.g.du;
+  if (!du) {
+    view.dungeon = null;
+    return;
+  }
+  view.dungeon = {
+    id: du.id, wave: du.w, boss: Boolean(du.b), partySize: du.ps, time: du.t, modifiers: EXPEDITION_BY_ID[du.id].modifiers,
+    metrics: me.mt || createRunMetrics(), poison: state.h[view.youId].db ? {} : null,
+    telegraphs: [], pools: [], hazards: [], shots: [],
+  };
+}
+
+export function applyState(view, state, { seed, cards, tick = 0 }) {
+  const { g, me } = state;
+  if (!g || !me) return;
+  view.defs = state.df;
+  setWorld(view, seed, g.zone, g.du?.id);
+  view.difficulty = g.diff;
+  view.squad = { leader: g.lead, charges: g.ch, content: g.cl };
+  updateDungeon(view, state, me);
+  updateDummyState(view, g, me, tick);
+  updateOwn(view, state.h[view.youId], me);
+  const maps = (view.maps ||= { m: new Map(), a: view.allies, pr: new Map(), sh: new Map() });
+  view.mobs = sync(maps.m, state.m || {}, (raw, id) => newMob(raw, id, view.defs), (m, raw) => updateMob(m, raw, view));
+  const others = Object.fromEntries(Object.entries(state.h).filter(([id]) => id !== view.youId));
+  sync(maps.a, others, (raw, id) => newAlly(id), (ally, raw, id) => updateAlly(ally, raw, cards.get(id)));
+  view.projectiles = sync(maps.pr, state.pr || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
+    (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, style: raw.s, color: raw.c, size: raw.z }));
+  const shots = sync(maps.sh, state.sh || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
+    (s, raw) => Object.assign(s, { vx: raw.vx, vy: raw.vy, radius: raw.r, color: raw.c }));
+  const spots = (section, extra) => Object.values(state[section] || {}).map((o) => ({
+    x: o.x, y: o.y, radius: o.r, due: o.due, duration: o.dur, windup: o.dur, delay: o.dur, ...extra?.(o),
+  }));
+  view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr) }));
+  const pools = spots('pl');
+  view.blasts = spots('bl', () => ({ shape: 'circle' }));
+  if (view.dungeon) {
+    Object.assign(view.dungeon, {
+      shots, pools, hazards: spots('hz'),
+      telegraphs: Object.values(state.tg || {}).map((t) => ({
+        ...TELEGRAPHS[t.k], key: t.k, x: t.x, y: t.y, ux: t.ux, uy: t.uy, due: t.due, windup: t.w,
+        towers: t.tw ? t.tw.map(([x, y]) => ({ x, y, radius: TELEGRAPHS[t.k].radius })) : undefined,
+      })),
+    });
+    view.pools = [];
+  } else view.pools = pools;
+  view.drops = Object.values(state.dr || {}).map((o) => ({
+    x: o.x, y: o.y, color: o.c, kind: o.k, life: 30, item: o.rr ? { rarity: o.rr, stats: {} } : undefined,
+  }));
+  view.pings = Object.entries(state.pg || {}).map(([id, p]) => ({ id, by: p.by, kind: p.k, x: p.x, y: p.y }));
+}
+
+// Conti alla rovescia tra uno snapshot e l'altro, sul tick stimato del server
+export function updateTimers(view, tick) {
+  const left = (o) => { o.time = Math.max(0, (o.due - tick) / NET.tickRate); };
+  for (const list of [view.areas, view.pools, view.blasts]) list.forEach(left);
+  for (const m of view.mobs) if (m.telegraph) left(m.telegraph);
+  const d = view.dungeon;
+  if (d) for (const list of [d.pools, d.hazards, d.telegraphs]) list.forEach(left);
+  view.buffs = Object.fromEntries((view.buffDue || []).map(([id, stacks, due, duration]) => (
+    [id, { stacks, duration, time: Math.max(0, (due - tick) / NET.tickRate) }])));
+}

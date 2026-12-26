@@ -22,6 +22,8 @@ import { OBELISK } from '../data/variants.js';
 import { applyBuff, flushBuffs, clearBuffs } from './BuffSystem.js';
 import { formatNumber } from '../core/format.js';
 import { isInvulnerable, updateDodge, updateDodgeCharges, createDodgeState } from './DodgeSystem.js';
+import { combatLevel } from './partyHooks.js';
+import { keyAxis, stepKeys } from './HeroMovement.js';
 
 const KITE_SPEED = 0.7;
 
@@ -44,18 +46,23 @@ export function healHero(game, amount, { show = true } = {}) {
   hero.hp = Math.min(hero.stats.maxHp, hero.hp + amount);
   if (show) onOverheal(game, Math.round(before + amount - hero.hp));
   if (show) game.healPool = (game.healPool || 0) + hero.hp - before;
+  if (show) game.party?.onHeal(hero.hp - before);
 }
 
 // `dodgeable: false` per i danni nel tempo, che gli i-frame non fermano
-export function damageHero(game, raw, source = null, { dodgeable = true, label = null, heavy = false } = {}) {
+export function damageHero(game, raw, source = null, options = {}) {
+  const { dodgeable = true, label = null, heavy = false } = options;
   const hero = game.hero;
   if (hero.dead) return;
+  // Co-op: invulnerabilità al risveglio, disconnessi, e colpi in attesa della difesa in ritardo
+  if (game.party?.intercept(raw, source, options)) return;
   // Veleno ed esplosioni non hanno una fonte: nel dungeon contano al suo livello
   const level = source?.def.level ?? (game.dungeon ? game.dungeon.level : hero.level);
+  const own = combatLevel(game, level);
   const reduction = defenseReduction(hero.stats.defense, level);
   const weaken = source?.weaken?.time > 0 ? 1 - source.weaken.pct : 1;
   const empowered = source && !game.dungeon && obeliskNear(game, source) ? 1 + OBELISK.damageBonus : 1;
-  let dmg = Math.max(1, Math.round(raw * empowered * weaken * levelPenalty(level, hero.level).taken * (1 - reduction) * guardFactor(game)));
+  let dmg = Math.max(1, Math.round(raw * empowered * weaken * levelPenalty(level, own).taken * (1 - reduction) * guardFactor(game)));
   if (dodgeable && isInvulnerable(game)) {
     if (game.dungeon) game.dungeon.metrics.avoided += dmg;
     return;
@@ -87,6 +94,7 @@ export function damageHero(game, raw, source = null, { dodgeable = true, label =
   onHeroHit(game, source, raw);
   if (hero.hp <= 0) killHero(game);
   else onDamaged(game);
+  options.onHit?.();
 }
 
 function killHero(game) {
@@ -101,6 +109,11 @@ function killHero(game) {
   refreshHeroStats(game);
   clearOrder(game);
   spawnParticles(game, hero.x, hero.y, '#ef4444', 24);
+  // In squadra non si muore: si va a terra
+  if (game.party) {
+    game.party.onDown();
+    return;
+  }
   // Nel dungeon la sconfitta la gestisce DungeonSystem
   if (game.dungeon) return;
   game.auto.defeats.push(game.time);
@@ -120,6 +133,7 @@ function respawn(game) {
 export function gainXp(game, amount) {
   const hero = game.hero;
   const gained = Math.round(amount * (1 + (hero.stats?.xpPct || 0)));
+  game.party?.onXp(amount);
   const { levels, stars } = applyXp(hero, game.paragon, gained);
   if (stars > 0) {
     game.sound.playLevelUp();
@@ -186,24 +200,14 @@ function updateDash(game, dt) {
 
 function moveHero(game, dt) {
   const hero = game.hero;
-  let mx = 0;
-  let my = 0;
-  if (game.keys.w || game.keys.arrowup) my -= 1;
-  if (game.keys.s || game.keys.arrowdown) my += 1;
-  if (game.keys.a || game.keys.arrowleft) mx -= 1;
-  if (game.keys.d || game.keys.arrowright) mx += 1;
+  const { x: mx, y: my } = keyAxis(game.keys);
 
   if (mx || my) {
     game.lastManualInput = game.time;
     clearOrder(game);
     hero.moveTarget = null;
     hero.attackTarget = null;
-    hero.angle = Math.atan2(my, mx);
-    const len = Math.hypot(mx, my);
-    hero.x += (mx / len) * hero.stats.speed * dt;
-    hero.y += (my / len) * hero.stats.speed * dt;
-    hero.walkPhase += dt * 13;
-    resolveCollisions(game, hero);
+    stepKeys(game, hero, mx, my, dt);
     return true;
   }
 

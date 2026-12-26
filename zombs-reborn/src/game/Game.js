@@ -53,6 +53,11 @@ export class Game {
     if (!this.load()) initState(this);
   }
 
+  // In Solo la squadra è l'eroe stesso; CoopGame le ridefinisce
+  get heroes() { return [this.hero]; }
+
+  get localHeroId() { return 'local'; }
+
   // Carica lo slot corrente; false se è vuoto o illeggibile
   load() {
     this.started = false;

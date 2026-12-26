@@ -26,6 +26,7 @@ import { findDummy } from './DummySystem.js';
 import { isRanged } from './BasicAttack.js';
 import { isInVillage } from './WorldSystem.js';
 import { emitCombatEvent } from './CombatEvents.js';
+import { eachPresent, combatLevel, rewardLevel } from './partyHooks.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -39,13 +40,15 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   if (m.dead) return 0;
   // La Frantumazione incrina la Difesa; Marchio del Set e Breccia valgono lo stesso +20%, una volta sola
   const defense = m.def.defense * (m.sunder > 0 ? 1 - COMBOS.shatter.sunder.amount : 1);
-  const armor = defense ? 1 - defenseReduction(defense, game.hero.level) : 1;
+  const level = combatLevel(game, m.def.level);
+  const armor = defense ? 1 - defenseReduction(defense, level) : 1;
   const marked = m.mark > 0 || m.breach > 0 ? 1 + SET_TUNING.mark.bonus : 1;
-  dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, game.hero.level).dealt * damageFactor(game, m)));
+  dmg = Math.max(1, Math.round(dmg * marked * armor * levelPenalty(m.def.level, level).dealt * damageFactor(game, m)));
   const dealt = Math.min(dmg, m.hp);
   // Il Manichino misura e non perde vita
   if (m.def.dummy) recordHit(game.meter, game.time, dmg, game.meterSource || 'other');
   else m.hp -= dmg;
+  game.party?.onDamage(m, dealt);
   m.hitFlash = 1;
   provokePack(game, m);
   addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${formatNumber(dmg)}!` : formatNumber(dmg), isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
@@ -62,11 +65,23 @@ function dropGold(game, m) {
   const [lo, hi] = m.def.gold;
   const { goldPct, afkGoldPct } = game.hero.stats;
   const bonus = 1 + goldPct + (game.auto.enabled ? afkGoldPct : 0);
-  const levelMult = GOLD_GROWTH ** (m.def.level - 1);
+  const levelMult = GOLD_GROWTH ** (rewardLevel(game, m.def.level) - 1);
   const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * (1 + getRelicEffects(game).goldDrop) * bonus);
   game.gold += gold;
   pushCurrency(game, 'gold', gold);
   addFloatingText(game, m.x, m.y + 6, `+${formatNumber(gold)}G`, '#facc15', 0.95, 'gold');
+}
+
+function zoneCoins(game, m) {
+  const { def } = m;
+  dropGold(game, m);
+  const zone = def.isBoss ? ZONE_FRAGMENTS.boss : def.elite ? ZONE_FRAGMENTS.elite : 0;
+  const base = def.fragments || zone;
+  if (!base) return;
+  const fragments = withFragmentBonus(game, base);
+  game.fragments += fragments;
+  pushCurrency(game, 'fragments', fragments);
+  addFloatingText(game, m.x, m.y - 18, `+${formatNumber(fragments)}◆`, '#c084fc');
 }
 
 function killMob(game, m, depth) {
@@ -77,7 +92,7 @@ function killMob(game, m, depth) {
     destroyObelisk(game, m);
     return;
   }
-  game.kills += 1;
+  eachPresent(game, () => { game.kills += 1; });
   addDecal(game, m.x, m.y, def.isBoss ? 30 : 12 + Math.random() * 5);
   spawnParticles(game, m.x, m.y, def.color, def.isBoss ? 32 : 10);
   spawnFx(game, 'kill', m.x, m.y, def.accent);
@@ -85,35 +100,29 @@ function killMob(game, m, depth) {
   // Nel dungeon niente oro, loot, quest o reliquie: le ricompense arrivano alla vittoria
   if (game.dungeon) onDungeonKill(game, m);
   else {
-    dropGold(game, m);
-    const zone = def.isBoss ? ZONE_FRAGMENTS.boss : def.elite ? ZONE_FRAGMENTS.elite : 0;
-    const base = def.fragments || zone;
-    if (base) {
-      const fragments = withFragmentBonus(game, base);
-      game.fragments += fragments;
-      pushCurrency(game, 'fragments', fragments);
-      addFloatingText(game, m.x, m.y - 18, `+${formatNumber(fragments)}◆`, '#c084fc');
-    }
+    eachPresent(game, () => zoneCoins(game, m));
     if (def.blast) addBlast(game, m);
   }
 
   if (relic.vampHeal > 0) healHero(game, relic.vampHeal);
   const { manaOnKill, maxMana } = game.hero.stats;
   game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
-  registerKill(game, def.id);
+  eachPresent(game, () => registerKill(game, def.id));
   onKill(game, m, depth);
-  gainXp(game, def.xp);
+  eachPresent(game, () => gainXp(game, game.party ? game.party.killXp(def) : def.xp));
   onSetKill(game, m);
-  if (!game.dungeon) {
-    dropLoot(game, m);
-    if (def.isBoss || def.elite) dropRelic(game, m);
-  }
-  emitCombatEvent(game, 'kill', { mob: m });
+  eachPresent(game, () => {
+    if (!game.dungeon) {
+      dropLoot(game, m);
+      if (def.isBoss || def.elite) dropRelic(game, m);
+    }
+    emitCombatEvent(game, 'kill', { mob: m });
+  });
 
   if (def.isBoss) {
     addShake(game, 16);
     game.sound.playUpgrade();
-    if (!game.dungeon) game.bossKills += 1;
+    if (!game.dungeon) eachPresent(game, () => { game.bossKills += 1; });
   }
 
   if (relic.explodeOnKillPct > 0 && depth < 3) {

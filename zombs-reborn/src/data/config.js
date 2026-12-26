@@ -27,3 +27,4 @@ export * from './elites.js';
 export * from './autoCast.js';
 export * from './buffs.js';
 export * from './skillMastery/index.js';
+export * from './coopNet.js';

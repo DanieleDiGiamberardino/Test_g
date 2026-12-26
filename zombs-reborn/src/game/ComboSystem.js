@@ -5,6 +5,7 @@ import { comboModifiers, spreadBurn } from './TalentEffects.js';
 import { fireProcs } from './TalentProcs.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
+import { currentApplier } from './partyHooks.js';
 
 export const hasState = (mob, id) => (mob.states?.[id] || 0) > 0;
 
@@ -12,6 +13,8 @@ export function applyState(mob, id, duration = COMBO_STATES[id].duration) {
   if (mob.dead) return;
   mob.states ||= {};
   mob.states[id] = Math.max(mob.states[id] || 0, duration);
+  const by = currentApplier();
+  if (by) (mob.stateBy ||= {})[id] = by;
 }
 
 export function updateComboTimers(mob, dt) {
@@ -31,16 +34,18 @@ function cool(mob, id) {
 }
 
 // Le esplosioni passano da damageMob: non ne innescano altre
-function burst(game, mob, id, combo, holy) {
+function burst(game, mob, id, combo, holy, state = 'consecrated') {
   cool(mob, id);
   const { hero } = game;
   if (holy) hero.mana = Math.min(hero.stats.maxMana, hero.mana + JUDGEMENT.mana);
   addFloatingText(game, mob.x, mob.y - mob.radius - 24, combo.name, combo.color, 1.3, 'combo');
   spawnFx(game, 'combo', mob.x, mob.y, combo.color);
   fireProcs(game, 'combo');
+  // Detonare l'innesco di un compagno vale il Bonus Sinergia
+  const synergy = game.party?.synergy(mob, state) ?? 1;
   if (!combo.mult) return;
   const talent = comboModifiers(game, id);
-  const mult = combo.mult * (holy ? 1 + JUDGEMENT.bonus : 1) * talent.damage;
+  const mult = combo.mult * (holy ? 1 + JUDGEMENT.bonus : 1) * talent.damage * synergy;
   const radius = combo.radius * talent.radius;
   const { dmg, isCrit } = rollHit(hero.stats, { mult, forceCrit: combo.crit });
   addRing(game, mob.x, mob.y, radius, combo.color, 0.4);
@@ -63,7 +68,7 @@ function detonate(game, mob, tags) {
     if (!state) continue;
     mob.states[state] = 0;
     if (combo.breach) mob.breach = combo.breach.duration;
-    burst(game, mob, id, combo, holy);
+    burst(game, mob, id, combo, holy, state);
     fired = true;
   }
   if (!fired && holy && tags.length && ready(mob, 'judgement')) burst(game, mob, 'judgement', JUDGEMENT, true);

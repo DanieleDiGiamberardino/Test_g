@@ -17,7 +17,7 @@ export function clearOrder(game) {
   game.hero.order = null;
 }
 
-function findTarget(game, x, y) {
+export function findTarget(game, x, y) {
   const near = (o, r) => Math.hypot(o.x - x, o.y - y) <= r;
   const mob = game.mobs.find((m) => !m.dead && near(m, m.radius + MOB_PICK_PAD));
   if (mob) return { kind: 'attack', target: mob };
@@ -47,7 +47,9 @@ function useExit(game, exit) {
   else addFloatingText(game, exit.x, exit.y + 50, ZONES[exit.to].unlock.hint, '#fca5a5', 2.8);
 }
 
-function arrive(game, { kind, target }) {
+export function arrive(game, { kind, target }) {
+  // In squadra il server muove solo i passaggi: finestre e battute le apre il client di chi arriva
+  if (game.party && kind !== 'exit') return;
   if (kind === 'portal' || kind === 'stash') {
     game.panel = kind === 'portal' ? 'dungeon' : 'stash';
     game.emitHud();

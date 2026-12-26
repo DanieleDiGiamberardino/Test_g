@@ -56,6 +56,7 @@ export function startDodge(game, { dx = 0, dy = 0 } = {}) {
   game.lastManualInput = game.time;
   holdAuto(game);
   game.sound.playDodge();
+  game.party?.onDefense('dodge');
   return true;
 }
 
@@ -120,13 +121,15 @@ export function awardPerfectDodge(game, { practice = false } = {}) {
 // `contains(punto)` dice se l'attacco copre quel punto; `threat.pdConsumed` evita il doppio premio
 export function checkPerfectDodge(game, threat, contains) {
   const { hero, dodgeState: state } = game;
-  if (hero.dead || threat.pdConsumed) return false;
+  // In squadra ogni eroe ha la sua Schivata Perfetta sullo stesso attacco
+  const used = game.party ? `pd_${game.party.activeId}` : 'pdConsumed';
+  if (hero.dead || threat[used]) return false;
   const inside = contains(hero);
   const standing = inside && isInvulnerable(game);
   const lastMoment = state.last && game.time - state.last.time <= DODGE.perfect.window + EPS
     && contains(state.last) && (!inside || isInvulnerable(game));
   if (!standing && !lastMoment) return false;
-  threat.pdConsumed = true;
+  threat[used] = true;
   return awardPerfectDodge(game, { practice: threat.harmless === true });
 }
 

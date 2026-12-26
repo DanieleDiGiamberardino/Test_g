@@ -22,6 +22,7 @@ import './ui/styles/bag.css';
 import './ui/styles/stars.css';
 import './ui/styles/tappa3.css';
 import './ui/styles/camp.css';
+import './ui/styles/coop.css';
 import { Game } from './game/Game.js';
 import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
@@ -74,6 +75,10 @@ import { setDummyMode, togglePractice, resetMeter } from './game/DummySystem.js'
 import { getCapacity } from './game/StaggerSystem.js';
 import { campActions } from './ui/camp/campActions.js';
 import { bagActions } from './ui/bagActions.js';
+import { createCoop } from './ui/coop/coopController.js';
+import { lobbyCoopActions, playCoopActions } from './ui/coop/coopActions.js';
+import { bindCoopInput } from './ui/coop/coopInput.js';
+import { renderCoopHud } from './ui/coop/CoopHud.js';
 
 // Gradienti delle icone: una copia sola, prima di qualsiasi ridisegno
 document.body.insertAdjacentHTML('afterbegin', ICON_DEFS);
@@ -96,6 +101,7 @@ function updateHud(game) {
   renderPanels(game);
   renderLootFeed(game);
   renderDungeonSummary(game);
+  renderCoopHud(game);
   refreshTooltip();
 }
 
@@ -111,7 +117,7 @@ const ACTIONS = {
   ...settingsActions(game),
   ...bagActions(game),
   ...summaryActions(game),
-  ...buildActions(game),
+  ...buildActions(game, (name, arg) => actionFor(name)?.(arg)),
   ...loadoutActions(game),
   ...campActions(game),
   dummymode: (mode) => setDummyMode(game, mode),
@@ -168,11 +174,17 @@ const ACTIONS = {
   dquit: () => abandonDungeon(game),
 };
 
+const coop = createCoop({ profile: game, updateHud, onWorldChange: () => renderer.invalidateWorldCache() });
+const COOP_LOBBY = lobbyCoopActions(coop);
+const COOP_PLAY = playCoopActions(coop, ACTIONS);
+// In partita valgono solo le azioni co-op; la lobby usa le sue in ogni caso
+const actionFor = (name) => (coop.playing() ? COOP_PLAY[name] : COOP_LOBBY[name] || ACTIONS[name]);
+
 $('hud').addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled) return;
   game.sound.unlock();
-  ACTIONS[btn.dataset.action]?.(btn.dataset.arg);
+  actionFor(btn.dataset.action)?.(btn.dataset.arg);
   btn.blur();
 });
 
@@ -180,7 +192,8 @@ registerTooltip('talent', talentTooltip);
 registerTooltip('buff', buffTooltip);
 registerTooltip('skill', skillTooltip);
 bindTooltips(game);
-bindInputs(game, canvas);
+bindInputs(game, canvas, () => coop.ui.open);
+bindCoopInput(coop, canvas, COOP_PLAY);
 window.addEventListener('resize', () => renderer.resize());
 $('btn-pause').innerHTML = UI_SVGS.pause;
 $('minimap-expand').innerHTML = UI_SVGS.expand;
@@ -191,8 +204,16 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = (now - lastTime) / 1000;
   lastTime = now;
-  advance(game, dt);
-  renderer.render(game);
-  animatePreviews(game, now / 1000);
+  coop.loop(dt);
+  const active = coop.playing() ? coop.session.view : game;
+  // Con la lobby co-op aperta la partita locale resta ferma
+  if (!coop.ui.open) advance(game, dt);
+  renderer.render(active);
+  animatePreviews(active, now / 1000);
 }
 requestAnimationFrame(loop);
+
+// `?room=XXXXXX`: dritti all'anteprima. Dopo un ricaricamento si rientra nella propria stanza
+const invite = new URLSearchParams(window.location.search).get('room');
+if (!coop.resume() && invite) coop.open(invite);
+coop.render();

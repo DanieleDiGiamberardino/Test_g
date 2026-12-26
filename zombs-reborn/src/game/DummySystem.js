@@ -42,7 +42,9 @@ function removeDummies(game) {
 export function setDummyMode(game, mode) {
   if (!DUMMY.modes[mode]) return;
   game.dummyMode = mode;
-  game.meter = createMeter();
+  // Il Manichino è uno solo: cambiando tipo ripartono le misure di tutta la squadra
+  if (game.party) for (const member of game.party.members.values()) member.meter = createMeter();
+  else game.meter = createMeter();
   removeDummies(game);
   updateDummy(game, 0);
   game.emitHud();
@@ -71,11 +73,12 @@ function practice(game, dummy, dt) {
 }
 
 export function updateDummy(game, dt) {
-  if (game.dungeon || dummyDistance(game) > DUMMY.presence) {
+  const spot = getZone(game).camp.dummy;
+  // Basta un eroe nei pressi, chiunque sia
+  if (game.dungeon || !game.heroes.some((h) => Math.hypot(h.x - spot.x, h.y - spot.y) <= DUMMY.presence)) {
     removeDummies(game);
     return;
   }
-  const spot = getZone(game).camp.dummy;
   let dummy = findDummy(game);
   if (!dummy || dummy.homeX !== spot.x || dummy.homeY !== spot.y) {
     removeDummies(game);
@@ -85,5 +88,6 @@ export function updateDummy(game, dt) {
   // Attrazioni e spinte non lo spostano; il livello segue l'eroe
   Object.assign(dummy, { x: spot.x, y: spot.y, stun: 0, state: 'idle', hp: HP });
   dummy.def.level = game.hero.level;
-  practice(game, dummy, dt);
+  if (game.party) game.party.each(() => practice(game, dummy, dt));
+  else practice(game, dummy, dt);
 }

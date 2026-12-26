@@ -83,9 +83,11 @@ function handleWorldClick(game, canvas, e) {
   orderAt(game, x, y);
 }
 
-export function bindInputs(game, canvas) {
+// `away()`: la lobby o la partita co-op sono in primo piano, il gioco locale non riceve nulla
+export function bindInputs(game, canvas, away = () => false) {
   window.addEventListener('keydown', (e) => {
     game.sound.unlock();
+    if (away() && !e.target?.matches?.('input, textarea')) return;
     handleKey(game, e);
   });
   window.addEventListener('keyup', (e) => { game.keys[e.key.toLowerCase()] = false; });
@@ -93,7 +95,7 @@ export function bindInputs(game, canvas) {
 
   canvas.addEventListener('pointerdown', (e) => {
     game.sound.unlock();
-    if (e.button === 0) handleWorldClick(game, canvas, e);
+    if (e.button === 0 && !away()) handleWorldClick(game, canvas, e);
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   // La schivata senza WASD va verso il cursore
@@ -101,7 +103,7 @@ export function bindInputs(game, canvas) {
   // Clic destro su una skill: Auto-Cast al posto del menu del browser
   document.getElementById('skill-bar')?.addEventListener('contextmenu', (e) => {
     const slot = e.target.closest('[data-slot]');
-    if (!slot) return;
+    if (!slot || away()) return;
     e.preventDefault();
     toggleSkillAutoCast(game, Number(slot.dataset.slot));
   });
@@ -116,7 +118,7 @@ export function bindInputs(game, canvas) {
       hiddenAt = Date.now();
       return;
     }
-    if (game.started && hiddenAt !== null) applyOfflineRewards(game, hiddenAt);
+    if (game.started && !away() && hiddenAt !== null) applyOfflineRewards(game, hiddenAt);
     hiddenAt = null;
   });
 }

@@ -6,6 +6,7 @@ import { addRing, addShake, spawnParticles } from './Effects.js';
 import { swapPop } from './gameUtils.js';
 import { getRelicEffects } from './RelicSystem.js';
 import { applyBuff } from './BuffSystem.js';
+import { asOwner, eachTarget } from './partyHooks.js';
 
 const STEP = 12;
 
@@ -13,13 +14,14 @@ const STEP = 12;
 export function spawnProjectile(game, { angle, speed, range, size = 8, ...data }) {
   const { x, y } = game.hero;
   game.projectiles.push({
-    x, y, angle, size, left: range, hits: new Set(),
+    ...(game.party ? { owner: game.party.activeId } : {}), x, y, angle, size, left: range, hits: new Set(),
     vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, ...data,
   });
 }
 
 export function spawnArea(game, { interval = 0.5, duration = interval, delay = 0, ...data }) {
-  game.areas.push({ time: duration + delay, duration, interval, next: delay, hit: {}, mult: 0, ...data });
+  const owner = game.party ? { owner: game.party.activeId } : {};
+  game.areas.push({ time: duration + delay, duration, interval, next: delay, hit: {}, mult: 0, ...owner, ...data });
 }
 
 function explode(game, p) {
@@ -88,7 +90,7 @@ function moveProjectile(game, p, dt) {
 export function updateProjectiles(game, dt) {
   for (let i = game.projectiles.length - 1; i >= 0; i--) {
     const p = game.projectiles[i];
-    if (!moveProjectile(game, p, dt)) game.projectiles.splice(i, 1);
+    if (!asOwner(game, p.owner, () => moveProjectile(game, p, dt))) game.projectiles.splice(i, 1);
   }
 }
 
@@ -106,31 +108,41 @@ function tickArea(game, a) {
   if (a.ring) addRing(game, a.x, a.y, a.radius, a.ring, 0.3);
   if (a.mult) areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
   if (a.slow) forEachMobInRadius(game, a.x, a.y, a.radius, (m) => { m.slow = a.interval + 0.15; });
-  if (a.manaPct && inside(a, game.hero)) {
+  // Mana, stendardi, aure e cure a terra valgono per tutta la squadra
+  if (a.manaPct || a.aura || a.regenPct) eachTarget(game, () => tickAlly(game, a));
+}
+
+function tickAlly(game, a) {
+  if (!inside(a, game.hero)) return;
+  if (a.manaPct) {
     const { hero } = game;
     hero.mana = Math.min(hero.stats.maxMana, hero.mana + hero.stats.maxMana * a.manaPct);
   }
-  // Stendardi e aure: il bonus vale finché ci si resta dentro
-  if (a.aura && inside(a, game.hero)) applyBuff(game, a.aura.id, { duration: a.interval + 0.1, mods: a.aura.mods });
-  if (a.regenPct && inside(a, game.hero)) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
+  // Il bonus vale finché ci si resta dentro
+  if (a.aura) applyBuff(game, a.aura.id, { duration: a.interval + 0.1, mods: a.aura.mods });
+  if (a.regenPct) healHero(game, game.hero.stats.maxHp * a.regenPct * a.interval);
 }
 
 export function updateAreas(game, dt) {
   for (let i = game.areas.length - 1; i >= 0; i--) {
     const a = game.areas[i];
-    a.time -= dt;
-    a.next -= dt;
-    if (a.follow) Object.assign(a, { x: game.hero.x, y: game.hero.y });
-    if (a.trap) {
-      if (game.mobs.some((m) => !m.dead && inside(a, m))) {
-        springTrap(game, a);
-        swapPop(game.areas, i);
-        continue;
-      }
-    } else if (a.next <= 1e-9 && a.time > 1e-6) {
-      a.next += a.interval;
-      tickArea(game, a);
-    }
-    if (a.time <= 1e-9) swapPop(game.areas, i);
+    if (asOwner(game, a.owner, () => stepArea(game, a, dt))) swapPop(game.areas, i);
   }
+}
+
+// Ritorna true quando l'area è esaurita
+function stepArea(game, a, dt) {
+  a.time -= dt;
+  a.next -= dt;
+  if (a.follow) Object.assign(a, { x: game.hero.x, y: game.hero.y });
+  if (a.trap) {
+    if (game.mobs.some((m) => !m.dead && inside(a, m))) {
+      springTrap(game, a);
+      return true;
+    }
+  } else if (a.next <= 1e-9 && a.time > 1e-6) {
+    a.next += a.interval;
+    tickArea(game, a);
+  }
+  return a.time <= 1e-9;
 }

@@ -19,6 +19,7 @@ export function startParry(game, def, power) {
   game.hero.parry = {
     id: def.id, time: def.window, window: def.window, block: def.block, counter: def.counter, stagger: def.stagger, power, manual,
   };
+  game.party?.onDefense('parry');
   game.sound.playPlace();
   return true;
 }

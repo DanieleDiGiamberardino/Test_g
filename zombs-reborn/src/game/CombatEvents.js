@@ -44,5 +44,6 @@ const HANDLERS = {
 
 export function emitCombatEvent(game, type, data = {}) {
   HANDLERS[type]?.(game, data);
+  game.party?.onEvent(type, data);
   if (type !== 'kill' || data.mob?.def.isBoss) refreshMilestones(game);
 }

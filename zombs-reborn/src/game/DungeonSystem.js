@@ -20,6 +20,7 @@ import { updateModifiers } from './DungeonModifiers.js';
 import { clearEffects, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 import { swapPop } from './gameUtils.js';
+import { partyHp, partyDamage } from '../data/coopMechanics.js';
 
 export const isCleared = (game, id) => (game.dungeonClears[id] || 0) > 0;
 
@@ -37,13 +38,12 @@ export function canEnterDungeon(game, id) {
 export function scaleEnemy(base, expedition, partySize = 1) {
   const { level } = expedition;
   const power = ENEMY_LEVEL_GROWTH ** (level - 1);
-  const extra = partySize - 1;
   const { hp, damage } = DUNGEON_ENEMIES[base.id];
   return {
     ...base,
     level,
-    hp: Math.round(hp * power * expedition.hpMult * (base.isBoss ? expedition.bossHpMult : expedition.mobHpMult) * (1 + PARTY.hpPerMember * extra)),
-    damage: Math.round(damage * power * expedition.dmgMult * (1 + PARTY.dmgPerMember * extra)),
+    hp: Math.round(hp * power * expedition.hpMult * (base.isBoss ? expedition.bossHpMult : expedition.mobHpMult) * partyHp(partySize, PARTY.hpPerMember)),
+    damage: Math.round(damage * power * expedition.dmgMult * partyDamage(partySize, PARTY.dmgPerMember)),
     defense: Math.round((base.defense || 0) * (1 + DUNGEON_DEFENSE_PER_LEVEL * (level - 1))),
     xp: Math.round(base.xp * ENEMY_XP_GROWTH ** (level - 1) * DUNGEON.killXpFactor),
     gold: [0, 0],
@@ -56,7 +56,7 @@ const spawn = (game, base, at, spread) => {
   spawnDungeonMob(game, scaleEnemy(base, EXPEDITION_BY_ID[id], partySize), at, spread);
 };
 
-function spawnNext(game) {
+export function spawnNext(game) {
   const d = game.dungeon;
   const { waves, name } = EXPEDITION_BY_ID[d.id];
   if (d.wave < waves.length) {
@@ -77,7 +77,7 @@ function spawnNext(game) {
 }
 
 // Stato dell'eroe all'ingresso e all'uscita: pieno e senza ordini in corso
-function resetHero(game, at) {
+export function resetHero(game, at) {
   const hero = game.hero;
   Object.assign(hero, {
     x: at.x, y: at.y, angle: -Math.PI / 2, dead: false, respawnTimer: 0,

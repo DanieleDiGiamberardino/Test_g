@@ -37,23 +37,28 @@ function keepOutOfVillage(game, m) {
   m.y = v.y + Math.sin(a) * (v.radius + m.radius);
 }
 
-export function updateMobs(game, dt) {
-  const hero = game.hero;
-  const heroSafe = hero.dead || isInVillage(game, hero.x, hero.y);
+export const isHeroSafe = (game) => game.hero.dead || isInVillage(game, game.hero.x, game.hero.y);
 
-  for (const m of game.mobs) {
-    if (m.dead) continue;
+export function updateMobs(game, dt) {
+  const heroSafe = isHeroSafe(game);
+  for (const m of game.mobs) updateMob(game, m, dt, heroSafe);
+}
+
+// L'eroe attivo è il bersaglio di questo nemico
+export function updateMob(game, m, dt, heroSafe) {
+    const hero = game.hero;
+    if (m.dead) return;
     if (m.hitFlash > 0) m.hitFlash = Math.max(0, m.hitFlash - dt * 6);
     if (m.attackAnim > 0) m.attackAnim = Math.max(0, m.attackAnim - dt * 4.5);
     if (m.attackCooldown > 0) m.attackCooldown -= dt;
     if (m.broken > 0) m.broken -= dt;
     // Gli Obelischi sono strutture: non si muovono e non attaccano
-    if (m.def.obelisk || m.def.dummy) continue;
+    if (m.def.obelisk || m.def.dummy) return;
     if (m.stun > 0) {
       m.stun -= dt;
       if (game.dungeon) onMobStunned(game, m);
       keepOutOfVillage(game, m);
-      continue;
+      return;
     }
 
     const dist = Math.hypot(hero.x - m.x, hero.y - m.y);
@@ -65,8 +70,8 @@ export function updateMobs(game, dt) {
 
     if (m.state !== 'chase') m.telegraph = null;
     if (m.state === 'chase') {
-      if (game.dungeon && updateDungeonMob(game, m, dist, dt)) continue;
-      if (updateAttacks(game, m, dist, dt)) continue;
+      if (game.dungeon && updateDungeonMob(game, m, dist, dt)) return;
+      if (updateAttacks(game, m, dist, dt)) return;
       const reach = m.radius + hero.radius + 6;
       // Chi attacca da lontano si ferma alla sua distanza
       if (dist > Math.max(reach, m.def.keepRange || 0)) {
@@ -97,5 +102,4 @@ export function updateMobs(game, dt) {
 
     separate(game, m);
     keepOutOfVillage(game, m);
-  }
 }

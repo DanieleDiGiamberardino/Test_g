@@ -12,14 +12,14 @@ function confirmThen(game, id, reset) {
   game.emitHud();
 }
 
-export function buildActions(game) {
+// `dispatch(azione, arg)`: in co-op il rimborso passa dalle azioni della stanza
+export function buildActions(game, dispatch) {
   // Clic destro su un nodo: stesso rimborso del pulsante "−"
   $('role-panel').addEventListener('contextmenu', (e) => {
     const cell = e.target.closest('[data-refund]');
     if (!cell) return;
     e.preventDefault();
-    buildUi.confirm = null;
-    refundTalent(game, cell.dataset.refund);
+    dispatch('refund', cell.dataset.refund);
   });
   return {
     learn: (arg) => { buildUi.confirm = null; learnTalent(game, ...arg.split(':')); },

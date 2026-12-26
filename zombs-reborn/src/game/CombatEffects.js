@@ -5,18 +5,27 @@ import { updateComboTimers } from './ComboSystem.js';
 import { onShieldEnd } from './TalentDefense.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { formatNumber } from '../core/format.js';
+import { asOwner, currentApplier } from './partyHooks.js';
 
 // Le cariche si accumulano solo fino a `maxStacks` della fonte che le applica
 export function applyBleed(mob, maxStacks = 1) {
   if (mob.dead) return;
   const current = mob.bleed?.stacks || 0;
   const stacks = Math.max(current, Math.min(maxStacks, current + 1));
-  mob.bleed = { time: BLEED.duration, tick: mob.bleed?.tick ?? BLEED.tick, stacks };
+  const by = currentApplier();
+  mob.bleed = { time: BLEED.duration, tick: mob.bleed?.tick ?? BLEED.tick, stacks, ...(by ? { by } : {}) };
 }
 
 export function applyStun(mob, seconds) {
   if (mob.dead || mob.def.isBoss) return;
   mob.stun = Math.max(mob.stun || 0, seconds);
+}
+
+function bleedTick(game, m) {
+  const { attack, bleedBonus, dungeonDamage } = game.hero.stats;
+  const mult = m.bleed.stacks * (1 + bleedBonus) * (game.dungeon ? 1 + dungeonDamage : 1);
+  const dmg = Math.max(1, Math.round(attack * BLEED.attackPctPerSec * BLEED.tick * mult));
+  damageMob(game, m, dmg, { silent: true, color: '#d11f2f', kind: 'dot' });
 }
 
 // Danni nel tempo: niente critico né rubavita
@@ -32,10 +41,7 @@ export function updateStatusEffects(game, dt) {
     m.bleed.tick -= dt;
     if (m.bleed.tick <= 0) {
       m.bleed.tick += BLEED.tick;
-      const { attack, bleedBonus, dungeonDamage } = game.hero.stats;
-      const mult = m.bleed.stacks * (1 + bleedBonus) * (game.dungeon ? 1 + dungeonDamage : 1);
-      const dmg = Math.max(1, Math.round(attack * BLEED.attackPctPerSec * BLEED.tick * mult));
-      damageMob(game, m, dmg, { silent: true, color: '#d11f2f', kind: 'dot' });
+      asOwner(game, m.bleed.by, () => bleedTick(game, m));
     }
     if (m.bleed && m.bleed.time <= 0) m.bleed = null;
   }

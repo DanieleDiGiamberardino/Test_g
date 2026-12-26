@@ -19,6 +19,9 @@ import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js
 import { renderMinimap } from './render/MinimapRenderer.js';
 import { renderTacticalMap } from './render/TacticalMapRenderer.js';
 import { sceneTheme, drawDifficultyMotes, drawDifficultyVignette } from './render/DifficultyScenery.js';
+import { drawAllies } from './render/coop/AllyRenderer.js';
+import { drawPings, drawCoopMinimap } from './render/coop/PingRenderer.js';
+import { drawOffscreenArrows } from './render/coop/OffscreenArrows.js';
 
 // Durata del fermo immagine dopo una schivata perfetta: solo disegno, la simulazione prosegue
 const HITSTOP_MS = 45;
@@ -118,6 +121,8 @@ export class Renderer {
       drawHero(ctx, game, now);
       drawParry(ctx, game.hero);
     }
+    // Co-op: `allies` esiste solo nella vista di squadra
+    if (game.allies) drawAllies(ctx, game, now);
     const theme = sceneTheme(game);
     for (const n of game.nodes) {
       if (visible(n, n.radius + 20)) drawNode(ctx, n, theme);
@@ -132,6 +137,7 @@ export class Renderer {
     drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);
     drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings));
+    if (game.allies) drawPings(ctx, game, now);
     ctx.restore();
 
     if (!settings.reducedFx) {
@@ -141,6 +147,10 @@ export class Renderer {
     drawDifficultyVignette(ctx, game, w, h);
     drawVignette(ctx, w, h, game.hero.dead ? 1 : 0);
     renderMinimap(this, game, camX, camY, w, h);
+    if (game.allies) {
+      drawCoopMinimap(this.minimapCtx, game, this.minimapCanvas.width, now);
+      drawOffscreenArrows(ctx, game, camX, camY, w, h, now);
+    }
     renderTacticalMap(this, game, now);
   }
 }

@@ -36,7 +36,7 @@ function buildSignature(game) {
   return JSON.stringify([
     activeTab, buildUi.confirm, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.hero.level,
     game.hero.stats.skillBonus, game.hero.stats.whirlwindCostMult, game.hero.stats.cooldownMult,
-    game.skillVariants, game.equippedSkills, game.skillAutoCast, buildUi.skillSlot, buildUi.talentBranch, game.talents, game.paragon.ranks, getStarPoints(game),
+    game.skillVariants, game.equippedSkills, game.skillAutoCast, buildUi.skillSlot, game.skillCombos, buildUi.combo, buildUi.talentBranch, game.talents, game.paragon.ranks, getStarPoints(game),
   ]);
 }
 

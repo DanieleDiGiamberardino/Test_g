@@ -9,6 +9,7 @@ import { stampClass } from './ClassLoot.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
 import { addItem, canAcceptItem, isProtected, shouldAutoSalvage, grantRecycle } from './InventorySystem.js';
 import { pushItem, pushCurrency } from './LootFeedSystem.js';
+import { survivalBonuses } from './SurvivalSystem.js';
 
 const MAGNET_RANGE = 120;
 const PICKUP_RANGE = 24;
@@ -94,7 +95,7 @@ export function pickSetSlot(game, setId, level = 0) {
 
 export function dropLoot(game, mob) {
   const { def } = mob;
-  const { dropRate } = game.hero.stats;
+  const dropRate = game.hero.stats.dropRate + survivalBonuses(game.survival).mf;
   if (def.setDrop && Math.random() < def.setDrop.chance * (def.setMult || 1) * (1 + dropRate)) {
     const { setId } = def.setDrop;
     dropItem(game, mob, createItem(game, { slot: pickSetSlot(game, setId), level: def.level, setId }));

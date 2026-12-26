@@ -56,6 +56,8 @@ export function updateBasicAttack(game, moving) {
   for (const m of game.mobs) {
     if (m.dead) continue;
     const d = Math.hypot(m.x - hero.x, m.y - hero.y) - m.radius;
+    // In sella si colpisce solo chi si è scelto
+    if (hero.mount && m !== hero.attackTarget) continue;
     // Dal villaggio le classi a distanza mirano solo al Manichino
     if (skipsDummy(game, m, d) || (!m.def.dummy && isRanged(game) && !game.dungeon && isInVillage(game, hero.x, hero.y))) continue;
     if (d <= attack.range && (m === hero.attackTarget || d < bestD)) {
@@ -68,6 +70,7 @@ export function updateBasicAttack(game, moving) {
   if (hero.swingCooldown > 0) return;
 
   hero.angle = Math.atan2(best.y - hero.y, best.x - hero.x);
+  hero.mount = null;
   hero.swingTimer = 0.2;
   hero.swingCooldown = hero.stats.attackCooldown;
   hero.combatTimer = 4;

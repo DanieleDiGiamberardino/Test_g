@@ -5,7 +5,7 @@
 - **Dev server**: `npm run dev`
 - **Test headless**: `npm test` (`node:test`, cartella `tests/`)
 - **Build produzione**: `npm run build` (eseguire sempre dopo modifiche strutturali per verificare che non ci siano import rotti).
-- **Server co-op**: `npm run server` (porta `PORT` o 8787; serve anche `dist/`). Prova col server vero: `npm run build && npm run smoke:coop`. Schermate 1280×720 e sovrapposizioni HUD: `node tools/coop-visual.mjs <cartella>` (usa Chrome, o la variabile `CHROME`).
+- **Server co-op**: `npm run server` (porta `PORT` o 8787; serve anche `dist/`). Prova col server vero: `npm run build && npm run smoke:coop`. Schermate 1280×720 e sovrapposizioni HUD: `node tools/coop-visual.mjs <cartella>` (usa Chrome, o la variabile `CHROME`); regioni `tools/world-visual.mjs`, Sopravvivenza/Destrieri/Combo `tools/fase2-visual.mjs`.
 
 ## Co-op: avvio e pubblicazione
 1. **Render Free (senza carta)**: fai commit e push su GitHub; su render.com scegli *New → Blueprint* e il repository (legge `render.yaml` nella radice): l'indirizzo `https://….onrender.com` è già gioco e server.
@@ -52,6 +52,12 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - `src/ui/` — HUD DOM orchestrato da `src/main.js`: `HeroHud.js`, `SkillHud.js`, `QuestHud.js`, `RoleModal.js` (guscio dei tab; contenuti in `role/`), `ItemCompare.js` e `StatsPopup.js` (overlay, stato in `game.overlay`), `HeroPreview.js`, `MenuBar.js`, `Panels.js`, `Banner.js`, `BestiaryTab.js`, `MapPanel.js`, `WorldMap.js` (scheda Mondo), `DungeonPanel.js`, `DungeonHud.js`, `Toast.js`, `QuestTracker.js` (espanso/compatto in `questTrackerState.js`), `mapLayout.js` (etichette senza sovrapposizioni), `StashPanel.js`, `BuffHud.js`, `DodgeHud.js`, `LootFeedHud.js`, `DungeonSummaryModal.js`, `summaryActions.js`, `Tooltip.js`, `TalentGraphLayout.js`, `buildActions.js`, `loadoutActions.js`, `SkillTooltip.js`, `DifficultySelector.js`, `BountyList.js`, `ThreatHud.js`, `DummyPanel.js`, `camp/` (finestra delle stazioni e `campActions.js`), `dungeon/DungeonDetail.js`, `dom.js`, `icons.js` (barrel di `icons/`), `settings/` (pannello Impostazioni), `previews.js` (canvas animati), `lobby/` (Pre-Home e creazione eroe), `styles/`.
   - Tasti mappa/audio: M Mappa Tattica (scheda Zona), N Mappa del Mondo, U audio.
   - I clic passano da un unico listener su `#hud`: aggiungi `data-action` al pulsante e la voce in `ACTIONS` di `main.js`.
+
+## Sopravvivenza, Destrieri, Combo
+- **Sopravvivenza** (`data/survival.js`, `SurvivalSystem.js`, `ui/SurvivalHud.js`): `hero.survival` 0..100 sul proprio slot, +25% XP, +30% Magic Find, +20% Oro al massimo, Élite ×1,10 relativo (la Normale resta senza). Cresce solo con `game.survivalOn` (acceso da `main.js` e `server/RoomSim.js`: i `Game` headless e i golden restano senza), AFK spento e input manuale negli ultimi 10 s (`game.lastManualInput`; in co-op lo segnano i comandi in `CoopCommands.js`). Morte Solo, dissanguamento e Campo con R → 0; rianimato → 50%.
+- **Destrieri** (`data/mounts.js`, `MountSystem.js`, `render/MountRenderer.js`, `ui/camp/StablePanel.js`): tasto H, proprietà d'account (`camp.mounts`), velocità ×1,55 (×1,65 su strada). In sella niente attacco automatico né Auto-Cast; skill, schivata, attacco ordinato e colpi diretti fanno scendere (dopo un colpo 2,5 s d'attesa); Dungeon e `DOWNED` la vietano. La velocità passa da `moveSpeed(game)`, anche nella predizione.
+- **Combo** (`data/comboChains.js`, `ComboRules.js`, `ComboChain.js`): 2 catene da 2–3 skill in `game.skillCombos`, tasti Q/T, passo 0,28 s, attesa massima 1,5 s; Schivata e Parata a mano la annullano. Catena completa: rimborso 12% del Mana, ultima skill +10% (ogni effetto deve usare la `power` ricevuta). Diverse da `ComboSystem.js` (stati e detonazioni).
+- Protocollo co-op `PROTOCOL` 3: `sv` (Sopravvivenza), `mt` (destriero), `cc` (ricariche delle combo).
 
 ## Grafica (tema dark fantasy)
 - Colori, cornici, pulsanti e font stanno in `ui/styles/theme.css`: usare i token (`--obsidian`, `--bronze`, `--gold`, `--font-display`…), non colori scritti a mano.

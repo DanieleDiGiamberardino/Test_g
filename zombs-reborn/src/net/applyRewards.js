@@ -7,6 +7,7 @@ import { pushItem, pushCurrency } from '../game/LootFeedSystem.js';
 import { updateAccount } from '../game/AccountStore.js';
 import { saveGame } from '../game/SaveSystem.js';
 import { unlockPortal } from '../game/PortalSystem.js';
+import { sanitizeSurvival } from '../game/SurvivalSystem.js';
 
 const amount = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
@@ -62,6 +63,7 @@ function takeSummary(profile, summary, uids) {
 
 export function applyRewards(profile, data) {
   const uids = takeItems(profile, data.items || []);
+  if (data.survival !== undefined) profile.survival = sanitizeSurvival(data.survival);
   for (const kind of ['gold', 'fragments']) {
     const value = amount(data[kind]);
     profile[kind] += value;

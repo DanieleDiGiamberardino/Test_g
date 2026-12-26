@@ -23,6 +23,7 @@ import './ui/styles/stars.css';
 import './ui/styles/tappa3.css';
 import './ui/styles/camp.css';
 import './ui/styles/coop.css';
+import './ui/styles/survival.css';
 import { Game } from './game/Game.js';
 import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
@@ -54,7 +55,11 @@ import { selectDungeonMode, selectExpedition, selectSetPiece } from './ui/Dungeo
 import { $ } from './ui/dom.js';
 import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
+import { renderSurvivalHud, survivalTooltip } from './ui/SurvivalHud.js';
 import { renderSkillHud } from './ui/SkillHud.js';
+import { renderMountHud } from './ui/MountHud.js';
+import { renderComboHud } from './ui/ComboHud.js';
+import { pushCommand } from './game/CommandQueue.js';
 import { renderDodgeHud } from './ui/DodgeHud.js';
 import { renderThreatHud } from './ui/ThreatHud.js';
 import { renderLootFeed } from './ui/LootFeedHud.js';
@@ -90,7 +95,10 @@ let ready = false;
 function updateHud(game) {
   if (!ready) return;
   renderHeroHud(game);
+  renderSurvivalHud(game);
   renderSkillHud(game);
+  renderMountHud(game);
+  renderComboHud(game);
   renderDodgeHud(game);
   renderBuffHud(game);
   renderThreatHud(game);
@@ -111,6 +119,7 @@ const game = new Game({
   onWorldChange: () => renderer.invalidateWorldCache(),
 });
 ready = true;
+game.survivalOn = true;
 
 const ACTIONS = {
   ...lobbyActions(game),
@@ -133,6 +142,8 @@ const ACTIONS = {
   quest: () => game.setPanel('quest'),
   qtoggle: () => { toggleQuestTracker(); game.emitHud(); },
   auto: () => toggleAuto(game),
+  mount: () => pushCommand(game, 'mount'),
+  combo: (i) => pushCommand(game, 'combo', { index: Number(i) }),
   closeoverlay: () => game.setOverlay(null),
   stats: () => game.setOverlay({ type: 'stats', stat: null }),
   stat: (stat) => game.setOverlay({ type: 'stats', stat }),
@@ -191,6 +202,7 @@ $('hud').addEventListener('click', (e) => {
 registerTooltip('talent', talentTooltip);
 registerTooltip('buff', buffTooltip);
 registerTooltip('skill', skillTooltip);
+registerTooltip('survival', survivalTooltip);
 bindTooltips(game);
 bindInputs(game, canvas, () => coop.ui.open);
 bindCoopInput(coop, canvas, COOP_PLAY);

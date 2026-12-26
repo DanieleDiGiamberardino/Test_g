@@ -52,7 +52,7 @@ function updateAlly(ally, raw, card) {
   hero.swung = raw.sw;
   Object.assign(hero, {
     classId: ally.classId, hp: raw.hp, stats: { maxHp: raw.mh, maxMana: raw.mm }, mana: raw.mp, shield: raw.sh, level: raw.lv,
-    angle: raw.a, dead: Boolean(raw.dd), dodging: Boolean(raw.dg), parry: raw.pa ? {} : null,
+    angle: raw.a, dead: Boolean(raw.dd), dodging: Boolean(raw.dg), parry: raw.pa ? {} : null, mount: raw.mt || null,
   });
   Object.assign(ally, {
     down: raw.dn ? { bleed: raw.dn[0], progress: raw.dn[1] / 100, out: Boolean(raw.dn[2]) } : null,
@@ -68,7 +68,7 @@ function updateOwn(view, mine, me) {
   hero.stats = { ...hero.stats, ...me.st };
   Object.assign(hero, {
     hp: mine.hp, shield: mine.sh, level: mine.lv, mana: mine.mp, dead: Boolean(mine.dd), parry: mine.pa ? {} : null,
-    respawnTimer: mine.dn ? Infinity : 0,
+    respawnTimer: mine.dn ? Infinity : 0, mount: mine.mt || null,
   });
   view.down = mine.dn ? { bleed: mine.dn[0], progress: mine.dn[1] / 100, out: Boolean(mine.dn[2]) } : null;
   view.reviving = mine.rv || null;
@@ -77,8 +77,10 @@ function updateOwn(view, mine, me) {
   view.skillAutoCast = me.ac.map(Boolean);
   view.dodgeState = { charges: me.dc, recharge: me.dr, icd: 0, staggerBonus: 0, last: null };
   getSkills(view).forEach((skill, i) => { if (skill) view.skillCd[skill.id] = me.cd[i] || 0; });
+  Object.assign(view.skillCd, me.cc);
   view.buffDue = me.bf;
   view.tpWait = me.tp || 0;
+  view.survival = me.sv || 0;
   if (me.wp) view.discoveredPortals = me.wp;
   if (me.ev > view.hitstopSeq) view.hitstopSeq = me.ev;
 }

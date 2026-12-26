@@ -38,7 +38,7 @@ export function makeElite(def, affixes, difficulty) {
 }
 
 // Nessun tiro in Normale: la sequenza casuale resta quella di prima
-export function rollElite(def, difficulty, rand = Math.random) {
-  if (!difficulty.eliteChance || def.isBoss || rand() >= difficulty.eliteChance) return def;
+export function rollElite(def, difficulty, rand = Math.random, mult = 1) {
+  if (!difficulty.eliteChance || def.isBoss || rand() >= difficulty.eliteChance * mult) return def;
   return makeElite(def, pickAffixes(difficulty.eliteAffixes, rand, difficulty.id), difficulty);
 }

@@ -190,7 +190,7 @@ export class ClientSession {
     if (!this.prediction) this.prediction = new Prediction(this.view, this.view.hero.classId);
     this.prediction.reconcile({
       x: me.x, y: me.y, dn: me.dn, dd: me.dd, speed: this.state.me.st.speed, charges: this.state.me.dc,
-      dodge: Array.isArray(me.dg) ? me.dg : null,
+      dodge: Array.isArray(me.dg) ? me.dg : null, mount: me.mt || null,
     }, ackCt);
   }
 

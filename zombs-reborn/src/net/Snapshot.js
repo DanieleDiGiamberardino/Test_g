@@ -34,7 +34,7 @@ function heroState(game, ctx, own) {
     lv: h.level, dd: h.dead ? 1 : 0, sw: h.swingTimer > 0 ? 1 : 0, co: ctx.connected ? 1 : 0,
     dn: ctx.down ? [Math.ceil(ctx.down.bleed), r(ctx.down.progress * 100), ctx.down.out ? 1 : 0] : 0,
     dg: d ? (own ? [d.f, d.ux, d.uy, d.cancelled ? 1 : 0] : 1) : 0,
-    pa: h.parry ? 1 : 0,
+    pa: h.parry ? 1 : 0, mt: h.mount || 0,
     mp: r(h.mana), mm: h.stats.maxMana,
     idle: game.dungeon && game.time - ctx.idleSince >= NET.idle ? 1 : 0,
     rv: ctx.reviving || 0, sy: ctx.sync?.mode || 0,
@@ -56,12 +56,15 @@ function ownState(game, ctx) {
     st: { ...s },
     mr: meterState(game.meter), dp: game.dummyPractice ? 1 : 0,
     cd: getSkills(game).map((k) => (k ? r(game.skillCd[k.id] * 10) / 10 : 0)),
+    // Ricariche delle skill in catena che non stanno sulla barra
+    cc: Object.fromEntries(game.skillCombos.flat().filter((id) => !game.equippedSkills.includes(id)).map((id) => [id, r(game.skillCd[id] * 10) / 10])),
     dc: state.charges, dr: r(state.recharge * 10) / 10,
     tp: Math.ceil(teleportWait(game, ctx)),
     bf: Object.entries(game.buffs).map(([id, b]) => [id, b.stacks, due(game, b.time), r2(b.duration), b.mods]),
     au: game.auto.enabled ? 1 : 0, ac: game.skillAutoCast.map(Number),
     ev: game.hitstopSeq,
     wp: game.discoveredPortals,
+    sv: game.survival || 0,
     mt: game.dungeon ? Object.fromEntries(Object.entries(ctx.metrics).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v])) : 0,
   };
 }

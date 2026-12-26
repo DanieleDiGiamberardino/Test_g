@@ -25,7 +25,7 @@ export class Prediction {
 
   get y() { return this.hero.y + this.offset.y; }
 
-  get game() { return { hero: this.hero, dungeon: this.world.dungeon, nodeGrid: this.world.nodeGrid }; }
+  get game() { return { hero: this.hero, dungeon: this.world.dungeon, nodeGrid: this.world.nodeGrid, currentZone: this.world.currentZone }; }
 
   startDodge(dx, dy) {
     const { hero } = this;
@@ -34,6 +34,7 @@ export class Prediction {
     const { dist, dur, startup, iframes, rec } = DODGE.classes[this.classId];
     hero.angle = len > 1e-6 ? Math.atan2(dy, dx) : hero.angle;
     this.charges -= 1;
+    hero.mount = null;
     hero.dodge = {
       f: 0, ux: Math.cos(hero.angle), uy: Math.sin(hero.angle), dist, dur, startup, iframes, rec, cancelled: false,
       trail: [{ x: hero.x, y: hero.y }],
@@ -66,6 +67,7 @@ export class Prediction {
     const predicted = { x: hero.x, y: hero.y };
     this.down = Boolean(server.dn) || Boolean(server.dd);
     hero.stats.speed = server.speed;
+    hero.mount = server.mount || null;
     this.charges = server.charges;
     hero.x = server.x;
     hero.y = server.y;

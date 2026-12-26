@@ -96,7 +96,7 @@ export function updateManualAutoCast(game, dt) {
   if (game.manualCastHold > 0) game.manualCastHold -= dt;
   if (game.auto.enabled || !game.skillAutoCast.some(Boolean)) return;
   const { hero } = game;
-  if (hero.dead || hero.dash || game.manualCastHold > 0) return;
+  if (hero.dead || hero.dash || hero.mount || game.manualCastHold > 0) return;
   // Nel villaggio l'Auto-Cast lavora solo mentre si misura sul Manichino
   if (!game.dungeon && isInVillage(game, hero.x, hero.y) && !isMeasuring(game.meter, game.time)) return;
   const skills = getSkills(game);

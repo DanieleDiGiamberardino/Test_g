@@ -4,6 +4,7 @@ import { resolveCollisions } from '../game/WorldSystem.js';
 import { getZone } from '../game/ZoneSystem.js';
 import { addFloatingText, addRing } from '../game/Effects.js';
 import { createDodgeState } from '../game/DodgeSystem.js';
+import { reviveSurvival } from '../game/SurvivalSystem.js';
 
 export const chargesFor = (size) => REVIVE.charges[size] || 0;
 
@@ -50,12 +51,14 @@ export function respawnAtCamp(game, ctx) {
   if (game.dungeon || !ctx.down || ctx.down.wait < REVIVE.campDelay) return false;
   const camp = getZone(game).village;
   standUp(game, ctx, { at: camp, hp: 1 });
+  ctx.survival = 0;
   return true;
 }
 
 function revive(game, ctx, helpers) {
   game.party.charges -= 1;
   standUp(game, ctx);
+  ctx.survival = reviveSurvival(ctx.survival);
   addFloatingText(game, ctx.hero.x, ctx.hero.y - 46, 'RIANIMATO!', '#4ade80', 1.4);
   for (const h of helpers) h.reviving = null;
 }
@@ -80,7 +83,10 @@ export function updateRevive(game, dt) {
     else down.progress = Math.max(0, down.progress - REVIVE.decay * dt);
     if (!game.dungeon) continue;
     down.bleed -= dt;
-    if (down.bleed <= 0) Object.assign(down, { bleed: 0, out: true, progress: 0 });
+    if (down.bleed <= 0) {
+      Object.assign(down, { bleed: 0, out: true, progress: 0 });
+      ctx.survival = 0;
+    }
   }
   if (!game.dungeon) campWipe(game);
 }

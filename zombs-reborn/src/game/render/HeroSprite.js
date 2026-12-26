@@ -95,7 +95,8 @@ export function drawHeroSprite(ctx, game, now) {
   if (!parts) return false;
 
   const rig = RIGS[classId];
-  const moving = now < m.movingUntil;
+  // In sella le gambe non camminano
+  const moving = !p.mount && now < m.movingUntil;
   const pose = moving ? stride(p.walkPhase) : { ...breath(now), bob: 0, tilt: 0 };
   const rarity = opts.weapon;
   const state = {

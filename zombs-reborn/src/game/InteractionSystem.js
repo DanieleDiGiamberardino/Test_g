@@ -91,7 +91,7 @@ export function orderAt(game, x, y) {
   game.lastManualInput = game.time;
   const hero = game.hero;
   // Un attacco ordinato chiude la schivata, i-frame compresi
-  if (order.kind === 'attack') hero.dodge = null;
+  if (order.kind === 'attack') Object.assign(hero, { dodge: null, mount: null });
   hero.order = order;
   hero.attackTarget = order.kind === 'attack' ? order.target : null;
   hero.moveTarget = null;

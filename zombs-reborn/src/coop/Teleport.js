@@ -4,7 +4,7 @@ import { resolveCollisions } from '../game/WorldSystem.js';
 import { addRing } from '../game/Effects.js';
 import { holdAuto } from '../game/AutoPilot.js';
 
-const STRIKES = ['CAST_SKILL', 'PARRY', 'BASIC_TARGET', 'DODGE'];
+const STRIKES = ['CAST_SKILL', 'CAST_COMBO', 'PARRY', 'BASIC_TARGET', 'DODGE'];
 
 export const teleportWait = (game, ctx) => Math.max(0, (ctx.tpReady || 0) - game.time);
 

@@ -10,7 +10,7 @@ export function moveParty(party, at, { sameZone = false } = {}) {
     if (ctx.id === party.activeId) continue;
     i += 1;
     party.runAs(ctx.id, () => {
-      Object.assign(game.hero, { ...freshCombatState(), x: at.x + i * 34, y: at.y, order: null, moveTarget: null, attackTarget: null });
+      Object.assign(game.hero, { ...freshCombatState(), mount: game.hero.mount, x: at.x + i * 34, y: at.y, order: null, moveTarget: null, attackTarget: null });
       clearBuffs(game);
       refreshHeroStats(game);
       // Cambiando zona il loot a terra resta dov'era

@@ -7,6 +7,7 @@ export const STATION_MAX = 5;
 
 export const emptyAccount = () => ({
   sigils: 0, stations: Object.fromEntries(STATION_IDS.map((id) => [id, 1])), blessings: {}, unlocked: [],
+  mounts: { owned: [], selected: {} },
 });
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -15,6 +16,7 @@ const count = (v) => Number.isInteger(v) && v >= 0;
 // Struttura valida: usata dall'import, che rifiuta un file manomesso
 export const isValidAccount = (d) => isObject(d) && count(d.sigils) && isObject(d.stations) && isObject(d.blessings)
   && Array.isArray(d.unlocked) && d.unlocked.every((id) => typeof id === 'string')
+  && (d.mounts === undefined || (isObject(d.mounts) && Array.isArray(d.mounts.owned) && d.mounts.owned.every((id) => typeof id === 'string')))
   && STATION_IDS.every((id) => d.stations[id] === undefined || (Number.isInteger(d.stations[id]) && d.stations[id] >= 1 && d.stations[id] <= STATION_MAX));
 
 export function sanitizeAccount(d) {
@@ -27,6 +29,8 @@ export function sanitizeAccount(d) {
   }
   for (const [slot, id] of Object.entries(d.blessings || {})) if (typeof id === 'string') account.blessings[slot] = id;
   if (Array.isArray(d.unlocked)) account.unlocked = [...new Set(d.unlocked.filter((id) => typeof id === 'string'))];
+  if (Array.isArray(d.mounts?.owned)) account.mounts.owned = [...new Set(d.mounts.owned.filter((id) => typeof id === 'string'))];
+  for (const [slot, id] of Object.entries(d.mounts?.selected || {})) if (typeof id === 'string') account.mounts.selected[slot] = id;
   return account;
 }
 

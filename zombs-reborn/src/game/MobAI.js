@@ -5,6 +5,8 @@ import { updateAttacks } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
 import { updateDungeonMob, onMobStunned } from './MinionSystem.js';
 
+import { MOUNT } from '../data/mounts.js';
+
 const LEASH = 520;
 
 export function provokePack(game, mob) {
@@ -65,7 +67,9 @@ export function updateMob(game, m, dt, heroSafe) {
     const speed = m.def.speed * (m.slow > 0 ? 0.5 : 1);
     const homeDist = Math.hypot(m.x - m.homeX, m.y - m.homeY);
 
-    if (m.state === 'idle' && !heroSafe && dist < m.def.aggro) provokePack(game, m);
+    // Al galoppo i branchi comuni si accorgono dell'eroe solo da vicino
+    const calm = hero.mount && !game.dungeon && !m.def.isBoss && !m.def.elite ? MOUNT.aggro : 1;
+    if (m.state === 'idle' && !heroSafe && dist < m.def.aggro * calm) provokePack(game, m);
     if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > (m.def.leash || LEASH))) m.state = 'return';
 
     if (m.state !== 'chase') m.telegraph = null;

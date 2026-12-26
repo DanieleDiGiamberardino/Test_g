@@ -49,7 +49,8 @@ export function travelTo(game, id, { viaGate = false, at: point = null } = {}) {
 
   const zone = getZone(game);
   const at = point || (viaGate && zone.exits.find((e) => e.to === from)?.arrive) || zone.village;
-  Object.assign(hero, { ...freshCombatState(), x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
+  // Si attraversa il varco restando in sella
+  Object.assign(hero, { ...freshCombatState(), mount: hero.mount, x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
   clearBuffs(game);
   refreshHeroStats(game);
   game.camera = { x: at.x, y: at.y };

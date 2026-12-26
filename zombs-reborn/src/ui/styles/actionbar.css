@@ -103,3 +103,22 @@
   .menu-tab { width: 32px; }
   .menu-tab .keycap { display: none; }
 }
+
+/* Destriero */
+#mount-btn { position: relative; display: grid; place-items: center; width: 34px; height: 46px; padding: 0; border: 2px solid var(--bronze); border-radius: 8px; background: radial-gradient(#2c2a36, #111017); }
+#mount-btn svg { width: 22px; height: 22px; }
+#mount-btn .keycap { position: absolute; top: -5px; right: -5px; font-size: 8px; line-height: 10px; padding: 0 2px; }
+#mount-btn.on { border-color: var(--gold); background: radial-gradient(#5a4520, #221b10); color: var(--gold); box-shadow: 0 0 0 1px #000, 0 0 10px rgba(230, 195, 106, 0.55); }
+#mount-btn.none { color: var(--muted); opacity: 0.55; }
+@media (max-width: 700px) { #mount-btn { width: 28px; height: 38px; } }
+
+/* Mini-slot Combo */
+.combo-slot { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; width: 26px; height: 46px; padding: 0; border: 2px solid var(--bronze-dark); border-radius: 7px; background: var(--obsidian); }
+.combo-slot:hover { border-color: var(--gold); }
+.combo-ico { width: 13px; height: 13px; line-height: 0; }
+.combo-ico .art { width: 13px; height: 13px; border-radius: 3px; }
+.combo-empty { font-size: 16px; color: var(--muted); }
+.combo-slot .keycap { position: absolute; top: -6px; right: -5px; font-size: 8px; line-height: 10px; padding: 0 2px; }
+.combo-slot.cooling { opacity: 0.5; }
+.combo-slot.running { border-color: var(--gold); box-shadow: 0 0 10px var(--gold); }
+@media (max-width: 700px) { .combo-slot { width: 20px; height: 38px; } }

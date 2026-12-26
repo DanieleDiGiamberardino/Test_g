@@ -39,7 +39,7 @@ export const OSSIDIANA = {
     { id: 'ash_quarry', tier: 0, name: 'Cava Incandescente', type: 'ruin_raider', x: 1250, y: 2350, radius: 240, packs: 3, packSize: 4, respawn: 10, levels: [24, 25] },
     { id: 'ash_field', tier: 1, name: 'Campo dei Caduti', type: 'bone_guardian', x: 900, y: 800, radius: 260, packs: 4, packSize: 2, respawn: 12, levels: [25, 26] },
     { id: 'ash_rift', tier: 1, name: 'Fenditura Viola', type: 'shadow_cultist', x: 1850, y: 1700, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [27, 28] },
-    { id: 'ash_wall', tier: 2, name: 'Mura Spezzate', type: 'bone_guardian', x: 2000, y: 800, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [28, 29] },
+    { id: 'ash_wall', tier: 2, name: 'Mura Spezzate', type: 'bone_guardian', x: 1750, y: 880, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [28, 29] },
     { id: 'obsidian_lair', tier: 2, name: 'Cuore d’Ossidiana', type: 'obsidian_dragon', x: 2380, y: 450, radius: 220, packs: 1, packSize: 1, respawn: 240, levels: [30, 30] },
   ],
 };

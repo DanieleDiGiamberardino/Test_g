@@ -2,6 +2,8 @@
 // Un ordine che non può ancora partire resta in attesa per la durata del buffer
 import { castSkill } from './SkillSystem.js';
 import { startDodge } from './DodgeSystem.js';
+import { toggleMount } from './MountSystem.js';
+import { startCombo } from './ComboChain.js';
 import { asOwner } from './partyHooks.js';
 
 export const BUFFER_MS = 95;
@@ -11,6 +13,9 @@ export const LOCAL_HERO = 'local';
 const HANDLERS = {
   dodge: (game, payload) => startDodge(game, payload),
   cast: (game, { skillId }) => castSkill(game, skillId, { manual: true }),
+  // Anche il rifiuto consuma l'ordine: l'avviso compare una volta sola
+  mount: (game) => { toggleMount(game); return true; },
+  combo: (game, { index }) => { startCombo(game, index); return true; },
 };
 
 export function clearCommands(game) {
@@ -21,7 +26,7 @@ export function pushCommand(game, type, payload = {}, { tick = game.tick + 1, he
   game.commands.push({ tick, heroId, type, payload, queuedAt: null });
 }
 
-const sameIntent = (a, b) => a.type === b.type && a.heroId === b.heroId && a.payload.skillId === b.payload.skillId;
+const sameIntent = (a, b) => a.type === b.type && a.heroId === b.heroId && a.payload.skillId === b.payload.skillId && a.payload.index === b.payload.index;
 
 export function processCommands(game) {
   let i = 0;

@@ -36,6 +36,8 @@ export function dodgeDirection(game) {
 
 export function startDodge(game, { dx = 0, dy = 0 } = {}) {
   const { hero, dodgeState: state } = game;
+  // Space interrompe la catena anche senza cariche
+  hero.combo = null;
   if (hero.dead || hero.dodge || state.charges < 1 || game.isBlocked()) return false;
   const len = Math.hypot(dx, dy);
   const ux = len > EPS ? dx / len : Math.cos(hero.angle);
@@ -51,7 +53,7 @@ export function startDodge(game, { dx = 0, dy = 0 } = {}) {
     hero.spin = null;
     refreshHeroStats(game);
   }
-  Object.assign(hero, { swingTimer: 0, order: null, moveTarget: null, kite: null, angle: Math.atan2(uy, ux) });
+  Object.assign(hero, { mount: null, swingTimer: 0, order: null, moveTarget: null, kite: null, angle: Math.atan2(uy, ux) });
   hero.dodge = { f: 0, ux, uy, dist, dur, startup, iframes, rec, cancelled: false, trail: [{ x: hero.x, y: hero.y }] };
   game.lastManualInput = game.time;
   holdAuto(game);

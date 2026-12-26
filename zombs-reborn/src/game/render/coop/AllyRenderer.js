@@ -1,6 +1,7 @@
 // Gli alleati sulla mappa: stesso disegno dell'eroe, nome, HP e stato di chi è a terra
 import { drawHero } from '../HeroRenderer.js';
 import { getClass } from '../../../data/config.js';
+import { MOUNT } from '../../../data/mounts.js';
 
 const proxies = new WeakMap();
 
@@ -46,7 +47,7 @@ function drawLabel(ctx, ally, color) {
   const { hero } = ally;
   const w = 46;
   const x = hero.x - w / 2;
-  const y = hero.y - hero.radius - 30;
+  const y = hero.y - hero.radius - 30 - (hero.mount ? MOUNT.ride : 0);
   ctx.textAlign = 'center';
   ctx.font = '700 11px Rubik, sans-serif';
   ctx.fillStyle = color;

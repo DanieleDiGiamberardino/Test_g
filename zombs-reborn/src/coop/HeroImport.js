@@ -11,6 +11,7 @@ import { refreshHeroStats } from '../game/HeroStats.js';
 import { createStorage, withStorage } from './memoryStorage.js';
 import { pluck } from './HeroContext.js';
 import { cleanClassFields } from '../game/ClassFields.js';
+import { sanitizeSurvival } from '../game/SurvivalSystem.js';
 
 export const NAME_MAX = 16;
 
@@ -61,6 +62,7 @@ function cleanSave(save) {
     hero: { ...save.hero, level: Math.floor(clamp(save.hero.level, 1, MAX_HERO_LEVEL)), xp: Math.max(0, finite(save.hero.xp)) },
     gold: Math.max(0, finite(save.gold)),
     fragments: Math.max(0, finite(save.fragments)),
+    survival: sanitizeSurvival(save.survival),
     equipped,
     // Lo zaino serve solo a scegliere i pezzi di Set mancanti
     inventory: inventory.filter((i) => i?.setId).map(clampItem).filter(Boolean).slice(0, 24),
@@ -76,6 +78,8 @@ export function importHero({ save, camp, slot = 1 } = {}, sound) {
   const clean = cleanSave(save);
   const account = sanitizeAccount(camp);
   account.blessings = account.blessings[slot] ? { 1: account.blessings[slot] } : {};
+  const { selected } = account.mounts;
+  account.mounts.selected = selected[slot] ? { 1: selected[slot] } : {};
   const storage = createStorage([[SAVE_KEY, JSON.stringify(clean)], [CAMP_KEY, JSON.stringify(account)]]);
   return withStorage(storage, () => {
     const game = new Game({ sound });

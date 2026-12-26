@@ -27,6 +27,11 @@ const HANDLERS = {
     holdManualCast(game);
     pushCommand(game, 'cast', { skillId }, { heroId: ctx.id });
   },
+  CAST_COMBO(game, ctx, { index }) {
+    if (ctx.down || (index !== 0 && index !== 1)) return;
+    holdManualCast(game);
+    pushCommand(game, 'combo', { index }, { heroId: ctx.id });
+  },
   PARRY(game, ctx) {
     const skill = getSkills(game).find((s) => s?.shape === 'parry');
     if (skill) HANDLERS.CAST_SKILL(game, ctx, { skillId: skill.id });
@@ -45,6 +50,9 @@ const HANDLERS = {
     const mine = game.pings.filter((p) => p.by === ctx.id && game.time - p.time < NET.ping.window);
     if (mine.length >= NET.ping.max) return;
     game.pings.push({ id: ++game.pingSeq, by: ctx.id, kind, x: Math.round(num(x)), y: Math.round(num(y)), time: game.time });
+  },
+  TOGGLE_MOUNT(game, ctx) {
+    if (!ctx.down) pushCommand(game, 'mount', {}, { heroId: ctx.id });
   },
   TOGGLE_AFK(game) {
     if (!game.dungeon) toggleAuto(game);
@@ -68,12 +76,18 @@ const HANDLERS = {
   },
 };
 
+// Comandi di combattimento: contano come input manuale (Sopravvivenza) anche restando fermi
+const ACTIVE = ['CAST_SKILL', 'BASIC_TARGET', 'DODGE', 'PARRY', 'CAST_COMBO'];
+
 export function applyCommand(game, id, type, payload = {}) {
   const ctx = game.party.members.get(id);
   if (!ctx || !ctx.connected || !Object.hasOwn(HANDLERS, type)) return false;
   if (type !== 'MOVE_VEC' && type !== 'REVIVE_HOLD') ctx.idleSince = game.time;
   const data = payload && typeof payload === 'object' ? payload : {};
   onManualCommand(ctx, type, data);
-  game.party.runAs(id, () => HANDLERS[type](game, ctx, data));
+  game.party.runAs(id, () => {
+    if (ACTIVE.includes(type) && !ctx.down) game.lastManualInput = game.time;
+    HANDLERS[type](game, ctx, data);
+  });
   return true;
 }

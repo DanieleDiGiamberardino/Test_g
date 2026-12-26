@@ -132,5 +132,12 @@ export function drawMobStatus(ctx, m, now) {
   ctx.textAlign = 'center';
   ctx.fillStyle = def.isBoss ? '#e9d5ff' : '#f1f5f9';
   const named = def.isBoss || def.variant || def.obelisk || def.dummy;
-  if (!def.elite) ctx.fillText(named ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`, m.x, by - 5);
+  if (def.elite) return;
+  // Contorno scuro: il nome resta leggibile anche su sabbia e neve
+  const title = named ? `${def.name} Lv.${def.level}` : `Lv.${def.level}`;
+  ctx.lineWidth = 3;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#000000';
+  ctx.strokeText(title, m.x, by - 5);
+  ctx.fillText(title, m.x, by - 5);
 }

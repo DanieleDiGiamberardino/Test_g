@@ -29,6 +29,7 @@ import { isRanged } from './BasicAttack.js';
 import { isInVillage } from './WorldSystem.js';
 import { emitCombatEvent } from './CombatEvents.js';
 import { eachPresent, combatLevel, rewardLevel } from './partyHooks.js';
+import { survivalBonuses, gainSurvival } from './SurvivalSystem.js';
 
 export function forEachMobInRadius(game, x, y, radius, callback) {
   game.mobGrid.forEachNear(x, y, radius + MAX_ENTITY_PAD, (m) => {
@@ -68,7 +69,7 @@ function dropGold(game, m) {
   const { goldPct, afkGoldPct } = game.hero.stats;
   const bonus = 1 + goldPct + (game.auto.enabled ? afkGoldPct : 0);
   const levelMult = GOLD_GROWTH ** (rewardLevel(game, m.def.level) - 1);
-  const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * (1 + getRelicEffects(game).goldDrop) * bonus);
+  const gold = Math.round((lo + Math.random() * (hi - lo)) * levelMult * (1 + getRelicEffects(game).goldDrop) * bonus * (1 + survivalBonuses(game.survival).gold));
   game.gold += gold;
   pushCurrency(game, 'gold', gold);
   addFloatingText(game, m.x, m.y + 6, `+${formatNumber(gold)}G`, '#facc15', 0.95, 'gold');
@@ -92,6 +93,7 @@ function killMob(game, m, depth) {
   m.dead = true;
   if (def.obelisk) {
     destroyObelisk(game, m);
+    eachPresent(game, () => gainSurvival(game, def));
     return;
   }
   eachPresent(game, () => { game.kills += 1; });
@@ -111,7 +113,7 @@ function killMob(game, m, depth) {
   game.hero.mana = Math.min(maxMana, game.hero.mana + manaOnKill);
   eachPresent(game, () => registerKill(game, def.id));
   onKill(game, m, depth);
-  eachPresent(game, () => gainXp(game, game.party ? game.party.killXp(def) : def.xp));
+  eachPresent(game, () => gainXp(game, (game.party ? game.party.killXp(def) : def.xp) * (1 + survivalBonuses(game.survival).xp)));
   onSetKill(game, m);
   eachPresent(game, () => {
     if (!game.dungeon) {
@@ -120,6 +122,8 @@ function killMob(game, m, depth) {
       grantDragonSigils(game, def);
     }
     emitCombatEvent(game, 'kill', { mob: m });
+    // Dopo i premi: questa uccisione vale dal colpo successivo
+    gainSurvival(game, def);
   });
 
   if (def.isBoss) {

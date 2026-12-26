@@ -24,3 +24,17 @@
 .skill-chip b { font-size: 10px; line-height: 1.1; }
 .skill-chip small { font-size: 9px; color: var(--muted); line-height: 1.15; }
 .chip-lock svg { width: 9px; height: 9px; margin-right: 2px; vertical-align: -1px; }
+
+/* Combo (Maestro d'Armi) */
+.chains { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.chain { padding: 6px 8px; border: 2px solid var(--bronze-dark); border-radius: 8px; }
+.chain.selected { border-color: var(--gold); }
+.chain header { display: flex; justify-content: space-between; align-items: center; }
+.chain-pick, .chain-clear { border: 0; background: none; font-size: 12px; font-weight: 800; }
+.chain-clear { font-size: 10px; color: var(--muted); }
+.chain-seq { display: flex; align-items: center; gap: 4px; min-height: 52px; }
+.chain-step { display: flex; flex-direction: column; align-items: center; font-size: 9px; color: var(--muted); }
+.chain-step .art { width: 34px; height: 34px; border-radius: 6px; }
+.chain-arrow { font-style: normal; color: var(--gold); }
+.chain-note, .chain-synergy { font-size: 10px; }
+.chain-synergy b { color: #fb923c; }

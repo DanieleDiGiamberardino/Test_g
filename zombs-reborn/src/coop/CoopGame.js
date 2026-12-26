@@ -106,7 +106,8 @@ export class CoopGame extends Game {
       discoveredPortals: sanitizePortals(ctx.discoveredPortals, fields.discoveredPortals),
       // Un salvataggio un po' vecchio non spegne il Falò acceso qui
       warmth: Math.max(ctx.warmth || 0, fields.warmth || 0),
-      sent: { gold: fields.gold, fragments: fields.fragments }, syncKey: null,
+      // La Sopravvivenza resta quella del server: il salvataggio del client può essere vecchio
+      sent: { ...ctx.sent, gold: fields.gold, fragments: fields.fragments }, syncKey: null,
     });
     Object.assign(h, { level: fields.hero.level, xp: fields.hero.xp });
     this.party.runAs(id, () => {

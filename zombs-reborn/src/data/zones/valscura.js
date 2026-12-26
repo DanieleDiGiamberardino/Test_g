@@ -16,7 +16,7 @@ export const VALSCURA = {
     fire: { x: 1440, y: 2500 }, forge: { x: 1335, y: 2500 }, board: { x: 1440, y: 2395 }, altar: { x: 1545, y: 2500 },
     dummy: { x: 1665, y: 2517 },
   },
-  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2605 },
+  portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2623 },
   stash: { id: 'stash', name: 'Baule Condiviso', x: 1555, y: 2578 },
   // Posizione sulla Mappa del Mondo (percentuali) e Portali di Aldemara
   map: { x: 15, y: 26 },

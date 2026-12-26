@@ -13,6 +13,7 @@ import { getZone } from '../game/ZoneSystem.js';
 import { clearEffects } from '../game/Effects.js';
 import { swapPop } from '../game/gameUtils.js';
 import { chargesFor, isWiped } from './Revive.js';
+import { reviveSurvival } from '../game/SurvivalSystem.js';
 
 const spot = (at, i) => ({ x: at.x + (i - 1) * 40, y: at.y });
 
@@ -79,6 +80,8 @@ function win(game) {
   const { party } = game;
   const { id } = game.dungeon;
   const metrics = new Map([...party.members.values()].map((m) => [m.id, m.metrics]));
+  // Chi è ancora a terra (non dissanguato) viene rialzato dalla vittoria: conserva metà Sopravvivenza
+  for (const m of party.members.values()) if (m.down && !m.down.out) m.survival = reviveSurvival(m.survival);
   // Ogni premio si calcola con il Level Sync ancora attivo
   leaveCoopDungeon(game);
   party.each((ctx) => {
@@ -93,6 +96,7 @@ export function failCoopDungeon(game, reason) {
   const { party } = game;
   const { id } = game.dungeon;
   const metrics = new Map([...party.members.values()].map((m) => [m.id, m.metrics]));
+  for (const m of party.members.values()) if (m.down) m.survival = 0;
   leaveCoopDungeon(game);
   party.each((ctx) => {
     defeatSummary(game, id, metrics.get(ctx.id), { reason, wasAfk: false });

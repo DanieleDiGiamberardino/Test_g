@@ -17,10 +17,10 @@ const PROFILE_ACTIONS = [
   'role', 'tab', 'select', 'autoequip', 'bstart', 'bcancel', 'bprotect', 'ballstart', 'brecycle', 'lock', 'psave', 'papply',
   'equip', 'unequip', 'recycle', 'autosalvage', 'enhance', 'relicup', 'star', 'starreset', 'reforge', 'rkeep', 'rdiscard',
   'stash', 'stsel', 'stput', 'sttake', 'campopen', 'campup', 'forge', 'forgetab', 'transmute', 'bless', 'claimm', 'claimb',
-  'chest', 'tbranch', 'lslot', 'lequip', 'skillbook', 'learn', 'refund', 'respec',
+  'chest', 'tbranch', 'lslot', 'lequip', 'skillbook', 'learn', 'refund', 'respec', 'mountbuy', 'mountpick', 'cbsel', 'cbadd', 'cbclear', 'combobook',
 ];
 // In Spedizione talenti, barra e preset non si toccano; lo zaino resta come nel Solo
-const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip'];
+const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip', 'cbadd', 'cbclear'];
 
 // `?room=XXXXXX`, più `?ws=` se il server è personalizzato: chi apre il link finisce sullo stesso
 async function copyLink(coop) {
@@ -99,6 +99,8 @@ export function playCoopActions(coop, actions) {
     qtab: (id) => { selectQuestTab(id); refresh(); },
     qtoggle: () => { toggleQuestTracker(); refresh(); },
     auto: () => order('TOGGLE_AFK'),
+    mount: () => order('TOGGLE_MOUNT'),
+    combo: (i) => order('CAST_COMBO', { index: Number(i) }),
     closeoverlay: () => view().setOverlay(null),
     stats: () => view().setOverlay({ type: 'stats', stat: null }),
     stat: (stat) => view().setOverlay({ type: 'stats', stat }),

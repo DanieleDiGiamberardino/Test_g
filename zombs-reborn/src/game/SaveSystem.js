@@ -29,8 +29,9 @@ import { needsMigration6, backup6, migrate6 } from './Migration6.js';
 import { needsMigration9, backup9, migrate9 } from './Migration9.js';
 import { needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
 import { needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js';
-import { sanitizeLoadout } from './LoadoutRules.js';
+import { sanitizeLoadout, sanitizeCombos } from './LoadoutRules.js';
 import { sanitizePortals } from './Portals.js';
+import { recordMounts } from './MountSystem.js';
 import { SAVE_SCHEMA, needsMigrationT4, backupT4, sanitizeHeroExtras, migrateT4 } from './MigrationTappa4.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
@@ -71,6 +72,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     equipped: game.equipped,
     skillVariants: game.skillVariants,
     equippedSkills: game.equippedSkills,
+    skillCombos: game.skillCombos,
     enhance: game.enhance,
     talents: game.talents,
     paragon: game.paragon,
@@ -89,6 +91,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     bounties: game.bounties,
     warmth: Math.round(game.warmth),
     syncMax: game.syncMax,
+    survival: game.survival,
     threat: game.threat,
   };
   if (!Save.save(payload, slot)) {
@@ -103,6 +106,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
   game.saveWarned = false;
   writeSummary(slot, game);
   game.camp = recordUnlocks(profileOf(game), game.camp.unlocked) || game.camp;
+  game.camp = recordMounts(profileOf(game)) || game.camp;
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
   return true;
@@ -182,6 +186,7 @@ export function loadGame(game, slot = game.saveSlot ?? Save.slot) {
     for (const rarity of AUTO_SALVAGE_RARITIES) game.autoSalvage[rarity] = Boolean(d.autoSalvage?.[rarity]);
     game.equippedSkills = sanitizeLoadout(d.equippedSkills, game.hero.classId, game.talents);
     game.presets = sanitizePresets(d.presets);
+    game.skillCombos = sanitizeCombos(d.skillCombos, game.hero.classId, game.talents, h.level);
     game.skillAutoCast = game.skillAutoCast.map((_, i) => d.skillAutoCast?.[i] === true);
     reconcileWithStash(game);
     reconcileWithEscrow(game);

@@ -8,6 +8,7 @@ import { gainXp } from './HeroSystem.js';
 import { getXpForLevel } from '../data/hero.js';
 import { pushItem, pushCurrency } from './LootFeedSystem.js';
 import { earnedMastery, activeRatio } from './RunMetrics.js';
+import { survivalBonuses } from './SurvivalSystem.js';
 
 function rollRewardRarity(level, dropRate) {
   const entries = Object.entries(DUNGEON_REWARDS.weights(level))
@@ -35,8 +36,10 @@ function record(game, item) {
   return { item: { ...item }, salvaged, gold, fragments, upgrade };
 }
 
+const magicFind = (game) => game.hero.stats.dropRate + survivalBonuses(game.survival).mf;
+
 function rollItem(game, { level, setId, setChance }) {
-  const { dropRate } = game.hero.stats;
+  const dropRate = magicFind(game);
   const data = Math.random() < setChance * (1 + dropRate)
     ? { slot: pickSetSlot(game, setId, level), setId }
     : { rarity: rollRewardRarity(level, dropRate) };
@@ -48,7 +51,7 @@ export function grantRewards(game, expedition, metrics) {
   const mastery = earnedMastery(metrics);
   const boost = mastery ? 1 + MASTERY.bonus : 1;
   const { goldPct, afkGoldPct } = game.hero.stats;
-  const gold = Math.round(expedition.gold * (1 + goldPct + (game.auto.enabled ? afkGoldPct : 0)) * boost);
+  const gold = Math.round(expedition.gold * (1 + goldPct + (game.auto.enabled ? afkGoldPct : 0)) * boost * (1 + survivalBonuses(game.survival).gold));
   const fragments = Math.round(withFragmentBonus(game, expedition.fragments) * boost);
   game.gold += gold;
   game.fragments += fragments;
@@ -59,12 +62,12 @@ export function grantRewards(game, expedition, metrics) {
   for (let i = 0; i < DUNGEON_REWARDS.items; i++) drops.push(record(game, rollItem(game, expedition)));
   if (mastery) {
     // I pesi delle spedizioni partono da Raro
-    const rarity = rollRewardRarity(expedition.level, game.hero.stats.dropRate);
+    const rarity = rollRewardRarity(expedition.level, magicFind(game));
     drops.push(record(game, stampClass(game, createItem(game, { rarity, level: expedition.level, fromDungeon: true }))));
   }
   const relic = rollRelicDrop(game, 'dungeon');
   if (relic) drops.push(record(game, relic));
-  const xp = gainXp(game, getXpForLevel(expedition.level) * expedition.xpShare);
+  const xp = gainXp(game, getXpForLevel(expedition.level) * expedition.xpShare * (1 + survivalBonuses(game.survival).xp));
   return { gold, fragments, xp, drops, mastery };
 }
 

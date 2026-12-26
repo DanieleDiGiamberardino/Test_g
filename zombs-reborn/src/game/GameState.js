@@ -49,6 +49,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.equipped = Object.fromEntries(ITEM_SLOTS.map((s) => [s.id, null]));
   game.skillVariants = createSkillVariants(cls.id);
   game.equippedSkills = createLoadout(cls.id);
+  game.skillCombos = [[], []];
   game.skillCd = createCooldowns(cls.id);
   game.quest = { index: 0, progress: 0 };
   game.drops = [];

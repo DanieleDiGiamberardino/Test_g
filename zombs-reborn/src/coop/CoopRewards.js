@@ -27,10 +27,13 @@ export function onPartyEvent(party, type, data) {
 export function collectRewards(ctx) {
   const gold = Math.max(0, Math.round(ctx.gold - ctx.sent.gold));
   const fragments = Math.max(0, Math.round(ctx.fragments - ctx.sent.fragments));
-  ctx.sent = { gold: ctx.gold, fragments: ctx.fragments };
+  // La Sopravvivenza viaggia come valore, anche quando cambia senza altri premi (caduta, rianimazione)
+  const survival = ctx.survival || 0;
+  const moved = survival !== (ctx.sent.survival || 0);
+  ctx.sent = { gold: ctx.gold, fragments: ctx.fragments, survival };
   if (ctx.inventory.length > INVENTORY_SIZE / 2) ctx.inventory = ctx.inventory.filter((i) => i.setId).slice(-INVENTORY_SIZE / 2);
   const { items, events, xp, summary, sigils } = ctx.out;
-  if (!gold && !fragments && !xp && !items.length && !events.length && !summary && !sigils) return null;
+  if (!gold && !fragments && !xp && !items.length && !events.length && !summary && !sigils && !moved) return null;
   ctx.out = emptyOutbox();
-  return { gold, fragments, xp, items, events, ...(summary ? { summary } : {}), ...(sigils ? { sigils } : {}) };
+  return { gold, fragments, xp, items, events, ...(moved ? { survival } : {}), ...(summary ? { summary } : {}), ...(sigils ? { sigils } : {}) };
 }

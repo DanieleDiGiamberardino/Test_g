@@ -12,6 +12,7 @@ import { onSetSkill } from './SetEffects.js';
 import { onPowerCast } from './LegendaryPowers.js';
 import { saveGame } from './SaveSystem.js';
 import { cancelIframes } from './DodgeSystem.js';
+import { isSkillUnlocked } from './LoadoutRules.js';
 
 export { getWhirlwindRadius } from './SkillEffects.js';
 
@@ -69,9 +70,11 @@ function widened(game, data) {
   return { ...data, ...(data.radius ? { radius: data.radius * grow } : {}), ...(data.explode ? { explode: data.explode * grow } : {}) };
 }
 
-// `manual`: lanciata dal giocatore (conta per interruzioni e Stagger)
-export function castSkill(game, id, { manual = false } = {}) {
-  if (game.isBlocked() || !isMounted(game, id) || !isSkillReady(game, id)) return false;
+// `manual`: lanciata dal giocatore (conta per interruzioni e Stagger). `combo`: passo di una catena,
+// che può usare skill fuori dalla barra; `boost` ne alza la potenza
+export function castSkill(game, id, { manual = false, combo = false, boost = 1 } = {}) {
+  const allowed = combo ? isSkillUnlocked(game.talents, game.hero.classId, id) : isMounted(game, id);
+  if (game.isBlocked() || !allowed || !isSkillReady(game, id)) return false;
   const resolved = resolveSkill(game, id);
   const def = widened(game, resolved.def);
   const variant = resolved.variant.set ? { ...resolved.variant, set: widened(game, resolved.variant.set) } : resolved.variant;
@@ -82,7 +85,8 @@ export function castSkill(game, id, { manual = false } = {}) {
   game.hero.mana = mana - getSkillCost(game, id);
   game.skillCd[id] = cooldown;
   game.skillSource[id] = { manual, staggered: false };
-  if (!effectOf(id)(game, def, variant, getSkillPower(game, id))) {
+  const power = getSkillPower(game, id) * boost;
+  if (!effectOf(id)(game, def, variant, power)) {
     game.hero.mana = mana;
     game.skillCd[id] = 0;
     return false;
@@ -100,8 +104,11 @@ export function castSkill(game, id, { manual = false } = {}) {
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);
   onSetSkill(game);
-  onPowerCast(game, def, getSkillPower(game, id));
-  game.party?.onCast(def, variant, getSkillPower(game, id));
+  game.hero.mount = null;
+  onPowerCast(game, def, power);
+  game.party?.onCast(def, variant, power);
+  // Una Parata premuta a mano interrompe la catena in corso
+  if (manual && !combo && def.shape === 'parry') game.hero.combo = null;
   flushBuffs(game);
   game.hero.combatTimer = 4;
   game.emitHud();

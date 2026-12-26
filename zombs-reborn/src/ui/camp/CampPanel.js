@@ -8,6 +8,8 @@ import { forgeHtml } from './ForgePanel.js';
 import { altarHtml } from './AltarPanel.js';
 import { boardHtml } from './BoardPanel.js';
 import { bountySig } from '../BountyList.js';
+import { stableHtml } from './StablePanel.js';
+import { heroMounts } from '../../game/MountSystem.js';
 
 const pc = (v) => `${Math.round(v * 1000) / 10}%`;
 const bonusText = (level) => `+${pc(warmthBonus(level).xpPct)} XP • +${pc(warmthBonus(level).goldPct)} Oro`;
@@ -36,7 +38,8 @@ function upgradeHtml(game, id) {
 
 const fireHtml = (game) => `
   <p>Calore del Falò: <b>${bonusText(stationLevel(game, 'fire'))}</b> per ${WARMTH.duration / 60} minuti.</p>
-  <p class="hint">Il tempo scorre solo fuori dal villaggio. Basta fermarsi accanto al fuoco, cliccarlo o premere E.</p>`;
+  <p class="hint">Il tempo scorre solo fuori dal villaggio. Basta fermarsi accanto al fuoco, cliccarlo o premere E.</p>
+  ${stableHtml(game)}`;
 
 const BODIES = { fire: fireHtml, forge: forgeHtml, board: boardHtml, altar: altarHtml };
 
@@ -47,7 +50,7 @@ export function renderCampPanel(game) {
   if (!open) return;
   const id = BODIES[game.campTab] ? game.campTab : 'fire';
   const sig = JSON.stringify([
-    id, game.forgeTab, game.camp, game.gold, game.fragments, game.hero.level, game.hero.stats.cp,
+    id, game.forgeTab, game.camp, id === 'fire' && heroMounts(game), game.gold, game.fragments, game.hero.level, game.hero.stats.cp,
     game.inventory.map((i) => `${i.uid}:${i.grade || 0}`), game.equipped, game.enhance, id === 'board' && bountySig(game),
   ]);
   const scroll = el.dataset.tab === id ? el.querySelector('.camp-body')?.scrollTop || 0 : 0;

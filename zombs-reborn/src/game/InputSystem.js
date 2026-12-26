@@ -57,6 +57,11 @@ function handleKey(game, e) {
   if (e.repeat) return;
   if (k === 'f') toggleAuto(game);
   else if (k === 'e') interactNearby(game);
+  else if (k === 'h') pushCommand(game, 'mount');
+  else if (k === 'q' || k === 't') {
+    holdManualCast(game);
+    pushCommand(game, 'combo', { index: k === 'q' ? 0 : 1 });
+  }
   else if (k === 'c') game.setPanel('role');
   else if (k === 'j') game.setPanel('quest');
   else if (k === 'g') game.setPanel('dungeon');

@@ -7,6 +7,7 @@ import { drawCleric } from './heroes/cleric.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawHeroSprite, FEET } from './HeroSprite.js';
 import { drawBuffGround, drawBuffOver } from './BuffAuraRenderer.js';
+import { drawMounted } from './MountRenderer.js';
 import { getSettings } from '../../core/Settings.js';
 
 // Un modello per classe: nel registro se ne può sostituire uno senza toccare gli altri
@@ -17,11 +18,13 @@ const rarityColor = (item) => (item ? RARITIES[item.rarity].color : null);
 export function drawHero(ctx, game, now) {
   const p = game.hero;
 
-  // Ombretta sotto i piedi, spostata a destra: la luce viene da sinistra
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.beginPath();
-  ctx.ellipse(p.x + 2, p.y + FEET, p.radius * 0.95, p.radius * 0.42, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Ombretta sotto i piedi, spostata a destra: la luce viene da sinistra. In sella la fa il destriero
+  if (!p.mount) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(p.x + 2, p.y + FEET, p.radius * 0.95, p.radius * 0.42, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   const reduced = getSettings().reducedFx;
   drawBuffGround(ctx, game, now, reduced);
@@ -33,7 +36,9 @@ export function drawHero(ctx, game, now) {
     circle(ctx, p.x, p.y, p.radius + 13);
   }
 
-  if (!drawHeroSprite(ctx, game, now)) drawVectorHero(ctx, game, now);
+  const rider = () => { if (!drawHeroSprite(ctx, game, now)) drawVectorHero(ctx, game, now); };
+  if (p.mount) drawMounted(ctx, p, now, FEET, rider);
+  else rider();
   drawBuffOver(ctx, game, now, reduced);
 }
 

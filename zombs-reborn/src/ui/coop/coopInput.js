@@ -77,6 +77,8 @@ export function bindCoopInput(coop, canvas, actions) {
       if (downed) revive(downed);
       else if (!view().down) interactNearby(view());
     } else if (k === 'c') actions.role();
+    else if (k === 'h') order('TOGGLE_MOUNT');
+    else if (k === 'q' || k === 't') order('CAST_COMBO', { index: k === 'q' ? 0 : 1 });
     else if (k === 'f') order('TOGGLE_AFK');
     else if (k === 'g') ping(world({ clientX: pointer.x, clientY: pointer.y }));
     else if (k === 'r') order('RESPAWN');

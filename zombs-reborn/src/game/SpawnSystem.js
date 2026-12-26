@@ -7,6 +7,7 @@ import { getDifficulty, variantRng } from './DifficultySystem.js';
 import { planPack, packMember } from './VariantSystem.js';
 import { initObelisks, spawnObelisk } from './ObeliskSystem.js';
 import { rollElite } from './EliteSystem.js';
+import { eliteMult } from './SurvivalSystem.js';
 
 export function scaleToLevel(base, level) {
   const power = ENEMY_LEVEL_GROWTH ** (level - 1);
@@ -61,7 +62,7 @@ function spawnPack(game, pack) {
       def = scaleToLevel(def, lo + Math.floor(Math.random() * (hi - lo + 1)));
     }
     // Il primo del branco è il candidato capobranco
-    if (i === 0 && rand) def = rollElite(def, difficulty, rand);
+    if (i === 0 && rand) def = rollElite(def, difficulty, rand, eliteMult(game.survival));
     const spread = def.isBoss ? 0 : 45;
     const mob = createMob(def, pack, pack.x + (Math.random() - 0.5) * spread * 2, pack.y + (Math.random() - 0.5) * spread * 2);
     pack.alive += 1;

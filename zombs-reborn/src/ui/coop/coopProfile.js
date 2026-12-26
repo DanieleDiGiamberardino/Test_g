@@ -67,8 +67,8 @@ export function buildSignature(profile, slot) {
   const relic = equipped.relic;
   return JSON.stringify([
     hero.level, computeHeroStats(profile), equipped, relic && [relic.uid, relic.grade || 0], profile.enhance,
-    profile.talents, profile.equippedSkills, profile.skillVariants, profile.presets, profile.paragon.ranks,
-    camp?.stations, camp?.blessings?.[slot], profile.warmth > 0, profile.inventory.length,
+    profile.talents, profile.equippedSkills, profile.skillCombos, profile.skillVariants, profile.presets, profile.paragon.ranks,
+    camp?.stations, camp?.blessings?.[slot], camp?.mounts, profile.warmth > 0, profile.inventory.length,
   ]);
 }
 

@@ -1,5 +1,6 @@
 // Quali skill si possono montare e come si tiene valida la barra a 5 slot. Funzioni pure
 import { CLASS_SKILLS, SKILL_BY_ID, SPEC_GATES, LOADOUT_SIZE, getClass } from '../data/config.js';
+import { CHAIN } from '../data/comboChains.js';
 
 export const createLoadout = (classId) => Array.from({ length: LOADOUT_SIZE }, (_, i) => getClass(classId).skills[i]?.id ?? null);
 
@@ -37,6 +38,16 @@ export function sanitizeLoadout(data, classId, talents) {
   });
 }
 
+// Catene del Maestro d'Armi: solo skill sbloccate della classe, senza doppioni, al massimo 3.
+// Con meno di 2 restano come bozza ma non si eseguono
+export function sanitizeCombos(data, classId, talents, level) {
+  return Array.from({ length: CHAIN.count }, (_, i) => {
+    const ids = Array.isArray(data?.[i]) ? data[i] : [];
+    return [...new Set(ids)].filter((id) => isSkillUnlocked(talents, classId, id) && level >= (SKILL_BY_ID[id].unlockLevel || 1)).slice(0, CHAIN.max);
+  });
+}
+
 export function syncLoadout(game) {
+  game.skillCombos = sanitizeCombos(game.skillCombos, game.hero.classId, game.talents, game.hero.level);
   game.equippedSkills = sanitizeLoadout(game.equippedSkills, game.hero.classId, game.talents);
 }

@@ -8,6 +8,7 @@ import * as cleric from './heroes/cleric.js';
 import { doc } from './bible.js';
 import { mobEntries } from './mobManifest.js';
 import { worldEntries } from './worldManifest.js';
+import { mountEntries } from './mounts.js';
 
 const entry = (draw, w, h, ax, ay, tints = []) => ({ draw, w, h, ax, ay, tints });
 // Il corpo poggia sui piedi, in (32, 56)
@@ -29,6 +30,7 @@ export const MANIFEST = {
   'hero/cleric/off': entry(cleric.tome, 20, 22, 10, 11, ['armor']),
   ...mobEntries(),
   ...worldEntries(),
+  ...mountEntries(),
   // Alone colorato: `color` è il suo unico parametro
   'fx/halo': entry((k, o) => k.halo(16, 16, 16, o.color), 32, 32, 16, 16, ['color']),
 };

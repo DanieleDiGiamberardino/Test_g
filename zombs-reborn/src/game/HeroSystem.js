@@ -24,6 +24,9 @@ import { formatNumber } from '../core/format.js';
 import { isInvulnerable, updateDodge, updateDodgeCharges, createDodgeState } from './DodgeSystem.js';
 import { combatLevel } from './partyHooks.js';
 import { keyAxis, stepKeys } from './HeroMovement.js';
+import { moveSpeed } from './MountSystem.js';
+import { updateCombo } from './ComboChain.js';
+import { MOUNT } from '../data/mounts.js';
 
 const KITE_SPEED = 0.7;
 
@@ -33,7 +36,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 export const freshCombatState = () => ({
   dash: null, dodge: null, spin: null, parry: null, empoweredCrit: false, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
-  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null,
+  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, combo: null,
 });
 
 // `show: false` per la rigenerazione, che non produce numeri
@@ -68,6 +71,8 @@ export function damageHero(game, raw, source = null, options = {}) {
     return;
   }
   // La guardia ferma colpi e proiettili, non i danni nel tempo delle pozze (senza fonte e leggeri)
+  // Un colpo diretto disarciona; i danni nel tempo no
+  if (dodgeable && (source || heavy)) Object.assign(hero, { mount: null, mountLock: MOUNT.lock });
   if (hero.parry && dodgeable && (source || heavy)) dmg = resolveParry(game, dmg, source);
   game.lastHit = { label: label || source?.def.name || 'Effetto', damage: dmg };
   if (game.dungeon) game.dungeon.metrics[heavy ? 'heavy' : 'chip'] += dmg;
@@ -114,6 +119,7 @@ function killHero(game) {
     game.party.onDown();
     return;
   }
+  game.survival = 0;
   // Nel dungeon la sconfitta la gestisce DungeonSystem
   if (game.dungeon) return;
   game.auto.defeats.push(game.time);
@@ -163,6 +169,7 @@ function updateTimers(game, dt) {
   if (hero.swingTimer > 0) hero.swingTimer = Math.max(0, hero.swingTimer - dt);
   if (hero.swingCooldown > 0) hero.swingCooldown -= dt;
   if (hero.combatTimer > 0) hero.combatTimer -= dt;
+  if (hero.mountLock > 0) hero.mountLock -= dt;
   for (const id of Object.keys(game.skillCd)) {
     if (game.skillCd[id] > 0) game.skillCd[id] = Math.max(0, game.skillCd[id] - dt);
   }
@@ -212,7 +219,7 @@ function moveHero(game, dt) {
   }
 
   if (hero.kite) {
-    steerToward(game, hero, hero.kite.x, hero.kite.y, hero.stats.speed * KITE_SPEED, dt);
+    steerToward(game, hero, hero.kite.x, hero.kite.y, moveSpeed(game) * KITE_SPEED, dt);
     return true;
   }
 
@@ -221,7 +228,7 @@ function moveHero(game, dt) {
     if (target.dead) { hero.attackTarget = null; return false; }
     const reach = attackReach(game, target);
     if (Math.hypot(target.x - hero.x, target.y - hero.y) > reach) {
-      steerToward(game, hero, target.x, target.y, hero.stats.speed, dt);
+      steerToward(game, hero, target.x, target.y, moveSpeed(game), dt);
       return true;
     }
     return false;
@@ -230,7 +237,7 @@ function moveHero(game, dt) {
   const point = hero.moveTarget;
   if (point) {
     if (Math.hypot(point.x - hero.x, point.y - hero.y) < 10) { hero.moveTarget = null; return false; }
-    steerToward(game, hero, point.x, point.y, hero.stats.speed, dt);
+    steerToward(game, hero, point.x, point.y, moveSpeed(game), dt);
     return true;
   }
   return false;
@@ -245,6 +252,7 @@ export function updateHero(game, dt) {
   }
   updateTimers(game, dt);
   updateDodgeCharges(game, dt);
+  updateCombo(game, dt);
   // Durante la schivata niente passi né attacco base
   if (hero.dodge) {
     updateDodge(game, dt);

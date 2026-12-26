@@ -1,6 +1,6 @@
 import { $, setHtml, show } from '../dom.js';
 import { getClass } from '../../data/config.js';
-import { listSlots, readIndex } from '../../game/SlotStore.js';
+import { listSlots, readIndex, readTrash } from '../../game/SlotStore.js';
 import { formatNumber } from '../../core/format.js';
 import { drawClassPreview } from '../HeroPreview.js';
 import { lobby, escapeHtml } from './lobbyState.js';
@@ -9,11 +9,13 @@ import { difficultyHtml } from '../DifficultySelector.js';
 import { isDifficultyUnlocked } from '../../game/DifficultySystem.js';
 
 let slots = [];
+let trash = null;
 
 function emptyCard(slot) {
   return `
     <li class="hero-card empty">
       <button class="hero-new" data-action="lnew" data-arg="${slot}"><b>+</b>Nuovo Eroe</button>
+      ${trash ? `<button class="link-btn" data-action="lundel" data-arg="${slot}">Ripristina ${escapeHtml(trash.name)} (${trash.className} Lv.${trash.level})</button>` : ''}
     </li>`;
 }
 
@@ -21,7 +23,7 @@ function deleteRow(slot) {
   if (lobby.confirm !== slot) return `<button class="link-btn" data-action="ldel" data-arg="${slot}">Elimina</button>`;
   return `
     <div class="confirm-row">
-      <span>Eliminare per sempre?</span>
+      <span>Perdi equipaggiamento, zaino e progressi. Baule e Campo Base restano. Si può ripristinare solo l’ultimo eroe eliminato.</span>
       <button class="game-btn btn-red" data-action="ldelok" data-arg="${slot}">SÌ, ELIMINA</button>
       <button class="game-btn" data-action="ldelno">No</button>
     </div>`;
@@ -91,10 +93,11 @@ export function renderLobby(game) {
   show($('lobby-overlay'), game.inMenu);
   if (!game.inMenu) return;
   slots = listSlots();
+  trash = readTrash();
   ensureSelection();
   const summary = slots.map(({ equipped, ...rest }) => rest);
   // Il nome digitato non entra nella firma: ridisegnare a ogni tasto perderebbe il cursore
-  const sig = JSON.stringify([lobby.view, lobby.selected, lobby.confirm, lobby.createSlot, lobby.classId, lobby.difficulty, summary]);
+  const sig = JSON.stringify([lobby.view, lobby.selected, lobby.confirm, lobby.createSlot, lobby.classId, lobby.difficulty, summary, trash?.name, trash?.level]);
   setHtml($('lobby'), sig, () => (lobby.view === 'create' ? createHtml() : listHtml()));
 }
 

@@ -1,7 +1,7 @@
 import {
   ITEM_SLOTS, WORLD_SIZE, ZONES, AUTO_SALVAGE_RARITIES, MAX_HERO_LEVEL, getXpForLevel, EXPEDITION_BY_ID, getClass,
 } from '../data/config.js';
-import { Save } from '../core/Save.js';
+import { Save, STALE } from '../core/Save.js';
 import { initState } from './GameState.js';
 import { legacyHeroUid } from './heroUid.js';
 import { refreshHeroStats } from './HeroSystem.js';
@@ -58,7 +58,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     hero: {
       level: h.level,
       xp: h.xp,
-      hp: Math.round(h.dead || outside ? h.stats.maxHp : h.hp),
+      hp: Math.round(outside ? h.stats.maxHp * outside.hpPct : h.dead ? h.stats.maxHp : h.hp),
       mana: Math.round(h.mana),
       x: Math.round(outside ? outside.x : h.x),
       y: Math.round(outside ? outside.y : h.y),
@@ -94,16 +94,24 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     survival: game.survival,
     threat: game.threat,
   };
-  if (!Save.save(payload, slot)) {
+  // Solo lo slot di questa partita ha un'ora attesa; l'ora cresce sempre, anche con due scritture nello stesso istante
+  const expected = slot === game.saveSlot ? game.savedAt : null;
+  const at = Math.max(Date.now(), (expected || 0) + 1);
+  if (!Save.save(payload, slot, { expected, at })) {
     game.saveStatus = 'Salvataggio non riuscito';
     // Un avviso solo: l'autosave riproverebbe ogni pochi secondi
-    if (!game.saveWarned && Save.refusal(payload, slot)) {
+    const refused = Save.refusal(payload, slot, expected);
+    if (refused === STALE) game.saveStatus = 'Non salva: ricarica la pagina';
+    if (!game.saveWarned && refused) {
       game.saveWarned = true;
-      game.pushToast('Salvataggio bloccato', `Lo slot ${slot} contiene un altro eroe: non è stato toccato.`);
+      game.pushToast('Salvataggio bloccato', refused === STALE
+        ? 'Eroe aperto o modificato in un’altra scheda: ricarica la pagina.'
+        : `Lo slot ${slot} contiene un altro eroe: non è stato toccato.`, refused === STALE ? 12000 : undefined);
     }
     return false;
   }
   game.saveWarned = false;
+  if (slot === game.saveSlot) game.savedAt = at;
   writeSummary(slot, game);
   game.camp = recordUnlocks(profileOf(game), game.camp.unlocked) || game.camp;
   game.camp = recordMounts(profileOf(game)) || game.camp;
@@ -143,6 +151,7 @@ export function loadGame(game, slot = game.saveSlot ?? Save.slot) {
   if (needsMigrationT4(d)) backupT4(d, slot);
   try {
     initState(game, d.worldSeed, d.classId);
+    game.savedAt = d.lastSavedAt || 0;
     game.heroUid = d.uid || legacyHeroUid(d);
     // Senza classe né nome: salvataggi precedenti lo Step 7A, quindi il Guerriero
     game.heroName = cleanName(d.name) || getClass(d.classId).name;

@@ -11,6 +11,7 @@ import { HERO_FIELDS, pluck, createContext } from './HeroContext.js';
 import { Party } from './PartyHooks.js';
 import { stepCoop, assignIds } from './CoopStep.js';
 import { applyCommand } from './CoopCommands.js';
+import { ABANDONED } from '../game/DungeonSystem.js';
 import { enterCoopDungeon, failCoopDungeon } from './CoopDungeon.js';
 import { rescaleParty } from './Scaling.js';
 import { sanitizePortals } from '../game/Portals.js';
@@ -128,7 +129,7 @@ export class CoopGame extends Game {
   }
 
   abandon() {
-    if (this.dungeon) failCoopDungeon(this, 'ABBANDONATO');
+    if (this.dungeon) failCoopDungeon(this, ABANDONED);
   }
 
   update(dt) {

@@ -8,6 +8,8 @@ export const STATION_MAX = 5;
 export const emptyAccount = () => ({
   sigils: 0, stations: Object.fromEntries(STATION_IDS.map((id) => [id, 1])), blessings: {}, unlocked: [],
   mounts: { owned: [], selected: {} },
+  // Ritorno dei Draghi in ms reali: vale per tutti gli eroi, come i loro Sigilli
+  dragons: {},
 });
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -31,6 +33,7 @@ export function sanitizeAccount(d) {
   if (Array.isArray(d.unlocked)) account.unlocked = [...new Set(d.unlocked.filter((id) => typeof id === 'string'))];
   if (Array.isArray(d.mounts?.owned)) account.mounts.owned = [...new Set(d.mounts.owned.filter((id) => typeof id === 'string'))];
   for (const [slot, id] of Object.entries(d.mounts?.selected || {})) if (typeof id === 'string') account.mounts.selected[slot] = id;
+  for (const [id, at] of Object.entries(isObject(d.dragons) ? d.dragons : {})) if (Number.isFinite(at) && at > 0) account.dragons[id] = at;
   return account;
 }
 
@@ -64,10 +67,12 @@ export function loadAccount(game) {
   game.camp = readAccount() || emptyAccount();
 }
 
-export function clearBlessing(slot) {
+// Ciò che il Campo Base tiene per uno slot (benedizione, destriero scelto): va via con l'eroe
+export function clearSlotData(slot) {
   updateAccount((a) => {
-    if (!a.blessings[slot]) return false;
+    if (!a.blessings[slot] && !a.mounts.selected[slot]) return false;
     delete a.blessings[slot];
+    delete a.mounts.selected[slot];
     return true;
   });
 }

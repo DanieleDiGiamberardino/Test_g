@@ -41,18 +41,20 @@ export function canEnterDungeon(game, id) {
 export function scaleEnemy(base, expedition, partySize = 1) {
   const { level } = expedition;
   const power = ENEMY_LEVEL_GROWTH ** (level - 1);
-  const { hp, damage } = DUNGEON_ENEMIES[base.id];
+  const { hp, damage, defense = base.defense || 0 } = DUNGEON_ENEMIES[base.id];
   return {
     ...base,
     level,
     hp: Math.round(hp * power * expedition.hpMult * (base.isBoss ? expedition.bossHpMult : expedition.mobHpMult) * partyHp(partySize, PARTY.hpPerMember)),
     damage: Math.round(damage * power * expedition.dmgMult * partyDamage(partySize, PARTY.dmgPerMember)),
-    defense: Math.round((base.defense || 0) * (1 + DUNGEON_DEFENSE_PER_LEVEL * (level - 1))),
+    defense: Math.round(defense * (1 + DUNGEON_DEFENSE_PER_LEVEL * (level - 1))),
     xp: Math.round(base.xp * ENEMY_XP_GROWTH ** (level - 1) * DUNGEON.killXpFactor),
     gold: [0, 0],
     dropChance: 0,
   };
 }
+
+export const ABANDONED = 'ABBANDONATO';
 
 // Stato dell'eroe all'ingresso e all'uscita: pieno e senza ordini in corso
 export function resetHero(game, at) {
@@ -79,6 +81,7 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
   game.rerun = null;
   game.dungeonSummary = null;
   game.lastHit = null;
+  game.sack = null;
   saveGame(game);
   const { level, duration, modifiers } = EXPEDITION_BY_ID[id];
   const { mobs, packs, nodes, drops, hero } = game;
@@ -102,7 +105,7 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
     corrosionTick: 1,
     metrics: createRunMetrics(),
     poison: null,
-    world: { mobs, packs, nodes, drops, x: hero.x, y: hero.y },
+    world: { mobs, packs, nodes, drops, x: hero.x, y: hero.y, hpPct: hero.hp / hero.stats.maxHp },
   };
   game.mobs = [];
   game.packs = [];
@@ -142,16 +145,20 @@ function fail(game, reason, { summary = true } = {}) {
     game.dungeonRepeat = false;
     game.rerun = null;
   }
+  const { hpPct } = game.dungeon.world;
   leaveDungeon(game);
+  // Scappare non cura: si esce con la vita con cui si era entrati
+  if (reason === ABANDONED) game.hero.hp = Math.max(1, Math.round(game.hero.stats.maxHp * hpPct));
   if (summary) defeatSummary(game, id, metrics, { reason, wasAfk });
-  game.pushBanner('boss', `${name.toUpperCase()}: FALLITO`, reason, 'Nessuna perdita', null, 3000);
+  game.pushBanner('boss', `${name.toUpperCase()}: FALLITO`, reason, game.sack ? 'Bottino del sacco perduto' : 'Nessuna perdita', null, 3000);
+  game.sack = null;
   saveGame(game);
   game.emitHud();
 }
 
 export function abandonDungeon(game) {
   game.rerun = null;
-  if (game.dungeon) fail(game, 'ABBANDONATO', { summary: false });
+  if (game.dungeon) fail(game, ABANDONED, { summary: false });
 }
 
 // Con lo zaino pieno il Ripeti si ferma, per non perdere bottino: la spunta resta

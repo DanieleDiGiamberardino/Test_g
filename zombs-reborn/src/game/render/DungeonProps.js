@@ -1,5 +1,5 @@
 // Bauli e Santuario sul pavimento della spedizione: sprite (o riserva vettoriale) ed etichette
-import { CHESTS, SHRINES, LOCKED_LABEL } from '../../data/dungeonInteractables.js';
+import { CHESTS, SHRINES } from '../../data/dungeonInteractables.js';
 import { EXPEDITION_BY_ID } from '../../data/config.js';
 import { getZone } from '../ZoneSystem.js';
 import { isUnlocked } from '../DungeonSystem.js';
@@ -35,7 +35,7 @@ function drawChest(ctx, chest) {
     ctx.fillRect(chest.x - 22, chest.y + 2, 44, 5);
   }
   if (chest.open) return;
-  const text = chest.locked ? LOCKED_LABEL : `${CHESTS[chest.kind].name} [E]`;
+  const text = chest.locked ? CHESTS[chest.kind].locked : `${CHESTS[chest.kind].name} [E]`;
   // Bloccato: sotto, per non coprire la targhetta del Guardiano che gli sta davanti
   drawLabel(ctx, text, chest.x, chest.y + (chest.locked ? 38 : -38), chest.locked ? '#fca5a5' : '#fde68a');
 }

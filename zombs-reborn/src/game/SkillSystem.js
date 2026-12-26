@@ -1,4 +1,5 @@
 import { SKILL_BY_ID, CLASS_SKILLS, CLEANSABLE, getClass } from '../data/config.js';
+import { MOUNT } from '../data/mounts.js';
 import { castData } from './skills/cast.js';
 import { resolveSkill, getSkillEffectiveness } from './SkillScaling.js';
 import { applyBuff, removeBuff, flushBuffs } from './BuffSystem.js';
@@ -105,7 +106,7 @@ export function castSkill(game, id, { manual = false, combo = false, boost = 1 }
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
   onSkillCast(game, id);
   onSetSkill(game);
-  game.hero.mount = null;
+  Object.assign(game.hero, { mount: null, mountLock: Math.max(game.hero.mountLock, MOUNT.lock) });
   onPowerCast(game, def, power);
   game.party?.onCast(def, variant, power);
   // Una Parata premuta a mano interrompe la catena in corso

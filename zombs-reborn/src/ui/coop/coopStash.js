@@ -8,6 +8,8 @@ import { editProfile } from './coopProfile.js';
 
 const REASONS = { stash_full: 'Il Baule di Squadra è pieno.', bag_full: 'Zaino del compagno pieno.', gone: 'Il compagno è uscito.', invalid: 'Oggetto non accettato.' };
 const EVERY = 2;
+// Quanto si aspetta la conferma di un invio prima di lasciar uscire comunque
+const CONFIRM_MS = 3000;
 
 function savedToken() {
   try {
@@ -20,6 +22,8 @@ function savedToken() {
 export function createCoopStash(coop) {
   const { profile } = coop;
   let clock = EVERY;
+  // Invii diretti senza ancora un esito: eid → quando
+  const sending = new Map();
   // La stanza in cui sono, anche mentre la pagina ricaricata sta ancora rientrando
   const token = () => coop.session?.token ?? savedToken();
   const toast = (title, sub) => (coop.session?.view || profile).pushToast(title, sub);
@@ -42,6 +46,7 @@ export function createCoopStash(coop) {
       toast('Baule di Squadra', 'Salvataggio non riuscito: oggetto rimasto nello zaino.');
       return;
     }
+    if (message.t === 'SEND_ITEM') sending.set(lent.eid, Date.now());
     coop.session.send({ ...message, eid: lent.eid, item: lent.item });
     coop.pushHero();
   }
@@ -75,6 +80,7 @@ export function createCoopStash(coop) {
         return got;
       }
       for (const { eid, done, by, reason } of escrow) {
+        sending.delete(eid);
         if (done) {
           const entry = settleEscrow(eid);
           if (entry) toast('Consegnato', `${by} ha ricevuto ${entry.item.name}`);
@@ -85,8 +91,15 @@ export function createCoopStash(coop) {
       }
       return true;
     },
+    // Uscire adesso ridarebbe l'oggetto a chi l'ha mandato mentre il compagno lo sta già ricevendo
+    waiting() {
+      if (![...sending.values()].some((at) => Date.now() - at < CONFIRM_MS)) return false;
+      toast('Invio in corso', 'Aspetta la conferma del compagno, poi esci.');
+      return true;
+    },
     // Lasciata la stanza: ciò che era in prestito torna subito
     release(left) {
+      sending.clear();
       if (left) restored(restoreOrphans(profile, { left, token: null, now: -Infinity, toBag: toBag() }));
     },
     tick(dt) {

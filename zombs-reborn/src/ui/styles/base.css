@@ -53,3 +53,7 @@ svg { width: 100%; height: 100%; display: block; }
 .eb-line { height: 2px; margin: 4px 0; background: var(--eb-accent); }
 .eb-title { font-size: 30px; font-weight: 900; white-space: nowrap; }
 .eb-sub { font-size: 13px; color: #cdc6d6; }
+
+/* Condiviso tra gli eroi / Solo questo eroe */
+.scope-tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--bronze); border-radius: 9px; font-size: 10px; letter-spacing: 0; text-transform: none; color: var(--muted); }
+.scope-tag.account { color: var(--gold); }

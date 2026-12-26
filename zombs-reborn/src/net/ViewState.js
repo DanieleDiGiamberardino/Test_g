@@ -1,6 +1,7 @@
 // Dallo stato ricostruito degli snapshot agli oggetti che il renderer si aspetta.
 // Gli oggetti restano gli stessi tra un aggiornamento e l'altro: sprite e animazioni li usano come chiave
 import { TELEGRAPHS, EXPEDITION_BY_ID, NET } from '../data/config.js';
+import { SACK_NOTICE } from '../data/dungeonInteractables.js';
 import { getSkills } from '../game/SkillSystem.js';
 import { createRunMetrics } from '../game/RunMetrics.js';
 import { createMeter } from '../game/DpsMeter.js';
@@ -83,6 +84,9 @@ function updateOwn(view, mine, me) {
   view.buffDue = me.bf;
   view.tpWait = me.tp || 0;
   view.survival = me.sv || 0;
+  const [gold, fragments, count, sigils] = me.sk || [0, 0, 0, 0];
+  if (gold > (view.sack?.gold || 0)) view.pushToast('Baule', SACK_NOTICE);
+  view.sack = me.sk ? { gold, fragments, items: Array(count).fill(null), sigils: Boolean(sigils) } : null;
   if (me.wp) view.discoveredPortals = me.wp;
   if (me.ev > view.hitstopSeq) view.hitstopSeq = me.ev;
 }

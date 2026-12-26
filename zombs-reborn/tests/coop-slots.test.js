@@ -304,3 +304,24 @@ test('Cambia Eroe: nessun residuo, e si rientra subito in Solo e in una nuova st
   assert.equal(saved(MAGE).classId, 'mage');
   assert.equal(readIndex().active, MAGE);
 });
+
+test('uscire subito dopo un invio non duplica l’oggetto: si aspetta la conferma', async () => {
+  const { room, mate } = world();
+  const tabA = page(room);
+  await startDuo(tabA, mate);
+  const { coop, profile, actions, play } = tabA;
+  const item = { ...createItem(profile, { slot: 'ring', rarity: 'epic', level: 24 }), name: 'Anello conteso' };
+  profile.inventory.push(item);
+  const received = () => mate.rewards.filter((r) => r.transfer).length;
+  const copies = () => profile.inventory.filter((i) => i.name === item.name).length + received();
+  const to = coop.session.room.players.find((p) => p.id !== coop.session.you).id;
+  actions.csend(`${item.uid}:${to}`);
+  for (let i = 0; i < 60 && !received(); i++) play(1000 / 60);
+  assert.equal(received(), 1, 'il compagno l’ha ricevuto');
+  actions.cexit();
+  play(1000);
+  actions.cexit();
+  play(500);
+  assert.equal(coop.session, null, 'poi si esce');
+  assert.equal(copies(), 1);
+});

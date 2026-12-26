@@ -2,7 +2,7 @@
 import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { newGame, resetWorld, restoreRandom, damageMob, damageHero, config } from './helpers3b.js';
+import { newGame, resetWorld, restoreRandom, damageMob, damageHero, config, Game, sound } from './helpers3b.js';
 import { duel, lair, LAIRS } from './helpers-dragons.js';
 import { coopGame, member, openField } from './helpers-coop.js';
 
@@ -12,11 +12,16 @@ const { MANIFEST, buildSvg } = await import('../src/game/render/art/manifest.js'
 const { readAccount } = await import('../src/game/AccountStore.js');
 const { collectRewards } = await import('../src/coop/CoopRewards.js');
 const { applyRewards } = await import('../src/net/applyRewards.js');
+const { dragonClock, dragonWait } = await import('../src/game/DragonRewards.js');
+const { travelTo } = await import('../src/game/ZoneSystem.js');
 const { MILESTONES } = await import('../src/data/milestones.js');
 const { BESTIARY, ENEMY_TYPES, DIFFICULTY_BY_ID } = config;
 
 beforeEach(resetWorld);
-afterEach(restoreRandom);
+afterEach(() => {
+  restoreRandom();
+  dragonClock.now = () => Date.now();
+});
 
 const DRAGONS = Object.keys(LAIRS);
 const dragonOf = (game, type) => game.mobs.find((m) => m.def.id === type);
@@ -87,7 +92,7 @@ test('co-op: Sigilli, Bestiario e Pietra Miliare a tutti i presenti, anche a ter
   game.party.runAs('h1', () => damageMob(game, mob, 1e9, { silent: true }));
   for (const id of ['h1', 'h2']) {
     const rewards = collectRewards(member(game, id));
-    assert.equal(rewards.sigils, ENEMY_TYPES.dune_dragon.sigils, id);
+    assert.equal(rewards.events.find((e) => e.type === 'dragon').sigils, ENEMY_TYPES.dune_dragon.sigils, id);
     const profile = newGame(30);
     const before = readAccount().sigils;
     applyRewards(profile, rewards);
@@ -95,6 +100,54 @@ test('co-op: Sigilli, Bestiario e Pietra Miliare a tutti i presenti, anche a ter
     assert.equal(profile.bestiary.dune_dragon, 1, id);
     assert.ok(profile.milestones.done.m_dune, id);
   }
+});
+
+test('co-op: ricreare la stanza non dà altri Sigilli finché non passa l’attesa', () => {
+  const profile = newGame(30);
+  const now = 5e12;
+  dragonClock.now = () => now;
+  const rewards = () => ({ events: [{ type: 'dragon', id: 'dune_dragon', sigils: 4 }] });
+  applyRewards(profile, rewards());
+  applyRewards(profile, rewards());
+  assert.equal(readAccount().sigils, 4);
+  assert.match(profile.toasts.at(-1).sub, /già riscossi/);
+  dragonClock.now = () => now + 238_000;
+  applyRewards(profile, rewards());
+  assert.equal(readAccount().sigils, 8, 'tolleranza di pochi secondi');
+  applyRewards(profile, { events: [{ type: 'dragon', id: 'wolf', sigils: 99 }] });
+  assert.equal(readAccount().sigils, 8, 'solo i Draghi');
+});
+
+test('l’attesa del Drago è tempo reale: vale per ogni eroe e dopo un ricaricamento, mai più di 240 s', () => {
+  resetWorld();
+  let now = 5e12;
+  dragonClock.now = () => now;
+  const game = new Game({ sound });
+  game.createHero(1, { classId: 'warrior', name: 'A' });
+  game.returnToMenu();
+  game.createHero(2, { classId: 'mage', name: 'B' });
+  const alive = (g) => g.mobs.some((m) => m.def.id === 'dune_dragon' && !m.dead);
+  const enter = (g, slot) => {
+    assert.ok(g.selectHero(slot));
+    g.hero.level = 30;
+    if (g.currentZone !== 'deserto') assert.ok(travelTo(g, 'deserto'));
+    return g;
+  };
+  game.returnToMenu();
+  enter(game, 1);
+  damageMob(game, dragonOf(game, 'dune_dragon'), 1e9, { silent: true });
+  game.update(1 / 60);
+  assert.equal(readAccount().sigils, 4);
+  game.returnToMenu();
+  assert.equal(alive(enter(game, 2)), false, 'altro eroe');
+  game.returnToMenu();
+  assert.equal(alive(enter(new Game({ sound }), 1)), false, 'pagina ricaricata');
+  now += 241_000;
+  assert.equal(alive(enter(new Game({ sound }), 1)), true, 'attesa finita');
+  now -= 1e10;
+  assert.equal(dragonWait('dune_dragon'), 240, 'orologio spostato indietro');
+  now += 2e10;
+  assert.equal(dragonWait('dune_dragon'), 0);
 });
 
 test('sprite: Draghi (anche del Vuoto), Portali, ostacoli e abitanti nuovi; nessun Math.random nel disegno', () => {
@@ -113,4 +166,17 @@ test('sprite: Draghi (anche del Vuoto), Portali, ostacoli e abitanti nuovi; ness
   for (const file of files) {
     assert.ok(!fs.readFileSync(new URL(`../src/game/render/${file}`, import.meta.url), 'utf8').includes('Math.random'), file);
   }
+});
+
+test('oltre il guinzaglio il Drago torna alla tana, si cura e avvisa una volta sola', () => {
+  const { game } = lair('frost_dragon');
+  const mob = dragonOf(game, 'frost_dragon');
+  Object.assign(mob, { state: 'chase', x: mob.homeX, y: mob.homeY + 560, hp: mob.maxHp / 2 });
+  Object.assign(game.hero, { x: mob.x, y: mob.y + 300 });
+  const before = game.toasts.length;
+  for (let i = 0; i < 10; i++) game.update(0.05);
+  assert.equal(mob.state, 'return');
+  assert.ok(mob.hp > mob.maxHp / 2);
+  assert.equal(game.toasts.slice(before).filter((t) => t.title === 'Il Drago torna alla tana').length, 1);
+  assert.ok(game.floatingTexts.some((t) => t.text === 'TORNA ALLA TANA'));
 });

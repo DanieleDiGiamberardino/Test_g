@@ -83,7 +83,7 @@ function html(game, s) {
   return `
     <header class="sum-header ${s.won ? 'won' : 'lost'}"><h2>${s.won ? 'VITTORIA' : 'SCONFITTA'}</h2><div><strong>${s.name}</strong>${badge}</div></header>
     <section class="sum-kpi">${kpi}</section>
-    <section class="sum-loot">${drops || '<p class="hint">Nessun bottino. Nessuna perdita di equipaggiamento o XP.</p>'}</section>
+    <section class="sum-loot">${drops || `<p class="hint">${s.cause?.sack ? 'Il bottino nel sacco è andato perduto.' : 'Nessun bottino.'} Nessuna perdita di equipaggiamento o XP.</p>`}</section>
     <footer class="sum-foot">
       <button class="game-btn" data-action="sumclean" ${inferior ? '' : 'disabled'}>Ricicla Inferiori (${inferior})</button>
       <button class="game-btn" data-action="sumauto">Auto-Equip</button>

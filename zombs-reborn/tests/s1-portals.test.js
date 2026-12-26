@@ -56,10 +56,10 @@ test('Portali: teletrasporto solo verso quelli scoperti, anche nella stessa zona
 test('Portali: si salvano nel proprio slot; un salvataggio senza campo parte da Lightshire', () => {
   const game = newGame(30);
   game.discoveredPortals = sanitizePortals(['valscura']);
-  game.saveSlot = 2;
+  Object.assign(game, { saveSlot: 2, savedAt: null });
   saveGame(game);
   assert.deepEqual(Save.load(2).discoveredPortals, ['lightshire', 'valscura']);
-  game.saveSlot = 1;
+  Object.assign(game, { saveSlot: 1, savedAt: null });
   game.discoveredPortals = sanitizePortals();
   saveGame(game);
   assert.ok(loadGame(game, 2));

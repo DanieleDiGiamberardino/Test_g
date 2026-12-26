@@ -3,6 +3,7 @@ import { rollHit } from './DamageSystem.js';
 import { healHero } from './HeroSystem.js';
 import { applyStun } from './CombatEffects.js';
 import { addRing, addShake, spawnParticles } from './Effects.js';
+import { blockedAt } from './DungeonLayout.js';
 import { swapPop } from './gameUtils.js';
 import { getRelicEffects } from './RelicSystem.js';
 import { applyBuff } from './BuffSystem.js';
@@ -50,8 +51,11 @@ function strike(game, p, m) {
 
 // Ritorna false quando il proiettile ha finito
 function advance(game, p, distance) {
-  p.x += p.vx * distance;
-  p.y += p.vy * distance;
+  const x = p.x + p.vx * distance;
+  const y = p.y + p.vy * distance;
+  const d = game.dungeon;
+  if (d && blockedAt(d.layout, d.open, x, y)) return finish(game, p);
+  Object.assign(p, { x, y });
   const touched = [];
   forEachMobInRadius(game, p.x, p.y, p.size, (m) => { if (!p.hits.has(m)) touched.push(m); });
   if (!touched.length) return true;
@@ -74,7 +78,12 @@ function moveProjectile(game, p, dt) {
     if (!advance(game, p, travel / steps / speed)) return false;
   }
   p.left -= travel;
-  if (p.left > 0.01) return true;
+  return p.left > 0.01 || finish(game, p);
+}
+
+// Fine corsa, per distanza o contro un muro. Ritorna true se il proiettile torna indietro
+function finish(game, p) {
+  const speed = Math.hypot(p.vx, p.vy);
   if (p.boomerang) {
     // Torna verso l'eroe e può colpire di nuovo gli stessi nemici
     const { hero } = game;

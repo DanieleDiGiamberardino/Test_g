@@ -197,6 +197,12 @@ try {
     await a.key('e');
     await place(spots.chest);
     await a.shot(`08-${id}-baule`);
+    // Il baule si apre solo a sala pulita
+    for (const c of game.dungeon.chests) {
+      game.dungeon.rooms[c.room].queue = [];
+      for (const m of game.mobs) if (m.room === c.room) m.dead = true;
+    }
+    await sleep(400);
     await a.key('e');
     await sleep(900);
     await a.shot(`09-${id}-baule-aperto`, false);

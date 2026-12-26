@@ -35,6 +35,8 @@ export function writeEscrow(entries) {
 }
 
 const full = (game) => game.inventory.length >= INVENTORY_SIZE;
+// Le voci di prima dell'uid valgono per lo slot; se l'eroe è stato eliminato `disownEscrow` le ha segnate
+const belongs = (game, e) => e.slot === game.saveSlot && (e.uid === undefined || e.uid === game.heroUid);
 const holds = (game, eid) => [...game.inventory, ...Object.values(game.equipped)].some((i) => i?.transferId === eid);
 
 // Dallo zaino al registro. Ritorna { eid, item } da mandare al server, o null senza toccare nulla
@@ -46,7 +48,7 @@ export function lendItem(game, uid, token, now = Date.now()) {
   const eid = newId();
   // Prima il segno nel salvataggio: un'interruzione non può duplicare
   item.escrowId = eid;
-  if (!saveGame(game) || !writeEscrow([...entries, { eid, slot: game.saveSlot, token, at: now, item: copy }])) {
+  if (!saveGame(game) || !writeEscrow([...entries, { eid, slot: game.saveSlot, uid: game.heroUid, token, at: now, item: copy }])) {
     delete item.escrowId;
     return null;
   }
@@ -64,13 +66,20 @@ export function settleEscrow(eid) {
   return found || null;
 }
 
+// Eroe eliminato: i suoi prestiti senza uid non passano al prossimo eroe dello slot, finiranno nel Baule
+export function disownEscrow(slot) {
+  const entries = readEscrow();
+  if (!entries?.some((e) => e.slot === slot && e.uid === undefined)) return;
+  writeEscrow(entries.map((e) => (e.slot === slot && e.uid === undefined ? { ...e, uid: '' } : e)));
+}
+
 // Ritorno: nello zaino dell'eroe che l'aveva, altrimenti nel Baule Personale. false = resta in registro
 export function returnEscrow(game, eid, { toBag = true } = {}) {
   const entry = readEscrow()?.find((e) => e.eid === eid);
   if (!entry) return false;
   const item = normalizeItem(entry.item);
   if (!holds(game, eid)) {
-    if (toBag && entry.slot === game.saveSlot && !full(game)) {
+    if (toBag && belongs(game, entry) && !full(game)) {
       game.inventory.push({ ...item, uid: game.nextUid++, transferId: eid });
       if (!saveGame(game)) {
         game.inventory.pop();

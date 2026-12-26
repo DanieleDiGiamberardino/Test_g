@@ -1,5 +1,5 @@
 // Messaggi tra client e server: JSON con un campo `t`
-export const PROTOCOL = 4;
+export const PROTOCOL = 5;
 
 export const ERRORS = {
   not_found: 'Stanza non trovata o scaduta.',

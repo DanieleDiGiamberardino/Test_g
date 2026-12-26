@@ -3,6 +3,7 @@ import { resolveSkill } from './SkillScaling.js';
 import { arcAttack, areaAttack, forEachMobInRadius } from './CombatSystem.js';
 import { healHero, refreshHeroStats } from './HeroSystem.js';
 import { applyStun, pullMobs } from './CombatEffects.js';
+import { sees } from './DungeonLayout.js';
 import { applyState } from './ComboSystem.js';
 import { onChargeEnd } from './TalentEffects.js';
 import { powerSpinMult } from './LegendaryPowers.js';
@@ -16,7 +17,7 @@ function nearestMob(game, range) {
   let bestD = range;
   for (const m of game.mobs) {
     const d = Math.hypot(m.x - hero.x, m.y - hero.y);
-    if (!m.dead && d < bestD) { bestD = d; best = m; }
+    if (!m.dead && d < bestD && sees(game, m)) { bestD = d; best = m; }
   }
   return best;
 }
@@ -63,7 +64,7 @@ export const SKILL_EFFECTS = {
   charge(game, def, variant, power) {
     const hero = game.hero;
     const locked = hero.attackTarget;
-    const target = locked && Math.hypot(locked.x - hero.x, locked.y - hero.y) <= def.range ? locked : nearestMob(game, def.range);
+    const target = locked && Math.hypot(locked.x - hero.x, locked.y - hero.y) <= def.range && sees(game, locked) ? locked : nearestMob(game, def.range);
     if (!target) return false;
     const dist = Math.hypot(target.x - hero.x, target.y - hero.y);
     const angle = Math.atan2(target.y - hero.y, target.x - hero.x);

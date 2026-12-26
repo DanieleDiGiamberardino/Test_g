@@ -1,6 +1,7 @@
 import { ENEMY_TYPES, ENEMY_LEVEL_GROWTH, ENEMY_XP_GROWTH } from '../data/config.js';
 import { createAttackTimers } from './MobAttacks.js';
 import { getZone } from './ZoneSystem.js';
+import { dragonWait } from './DragonRewards.js';
 import { swapPop } from './gameUtils.js';
 import { spawnParticles } from './Effects.js';
 import { getDifficulty, variantRng } from './DifficultySystem.js';
@@ -80,7 +81,7 @@ export function initSpawns(game) {
       const pack = { spawn, x: spawn.x + Math.cos(a) * r, y: spawn.y + Math.sin(a) * r, alive: 0, timer: 0 };
       game.packs.push(pack);
       // Un Boss appena sconfitto resta in attesa anche se la zona si rigenera
-      const hold = (game.bossHold[spawn.id] || 0) - game.time;
+      const hold = ENEMY_TYPES[spawn.type].dragon && !game.party ? dragonWait(spawn.type) : (game.bossHold[spawn.id] || 0) - game.time;
       if (hold > 0) pack.timer = hold;
       else spawnPack(game, pack);
     }

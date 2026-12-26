@@ -62,7 +62,7 @@ export const dismount = (game) => { game.hero.mount = null; };
 const refusal = (game) => {
   const { hero } = game;
   if (game.dungeon) return 'Niente destrieri nelle spedizioni';
-  if (hero.mountLock > 0) return 'Sei appena stato colpito';
+  if (hero.mountLock > 0) return 'Sei in combattimento';
   return null;
 };
 

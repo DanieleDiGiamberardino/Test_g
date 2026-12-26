@@ -6,6 +6,7 @@ import { ARCHER_TREE } from './talents/archer.js';
 import { CLERIC_TREE } from './talents/cleric.js';
 
 // `attack.range` è la gittata dell'attacco base; `kite` la distanza sotto la quale l'AFK arretra
+// (`dungeonKite` nelle spedizioni, se diversa)
 // `bars` (1–5): solo per la schermata di creazione
 export const CLASSES = {
   warrior: {
@@ -23,7 +24,7 @@ export const CLASSES = {
     base: { hp: 108, mana: 90, attack: 12.2, defense: 3, crit: 0.05 },
     perLevel: { hp: 17, mana: 7, attack: 2.1, defense: 1, crit: 0.003 },
     attack: { kind: 'projectile', name: 'Dardo Arcano', range: 280, cooldown: 0.64, speed: 640, style: 'bolt', splash: { radius: 65, mult: 0.65 } },
-    kite: 60, skills: MAGE_BASE, talents: MAGE_TREE,
+    kite: 60, dungeonKite: 70, skills: MAGE_BASE, talents: MAGE_TREE,
     weaponNames: ['Bastone Nodoso', 'Bastone d’Apprendista', 'Bastone Runico', 'Scettro del Drago', 'Verga delle Stelle'],
     bars: { survival: 2, damage: 4, area: 5, support: 2 },
     combos: ['Onda d’Urto (Stordisce) → Dardo Arcano: Frantumazione', 'Piromante (Brucia) → Scarica Elementale: Detonazione'],
@@ -34,7 +35,7 @@ export const CLASSES = {
     base: { hp: 120, mana: 70, attack: 10.8, defense: 3.5, crit: 0.08 },
     perLevel: { hp: 17, mana: 5, attack: 1.82, defense: 1.05, crit: 0.0035 },
     attack: { kind: 'projectile', name: 'Freccia', range: 310, cooldown: 0.52, speed: 800, style: 'arrow' },
-    kite: 70, skills: ARCHER_BASE, talents: ARCHER_TREE,
+    kite: 70, dungeonKite: 20, skills: ARCHER_BASE, talents: ARCHER_TREE,
     weaponNames: ['Arco Spezzato', 'Arco da Caccia', 'Arco Runico', 'Arco del Drago', 'Arco delle Stelle'],
     bars: { survival: 2, damage: 5, area: 3, support: 1 },
     combos: ['Pioggia di Frecce (Brucia) → Freccia Perforante: Detonazione', 'Tiro Rapido (Marchia): apre la Breccia agli alleati'],

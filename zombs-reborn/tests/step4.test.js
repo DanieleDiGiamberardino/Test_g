@@ -210,6 +210,7 @@ test('salvataggio: la zona si ricarica e un save 3B viene convertito con backup 
   saveGame(game);
   const fresh = newGame(1);
   store.clear();
+  game.savedAt = null;
   saveGame(game);
   assert.ok(loadGame(fresh));
   assert.equal(fresh.currentZone, 'valscura');

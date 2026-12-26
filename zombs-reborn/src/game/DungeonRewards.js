@@ -27,7 +27,7 @@ function store(game, item) {
   if (!addItem(game, item)) dropItem(game, game.hero, item);
 }
 
-export function record(game, item) {
+function record(game, item) {
   const salvaged = shouldAutoSalvage(game, item);
   const upgrade = !salvaged && item.slot !== 'relic' && isUpgrade(game, item);
   pushItem(game, item, { salvaged });
@@ -46,8 +46,21 @@ export function rollItem(game, { level, setId, setChance }) {
   return stampClass(game, createItem(game, { ...data, level, fromDungeon: true }));
 }
 
+// Il sacco dei Bauli aperti, solo a spedizione vinta. Ritorna ciò che va nel Riepilogo
+function cashSack(game) {
+  const { sack } = game;
+  game.sack = null;
+  if (!sack) return { gold: 0, fragments: 0, drops: [] };
+  game.gold += sack.gold;
+  game.fragments += sack.fragments;
+  pushCurrency(game, 'gold', sack.gold);
+  pushCurrency(game, 'fragments', sack.fragments);
+  return { gold: sack.gold, fragments: sack.fragments, drops: sack.items.map((item) => record(game, item)) };
+}
+
 // Accredita tutto subito. Ritorna ciò che il Riepilogo deve mostrare
 export function grantRewards(game, expedition, metrics) {
+  const sack = cashSack(game);
   const mastery = earnedMastery(metrics);
   const boost = mastery ? 1 + MASTERY.bonus : 1;
   const { goldPct, afkGoldPct } = game.hero.stats;
@@ -57,7 +70,7 @@ export function grantRewards(game, expedition, metrics) {
   game.fragments += fragments;
   pushCurrency(game, 'gold', gold);
   pushCurrency(game, 'fragments', fragments);
-  const drops = [];
+  const drops = [...sack.drops];
   // Ogni pezzo entra subito nello zaino: il successivo non lo ripete
   for (let i = 0; i < DUNGEON_REWARDS.items; i++) drops.push(record(game, rollItem(game, expedition)));
   if (mastery) {
@@ -68,7 +81,7 @@ export function grantRewards(game, expedition, metrics) {
   const relic = rollRelicDrop(game, 'dungeon');
   if (relic) drops.push(record(game, relic));
   const xp = gainXp(game, getXpForLevel(expedition.level) * expedition.xpShare * (1 + survivalBonuses(game.survival).xp));
-  return { gold, fragments, xp, drops, mastery };
+  return { gold: gold + sack.gold, fragments: fragments + sack.fragments, xp, drops, mastery };
 }
 
 const runStats = (metrics) => ({
@@ -98,7 +111,7 @@ export function defeatSummary(game, id, metrics, { reason, wasAfk }) {
     seq: game.summarySeq, won: false, id, name: e.name, mastery: false, stats: runStats(metrics),
     totals: { gold: 0, fragments: 0, xp: 0 }, drops: [],
     cause: {
-      reason, wasAfk, hit: game.lastHit ? { ...game.lastHit } : null,
+      reason, wasAfk, sack: Boolean(game.sack), hit: game.lastHit ? { ...game.lastHit } : null,
       cp: game.hero.stats.cp, safeCp: Math.round(e.recommendedCp * safe),
     },
   });

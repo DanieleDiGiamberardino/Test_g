@@ -1,14 +1,13 @@
 // Bauli e Santuario di una spedizione: stato in `game.dungeon.chests` / `.shrine`, apertura istantanea,
-// premi a tutti i presenti. I Sigilli del Tesoro si incassano solo vincendo
-import { EXPEDITION_BY_ID, ENEMY_TYPES, LEVEL_DELTA } from '../data/config.js';
-import { CHESTS, GUARDIAN, SHRINES, SHRINE_IDS, SHRINE_DURATION, shrineBuff, LOCKED_LABEL } from '../data/dungeonInteractables.js';
+// premi a tutti i presenti. Il contenuto va nel sacco (`game.sack`) e si incassa solo vincendo
+import { EXPEDITION_BY_ID, ENEMY_TYPES } from '../data/config.js';
+import { CHESTS, GUARDIAN, SHRINES, SHRINE_IDS, SHRINE_DURATION, shrineBuff, SACK_NOTICE } from '../data/dungeonInteractables.js';
 import { ELITE_AFFIXES } from '../data/elites.js';
 import { RNG } from '../core/RNG.js';
 import { scaleEnemy } from './DungeonSystem.js';
-import { rollItem, record } from './DungeonRewards.js';
+import { rollItem } from './DungeonRewards.js';
 import { makeElite } from './EliteSystem.js';
 import { roomAt } from './DungeonLayout.js';
-import { pushCurrency } from './LootFeedSystem.js';
 import { withFragmentBonus } from './InventorySystem.js';
 import { applyBuff, hasBuff, flushBuffs } from './BuffSystem.js';
 import { healHero } from './HeroSystem.js';
@@ -23,7 +22,7 @@ export function setupInteractables(game) {
   const rng = new RNG(d.rng.seed).fork('interactables');
   const at = (spot) => ({ x: spot.x, y: spot.y, room: roomAt(d.layout, spot.x, spot.y).id });
   d.chests = [
-    { id: 'chest', kind: 'ordinary', ...at(spots.chest), open: false, locked: false },
+    { id: 'chest', kind: 'ordinary', ...at(spots.chest), open: false, locked: true },
     { id: 'treasure', kind: 'treasure', ...at(spots.treasure), open: false, locked: true },
   ];
   d.shrine = { id: SHRINE_IDS[rng.int(0, SHRINE_IDS.length - 1)], ...at(spots.shrine), used: false };
@@ -57,28 +56,32 @@ const present = (game, fn) => {
   return game.party.each((ctx) => { if (ctx.connected) fn(); });
 };
 
-function payChest(game, chest) {
+const emptySack = () => ({ gold: 0, fragments: 0, items: [], sigils: false });
+
+// Si tira tutto all'apertura e si accredita in `cashSack`
+function fillSack(game, chest) {
   const def = CHESTS[chest.kind];
   const base = EXPEDITION_BY_ID[game.dungeon.id];
   const expedition = game.party ? { ...base, level: game.party.rewardLevel(base.level) } : base;
   const gold = Math.round(expedition.gold * def.goldShare * (1 + game.hero.stats.goldPct));
   const fragments = Math.round(withFragmentBonus(game, expedition.fragments) * def.fragmentShare);
-  game.gold += gold;
-  game.fragments += fragments;
-  pushCurrency(game, 'gold', gold);
-  pushCurrency(game, 'fragments', fragments);
-  if (def.item) record(game, rollItem(game, expedition));
+  const sack = (game.sack ||= emptySack());
+  sack.gold += gold;
+  sack.fragments += fragments;
+  if (def.item) sack.items.push(rollItem(game, expedition));
+  if (def.sigils) sack.sigils = true;
+  game.pushToast(def.name, SACK_NOTICE);
 }
 
 export function openChest(game, chest) {
   if (chest.open) return false;
   if (chest.locked) {
-    addFloatingText(game, chest.x, chest.y - 40, LOCKED_LABEL, '#fca5a5', 1.6);
+    addFloatingText(game, chest.x, chest.y - 40, CHESTS[chest.kind].locked, '#fca5a5', 1.6);
     return false;
   }
   chest.open = true;
   const def = CHESTS[chest.kind];
-  present(game, () => payChest(game, chest));
+  present(game, () => fillSack(game, chest));
   if (def.sigils) game.dungeon.chestSigils += game.dungeon.lootRng.int(...def.sigils);
   spawnParticles(game, chest.x, chest.y, '#facc15', 18);
   addFloatingText(game, chest.x, chest.y - 40, def.name, '#facc15', 1.6);
@@ -109,13 +112,13 @@ export function useShrine(game) {
   return true;
 }
 
-// Per tutta la spedizione: il Tesoro si sblocca col Guardiano; in AFK il Baule sul percorso si apre passando
+// Un Baule si apre a sala ripulita (per il Tesoro: Guardiano sconfitto); in AFK quello sul percorso si apre passando
 export function updateChests(game) {
   const d = game.dungeon;
   const guarded = game.mobs.some((m) => !m.dead && m.def.guardian);
-  for (const chest of d.chests) if (chest.kind === 'treasure') chest.locked = guarded;
+  for (const chest of d.chests) chest.locked = !d.rooms[chest.room].cleared || (chest.kind === 'treasure' && guarded);
   const plain = d.chests.find((c) => c.kind === 'ordinary');
-  if (!plain.open && !game.party && game.auto.enabled && game.auto.hold <= 0 && chestAt(game, plain)) openChest(game, plain);
+  if (!plain.open && !plain.locked && !game.party && game.auto.enabled && game.auto.hold <= 0 && chestAt(game, plain)) openChest(game, plain);
 }
 
 // Per ciascun eroe: la rigenerazione dell'Egida

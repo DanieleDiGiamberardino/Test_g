@@ -25,6 +25,8 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.heroName = cls.name;
   game.heroUid = newHeroUid();
   game.saveWarned = false;
+  // `lastSavedAt` dell'ultima lettura o scrittura di questa partita; null = mai salvata
+  game.savedAt = null;
   game.worldSeed = seed ?? RNG.createSeed();
   game.time = 0;
   game.tick = 0;
@@ -39,6 +41,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.lastHit = null;
   game.lootFeed = createLootFeed();
   game.dungeonSummary = null;
+  game.sack = null;
   game.summarySeq = 0;
   game.kills = 0;
   game.bossKills = 0;

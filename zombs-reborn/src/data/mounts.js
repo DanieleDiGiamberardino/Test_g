@@ -5,7 +5,7 @@ export const MOUNT = {
   road: 1.65,
   // Metà larghezza di strade e sentieri
   roadHalf: 48,
-  // Secondi senza poter risalire dopo un colpo diretto
+  // Secondi senza poter risalire dopo un colpo diretto, preso o dato
   lock: 2.5,
   // Raggio di aggro dei nemici comuni mentre si cavalca
   aggro: 0.5,

@@ -3,6 +3,8 @@ import { arcAttack, areaAttack } from './CombatSystem.js';
 import { takeAttack } from './TalentEffects.js';
 import { spawnProjectile } from './ProjectileSystem.js';
 import { findDummy, dummyDistance } from './DummySystem.js';
+import { sees } from './DungeonLayout.js';
+import { MOUNT } from '../data/mounts.js';
 import { DUMMY } from '../data/dummy.js';
 import { isInVillage } from './WorldSystem.js';
 
@@ -60,7 +62,8 @@ export function updateBasicAttack(game, moving) {
     if (hero.mount && m !== hero.attackTarget) continue;
     // Dal villaggio le classi a distanza mirano solo al Manichino
     if (skipsDummy(game, m, d) || (!m.def.dummy && isRanged(game) && !game.dungeon && isInVillage(game, hero.x, hero.y))) continue;
-    if (d <= attack.range && (m === hero.attackTarget || d < bestD)) {
+    // Chi tira non mira attraverso muri e pilastri
+    if (d <= attack.range && (m === hero.attackTarget || d < bestD) && (!isRanged(game) || sees(game, m))) {
       best = m;
       bestD = m === hero.attackTarget ? -Infinity : d;
     }
@@ -70,7 +73,7 @@ export function updateBasicAttack(game, moving) {
   if (hero.swingCooldown > 0) return;
 
   hero.angle = Math.atan2(best.y - hero.y, best.x - hero.x);
-  hero.mount = null;
+  Object.assign(hero, { mount: null, mountLock: Math.max(hero.mountLock, MOUNT.lock) });
   hero.swingTimer = 0.2;
   hero.swingCooldown = hero.stats.attackCooldown;
   hero.combatTimer = 4;

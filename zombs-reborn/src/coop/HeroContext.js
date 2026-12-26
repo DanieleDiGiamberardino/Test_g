@@ -6,7 +6,7 @@ export const HERO_FIELDS = [
   'talents', 'enhance', 'paragon', 'bestiary', 'dungeonClears', 'dodgeState', 'lastManualInput', 'aim', 'lastHit',
   'keys', 'auto', 'skillAutoCast', 'manualCastHold', 'buffs', 'buffIcds', 'buffsDirty', 'presets', 'overlay', 'batch',
   'discoveredPortals', 'gold', 'fragments', 'kills', 'bossKills', 'nextUid', 'drops', 'lootFeed', 'milestones', 'bounties', 'warmth',
-  'fireTimer', 'relicSeen', 'relicRolls', 'autoSalvage', 'dungeonSummary', 'summarySeq', 'camp', 'healPool',
+  'fireTimer', 'relicSeen', 'relicRolls', 'autoSalvage', 'dungeonSummary', 'sack', 'summarySeq', 'camp', 'healPool',
   'healTimer', 'hitstopSeq', 'toasts', 'panel', 'syncMax', 'meter', 'dummyPractice', 'practiceTimer', 'survival',
 ];
 

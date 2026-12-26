@@ -1,6 +1,7 @@
 import { resetSignatures } from '../dom.js';
 import { selectTab } from '../RoleModal.js';
 import { lobby } from './lobbyState.js';
+import { restoreTrash } from '../../game/SlotStore.js';
 import { setDifficulty } from '../../game/DifficultySystem.js';
 
 // Voci `data-action` della Pre-Home, unite a quelle di main.js
@@ -33,6 +34,7 @@ export function lobbyActions(game) {
       return game.createHero(lobby.createSlot, { classId: lobby.classId, name: lobby.name });
     }),
     ldel: (slot) => { lobby.confirm = Number(slot); refresh(); },
+    lundel: (slot) => { if (restoreTrash(Number(slot))) lobby.selected = Number(slot); refresh(); },
     ldelno: () => { lobby.confirm = null; refresh(); },
     ldelok: (slot) => { lobby.confirm = null; game.deleteHero(Number(slot)); refresh(); },
   };

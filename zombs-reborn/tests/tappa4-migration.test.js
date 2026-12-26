@@ -61,7 +61,7 @@ test('file senza Campo si accettano; un Campo manomesso viene rifiutato senza sc
   const file = JSON.parse(exportSave(game).json);
   delete file.camp;
   assert.ok(importSave(JSON.stringify(file)).ok);
-  assert.deepEqual(readAccount(), emptyAccount());
+  assert.equal(readAccount().sigils, 5, 'il Campo attuale resta');
   const before = [...store];
   for (const camp of [{ sigils: -1 }, { ...emptyAccount(), stations: { fire: 9 } }, 'x', []]) {
     assert.equal(validateImport(JSON.stringify({ ...file, camp })).ok, false, JSON.stringify(camp));

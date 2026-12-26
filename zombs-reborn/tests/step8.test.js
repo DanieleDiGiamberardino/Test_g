@@ -5,7 +5,7 @@ import { store, sound, resetWorld, restoreRandom, createItem, config, Game } fro
 const { getSettings, setSetting, reloadSettings } = await import('../src/core/Settings.js');
 const { SETTINGS_KEY, DEFAULT_SETTINGS } = await import('../src/data/settings.js');
 const { exportSave, importSave, validateImport, BACKUP_KEY } = await import('../src/game/SaveTransfer.js');
-const { listSlots, INDEX_KEY } = await import('../src/game/SlotStore.js');
+const { listSlots, INDEX_KEY, TRASH_KEY } = await import('../src/game/SlotStore.js');
 const { STASH_KEY, readStash } = await import('../src/game/StashSystem.js');
 const { slotKeys } = await import('../src/core/Save.js');
 const { visibleTexts, visibleParticles } = await import('../src/game/render/fxFilters.js');
@@ -71,7 +71,7 @@ function fullBrowser() {
   return game;
 }
 
-const snapshot = () => JSON.stringify([...store.entries()].filter(([k]) => k !== BACKUP_KEY).sort());
+const snapshot = () => JSON.stringify([...store.entries()].filter(([k]) => k !== BACKUP_KEY && k !== TRASH_KEY).sort());
 
 test('salvataggio: esporta, cancella e importa i 4 slot con il Baule', () => {
   const game = fullBrowser();
@@ -89,7 +89,7 @@ test('salvataggio: esporta, cancella e importa i 4 slot con il Baule', () => {
 
   const result = importSave(json);
   assert.ok(result.ok, result.error);
-  assert.deepEqual([result.heroes, result.stashed], [4, 1]);
+  assert.deepEqual([result.heroes.length, result.stashed], [4, 1]);
   assert.deepEqual(listSlots().map((s) => [s.name, s.classId, s.level]), before.map((s) => [s.name, s.classId, s.level]));
   assert.equal(readStash().items[0].stashId, 'abc-1');
   assert.equal(JSON.parse(store.get(INDEX_KEY)).active, 4);
@@ -125,7 +125,6 @@ test('salvataggio: un file corrotto o incompleto non tocca nulla', () => {
     JSON.stringify({ ...good, slots: { ...good.slots, 3: { ...good.slots[3], inventory: 5 } } }),
     JSON.stringify({ ...good, slots: { 1: null, 2: null, 3: null, 4: null } }),
     JSON.stringify({ ...good, stash: { items: [{ slot: 'nessuno' }] } }),
-    JSON.stringify({ ...good, stash: undefined }),
   ];
   const before = snapshot();
   for (const text of broken) {

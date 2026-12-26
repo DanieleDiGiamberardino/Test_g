@@ -26,6 +26,7 @@ export function addSurvival(value, amount) {
 // `survivalOn` lo accendono l'app e il server: un `Game` headless resta senza bonus
 export function gainSurvival(game, def) {
   if (!game.survivalOn || def.dummy || game.hero.dead || game.auto.enabled) return false;
+  if (def.level < game.hero.level - SURVIVAL.levelGap) return false;
   if (!(game.time - game.lastManualInput <= SURVIVAL.inputWindow)) return false;
   game.survival = addSurvival(sanitizeSurvival(game.survival), gainOf(def));
   return true;

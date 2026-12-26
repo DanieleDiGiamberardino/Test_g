@@ -1,6 +1,7 @@
 // Forme delle skill descritte dai dati (data/skills/): come colpiscono. Ritornano false senza bersaglio
 import { arcAttack, areaAttack, hitMob } from '../CombatSystem.js';
 import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
+import { sees } from '../DungeonLayout.js';
 import { resolveCollisions } from '../WorldSystem.js';
 import { pullMobs } from '../CombatEffects.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
@@ -59,7 +60,7 @@ export const SHAPES = {
     const { hero } = game;
     if (d.seek) {
       // Una freccia per bersaglio, a partire dai più vicini; quelle in più tornano sui primi
-      const foes = game.mobs.filter((m) => !m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) <= d.range)
+      const foes = game.mobs.filter((m) => !m.dead && Math.hypot(m.x - hero.x, m.y - hero.y) <= d.range && sees(game, m))
         .sort((a, b) => Math.hypot(a.x - hero.x, a.y - hero.y) - Math.hypot(b.x - hero.x, b.y - hero.y));
       for (let i = 0; i < d.seek; i++) {
         const m = foes[i % foes.length];

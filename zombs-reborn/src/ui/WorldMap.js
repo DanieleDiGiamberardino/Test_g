@@ -3,6 +3,7 @@ import { ZONES, ENEMY_TYPES, WORLD_NAME } from '../data/config.js';
 import { areaLevels, zoneLevels, riskOf } from '../game/DifficultySystem.js';
 import { canTravel } from '../game/ZoneSystem.js';
 import { PORTALS } from '../game/Portals.js';
+import { scopeTag } from './dom.js';
 
 const RISK_NAMES = { easy: 'Facile', ideal: 'Ideale', danger: 'Pericoloso' };
 const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
@@ -68,5 +69,5 @@ export function worldView(game) {
       <svg class="world-links" viewBox="0 0 100 100" preserveAspectRatio="none">${links()}</svg>
       ${Object.values(ZONES).map((z) => regionCard(game, z)).join('')}
     </div>
-    <p class="hint">${WORLD_NAME} · ${note}</p>`;
+    <p class="hint">${WORLD_NAME} · ${note} ${scopeTag('hero')}</p>`;
 }

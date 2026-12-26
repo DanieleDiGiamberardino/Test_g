@@ -2,6 +2,8 @@
 export const SURVIVAL = {
   max: 100,
   gain: { common: 0.6, elite: 2.5, boss: 6 },
+  // Un nemico più in basso di così non fa crescere il bonus
+  levelGap: 10,
   // Oltre `soft` la resa è attenuata
   soft: 75,
   softRate: 0.5,

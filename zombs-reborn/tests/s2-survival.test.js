@@ -17,7 +17,7 @@ function ready(level = 20) {
 
 function kill(game, over = {}) {
   const mob = game.mobs.find((m) => !m.dead && !m.def.dummy && !m.def.isBoss);
-  mob.def = { ...mob.def, ...over };
+  mob.def = { ...mob.def, level: game.hero.level, ...over };
   game.lastManualInput = game.time;
   game.mobGrid.rebuild(game.mobs);
   damageMob(game, mob, 1e9, { silent: true });
@@ -33,6 +33,14 @@ test('cresce solo combattendo: 0,6 comune, 2,5 Élite, 6 Boss; resa dimezzata ol
   assert.equal(game.survival, 9.1);
   assert.equal(addSurvival(74, 6), 77.5);
   assert.equal(addSurvival(99, 6), 100);
+});
+
+test('i nemici oltre 10 livelli più in basso non contano', () => {
+  const game = ready(80);
+  kill(game, { level: 69 });
+  assert.equal(game.survival, 0);
+  kill(game, { level: 70 });
+  assert.equal(game.survival, 0.6);
 });
 
 test('niente crescita con AFK acceso, senza input recente o in un Game headless', () => {

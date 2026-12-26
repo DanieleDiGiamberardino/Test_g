@@ -99,6 +99,13 @@ function insideWalls(layout, open, a, b, pad) {
 // Muri e pilastri fermano dardi e preavvisi mirati
 export const lineOfSight = (layout, open, a, b) => !blocker(layout, a, b, 0) && insideWalls(layout, open, a, b, 0);
 
+// Lo stesso per l'eroe: fuori dalle spedizioni si vede sempre
+export const sees = (game, to, from = game.hero) => !game.dungeon || lineOfSight(game.dungeon.layout, game.dungeon.open, from, to);
+
+// Un proiettile qui è contro un muro, la barriera chiusa o un pilastro
+export const blockedAt = (layout, open, x, y) => !walkable(layout, open, x, y)
+  || allPillars(layout).some((p) => Math.hypot(x - p.x, y - p.y) < PILLAR_BLOCK);
+
 function ends({ shape: s }) {
   if (s.h >= s.w) return [{ x: s.x + s.w / 2, y: s.y + s.h - END_INSET }, { x: s.x + s.w / 2, y: s.y + END_INSET }];
   return [{ x: s.x + END_INSET, y: s.y + s.h / 2 }, { x: s.x + s.w - END_INSET, y: s.y + s.h / 2 }];

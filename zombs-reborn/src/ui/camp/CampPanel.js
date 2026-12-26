@@ -1,5 +1,5 @@
 // Finestra del Campo Base: una scheda per stazione, con il suo potenziamento in testa
-import { $, setHtml, show } from '../dom.js';
+import { $, setHtml, show, scopeTag } from '../dom.js';
 import { STATIONS, WARMTH } from '../../data/camp.js';
 import { STATION_MAX } from '../../game/AccountStore.js';
 import { stationLevel, upgradeCost, canUpgradeStation, warmthBonus } from '../../game/CampSystem.js';
@@ -55,7 +55,7 @@ export function renderCampPanel(game) {
   ]);
   const scroll = el.dataset.tab === id ? el.querySelector('.camp-body')?.scrollTop || 0 : 0;
   const redrawn = setHtml(el, sig, () => `
-    <header><h2>CAMPO BASE</h2><span class="camp-wallet">${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆ • ${game.camp.sigils} Sigilli</span><button class="close-btn" data-action="battle">✕</button></header>
+    <header><h2>CAMPO BASE</h2>${scopeTag('account')}<span class="camp-wallet">${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆ • ${game.camp.sigils} Sigilli</span><button class="close-btn" data-action="battle">✕</button></header>
     <nav class="role-tabs">${Object.entries(STATIONS).map(([key, s]) => `<button class="role-tab ${key === id ? 'active' : ''}" data-action="campopen" data-arg="${key}">${s.short}</button>`).join('')}</nav>
     <div class="camp-body">${upgradeHtml(game, id)}${BODIES[id](game)}</div>`);
   el.dataset.tab = id;

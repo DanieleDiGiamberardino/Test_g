@@ -2,7 +2,7 @@
 import {
   EXPEDITIONS, EXPEDITION_BY_ID, LEVEL_SYNC, NET,
 } from '../data/config.js';
-import { enterDungeon, resetHero } from '../game/DungeonSystem.js';
+import { enterDungeon, resetHero, ABANDONED } from '../game/DungeonSystem.js';
 import { grantRewards, victorySummary, defeatSummary } from '../game/DungeonRewards.js';
 import { emitCombatEvent } from '../game/CombatEvents.js';
 import { updateRunMetrics, createRunMetrics } from '../game/RunMetrics.js';
@@ -25,6 +25,7 @@ export function enterCoopDungeon(game, id) {
   const { party } = game;
   if (game.dungeon || !EXPEDITION_BY_ID[id]) return false;
   for (const m of party.members.values()) Object.assign(m, { metrics: createRunMetrics(), poison: null, corrosionTick: 1, down: null, reviving: null });
+  for (const m of party.members.values()) m.entryHp = m.hero.hp / m.hero.stats.maxHp;
   const entered = party.runAs(party.leaderId, () => enterDungeon(game, id, { partySize: party.size }));
   if (!entered) return false;
   party.charges = chargesFor(party.size);
@@ -37,6 +38,7 @@ export function enterCoopDungeon(game, id) {
       resetHero(game, spot(game.dungeon.layout.entry, i));
       game.drops = [];
       game.dungeonSummary = null;
+      game.sack = null;
       // Nelle spedizioni di squadra niente AFK
       game.auto.enabled = false;
     });
@@ -108,12 +110,16 @@ export function failCoopDungeon(game, reason) {
   const { id } = game.dungeon;
   const metrics = new Map([...party.members.values()].map((m) => [m.id, m.metrics]));
   for (const m of party.members.values()) if (m.down) m.survival = 0;
+  const lost = [...party.members.values()].some((m) => m.sack);
   leaveCoopDungeon(game);
   party.each((ctx) => {
+    // Come in Solo: abbandonare non cura
+    if (reason === ABANDONED) game.hero.hp = Math.max(1, Math.round(game.hero.stats.maxHp * (ctx.entryHp ?? 1)));
     defeatSummary(game, id, metrics.get(ctx.id), { reason, wasAfk: false });
     ctx.out.summary = summaryMessage(game);
+    game.sack = null;
   });
-  game.pushBanner('boss', `${EXPEDITION_BY_ID[id].name.toUpperCase()}: FALLITO`, reason, 'Nessuna perdita', null, 3000);
+  game.pushBanner('boss', `${EXPEDITION_BY_ID[id].name.toUpperCase()}: FALLITO`, reason, lost ? 'Bottino del sacco perduto' : 'Nessuna perdita', null, 3000);
 }
 
 export function updateCoopDungeon(game, dt) {

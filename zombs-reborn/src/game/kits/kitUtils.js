@@ -1,13 +1,15 @@
 import { refreshHeroStats, healHero } from '../HeroSystem.js';
 import { pullMobs } from '../CombatEffects.js';
+import { sees } from '../DungeonLayout.js';
 import { addFloatingText, addRing } from '../Effects.js';
 
+// Dall'eroe serve la linea di tiro; i rimbalzi (`from` diverso) passano anche dietro i pilastri
 export function nearestMob(game, range, from = game.hero, skip = null) {
   let best = null;
   let bestD = range;
   for (const m of game.mobs) {
     const d = Math.hypot(m.x - from.x, m.y - from.y) - m.radius;
-    if (!m.dead && !skip?.has(m) && d <= bestD) { bestD = d; best = m; }
+    if (!m.dead && !skip?.has(m) && d <= bestD && (from !== game.hero || sees(game, m))) { bestD = d; best = m; }
   }
   return best;
 }
@@ -16,7 +18,7 @@ export function nearestMob(game, range, from = game.hero, skip = null) {
 export function aim(game, range) {
   const hero = game.hero;
   const locked = hero.attackTarget;
-  const inRange = locked && !locked.dead && Math.hypot(locked.x - hero.x, locked.y - hero.y) - locked.radius <= range;
+  const inRange = locked && !locked.dead && Math.hypot(locked.x - hero.x, locked.y - hero.y) - locked.radius <= range && sees(game, locked);
   const target = inRange ? locked : nearestMob(game, range);
   if (target) hero.angle = Math.atan2(target.y - hero.y, target.x - hero.x);
   return target;

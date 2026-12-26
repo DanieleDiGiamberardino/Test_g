@@ -66,6 +66,8 @@ function ownState(game, ctx) {
     ev: game.hitstopSeq,
     wp: game.discoveredPortals,
     sv: game.survival || 0,
+    // Il sacco dei Bauli: solo i totali, gli oggetti arrivano alla vittoria
+    sk: game.dungeon && game.sack ? [game.sack.gold, game.sack.fragments, game.sack.items.length, game.sack.sigils ? 1 : 0] : 0,
     mt: game.dungeon ? Object.fromEntries(Object.entries(ctx.metrics).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v])) : 0,
   };
 }

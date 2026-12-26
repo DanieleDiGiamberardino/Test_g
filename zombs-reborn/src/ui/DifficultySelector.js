@@ -1,5 +1,6 @@
 import { DIFFICULTIES } from '../data/config.js';
 import { isDifficultyUnlocked } from '../game/DifficultySystem.js';
+import { scopeTag } from './dom.js';
 import { UI_SVGS, difficultyIcon } from './icons.js';
 
 // Usato dalla Pre-Home e dalla Mappa. `blocked` = non si può cambiare adesso (dungeon)
@@ -15,7 +16,7 @@ export function difficultyHtml(profile, active, action, { blocked = false, sync 
   const note = blocked ? 'Non si cambia dentro un Dungeon.' : next ? `${next.name}: ${next.hint}` : '';
   return `
     <div class="difficulty">
-      <span class="diff-label">Difficoltà</span>
+      <span class="diff-label">Difficoltà ${scopeTag('account', 'Gli sblocchi valgono per tutti gli eroi, la scelta è di ciascuno')}</span>
       <div class="diff-grid">${buttons}</div>
       <small class="hint">${current.bonus}${note ? ` — ${note}` : ''}</small>
       ${sync ? `<button class="diff-sync ${sync.on ? 'on' : ''}" data-action="syncmax" aria-pressed="${sync.on}" ${blocked ? 'disabled' : ''}>${sync.on ? '☑' : '☐'} Scala Lightshire a Lv. 80</button>` : ''}

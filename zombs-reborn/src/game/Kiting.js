@@ -1,10 +1,12 @@
 import { getClass, WORLD_SIZE } from '../data/config.js';
-import { walkable } from './DungeonLayout.js';
+import { walkable, sees } from './DungeonLayout.js';
 import { isInVillage } from './WorldSystem.js';
 
 const STEP = 70;
 // Trascinare un nemico oltre il suo guinzaglio lo farebbe tornare a casa curandosi
 const HOME_LIMIT = 420;
+// Col bersaglio coperto si aggira il pilastro, a meno di avere un nemico addosso
+const PRESSED = 50;
 // Prima dritto via dalla minaccia, poi scartando di lato se la strada è chiusa
 const TURNS = [0, 1.1, -1.1, 1.9, -1.9];
 
@@ -22,7 +24,8 @@ function isFree(game, x, y) {
 // Dove arretrare, o null se nessun nemico in mischia è troppo vicino
 export function findKitePoint(game) {
   const hero = game.hero;
-  const { kite } = getClass(hero.classId);
+  const cls = getClass(hero.classId);
+  const kite = (game.dungeon ? cls.dungeonKite : null) ?? cls.kite;
   if (!kite) return null;
   let threat = null;
   let best = kite;
@@ -32,12 +35,18 @@ export function findKitePoint(game) {
     if (d < best) { best = d; threat = m; }
   }
   if (!threat) return null;
+  const target = hero.attackTarget;
+  if (target && best > PRESSED && !sees(game, target)) return null;
   const away = Math.atan2(hero.y - threat.y, hero.x - threat.x);
+  // Il primo punto libero da cui si vede ancora il bersaglio; se non c'è, il primo libero
+  let blind = null;
   for (const turn of TURNS) {
     const x = hero.x + Math.cos(away + turn) * STEP;
     const y = hero.y + Math.sin(away + turn) * STEP;
     const dragged = !game.dungeon && Math.hypot(x - threat.homeX, y - threat.homeY) > HOME_LIMIT;
-    if (!dragged && isFree(game, x, y)) return { x, y };
+    if (dragged || !isFree(game, x, y)) continue;
+    if (!target || sees(game, target, { x, y })) return { x, y };
+    blind ||= { x, y };
   }
-  return null;
+  return blind;
 }

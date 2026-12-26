@@ -4,6 +4,7 @@ import { registerKill } from '../game/BestiarySystem.js';
 import { emitCombatEvent } from '../game/CombatEvents.js';
 import { addItem, grantRecycle } from '../game/InventorySystem.js';
 import { pushItem, pushCurrency } from '../game/LootFeedSystem.js';
+import { claimDragon } from '../game/DragonRewards.js';
 import { updateAccount } from '../game/AccountStore.js';
 import { saveGame } from '../game/SaveSystem.js';
 import { unlockPortal } from '../game/PortalSystem.js';
@@ -30,6 +31,12 @@ const EVENTS = {
   clear(profile, e) {
     profile.dungeonClears[e.id] = (profile.dungeonClears[e.id] || 0) + 1;
     emitCombatEvent(profile, 'expedition');
+  },
+  // In una stanza ricreata il Drago può esserci già: i Sigilli seguono l'attesa del proprio account
+  dragon(profile, e) {
+    const sigils = amount(e.sigils);
+    const paid = claimDragon(profile, e.id, sigils);
+    profile.pushToast('Drago abbattuto', paid ? `+${sigils} Sigilli` : 'Sigilli già riscossi: torna più tardi');
   },
   parry: (profile, e) => emitCombatEvent(profile, 'parry', { manual: e.manual }),
   obelisk: (profile) => emitCombatEvent(profile, 'obelisk'),

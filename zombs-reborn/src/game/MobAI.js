@@ -6,6 +6,7 @@ import { getZone } from './ZoneSystem.js';
 import { updateDungeonMob, onMobStunned } from './MinionSystem.js';
 
 import { routeStep, lineOfSight } from './DungeonLayout.js';
+import { addFloatingText } from './Effects.js';
 import { MOUNT } from '../data/mounts.js';
 
 const LEASH = 520;
@@ -73,7 +74,14 @@ export function updateMob(game, m, dt, heroSafe) {
     // Al galoppo i branchi comuni si accorgono dell'eroe solo da vicino
     const calm = hero.mount && !game.dungeon && !m.def.isBoss && !m.def.elite ? MOUNT.aggro : 1;
     if (m.state === 'idle' && !heroSafe && dist < m.def.aggro * calm) provokePack(game, m);
-    if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > (m.def.leash || LEASH))) m.state = 'return';
+    if (m.state === 'chase' && !game.dungeon && (heroSafe || homeDist > (m.def.leash || LEASH))) {
+      m.state = 'return';
+      if (m.def.dragon && !heroSafe) {
+        // La scritta sul Drago arriva anche ai compagni in co-op
+        addFloatingText(game, m.x, m.y - m.radius - 20, 'TORNA ALLA TANA', '#7dd3fc');
+        game.pushToast('Il Drago torna alla tana', 'Lontano dalla tana si cura: combattilo lì vicino', 3200);
+      }
+    }
 
     if (m.state !== 'chase') m.telegraph = null;
     if (m.state === 'chase') {

@@ -4,6 +4,7 @@ import { castSkill, isSkillReady, getSkills, getWhirlwindRadius } from './SkillS
 import { resolveSkill } from './SkillScaling.js';
 import { isMeasuring } from './DpsMeter.js';
 import { isInVillage } from './WorldSystem.js';
+import { sees } from './DungeonLayout.js';
 import { saveGame } from './SaveSystem.js';
 
 const CAST_ORDER = [3, 1, 2, 0, 4];
@@ -20,7 +21,7 @@ function nearest(game) {
   return game.mobs.reduce((best, m) => (!m.dead && (!best || centerDistance(game, m) < centerDistance(game, best)) ? m : best), null);
 }
 
-const ranged = (game, def) => anyWithin(game, def.range);
+const ranged = (game, def) => game.mobs.some((m) => !m.dead && edgeDistance(game, m) <= def.range && sees(game, m));
 const area = (game, def) => {
   const skill = resolveSkill(game, def.id);
   return anyWithin(game, skill.def.radius * (skill.variant.radiusMult || 1) * AUTO_CAST.areaFactor);

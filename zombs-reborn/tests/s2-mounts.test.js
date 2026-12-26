@@ -2,7 +2,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resetWorld, restoreRandom, newGame, damageHero, castSkill, enterDungeon, refill } from './helpers3b.js';
+import { resetWorld, restoreRandom, newGame, damageHero, castSkill, enterDungeon, refill, dummy } from './helpers3b.js';
 
 const M = await import('../src/game/MountSystem.js');
 const { MOUNTS } = await import('../src/data/mounts.js');
@@ -98,6 +98,7 @@ test('skill, schivata e attacco ordinato smontano e partono comunque', () => {
   foe(game, 45);
   assert.ok(castSkill(game, 'cleave', { manual: true }));
   assert.equal(game.hero.mount, null);
+  game.hero.mountLock = 0;
   assert.ok(M.toggleMount(game));
   assert.ok(startDodge(game, { dx: 1, dy: 0 }));
   assert.equal(game.hero.mount, null);
@@ -151,4 +152,17 @@ test('sprite: 4 destrieri completi, disegno senza casualità, eroe sopra la sell
   assert.equal(shapes(calls.slice(0, at), 'rect'), 2);
   assert.equal(shapes(calls.slice(at), 'rect'), 2);
   assert.ok(shapes(calls.slice(at), 'closePath') >= 1);
+});
+
+test('dopo un proprio attacco si aspetta prima di risalire', () => {
+  resetWorld();
+  const game = newGame(30);
+  dummy(game, 45);
+  game.update(1 / 60);
+  assert.ok(game.hero.mountLock > 2.4, 'attacco base');
+  assert.equal(M.toggleMount(game), false);
+  game.hero.mountLock = 0;
+  game.hero.mana = 999;
+  assert.ok(castSkill(game, game.equippedSkills.find((id) => id), { manual: true }));
+  assert.equal(M.toggleMount(game), false, 'skill');
 });

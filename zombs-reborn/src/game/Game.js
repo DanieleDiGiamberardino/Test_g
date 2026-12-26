@@ -98,11 +98,18 @@ export class Game {
     this.emitHud();
   }
 
+  // Dalla Pre-Home l'eroe in memoria è già scritto: riscriverlo toglierebbe la mano a un'altra scheda che lo gioca
+  saveBeforeSwitch() {
+    if (this.started && !this.inMenu) saveGame(this);
+  }
+
   // "Gioca" dalla Pre-Home. Lo slot già in memoria non si ricarica: resta il riepilogo offline
   selectHero(slot) {
-    if (this.loadedSlot !== slot) {
+    // Un'altra scheda può averlo portato avanti: allora si rilegge
+    const stale = this.loadedSlot === slot && (Save.load(slot)?.lastSavedAt || 0) !== this.savedAt;
+    if (this.loadedSlot !== slot || stale) {
       const previous = this.saveSlot;
-      if (this.started) saveGame(this);
+      this.saveBeforeSwitch();
       this.saveSlot = slot;
       if (!this.load()) {
         // Illeggibile: non si tocca, e si torna allo slot di prima
@@ -120,7 +127,7 @@ export class Game {
 
   createHero(slot, hero) {
     if (Save.has(slot)) return false;
-    if (this.started) saveGame(this);
+    this.saveBeforeSwitch();
     this.saveSlot = slot;
     setActiveSlot(slot);
     this.startFromMenu(false, hero);

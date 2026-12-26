@@ -1,6 +1,6 @@
 import { getSettings, setSetting } from '../../core/Settings.js';
 import { applyVolumes } from '../../game/soundMix.js';
-import { exportSave, importSave, validateImport } from '../../game/SaveTransfer.js';
+import { exportSave, importSave, validateImport, restoreBackup } from '../../game/SaveTransfer.js';
 import { $ } from '../dom.js';
 import { settingsState as state, say } from './settingsState.js';
 
@@ -51,11 +51,21 @@ function bindFields(game, refresh) {
 
 export function settingsActions(game) {
   const refresh = () => game.emitHud();
+  // La partita in memoria non deve riscrivere i dati appena sostituiti uscendo dalla pagina
+  const reloadAfter = (result) => {
+    if (result.ok) {
+      game.started = false;
+      window.location.reload();
+      return;
+    }
+    say(result.error, 'error');
+    refresh();
+  };
   bindFields(game, refresh);
   applyGraphics();
   return {
     settings: () => {
-      Object.assign(state, { message: '', exportText: '', importText: '', confirm: null });
+      Object.assign(state, { message: '', exportText: '', importText: '', confirm: null, restoring: false });
       game.settingsOpen = true;
       refresh();
     },
@@ -94,14 +104,13 @@ export function settingsActions(game) {
     simportok: () => {
       const result = importSave(state.importText);
       state.confirm = null;
-      if (result.ok) {
-        // La partita in memoria non deve riscrivere i dati appena importati uscendo dalla pagina
-        game.started = false;
-        window.location.reload();
-        return;
-      }
-      say(result.error, 'error');
-      refresh();
+      reloadAfter(result);
+    },
+    srestore: () => { state.restoring = true; refresh(); },
+    srestoreno: () => { state.restoring = false; refresh(); },
+    srestoreok: () => {
+      state.restoring = false;
+      reloadAfter(restoreBackup());
     },
   };
 }

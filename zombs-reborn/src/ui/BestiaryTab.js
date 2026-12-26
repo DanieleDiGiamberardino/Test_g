@@ -1,7 +1,7 @@
 import { BESTIARY, BESTIARY_MASTERY, ENEMY_TYPES, MYTHIC_BOSS } from '../data/config.js';
 import { getStars } from '../game/BonusSystem.js';
 import { BEAST_SVGS } from './icons.js';
-import { pct } from './dom.js';
+import { pct, scopeTag } from './dom.js';
 
 const tintOf = (id) => {
   const def = ENEMY_TYPES[id] || MYTHIC_BOSS;
@@ -22,5 +22,5 @@ export function bestiaryHtml(game) {
         <small>${next ? `${kills}/${next} uccisioni` : `${kills} uccisioni • Maestria completa: ${BESTIARY_MASTERY.desc}`}</small>
       </li>`;
   }).join('');
-  return `<ul>${rows}</ul>`;
+  return `${scopeTag('hero')}<ul>${rows}</ul>`;
 }

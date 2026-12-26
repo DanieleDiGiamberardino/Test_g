@@ -18,7 +18,8 @@ export const DUNGEON_ENEMIES = {
   sun_priest: { hp: 60, damage: 0.9 },
   frost_brute: { hp: 135, damage: 1.55 },
   rime_elemental: { hp: 55, damage: 0.9 },
-  basalt_golem: { hp: 145, damage: 1.6 },
+  // Nelle spedizioni resta corazzato: nella zona ha meno Difesa
+  basalt_golem: { hp: 145, damage: 1.6, defense: 32 },
   obsidian_fury: { hp: 68, damage: 1.05 },
   mythic_boss: { hp: 1050, damage: 3.6 },
 };

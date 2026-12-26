@@ -48,7 +48,7 @@ export function lobbyCoopActions(coop) {
   return {
     coopopen: () => { coop.open(); coop.render(); },
     cclose: () => coop.close(),
-    cexit: () => { coop.leave(); coop.render(); },
+    cexit: () => { if (coop.team.waiting()) return; coop.leave(); coop.render(); },
     cslot: (slot) => { coop.ui.slot = Number(slot); coop.render(); },
     ccreate: () => coop.create(),
     cpreview: () => coop.preview(),
@@ -72,6 +72,7 @@ export function lobbyCoopActions(coop) {
 export function playCoopActions(coop, actions) {
   const view = () => coop.session.view;
   const refresh = () => view().emitHud();
+  const exit = () => { if (!coop.team.waiting()) coop.close(); };
   const order = (type, payload) => coop.session.command(type, payload);
   const edit = (name) => (arg) => {
     if (view().dungeon && DUNGEON_LOCKED.includes(name)) return;
@@ -124,7 +125,7 @@ export function playCoopActions(coop, actions) {
       const [uid, to] = arg.split(':');
       coop.team.send(Number(uid), to);
     },
-    cexit: () => coop.close(),
-    menu: () => coop.close(),
+    cexit: exit,
+    menu: exit,
   };
 }

@@ -73,8 +73,29 @@ function escape(t, hero) {
   return { dx: dx / d, dy: dy / d };
 }
 
+// Con 8 direzioni si può restare puntati contro lo spigolo di un corridoio: dopo mezzo secondo
+// senza avanzare si scivola lungo l'asse più corto, alternando i lati
+const STUCK = 0.5;
+const SLIDE = 0.35;
+function unstick(track, game, move) {
+  const { hero } = game;
+  const wants = Math.hypot(move.dx, move.dy) > 1;
+  if (!wants || !track.at || Math.hypot(hero.x - track.at.x, hero.y - track.at.y) > 12) {
+    track.at = { x: hero.x, y: hero.y };
+    track.since = game.time;
+  } else if (game.time - track.since > STUCK) {
+    track.until = game.time + SLIDE;
+    track.flip = !track.flip;
+    track.since = game.time + SLIDE;
+  }
+  if (!(game.time < track.until)) return move;
+  const minor = Math.abs(move.dx) < Math.abs(move.dy) ? { dx: Math.sign(move.dx) || 1, dy: 0 } : { dx: 0, dy: Math.sign(move.dy) || 1 };
+  return track.flip ? minor : { dx: -minor.dx, dy: -minor.dy };
+}
+
 export function createBot() {
   const seen = new WeakMap();
+  const track = { until: 0 };
   return (game) => {
     const d = game.dungeon;
     const { hero } = game;
@@ -91,7 +112,7 @@ export function createBot() {
       return { dx: step.x - hero.x, dy: step.y - hero.y };
     };
     if (!mobs.length) {
-      const move = walk(roomCircle(room.shape));
+      const move = unstick(track, game, walk(roomCircle(room.shape)));
       setKeys(game, move.dx, move.dy);
       return;
     }
@@ -101,9 +122,12 @@ export function createBot() {
     const reach = hero.classId === 'warrior' ? 55 : 200;
     let move = dist(target, hero) - target.radius > reach || !lineOfSight(d.layout, d.open, hero, target) ? walk(target) : { dx: 0, dy: 0 };
 
-    // Lancio da interrompere: si spende la prima skill pronta
+    move = unstick(track, game, move);
+
+    // Lancio da interrompere: si spende la prima skill pronta. Senza skill si esce dal cerchio come da ogni altro
     const casting = mobs.find((m) => m.cast?.interruptible && aware(m.cast));
-    const threats = d.telegraphs.filter((t) => t.shape !== 'none' && !t.soak && aware(t) && !(t.source === casting && t.interruptible));
+    const canStop = getSkills(game).some((s) => s && isSkillReady(game, s.id));
+    const threats = d.telegraphs.filter((t) => t.shape !== 'none' && !t.soak && aware(t) && !(canStop && t.source === casting && t.interruptible));
     const inside = threats.filter((t) => shapeContains(t, hero.x, hero.y, -12)).sort((a, b) => a.time - b.time)[0];
     const soak = d.telegraphs.find((t) => t.soak && aware(t));
     const pool = d.pools.find((p) => dist(p, hero) < p.radius + 6);
@@ -155,6 +179,6 @@ export function playDungeon(expedition, ratio, seed, mode, classId = 'warrior') 
   }
   return {
     won: Boolean(game.dungeonClears[expedition.id]), time: metrics.elapsed, bossAt, metrics, game,
-    hit: game.lastHit?.label, hpLeft: game.hero.hp / game.hero.stats.maxHp,
+    dead: game.dungeonSummary?.cause?.reason === 'SEI CADUTO', hit: game.lastHit?.label, hpLeft: game.hero.hp / game.hero.stats.maxHp,
   };
 }

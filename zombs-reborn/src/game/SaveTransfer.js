@@ -8,7 +8,8 @@ import { saveGame } from './SaveSystem.js';
 import { SCHEMA_T3B } from './MigrationTappa3b.js';
 import { CAMP_KEY, readAccount, isValidAccount, sanitizeAccount } from './AccountStore.js';
 import { sanitizeLoadout } from './LoadoutRules.js';
-import { LOADOUT_SIZE } from '../data/config.js';
+import { LOADOUT_SIZE, getClass } from '../data/config.js';
+import { cleanName } from './heroName.js';
 import { sanitizeTalents } from './TalentSystem.js';
 
 export const BACKUP_KEY = 'idle_rpg_import_backup';
@@ -41,7 +42,7 @@ function readCamp(warnings) {
 // { ok, json, warnings } oppure { ok: false, error }
 export function exportSave(game = null) {
   // La partita in corso va prima scritta, o il file resterebbe indietro
-  if (game?.started) saveGame(game);
+  if (game?.started && !game.inMenu) saveGame(game);
   try {
     const warnings = [];
     const slots = {};
@@ -92,6 +93,17 @@ function isTappa3bSave(d) {
   return sanitizeLoadout(equippedSkills, d.classId, d.talents).every((id, i) => id === equippedSkills[i]);
 }
 
+// Chi c'è in ogni slot, per le conferme
+function heroList(slots) {
+  return SLOTS.filter((slot) => slots[slot]).map((slot) => {
+    const { classId, name, hero } = slots[slot];
+    const cls = getClass(classId);
+    return { slot, name: cleanName(name) || cls.name, className: cls.name, level: hero.level };
+  });
+}
+
+export const currentHeroes = () => heroList(Object.fromEntries(SLOTS.map((s) => [s, Save.load(s)])));
+
 const fail = (error) => ({ ok: false, error });
 
 // Controlla tutta la struttura senza scrivere nulla
@@ -112,19 +124,60 @@ export function validateImport(text) {
     if (hero !== null && !isHeroSave(hero)) return fail(`Lo slot ${slot} è incompleto o corrotto.`);
   }
   const { stash } = data;
-  if (stash !== null && !(isObject(stash) && Array.isArray(stash.items) && stash.items.every(isValidItem))) {
-    return fail('Il Baule Condiviso è mancante o corrotto.');
+  if (stash !== null && stash !== undefined && !(isObject(stash) && Array.isArray(stash.items) && stash.items.every(isValidItem))) {
+    return fail('Il Baule Condiviso è corrotto.');
   }
-  // I file precedenti la Tappa 4 non hanno il Campo Base: si riparte da zero
+  // Una sezione assente (file vecchi, o illeggibile all'esportazione) lascia com'è quella attuale
   if (data.camp !== undefined && data.camp !== null && !isValidAccount(data.camp)) return fail('Il Campo Base è corrotto.');
-  const heroes = SLOTS.filter((s) => data.slots[s]).length;
-  if (!heroes) return fail('Il file non contiene nessun eroe.');
-  return { ok: true, data, heroes, stashed: stash?.items.length || 0 };
+  const heroes = heroList(data.slots);
+  if (!heroes.length) return fail('Il file non contiene nessun eroe.');
+  return { ok: true, data, heroes, stashed: stash?.items.length || 0, stash: Boolean(stash), camp: Boolean(data.camp) };
 }
 
 function restore(snapshot) {
   for (const key of Object.keys(snapshot)) localStorage.removeItem(key);
   for (const [key, value] of Object.entries(snapshot)) if (value !== null) localStorage.setItem(key, value);
+}
+
+const takeSnapshot = () => Object.fromEntries(allKeys().map((k) => [k, localStorage.getItem(k)]));
+const writeBackup = (keys) => localStorage.setItem(BACKUP_KEY, JSON.stringify({ createdAt: new Date().toISOString(), keys }));
+
+// La copia fatta prima dell'ultimo import: { createdAt, heroes, keys }, o null
+export function readBackup() {
+  try {
+    const { createdAt, keys } = JSON.parse(localStorage.getItem(BACKUP_KEY)) || {};
+    if (!isObject(keys)) return null;
+    const own = Object.fromEntries(allKeys().map((k) => [k, typeof keys[k] === 'string' ? keys[k] : null]));
+    const slots = Object.fromEntries(SLOTS.map((s) => {
+      const raw = own[slotKeys(s)[0]];
+      const hero = raw && JSON.parse(raw);
+      return [s, isObject(hero?.hero) ? hero : null];
+    }));
+    return { createdAt, heroes: heroList(slots), keys: own };
+  } catch {
+    return null;
+  }
+}
+
+// Scambia la copia con i dati attuali: ripetendolo si torna indietro. Poi la pagina va ricaricata
+export function restoreBackup() {
+  const backup = readBackup();
+  if (!backup) return fail('Non c’è nessuna copia da ripristinare.');
+  let snapshot;
+  try {
+    snapshot = takeSnapshot();
+    writeBackup(snapshot);
+    restore(backup.keys);
+    return { ok: true };
+  } catch {
+    try {
+      if (snapshot) restore(snapshot);
+      writeBackup(backup.keys);
+    } catch (e) {
+      console.warn('Ripristino interrotto:', e);
+    }
+    return fail('Spazio di archiviazione insufficiente: i dati attuali sono rimasti.');
+  }
 }
 
 // Chi chiama deve poi fermare la partita in memoria e ricaricare la pagina
@@ -135,15 +188,16 @@ export function importSave(text) {
 
   let snapshot;
   try {
-    snapshot = Object.fromEntries(allKeys().map((k) => [k, localStorage.getItem(k)]));
-    localStorage.setItem(BACKUP_KEY, JSON.stringify({ createdAt: new Date().toISOString(), keys: snapshot }));
+    snapshot = takeSnapshot();
+    writeBackup(snapshot);
   } catch {
     return fail('Non è stato possibile creare la copia di sicurezza: nulla è stato modificato.');
   }
 
   try {
     // Via anche i backup rotanti: un vecchio eroe non deve riaffiorare in uno slot vuoto
-    for (const key of allKeys()) localStorage.removeItem(key);
+    const kept = [!stash && STASH_KEY, !camp && CAMP_KEY];
+    for (const key of allKeys()) if (!kept.includes(key)) localStorage.removeItem(key);
     for (const slot of SLOTS) {
       if (!slots[slot]) continue;
       // I buff sono solo di sessione

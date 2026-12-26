@@ -115,11 +115,11 @@ export function bindInputs(game, canvas, away = () => false) {
 
   // Scheda nascosta: la simulazione si ferma, al ritorno valgono le ricompense offline
   let hiddenAt = null;
-  window.addEventListener('beforeunload', () => { if (hiddenAt === null) saveGame(game); });
+  window.addEventListener('beforeunload', () => { if (hiddenAt === null && !game.inMenu) saveGame(game); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       game.keys = {};
-      saveGame(game);
+      if (!game.inMenu) saveGame(game);
       hiddenAt = Date.now();
       return;
     }

@@ -73,7 +73,7 @@ export function renderStashPanel(game) {
   const source = team ? 'team' : 'stash';
   const sig = JSON.stringify([picked, tab, Boolean(game.net), game.inventory, stored, game.equipped, game.hero.level, Boolean(stash)]);
   setHtml(el, sig, () => `
-    <header><h2>${team ? 'BAULE DI SQUADRA' : 'BAULE CONDIVISO'}</h2><span>${team ? 'Visibile a tutta la stanza' : 'Comune a tutti i tuoi eroi'}</span>${game.net ? tabs(team) : ''}<button class="close-btn" data-action="battle">✕</button></header>
+    <header><h2>${team ? 'BAULE DI SQUADRA' : 'BAULE CONDIVISO'}</h2><span>${team ? 'Visibile a tutta la stanza' : 'Condiviso tra gli eroi'}</span>${game.net ? tabs(team) : ''}<button class="close-btn" data-action="battle">✕</button></header>
     <div class="stash-columns">
       <section><h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>${grid(game.inventory, INVENTORY_SIZE, 'bag', game.hero.classId)}</section>
       <section><h3>${team ? 'SQUADRA' : 'BAULE'} ${stored.length}/${size}</h3>${team || stash ? grid(stored, size, source, game.hero.classId) : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>

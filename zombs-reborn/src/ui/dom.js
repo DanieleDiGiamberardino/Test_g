@@ -28,3 +28,7 @@ export function show(el, visible) {
 export function pct(value, max) {
   return `${Math.max(0, Math.min(100, (value / max) * 100)).toFixed(1)}%`;
 }
+
+// Chiarisce cosa è dell'account e cosa del singolo eroe
+const SCOPES = { account: 'Condiviso tra gli eroi', hero: 'Solo questo eroe' };
+export const scopeTag = (scope, note = '') => `<small class="scope-tag ${scope}"${note ? ` title="${note}"` : ''}>${SCOPES[scope]}</small>`;

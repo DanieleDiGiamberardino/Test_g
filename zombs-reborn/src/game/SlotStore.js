@@ -1,11 +1,14 @@
-import { Save, SAVE_KEY, SLOT_COUNT } from '../core/Save.js';
+import { Save, SAVE_KEY, SLOT_COUNT, slotKeys } from '../core/Save.js';
 import { getClass, ZONES } from '../data/config.js';
 import { cleanName } from './heroName.js';
-import { clearBlessing, readAccount } from './AccountStore.js';
+import { clearSlotData, readAccount } from './AccountStore.js';
+import { disownEscrow } from './TeamEscrow.js';
 
 // Indice degli slot: quale è attivo e il riassunto mostrato sulle card
 export const INDEX_KEY = 'idle_rpg_slots';
 export const PRE_7A_KEY = 'idle_rpg_save_v1_pre7a';
+
+export const TRASH_KEY = 'idle_rpg_trash_v1';
 
 const validSlot = (slot) => Number.isInteger(slot) && slot >= 1 && slot <= SLOT_COUNT;
 
@@ -56,11 +59,47 @@ export function writeSummary(slot, game) {
 
 export function removeSlot(slot) {
   if (!validSlot(slot)) return;
-  Save.clear(slot);
-  clearBlessing(slot);
+  const hero = Save.load(slot);
+  Save.purge(slot);
+  // Dopo aver liberato lo spazio: resta la copia del solo ultimo eroe eliminato
+  if (hero) {
+    try {
+      localStorage.setItem(TRASH_KEY, JSON.stringify({ slot, hero }));
+    } catch (e) {
+      console.warn('Copia dell\'eroe eliminato non salvata:', e);
+    }
+  }
+  clearSlotData(slot);
+  disownEscrow(slot);
   const index = ensureIndex();
   delete index.heroes[slot];
   writeIndex(index);
+}
+
+// Ultimo eroe eliminato, o null
+export function readTrash() {
+  try {
+    const { hero } = JSON.parse(localStorage.getItem(TRASH_KEY)) || {};
+    if (!Number.isFinite(hero?.hero?.level)) return null;
+    const cls = getClass(hero.classId);
+    return { hero, name: cleanName(hero.name) || cls.name, className: cls.name, level: hero.hero.level };
+  } catch {
+    return null;
+  }
+}
+
+// Rimette l'ultimo eroe eliminato in uno slot vuoto
+export function restoreTrash(slot) {
+  const trash = readTrash();
+  if (!trash || !validSlot(slot) || Save.has(slot)) return false;
+  try {
+    localStorage.setItem(slotKeys(slot)[0], JSON.stringify(trash.hero));
+    localStorage.removeItem(TRASH_KEY);
+    return true;
+  } catch (e) {
+    console.warn('Eroe non ripristinato:', e);
+    return false;
+  }
 }
 
 // Le card leggono il salvataggio vero; dall'indice arriva solo il CP, che andrebbe ricalcolato

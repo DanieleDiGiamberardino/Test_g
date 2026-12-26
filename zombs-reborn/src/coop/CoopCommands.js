@@ -1,11 +1,11 @@
 // Ordini dei client, già dentro la stanza: ogni valore si controlla prima di toccare la simulazione
-import { PING_KINDS, NET, ZONES } from '../data/config.js';
+import { PING_KINDS, NET } from '../data/config.js';
 import { pushCommand } from '../game/CommandQueue.js';
 import { getSkills } from '../game/SkillSystem.js';
 import { orderAt } from '../game/InteractionSystem.js';
 import { toggleAuto } from '../game/AutoPilot.js';
 import { toggleSkillAutoCast, holdManualCast } from '../game/ManualAutoCast.js';
-import { travelTo } from '../game/ZoneSystem.js';
+import { teleportToPortal } from '../game/PortalSystem.js';
 import { setDummyMode, togglePractice, resetMeter } from '../game/DummySystem.js';
 import { respawnAtCamp } from './Revive.js';
 import { teleport, onManualCommand } from './Teleport.js';
@@ -58,8 +58,8 @@ const HANDLERS = {
   RESPAWN(game, ctx) {
     respawnAtCamp(game, ctx);
   },
-  TRAVEL(game, ctx, { zone }) {
-    if (Object.hasOwn(ZONES, zone)) travelTo(game, zone);
+  TRAVEL(game, ctx, { portal }) {
+    if (!ctx.down && typeof portal === 'string') teleportToPortal(game, portal);
   },
   DUMMY(game, ctx, { action, mode }) {
     if (action === 'mode' && ['normal', 'boss'].includes(mode)) setDummyMode(game, mode);

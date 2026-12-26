@@ -16,6 +16,7 @@ function pointsOfInterest(zone, exitId) {
   return [
     poi('safe', 'safe', zone.safeName, zone.village),
     ...(zone.portal ? [poi(zone.portal.id, 'portal', zone.portal.name, zone.portal)] : []),
+    ...zone.waypoints.map((w) => poi(w.id === zone.id ? `portal_${w.id}` : w.id, 'waypoint', w.name, w)),
     ...zone.exits.map((e) => poi(e.id, 'exit', e.name, e, e.id === exitId ? 'primary' : null)),
     ...zone.npcs.map((n) => poi(n.id, 'npc', n.name, n)),
   ];

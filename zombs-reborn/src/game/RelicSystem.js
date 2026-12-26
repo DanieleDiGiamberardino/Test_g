@@ -53,10 +53,10 @@ export function relicRng(game) {
 }
 
 // `source`: 'boss' | 'elite' | 'dungeon' | 'hunter'. Ritorna la Reliquia da consegnare, o null
-export function rollRelicDrop(game, source) {
+export function rollRelicDrop(game, source, chance = RELIC_DROP.chance[source]) {
   const rng = relicRng(game);
   const first = source === 'boss' && !game.relicSeen;
-  if (!first && !rng.chance(RELIC_DROP.chance[source])) return null;
+  if (!first && !rng.chance(chance)) return null;
   const id = pickNewRelic(game, rng);
   if (!id) {
     const fragments = withFragmentBonus(game, RELIC_DROP.duplicateFragments);
@@ -71,7 +71,7 @@ export function rollRelicDrop(game, source) {
 }
 
 export function dropRelic(game, mob) {
-  const item = rollRelicDrop(game, mob.def.hunter ? 'hunter' : mob.def.isBoss ? 'boss' : 'elite');
+  const item = rollRelicDrop(game, mob.def.hunter ? 'hunter' : mob.def.isBoss ? 'boss' : 'elite', mob.def.relicChance);
   if (item) dropItem(game, mob, item, { spread: 0 });
 }
 

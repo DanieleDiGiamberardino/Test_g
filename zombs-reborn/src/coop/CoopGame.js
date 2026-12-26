@@ -13,6 +13,7 @@ import { stepCoop, assignIds } from './CoopStep.js';
 import { applyCommand } from './CoopCommands.js';
 import { enterCoopDungeon, failCoopDungeon } from './CoopDungeon.js';
 import { rescaleParty } from './Scaling.js';
+import { sanitizePortals } from '../game/Portals.js';
 import { BUILD_FIELDS, DUNGEON_LOCKED_FIELDS } from './buildFields.js';
 
 export class CoopGame extends Game {
@@ -101,6 +102,8 @@ export class CoopGame extends Game {
     }
     Object.assign(ctx, {
       nextUid, skillCd, gold: fields.gold, fragments: fields.fragments,
+      // Unione: un salvataggio in ritardo non cancella un Portale appena scoperto qui
+      discoveredPortals: sanitizePortals(ctx.discoveredPortals, fields.discoveredPortals),
       // Un salvataggio un po' vecchio non spegne il Falò acceso qui
       warmth: Math.max(ctx.warmth || 0, fields.warmth || 0),
       sent: { gold: fields.gold, fragments: fields.fragments }, syncKey: null,

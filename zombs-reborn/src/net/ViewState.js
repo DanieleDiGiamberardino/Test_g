@@ -79,6 +79,7 @@ function updateOwn(view, mine, me) {
   getSkills(view).forEach((skill, i) => { if (skill) view.skillCd[skill.id] = me.cd[i] || 0; });
   view.buffDue = me.bf;
   view.tpWait = me.tp || 0;
+  if (me.wp) view.discoveredPortals = me.wp;
   if (me.ev > view.hitstopSeq) view.hitstopSeq = me.ev;
 }
 

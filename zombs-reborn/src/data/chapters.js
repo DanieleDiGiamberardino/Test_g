@@ -17,6 +17,10 @@ export const CHAPTERS = [
       ground: '#b8834a', border: 'rgba(67, 20, 7, 0.65)',
       minimapBg: '#85582d', treeOuter: '#3f7d3a', treeInner: '#569e4f', treeStroke: '#1a3818',
       stoneOuter: '#9a4a3a', stoneInner: '#b96552', stoneStroke: '#451a12',
+      patches: ['rgba(122, 62, 24, 0.18)', 'rgba(255, 221, 150, 0.16)'],
+      blades: ['rgba(110, 66, 28, 0.45)', 'rgba(150, 120, 50, 0.35)'],
+      flowers: ['#fde68a', '#f87171'],
+      road: ['#8f5f35', '#d9ac72'], camp: 'rgba(233, 200, 140, 0.6)', spawn: 'rgba(92, 38, 14, 0.34)',
     },
   },
   {
@@ -27,6 +31,10 @@ export const CHAPTERS = [
       ground: '#8fb3c9', border: 'rgba(12, 74, 110, 0.65)',
       minimapBg: '#5b8299', treeOuter: '#1e4d4f', treeInner: '#2c6e70', treeStroke: '#0d2628',
       stoneOuter: '#647d96', stoneInner: '#94b2cf', stoneStroke: '#1e293b',
+      patches: ['rgba(230, 244, 255, 0.28)', 'rgba(60, 110, 140, 0.14)'],
+      blades: ['rgba(40, 80, 100, 0.35)', 'rgba(240, 250, 255, 0.55)'],
+      flowers: ['#f8fafc', '#bae6fd'],
+      road: ['#5d7f95', '#b9d0de'], camp: 'rgba(120, 140, 160, 0.5)', spawn: 'rgba(16, 52, 80, 0.3)',
     },
   },
   {
@@ -37,6 +45,10 @@ export const CHAPTERS = [
       ground: '#332645', border: 'rgba(88, 28, 135, 0.75)',
       minimapBg: '#251a36', treeOuter: '#4c1d57', treeInner: '#6b297a', treeStroke: '#1e0b24',
       stoneOuter: '#474354', stoneInner: '#6b657d', stoneStroke: '#17151f',
+      patches: ['rgba(8, 4, 14, 0.3)', 'rgba(180, 60, 30, 0.1)'],
+      blades: ['rgba(12, 8, 20, 0.6)', 'rgba(190, 110, 70, 0.3)'],
+      flowers: ['#fb923c', '#c084fc'],
+      road: ['#1c1626', '#54465f'], camp: 'rgba(96, 72, 110, 0.55)', spawn: 'rgba(10, 4, 18, 0.45)',
     },
   },
   {

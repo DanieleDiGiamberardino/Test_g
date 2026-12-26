@@ -4,8 +4,12 @@ import * as stations from './camp/stations.js';
 import { dummy } from './camp/dummy.js';
 import * as folk from './camp/folk.js';
 import { house, tent } from './camp/houses.js';
-import * as nodes from './world/nodes.js';
+import * as ruinNodes from './world/nodes.js';
+import * as biomeNodes from './world/biomeNodes.js';
 import * as props from './world/props.js';
+import { waypoint } from './world/waypoint.js';
+
+const nodes = { ...ruinNodes, ...biomeNodes };
 
 const make = (draw, w, h, ax, ay, extra = {}) => ({ draw, w, h, ax, ay, stroke: STROKE.structure, tints: [], ...extra });
 
@@ -22,11 +26,12 @@ export function worldEntries() {
   const target = { r: 22, res: 2 };
   out['mob/training_dummy'] = make(framed((k) => dummy(k, {})), 80, 76, 40, 66, { ...target, top: 4 });
   out['mob/training_dummy_boss'] = make(framed((k) => dummy(k, { boss: true })), 80, 76, 40, 66, { ...target, top: 0 });
-  for (const id of ['elder', 'guard', 'scout']) out[`npc/${id}`] = make((k) => `<g transform="translate(0 4)">${folk[id](k)}</g>`, 64, 64, 32, 60);
+  for (const id of ['elder', 'guard', 'scout', 'nomad', 'warden', 'smith']) out[`npc/${id}`] = make((k) => `<g transform="translate(0 4)">${folk[id](k)}</g>`, 64, 64, 32, 60);
   const sized = { size: (o) => [o.sw + 20, o.sh + 24], ax: 10, ay: 14, stroke: STROKE.structure, tints: ['sw', 'sh', 'roof'], baked: true };
+  out['world/waypoint'] = make(waypoint, 88, 92, 44, 86, { tints: ['lit'] });
   out['world/house'] = { draw: house, ...sized };
   out['world/tent'] = { draw: tent, ...sized };
-  for (const id of ['tree', 'stone', 'column', 'rubble']) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });
+  for (const id of Object.keys(nodes)) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });
   out['prop/banner'] = make(props.banner, 44, 64, 12, 56, { tints: [], baked: true });
   out['prop/barricade'] = make(props.barricade, 72, 40, 36, 22, { baked: true });
   out['prop/pillar'] = make(props.pillar, 40, 72, 20, 66, { baked: true });

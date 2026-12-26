@@ -62,7 +62,7 @@ export class Room {
       code: this.code, state: this.state, leader: this.leader, countdown: Math.ceil(this.countdown),
       expedition: Boolean(this.sim?.game.dungeon),
       settings: this.settings, size: ROOM_SIZE,
-      unlocked: leader ? unlockedFor(leader.profile) : { expeditions: [], difficulties: [] },
+      unlocked: leader ? unlockedFor(leader.profile) : { expeditions: [], difficulties: [], zones: [] },
       players: [...this.members.values()].map((m) => ({ id: m.id, ...m.card, bag: m.profile.bag, ready: m.ready, connected: m.connected })),
     };
   }

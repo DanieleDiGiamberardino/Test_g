@@ -10,7 +10,7 @@ function leaderHtml({ settings, unlocked }) {
   const dungeon = settings.activity === 'dungeon';
   const targets = dungeon
     ? EXPEDITIONS.map((e) => chip(settings.expedition === e.id, 'cexp', e.id, `${e.name} <small>Lv.${e.level}</small>`, unlocked.expeditions.includes(e.id)))
-    : Object.values(ZONES).map((z) => chip(settings.zone === z.id, 'czone', z.id, z.name));
+    : Object.values(ZONES).map((z) => chip(settings.zone === z.id, 'czone', z.id, z.name, (unlocked.zones || []).includes(z.id)));
   return `
     <div class="coop-row">${chip(!dungeon, 'cactivity', 'campaign', 'Campagna')}${chip(dungeon, 'cactivity', 'dungeon', 'Spedizione')}
       <span></span>${DIFFICULTIES.map((d) => chip(settings.difficulty === d.id, 'cdiff', d.id, d.name, unlocked.difficulties.includes(d.id))).join('')}</div>

@@ -34,4 +34,31 @@ export const ENEMY_TYPES = {
     slam: { radius: 140, cooldown: 7, windup: 1, mult: 1.6 },
     cone: { radius: 250, arc: 1.2, cooldown: 9, windup: 1.2, mult: 2 },
   },
+  // Draghi Elementali, Boss Mondiali delle regioni: valori di Lv. 1 come sopra
+  dune_dragon: {
+    id: 'dune_dragon', name: 'Drago delle Dune', shortName: 'Drago delle Dune', level: 1, isBoss: true, dragon: true, radius: 52, speed: 96, hp: 2500, damage: 5.4, defense: 10,
+    attackRate: 1.4, aggro: 300, xp: 420, gold: [150, 220], dropChance: 1, dropCount: 2, minRarity: 'rare', fragments: 8, sigils: 4,
+    relicChance: 0.45, setDrop: { setId: 'ashen', chance: 0.5 }, color: '#c2692f', accent: '#fbbf24', mapColor: '#fb923c',
+    cone: { radius: 260, arc: 1.1, cooldown: 7, windup: 1.2, mult: 2 },
+    slam: { radius: 150, cooldown: 9, windup: 1, mult: 1.7 },
+    mortar: { range: 420, radius: 90, cooldown: 11, windup: 1.25, mult: 1.1, pool: { duration: 4, tick: 0.5, mult: 0.18 } },
+  },
+  frost_dragon: {
+    id: 'frost_dragon', name: 'Drago del Gelo', shortName: 'Drago del Gelo', level: 1, isBoss: true, dragon: true, radius: 52, speed: 96, hp: 2000, damage: 4.2, defense: 10,
+    attackRate: 1.4, aggro: 300, xp: 420, gold: [150, 220], dropChance: 1, dropCount: 2, minRarity: 'rare', fragments: 8, sigils: 4,
+    relicChance: 0.45, setDrop: { setId: 'ashen', chance: 0.5 }, color: '#6ea8d4', accent: '#e0f7ff', mapColor: '#7dd3fc',
+    // Ogni suo colpo rallenta (buff `chill`)
+    chill: { speed: -0.25, duration: 3 },
+    cone: { radius: 260, arc: 1.1, cooldown: 7, windup: 1.2, mult: 1.9 },
+    ring: { inner: 80, radius: 220, cooldown: 10, windup: 1.35, mult: 1.8 },
+    mortar: { range: 440, radius: 60, cooldown: 8, windup: 1.2, mult: 1.1, count: 4 },
+  },
+  obsidian_dragon: {
+    id: 'obsidian_dragon', name: 'Drago d’Ossidiana', shortName: 'Drago d’Ossidiana', level: 1, isBoss: true, dragon: true, radius: 52, speed: 96, hp: 1500, damage: 1.8, defense: 10,
+    attackRate: 1.4, aggro: 300, xp: 420, gold: [150, 220], dropChance: 1, dropCount: 2, minRarity: 'rare', fragments: 8, sigils: 4,
+    relicChance: 0.45, setDrop: { setId: 'ashen', chance: 0.5 }, color: '#4a3560', accent: '#fb923c', mapColor: '#c084fc',
+    line: { length: 460, width: 70, cooldown: 7, windup: 1.2, mult: 3.4 },
+    ring: { inner: 80, radius: 230, cooldown: 11, windup: 1.35, mult: 3.2 },
+    slam: { radius: 160, cooldown: 8, windup: 1, mult: 3 },
+  },
 };

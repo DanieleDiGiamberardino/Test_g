@@ -8,6 +8,7 @@ import { LagComp, rewindTicks } from './LagComp.js';
 import { knockDown } from './Revive.js';
 import { onReward, onPartyEvent } from './CoopRewards.js';
 import { moveParty } from './PartyTravel.js';
+import { unlockPortal } from '../game/PortalSystem.js';
 import { receiveAura, shareVoidHit } from './TeamBuffs.js';
 
 export class Party {
@@ -96,7 +97,17 @@ export class Party {
 
   mayTravel() { return this.activeId === this.leaderId; }
 
-  afterTravel(at) { moveParty(this, at); }
+  afterTravel(at, options) { moveParty(this, at, options); }
+
+  // Un Portale scoperto da uno vale per tutti i presenti; il client lo scrive nel proprio salvataggio
+  onPortal(id) {
+    for (const ctx of this.members.values()) {
+      if (!ctx.connected || ctx.discoveredPortals.includes(id)) continue;
+      this.runAs(ctx.id, () => {
+        if (unlockPortal(this.game, id)) ctx.out.events.push({ type: 'portal', id });
+      });
+    }
+  }
 
   onDamage(mob, dealt) {
     const ctx = this.current();

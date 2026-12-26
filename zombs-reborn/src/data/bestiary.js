@@ -11,6 +11,9 @@ export const BESTIARY = [
   { id: 'bone_guardian', name: 'Guardiano d’Ossa', tiers: COMMON_TIERS, bonus: { defensePct: 0.01 }, desc: '+1% Difesa' },
   { id: 'shadow_cultist', name: 'Cultista dell’Ombra', tiers: COMMON_TIERS, bonus: { critDamage: 0.02 }, desc: '+2% Danno Critico' },
   { id: 'ash_lord', name: 'Signore delle Ceneri', tiers: BOSS_TIERS, bonus: { bossDamage: 0.03 }, desc: '+3% Danno ai Boss' },
+  { id: 'dune_dragon', name: 'Drago delle Dune', tiers: BOSS_TIERS, bonus: { goldPct: 0.03 }, desc: '+3% Oro' },
+  { id: 'frost_dragon', name: 'Drago del Gelo', tiers: BOSS_TIERS, bonus: { defensePct: 0.02 }, desc: '+2% Difesa' },
+  { id: 'obsidian_dragon', name: 'Drago d’Ossidiana', tiers: BOSS_TIERS, bonus: { critDamage: 0.04 }, desc: '+4% Danno Critico' },
   { id: 'mythic_boss', name: 'Boss Mitico', tiers: BOSS_TIERS, bonus: { dropRate: 0.02 }, desc: '+2% Drop' },
 ];
 

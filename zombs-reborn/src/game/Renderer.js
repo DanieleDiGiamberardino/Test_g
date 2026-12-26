@@ -9,6 +9,7 @@ import { drawDodgeFx, drawParry } from './render/DodgeFxRenderer.js';
 import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
+import { drawWaypoints } from './render/WaypointRenderer.js';
 import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { onRasterReady } from './render/sprites/SpriteCache.js';
@@ -107,6 +108,7 @@ export class Renderer {
     if (!game.dungeon) {
       drawPortals(ctx, game, now);
       drawCamp(ctx, game, now);
+      drawWaypoints(ctx, game, now);
       drawNpcs(ctx, game, now);
     }
     // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)

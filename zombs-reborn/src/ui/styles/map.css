@@ -91,3 +91,22 @@
 #threat-hud { width: 184px; margin-top: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; text-align: center; }
 #threat-hud .bar-fill.threat { background: linear-gradient(90deg, #4338ca, #fde047); }
 #threat-hud.hunting { border-color: #fde047; color: #fde047; }
+
+/* Scheda Mondo: regioni come nodi collegati */
+#map-panel.world-tab { top: 10px; z-index: 12; width: min(900px, calc(100vw - 40px)); max-height: calc(100vh - 20px); transform: translateX(-50%); }
+#map-panel.world-tab header { margin-bottom: 6px; }
+.world-map { position: relative; height: 430px; border: 3px solid #78580b; border-radius: 10px; background: radial-gradient(circle at 50% 50%, var(--slate), var(--obsidian)); }
+.world-links { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-links line { stroke: var(--bronze); stroke-width: 3; stroke-dasharray: 8 7; vector-effect: non-scaling-stroke; }
+.world-node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 214px; padding: 7px 8px; transform: translate(-50%, -50%); border: 2px solid var(--line); border-radius: 9px; background: var(--slate-deep); font-size: 11px; text-align: center; }
+.world-node strong { font-family: var(--font-display); font-size: 14px; }
+.world-node.portal { border-color: #38bdf8; }
+.world-node.walk { border-color: var(--bronze); }
+.world-node.locked { opacity: 0.72; }
+.world-node.here { box-shadow: 0 0 0 2px var(--gold), 0 0 14px rgba(250, 204, 21, 0.6); }
+.world-state { color: var(--muted); text-transform: uppercase; letter-spacing: 1px; font-size: 10px; }
+.world-boss { color: #e9d5ff; }
+.world-boss.dragon { color: #fdba74; font-weight: 800; }
+.world-portals { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 2px; }
+.world-portals .game-btn { padding: 3px 9px; font-size: 11px; }
+.world-unknown { padding: 3px 6px; border: 1px dashed var(--line); border-radius: 6px; color: var(--muted); }

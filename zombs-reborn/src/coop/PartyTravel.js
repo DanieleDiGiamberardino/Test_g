@@ -3,7 +3,7 @@ import { freshCombatState } from '../game/HeroSystem.js';
 import { refreshHeroStats } from '../game/HeroStats.js';
 import { clearBuffs } from '../game/BuffSystem.js';
 
-export function moveParty(party, at) {
+export function moveParty(party, at, { sameZone = false } = {}) {
   const { game } = party;
   let i = 0;
   for (const ctx of party.members.values()) {
@@ -13,9 +13,10 @@ export function moveParty(party, at) {
       Object.assign(game.hero, { ...freshCombatState(), x: at.x + i * 34, y: at.y, order: null, moveTarget: null, attackTarget: null });
       clearBuffs(game);
       refreshHeroStats(game);
-      game.drops = [];
+      // Cambiando zona il loot a terra resta dov'era
+      if (!sameZone) game.drops = [];
     });
   }
   party.lag.drop();
-  party.zoneChanged = (party.zoneChanged || 0) + 1;
+  if (!sameZone) party.zoneChanged = (party.zoneChanged || 0) + 1;
 }

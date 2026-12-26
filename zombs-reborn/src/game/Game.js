@@ -16,6 +16,7 @@ import { canOpenStash } from './StashSystem.js';
 import { updateSpawns } from './SpawnSystem.js';
 import { updateDummy } from './DummySystem.js';
 import { updateCamp } from './CampSystem.js';
+import { discoverPortals } from './PortalSystem.js';
 import { updateThreat } from './ThreatSystem.js';
 import { updateDrops } from './LootSystem.js';
 import { updateLootFeed } from './LootFeedSystem.js';
@@ -200,6 +201,7 @@ export class Game {
     updateHero(this, dt);
     updateBuffs(this, dt);
     updateCamp(this, dt);
+    discoverPortals(this);
     updateMobs(this, dt);
     updateBlasts(this, dt);
     updateProjectiles(this, dt);

@@ -1,41 +1,15 @@
 import { $, setHtml, show } from './dom.js';
-import { ZONES } from '../data/config.js';
-import { getDifficulty, profileOf, areaLevels, zoneLevels, riskOf, canSyncMax } from '../game/DifficultySystem.js';
+import { getDifficulty, profileOf, canSyncMax } from '../game/DifficultySystem.js';
 import { difficultyHtml } from './DifficultySelector.js';
-import { canTravel } from '../game/ZoneSystem.js';
+import { worldView, worldSignature } from './WorldMap.js';
 import { getTacticalMap } from '../game/MapModel.js';
 import { layoutLabels, labelSize, LAYOUT_SIZE } from './mapLayout.js';
 import { UI_SVGS } from './icons.js';
 
-const TABS = [{ id: 'zone', label: 'Zona [M]' }, { id: 'travel', label: 'Viaggio [N]' }];
-const POI_ICONS = { safe: 'camp', portal: 'dungeon', exit: 'gate', npc: 'role' };
+const TABS = [{ id: 'zone', label: 'Zona [M]' }, { id: 'travel', label: 'Mondo [N]' }];
+const POI_ICONS = { safe: 'camp', portal: 'dungeon', exit: 'gate', npc: 'role', waypoint: 'gate' };
 const MARKER = 18;
 
-const RISK_NAMES = { easy: 'Facile', ideal: 'Ideale', danger: 'Pericoloso' };
-const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
-
-// Fascia esatta colorata secondo il rischio per l'eroe
-function band(game, levels) {
-  const risk = riskOf(game.hero.level, levels);
-  return `<b class="risk risk-${risk}" title="${RISK_NAMES[risk]}">Lv. ${range(levels)} · ${RISK_NAMES[risk]}</b>`;
-}
-
-const areaList = (game, zone) => zone.spawns
-  .map((s) => `<span class="area-band">${s.name} ${band(game, areaLevels(game, s))}</span>`).join('');
-
-function zoneRow(game, zone) {
-  const here = zone.id === game.currentZone;
-  const open = canTravel(game, zone.id);
-  const label = here ? 'SEI QUI' : open ? 'VIAGGIA' : 'BLOCCATA';
-  const off = here || !open || game.dungeon || game.hero.dead ? 'disabled' : '';
-  return `
-    <li class="quest-row ${here ? 'active' : ''}">
-      <div><strong>${zone.name}</strong><span>${band(game, zoneLevels(game, zone))}</span></div>
-      <button class="game-btn btn-green" data-action="travel" data-arg="${zone.id}" ${off}>${label}</button>
-      ${open ? '' : `<small>${zone.unlock.hint}</small>`}
-      <div class="area-bands">${areaList(game, zone)}</div>
-    </li>`;
-}
 
 // Posizioni delle etichette: prima la quest, poi i nemici, poi i luoghi
 export function buildMapLabels(model) {
@@ -74,14 +48,14 @@ export function renderMapPanel(game) {
   if (!open) return;
   const tab = game.mapTab || 'zone';
   el.classList.toggle('zone-tab', tab === 'zone');
-  const zones = Object.values(ZONES);
+  el.classList.toggle('world-tab', tab === 'travel');
   const model = tab === 'zone' ? getTacticalMap(game) : null;
   const marks = model && [...model.areas, ...model.pois].map((a) => a.quest);
-  const sig = `${tab}|${game.currentZone}|${marks}|${zones.map((z) => canTravel(game, z.id))}|${Boolean(game.dungeon)}|${game.hero.dead}|${game.difficulty}|${game.hero.level}|${Object.keys(game.dungeonClears)}|${game.bestiary.ash_lord > 0}|${game.syncMax}`;
+  const sig = `${tab}|${game.currentZone}|${marks}|${tab === 'travel' ? worldSignature(game) : ''}|${Boolean(game.dungeon)}|${game.hero.dead}|${game.difficulty}|${game.hero.level}|${Object.keys(game.dungeonClears)}|${game.bestiary.ash_lord > 0}|${game.syncMax}`;
   setHtml(el, sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === tab ? 'active' : ''}" data-action="mtab" data-arg="${t.id}">${t.label}</button>`).join('');
     const title = tab === 'zone' && model ? model.zoneName.toUpperCase() : 'MAPPA';
-    let body = `<ul>${zones.map((z) => zoneRow(game, z)).join('')}</ul><p class="hint">Il viaggio ti porta all’area sicura della zona.</p>`;
+    let body = tab === 'travel' ? worldView(game) : null;
     if (tab === 'zone') body = model ? zoneView(model) : '<p class="hint">Nel Dungeon la mappa di zona non è disponibile.</p>';
     return `
       <header><h2>${title}</h2><button class="close-btn" data-action="battle">✕</button></header>

@@ -26,6 +26,13 @@ export const MILESTONES = [
     { gold: 8000, fragments: 60, sigils: 12 }),
   stone('m_hunter', 'Cacciare il Cacciatore', 'Abbatti il Cacciatore del Vuoto', { seen: 'hunter' },
     { sigils: 20, fragments: 100, item: { slot: 'weapon', rarity: 'legendary' } }),
+  // Draghi di Aldemara: in coda, così l'ordine delle tappe precedenti non cambia. Senza XP
+  stone('m_dune', 'Scaglie nella Sabbia', 'Sconfiggi il Drago delle Dune nel Deserto Cremisi', { bestiary: 'dune_dragon' },
+    { gold: 1500, fragments: 30, sigils: 10, item: { slot: 'boots', rarity: 'epic' } }, { boss: 'dune_dragon' }),
+  stone('m_frost', 'Il Respiro Bianco', 'Sconfiggi il Drago del Gelo nella Tundra Glaciale', { bestiary: 'frost_dragon' },
+    { gold: 2500, fragments: 45, sigils: 12, item: { slot: 'helm', rarity: 'epic' } }, { boss: 'frost_dragon' }),
+  stone('m_obsidian', 'Cuore di Lava', 'Sconfiggi il Drago d’Ossidiana nelle Terre Ossidiana', { bestiary: 'obsidian_dragon' },
+    { gold: 4000, fragments: 60, sigils: 15, item: { slot: 'weapon', rarity: 'legendary' } }, { boss: 'obsidian_dragon' }),
 ];
 
 export const MILESTONE_BY_ID = Object.fromEntries(MILESTONES.map((m) => [m.id, m]));

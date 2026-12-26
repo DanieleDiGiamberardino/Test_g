@@ -3,6 +3,7 @@ import { MAX_ENTITY_PAD, angleDiff } from './gameUtils.js';
 import { addDecal, addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 import { gainXp, healHero } from './HeroSystem.js';
 import { dropRelic, getRelicEffects } from './RelicSystem.js';
+import { grantDragonSigils } from './DragonRewards.js';
 import { provokePack } from './MobAI.js';
 import { dropLoot } from './LootSystem.js';
 import { applyBleed, applyStun } from './CombatEffects.js';
@@ -116,6 +117,7 @@ function killMob(game, m, depth) {
     if (!game.dungeon) {
       dropLoot(game, m);
       if (def.isBoss || def.elite) dropRelic(game, m);
+      grantDragonSigils(game, def);
     }
     emitCombatEvent(game, 'kill', { mob: m });
   });

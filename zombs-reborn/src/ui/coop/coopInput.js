@@ -1,5 +1,5 @@
 // Finestre aperte solo dal client: nessuna arriva al server
-const LOCAL_SPOTS = ['station', 'stash', 'portal', 'npc'];
+const LOCAL_SPOTS = ['station', 'stash', 'portal', 'npc', 'waypoint'];
 
 // Tasti e clic in partita co-op: diventano ordini per il server (e predizione per passi e schivata)
 import { getSkills } from '../../game/SkillSystem.js';

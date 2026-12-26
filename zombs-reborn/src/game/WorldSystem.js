@@ -45,6 +45,9 @@ export function generateWorld(game) {
   // I sentieri si liberano dopo, per non spostare gli altri ostacoli
   const onTrail = (n) => zone.trails.some((t) => t.some((p, i) => i > 0 && distToSegment(n.x, n.y, t[i - 1], p) < n.radius + 60));
   game.nodes = game.nodes.filter((n) => !onTrail(n));
+  // Sentieri verso le regioni nuove: margine stretto, quanto basta per passare
+  const onGate = (n) => (zone.gateTrails || []).some((t) => t.some((p, i) => i > 0 && distToSegment(n.x, n.y, t[i - 1], p) < n.radius + 20));
+  game.nodes = game.nodes.filter((n) => !onGate(n));
   game.nodeGrid.rebuild(game.nodes);
 }
 

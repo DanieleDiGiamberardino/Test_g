@@ -13,7 +13,7 @@ export const BUFFS = Object.fromEntries([
   // Debuff
   buff('corrosion', 'debuff', 0, 'Corrosione', 'Meno Difesa e danni nel tempo. Il Chierico la purifica.', '#84cc16', { duration: 8, visualHint: 'tint' }),
   buff('poison', 'debuff', 1, 'Veleno', 'Subisci danni nel tempo.', '#f87171', { duration: 4, visualHint: 'tint' }),
-  buff('chill', 'debuff', 2, 'Gelo', 'Sei rallentato da un capobranco gelido.', '#7dd3fc', { duration: 3, visualHint: 'tint' }),
+  buff('chill', 'debuff', 2, 'Gelo', 'Sei rallentato dal gelo.', '#7dd3fc', { duration: 3, visualHint: 'tint' }),
   // Potenziamenti principali: abilità, scudi, Keystone
   buff('campfire', 'major', -1, 'Calore del Falò', 'Più XP e Oro.', '#fb923c', { duration: 600 }),
   buff('perfect_reflex', 'major', 0, 'Riflesso Perfetto', 'Schivata perfetta: Attacco e velocità d’attacco.', '#67e8f9', { duration: 4, visualHint: 'aura' }),

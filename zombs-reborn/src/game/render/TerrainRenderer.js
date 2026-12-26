@@ -16,7 +16,7 @@ function drawRoads(ctx, zone, theme) {
   for (const [width, color] of [[84, edge], [68, fill]]) {
     ctx.lineWidth = width;
     ctx.strokeStyle = color;
-    for (const road of zone.roads) {
+    for (const road of [...zone.roads, ...(zone.gateTrails || [])]) {
       ctx.beginPath();
       road.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
       ctx.stroke();
@@ -106,9 +106,13 @@ export function drawDecals(ctx, decals) {
   }
 }
 
+// Ostacoli alti (chioma del tema) e bassi (roccia del tema)
+const TALL = ['tree', 'cactus', 'snowpine', 'spire'];
+const NATURAL = [...TALL, 'stone', 'redrock', 'glacier', 'basalt'];
+
 // Albero e roccia: disegno di base degli ostacoli naturali
 function drawNatural(ctx, n, theme) {
-  const tree = n.type === 'tree';
+  const tree = TALL.includes(n.type);
   ctx.fillStyle = tree ? theme.treeOuter : theme.stoneOuter;
   ctx.strokeStyle = tree ? theme.treeStroke : theme.stoneStroke;
   ctx.lineWidth = 4;
@@ -133,12 +137,12 @@ function drawNatural(ctx, n, theme) {
   ctx.fill();
 }
 
-registerSprites('node', { tree: drawNatural, stone: drawNatural, column: drawRuinNode, rubble: drawRuinNode });
+registerSprites('node', { ...Object.fromEntries(NATURAL.map((t) => [t, drawNatural])), column: drawRuinNode, rubble: drawRuinNode });
 
 // Ostacolo a sprite, nei colori del tema. `false` se non è pronto
 function drawNodeSprite(ctx, n, theme) {
   const ruin = n.type === 'column' || n.type === 'rubble';
-  const colors = n.type === 'tree'
+  const colors = TALL.includes(n.type)
     ? { c1: theme.treeOuter, c2: theme.treeInner }
     : { c1: theme.stoneOuter, c2: theme.stoneInner, c3: ruin ? theme.moss : undefined };
   const sprite = getRaster(`node/${n.type}`, colors);

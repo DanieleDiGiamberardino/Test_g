@@ -14,7 +14,7 @@ beforeEach(resetWorld);
 afterEach(restoreRandom);
 
 test('le Pietre Miliari sono undici, con XP pari alla vecchia catena', () => {
-  assert.equal(MILESTONES.length, 11);
+  assert.equal(MILESTONES.length, 14);
   assert.equal(MILESTONES.reduce((s, m) => s + (m.rewards.xp || 0), 0), 14430);
 });
 

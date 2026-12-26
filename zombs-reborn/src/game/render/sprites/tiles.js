@@ -11,6 +11,46 @@ function pebble(ctx, x, y, rx, ry, angle, fill) {
   ctx.stroke();
 }
 
+function stroke(ctx, points, width, color) {
+  ctx.lineWidth = width;
+  ctx.strokeStyle = color;
+  ctx.beginPath();
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+  ctx.stroke();
+}
+
+// Dettagli di bioma (`zone.details`): creste di sabbia e oasi, lastre di ghiaccio, crepe di magma
+const BIOMES = {
+  dunes(ctx, rng) {
+    for (let i = 0; i < 150; i++) {
+      const x = rng.next() * WORLD_SIZE;
+      const y = rng.next() * WORLD_SIZE;
+      const w = 60 + rng.next() * 130;
+      stroke(ctx, [[x, y], [x + w * 0.3, y - 12], [x + w * 0.65, y - 14], [x + w, y - 2]], 5, 'rgba(255, 228, 170, 0.22)');
+      stroke(ctx, [[x + 8, y + 7], [x + w * 0.5, y - 4], [x + w - 6, y + 5]], 3, 'rgba(120, 66, 24, 0.2)');
+    }
+    for (let i = 0; i < 6; i++) {
+      pebble(ctx, rng.next() * WORLD_SIZE, rng.next() * WORLD_SIZE, 60 + rng.next() * 50, 34 + rng.next() * 30, rng.next(), 'rgba(48, 140, 150, 0.35)');
+    }
+  },
+  ice(ctx, rng) {
+    for (let i = 0; i < 46; i++) {
+      const x = rng.next() * WORLD_SIZE;
+      const y = rng.next() * WORLD_SIZE;
+      pebble(ctx, x, y, 40 + rng.next() * 80, 24 + rng.next() * 46, rng.next() * 3, 'rgba(200, 236, 255, 0.3)');
+      stroke(ctx, [[x - 30, y - 8], [x - 4, y + 4], [x + 10, y - 6], [x + 34, y + 8]], 2, 'rgba(255, 255, 255, 0.5)');
+    }
+  },
+  magma(ctx, rng) {
+    for (let i = 0; i < 70; i++) {
+      const points = [[rng.next() * WORLD_SIZE, rng.next() * WORLD_SIZE]];
+      for (let j = 0; j < 4; j++) points.push([points[j][0] + 14 + rng.next() * 34, points[j][1] + (rng.next() - 0.5) * 56]);
+      stroke(ctx, points, 9, 'rgba(120, 30, 10, 0.4)');
+      stroke(ctx, points, 2.5, 'rgba(251, 146, 60, 0.6)');
+    }
+  },
+};
+
 // Sassolini ovunque; a Valscura anche lastre spezzate di un antico selciato
 export function drawZoneDetails(ctx, zone, rng) {
   ctx.lineWidth = 1.5;
@@ -20,6 +60,7 @@ export function drawZoneDetails(ctx, zone, rng) {
     const y = rng.next() * WORLD_SIZE;
     for (let j = 0; j < 3; j++) pebble(ctx, x + j * 9 - 9, y + (j % 2) * 6, 3 + rng.next() * 4, 2 + rng.next() * 3, rng.next(), 'rgba(190, 196, 204, 0.3)');
   }
+  BIOMES[zone.details]?.(ctx, rng);
   if (zone.id !== 'valscura') return;
   for (let i = 0; i < 90; i++) {
     const x = rng.next() * WORLD_SIZE;

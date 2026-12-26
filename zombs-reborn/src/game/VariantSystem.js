@@ -27,7 +27,7 @@ function withMods(def, mods) {
 // Tinta e anello del Vuoto sopra una variante o un Boss
 function voided(def, base) {
   return {
-    ...withMods(def, VOID), color: VOID.color, accent: VOID.accent, ring: VOID.ring,
+    ...withMods(def, VOID), color: VOID.color, accent: VOID.accent, ring: def.ring || VOID.ring,
     name: `${def.name} del Vuoto`, sprite: `void_${base}`, void: true,
   };
 }

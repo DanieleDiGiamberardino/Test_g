@@ -27,14 +27,14 @@ function rebuildBackground(renderer, game, size) {
   }
   ctx.strokeStyle = theme.road?.[1] || '#b69367';
   ctx.lineWidth = 2.5;
-  for (const road of zone.roads) {
+  for (const road of [...zone.roads, ...(zone.gateTrails || [])]) {
     ctx.beginPath();
     road.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x * s, y * s) : ctx.lineTo(x * s, y * s)));
     ctx.stroke();
   }
   dot(ctx, zone.village.x * s, zone.village.y * s, zone.village.radius * s, theme.camp || 'rgba(214, 190, 140, 0.75)');
   for (const n of game.nodes) {
-    ctx.fillStyle = n.type === 'tree' ? theme.treeStroke : theme.stoneOuter;
+    ctx.fillStyle = ['tree', 'cactus', 'snowpine', 'spire'].includes(n.type) ? theme.treeStroke : theme.stoneOuter;
     ctx.fillRect(n.x * s - 1, n.y * s - 1, 2.5, 2.5);
   }
   renderer.minimapBg = bg;
@@ -68,6 +68,7 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     dot(ctx, stash.x * s, stash.y * s, 2.8, '#b45309');
     for (const npc of npcs) dot(ctx, npc.x * s, npc.y * s, 2.4, '#38bdf8');
     if (portal) dot(ctx, portal.x * s, portal.y * s, 3.2, '#f0abfc');
+    for (const w of getZone(game).waypoints) dot(ctx, w.x * s, w.y * s, 3.2, '#7dd3fc');
     for (const e of exits) dot(ctx, e.x * s, e.y * s, 3.2, '#fdba74');
   }
   for (const m of game.mobs) {

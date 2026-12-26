@@ -88,7 +88,7 @@ export function playCoopActions(coop, actions) {
     dungeon: () => view().setPanel('dungeon'),
     map: () => toggleMap(view(), 'zone'),
     mtab: (tab) => { view().mapTab = tab; refresh(); },
-    travel: (zone) => { order('TRAVEL', { zone }); view().panel = null; refresh(); },
+    travel: (portal) => { order('TRAVEL', { portal }); view().panel = null; refresh(); },
     dtab: (id) => { selectDungeonMode(id); refresh(); },
     dsel: (id) => { selectExpedition(id); refresh(); },
     dpiece: (slot) => { selectSetPiece(slot); refresh(); },

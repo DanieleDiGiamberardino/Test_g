@@ -16,6 +16,7 @@ import { createTalentState } from './TalentRules.js';
 import { createDodgeState } from './DodgeSystem.js';
 import { createLootFeed } from './LootFeedSystem.js';
 import { createHeroExtras } from './MigrationTappa4.js';
+import { sanitizePortals } from './Portals.js';
 import { loadAccount } from './AccountStore.js';
 import { newHeroUid } from './heroUid.js';
 
@@ -66,6 +67,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.rerun = null;
   game.dungeon = null;
   game.currentZone = 'lightshire';
+  game.discoveredPortals = sanitizePortals();
   game.zoneState = {};
   game.chapter = getChapter(ZONES.lightshire.chapterId);
   game.toasts = [];

@@ -42,6 +42,18 @@ export function addBlast(game, m) {
   game.blasts.push({ shape: 'circle', x: m.x, y: m.y, radius, time: windup, windup, damage: m.def.damage * mult, source: m });
 }
 
+// Mortaio a più colpi: le schegge oltre la prima cadono a corona attorno al bersaglio, senza tiri casuali
+function scatter(game, m, { radius, windup, mult, count }) {
+  const { x, y } = m.telegraph;
+  for (let i = 1; i < count; i++) {
+    const a = (i / (count - 1)) * Math.PI * 2 + 0.6;
+    game.blasts.push({
+      shape: 'circle', x: x + Math.cos(a) * radius * 2.2, y: y + Math.sin(a) * radius * 2.2,
+      radius, time: windup, windup, damage: m.def.damage * mult, source: m,
+    });
+  }
+}
+
 // Pozze dei mortai: danni nel tempo, né schivata perfetta né parata
 function updatePools(game, dt) {
   for (let i = game.pools.length - 1; i >= 0; i--) {
@@ -118,6 +130,7 @@ export function updateAttacks(game, m, dist, dt) {
       time: attack.windup, windup: attack.windup,
       ...(attack.pool ? { pool: attack.pool } : {}), ...(attack.interruptible ? { interruptible: true } : {}),
     };
+    if (attack.count > 1) scatter(game, m, attack);
     if (m.def.isBoss) game.sound.playRoar();
     return true;
   }

@@ -31,10 +31,24 @@ export function getObjectiveSpawn(game) {
   return getZone(game).spawns.filter((s) => s.type === type).sort((a, b) => dist(a) - dist(b))[0];
 }
 
+// Primo varco del percorso più breve verso `target`, passando solo per regioni aperte
+function firstStep(game, target) {
+  const seen = new Set([game.currentZone]);
+  const queue = getZone(game).exits.map((exit) => ({ exit, to: exit.to }));
+  while (queue.length) {
+    const { exit, to } = queue.shift();
+    if (seen.has(to) || !canTravel(game, to)) continue;
+    if (to === target) return exit;
+    seen.add(to);
+    queue.push(...ZONES[to].exits.map((next) => ({ exit, to: next.to })));
+  }
+  return null;
+}
+
 // Varco da prendere se l'obiettivo è in un'altra zona
 export function getObjectiveExit(game) {
   const type = getObjectiveMobType(game);
   const zone = type && zoneOf(type)?.id;
   if (!zone || zone === game.currentZone || getZone(game).spawns.some((s) => s.type === type)) return null;
-  return getZone(game).exits.find((e) => e.to === zone) || null;
+  return firstStep(game, zone);
 }

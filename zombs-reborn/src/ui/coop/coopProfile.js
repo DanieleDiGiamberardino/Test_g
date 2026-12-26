@@ -5,6 +5,7 @@ import { saveGame } from '../../game/SaveSystem.js';
 import { computeHeroStats } from '../../game/HeroStats.js';
 import { refreshMilestones } from '../../game/MilestoneSystem.js';
 import { BUILD_FIELDS } from '../../coop/buildFields.js';
+import { sanitizePortals } from '../../game/Portals.js';
 
 // Ciò che la vista rilegge dal profilo dopo un premio o una modifica
 export const MIRRORED = [...BUILD_FIELDS, 'gold', 'fragments', 'skillAutoCast', 'warmth', 'lootFeed', 'heroName'];
@@ -14,6 +15,8 @@ export function mirror(view, profile) {
   for (const key of MIRRORED) view[key] = profile[key];
   // Le benedizioni del Campo sono per slot
   view.saveSlot = profile.saveSlot;
+  // Portali: unione, mai sostituzione
+  view.discoveredPortals = sanitizePortals(view.discoveredPortals, profile.discoveredPortals);
   Object.assign(view.hero, { level: profile.hero.level, xp: profile.hero.xp });
 }
 

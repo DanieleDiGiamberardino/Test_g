@@ -15,6 +15,9 @@ export const VETERANS = {
 export const BOSS_EXTRA = {
   ratkin_king: { cast: { range: 380, radius: 95, cooldown: 10, windup: 1.2, mult: 1.5 } },
   ash_lord: { line: { length: 420, width: 64, cooldown: 11, windup: 1.2, mult: 1.7 } },
+  dune_dragon: { line: { length: 440, width: 60, cooldown: 11, windup: 1.2, mult: 1.7 } },
+  frost_dragon: { slam: { radius: 150, cooldown: 11, windup: 1.1, mult: 1.7 } },
+  obsidian_dragon: { mortar: { range: 440, radius: 90, cooldown: 9, windup: 1.25, mult: 1.2, pool: { duration: 4, tick: 0.5, mult: 0.2 } } },
 };
 
 // Unità tattica nei branchi esterni di Incubo e Tormento, dagli archetipi delle spedizioni
@@ -57,5 +60,5 @@ export const HUNTER = {
   line: { length: 420, width: 60, cooldown: 8, windup: 1.6, mult: 2, interruptible: true },
   ring: { inner: 70, radius: 190, cooldown: 11, windup: 1.4, mult: 1.8 },
 };
-export const HUNTER_SETS = { lightshire: 'ratkin_king', valscura: 'ashen' };
+export const HUNTER_SETS = { lightshire: 'ratkin_king', valscura: 'ashen', deserto: 'ashen', tundra: 'ashen', ossidiana: 'ashen' };
 export const HUNTER_SET_CHANCE = 0.6;

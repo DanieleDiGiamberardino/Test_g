@@ -13,7 +13,8 @@ export function canTravel(game, id) {
   const zone = ZONES[id];
   if (!zone) return false;
   const { unlock } = zone;
-  return !unlock || game.hero.level >= unlock.level || (game.bestiary[unlock.bestiary] || 0) > 0;
+  // Basta un requisito: il livello, o uno qualsiasi dei Boss indicati
+  return !unlock || game.hero.level >= unlock.level || [unlock.bestiary].flat().some((b) => (game.bestiary[b] || 0) > 0);
 }
 
 // Carica la zona corrente: quella già visitata si riprende com'era, altrimenti si genera
@@ -32,9 +33,10 @@ export function loadZone(game) {
   }
 }
 
-// `viaGate`: si arriva accanto al varco di ritorno; altrimenti nell'area sicura
-export function travelTo(game, id, { viaGate = false } = {}) {
-  if (id === game.currentZone || game.dungeon || game.hero.dead || !canTravel(game, id)) return false;
+// `viaGate`: si arriva accanto al varco di ritorno; `point`: davanti a un Portale scoperto (che vale da
+// accesso); altrimenti nell'area sicura
+export function travelTo(game, id, { viaGate = false, at: point = null } = {}) {
+  if (id === game.currentZone || game.dungeon || game.hero.dead || !(point ? ZONES[id] : canTravel(game, id))) return false;
   // In squadra viaggia solo il Leader
   if (game.party && !game.party.mayTravel()) return false;
   const from = game.currentZone;
@@ -46,7 +48,7 @@ export function travelTo(game, id, { viaGate = false } = {}) {
   loadZone(game);
 
   const zone = getZone(game);
-  const at = (viaGate && zone.exits.find((e) => e.to === from)?.arrive) || zone.village;
+  const at = point || (viaGate && zone.exits.find((e) => e.to === from)?.arrive) || zone.village;
   Object.assign(hero, { ...freshCombatState(), x: at.x, y: at.y, order: null, moveTarget: null, attackTarget: null });
   clearBuffs(game);
   refreshHeroStats(game);

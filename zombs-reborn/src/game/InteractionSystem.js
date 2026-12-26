@@ -29,6 +29,8 @@ export function findTarget(game, x, y) {
   if (station) return { kind: 'station', target: { id: station, ...zone.camp[station] } };
   if (near(zone.stash, PORTAL_PICK_RADIUS)) return { kind: 'stash', target: zone.stash };
   if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
+  const waypoint = zone.waypoints.find((w) => near(w, PORTAL_PICK_RADIUS));
+  if (waypoint) return { kind: 'waypoint', target: waypoint };
   const exit = zone.exits.find((e) => near(e, PORTAL_PICK_RADIUS));
   if (exit) return { kind: 'exit', target: exit };
   const npc = zone.npcs.find((n) => near(n, NPC_PICK_RADIUS));
@@ -53,6 +55,10 @@ export function arrive(game, { kind, target }) {
   if (kind === 'portal' || kind === 'stash') {
     game.panel = kind === 'portal' ? 'dungeon' : 'stash';
     game.emitHud();
+  } else if (kind === 'waypoint') {
+    game.mapTab = 'travel';
+    game.panel = 'map';
+    game.emitHud();
   } else if (kind === 'station') openStation(game, target.id);
   else if (kind === 'exit') useExit(game, target);
   else interact(game, target);
@@ -67,6 +73,7 @@ export function interactNearby(game) {
     { kind: 'stash', target: zone.stash },
     ...(zone.portal ? [{ kind: 'portal', target: zone.portal }] : []),
     ...zone.npcs.map((npc) => ({ kind: 'npc', target: npc })),
+    ...zone.waypoints.map((w) => ({ kind: 'waypoint', target: w })),
   ];
   const range = ({ target }) => Math.hypot(target.x - game.hero.x, target.y - game.hero.y);
   const found = spots.filter((s) => range(s) <= INTERACT_RANGE).sort((a, b) => range(a) - range(b))[0];

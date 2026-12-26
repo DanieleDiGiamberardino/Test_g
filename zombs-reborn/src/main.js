@@ -44,7 +44,7 @@ import { upgradeRelic } from './game/RelicSystem.js';
 import { saveGame } from './game/SaveSystem.js';
 import { learnStar, resetStars } from './game/ParagonSystem.js';
 import { startReforge, resolveReforge } from './game/ReforgeSystem.js';
-import { travelTo } from './game/ZoneSystem.js';
+import { teleportToPortal } from './game/PortalSystem.js';
 import { setDifficulty, toggleSyncMax } from './game/DifficultySystem.js';
 import { depositItem, withdrawItem, canOpenStash } from './game/StashSystem.js';
 import { selectStashItem } from './ui/StashPanel.js';
@@ -159,7 +159,7 @@ const ACTIONS = {
   dungeon: () => game.setPanel('dungeon'),
   map: () => toggleMap(game, 'zone'),
   mtab: (tab) => { game.mapTab = tab; game.emitHud(); },
-  travel: (id) => travelTo(game, id),
+  travel: (id) => teleportToPortal(game, id),
   diff: (id) => setDifficulty(game, id),
   syncmax: () => toggleSyncMax(game),
   stash: () => { if (canOpenStash(game)) game.setPanel('stash'); },

@@ -18,8 +18,10 @@ beforeEach(resetWorld);
 afterEach(restoreRandom);
 
 function at(zoneId, level = 24) {
-  const game = newGame(level);
+  // Si viaggia al cap e poi si prende il livello voluto: le regioni nuove hanno soglie di accesso
+  const game = newGame(30);
   if (zoneId !== 'lightshire') assert.ok(travelTo(game, zoneId));
+  game.hero.level = level;
   return game;
 }
 
@@ -30,7 +32,7 @@ test('Mappa: aree e luoghi di Lightshire vengono da zones.js ed enemies.js', () 
   const zone = ZONES.lightshire;
   assert.deepEqual(model.areas.map((a) => [a.id, a.x, a.y]), zone.spawns.map((s) => [s.id, s.x, s.y]));
   assert.deepEqual(model.areas.map((a) => a.label), ['Ratkin Lv. 1', 'Ratkin Lv. 1', 'Lupi Lv. 4', 'Re dei Ratkin Lv. 7']);
-  assert.deepEqual(model.pois.map((p) => p.label), ['Villaggio', 'Portale Mitico', 'Varco di Valscura', 'Anziano Aldo', 'Guardia Brina']);
+  assert.deepEqual(model.pois.map((p) => p.label), ['Villaggio', 'Portale Mitico', 'Portale di Lightshire', 'Varco di Valscura', 'Pista del Deserto', 'Anziano Aldo', 'Guardia Brina']);
 });
 
 test('Mappa: Valscura con le fasce di livello, l’accampamento e il portale del Campo', () => {
@@ -38,7 +40,7 @@ test('Mappa: Valscura con le fasce di livello, l’accampamento e il portale del
   assert.deepEqual(model.areas.map((a) => a.label), [
     'Predoni Lv. 10–13', 'Predoni Lv. 10–13', 'Guardiani Lv. 15–18', 'Cultisti Lv. 20–23', 'Signore delle Ceneri Lv. 24',
   ]);
-  assert.deepEqual(model.pois.map((p) => p.kind), ['safe', 'portal', 'exit', 'npc']);
+  assert.deepEqual(model.pois.map((p) => p.kind), ['safe', 'portal', 'waypoint', 'exit', 'exit', 'npc']);
   assert.equal(model.pois[0].label, 'Accampamento');
 });
 

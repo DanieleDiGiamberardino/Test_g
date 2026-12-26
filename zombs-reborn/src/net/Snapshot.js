@@ -61,6 +61,7 @@ function ownState(game, ctx) {
     bf: Object.entries(game.buffs).map(([id, b]) => [id, b.stacks, due(game, b.time), r2(b.duration), b.mods]),
     au: game.auto.enabled ? 1 : 0, ac: game.skillAutoCast.map(Number),
     ev: game.hitstopSeq,
+    wp: game.discoveredPortals,
     mt: game.dungeon ? Object.fromEntries(Object.entries(ctx.metrics).map(([k, v]) => [k, typeof v === 'number' ? r(v) : v])) : 0,
   };
 }

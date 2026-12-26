@@ -48,7 +48,7 @@ export function registerVariantSprites() {
     register(key, base, ORNAMENTS[ornament]);
     register(`void_${key}`, base, ORNAMENTS[ornament], true);
   }
-  for (const boss of ['ratkin_king', 'ash_lord']) register(`void_${boss}`, boss, ORNAMENTS.spikes, true);
+  for (const boss of ['ratkin_king', 'ash_lord', 'dune_dragon', 'frost_dragon', 'obsidian_dragon']) register(`void_${boss}`, boss, ORNAMENTS.spikes, true);
   register('void_hunter', 'bone_guardian', ORNAMENTS.mane, true);
   registerSprite('mob/obelisk', (ctx, r, m, color, accent) => {
     ctx.rotate(-m.angle);

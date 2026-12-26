@@ -9,5 +9,8 @@ export const BEAST_SVGS = {
   bone_guardian: svg(`${tint('M6 13a10 10 0 0 1 20 0c0 4-2 6-4 7v7H10v-7c-2-1-4-3-4-7z')}${dot(12, 14, 3)}${dot(20, 14, 3)}<path d="M13 27v-4M16 27v-4M19 27v-4M16 18l-1 2h2z"/>`),
   shadow_cultist: svg(`${tint('M16 2c8 4 11 12 10 27H6C5 14 8 6 16 2z')}${accent('M16 9c4 2 6 7 5 13H11c-1-6 1-11 5-13z')}<path d="M12 16l3 1M20 16l-3 1"/>`),
   ash_lord: svg(`${tint('M6 29V14l10-5 10 5v15l-6-5h-8z')}${accent('M16 2c4 4 3 6 0 10-3-4-4-6 0-10z')}<path d="M6 14L2 5l9 6M26 14l4-9-9 6M10 18l4 2M22 18l-4 2"/>`),
+  dune_dragon: svg(`${tint('M3 5l10 7h6l10-7-4 11-5 4-2 9h-4l-2-9-5-4z')}${accent('M10 13l4 3-4 1zM22 13l-4 3 4 1z')}<path d="M4 27q6-4 12 0t12 0"/>`),
+  frost_dragon: svg(`${tint('M16 3l4 8 9-6-5 11 3 4-8 3-3 8-3-8-8-3 3-4L3 5l9 6z')}${accent('M11 15l4 2-4 2zM21 15l-4 2 4 2z')}<path d="M16 22v3"/>`),
+  obsidian_dragon: svg(`${tint('M4 2l8 9h8l8-9-1 14-7 5-1 8h-6l-1-8-7-5z')}${accent('M10 14l5 2-4 3zM22 14l-5 2 4 3z')}<path d="M16 19l-2 4 3 2-1 4"/>`),
   mythic_boss: svg(`<path d="M16 2l12 8-4 16-8 4-8-4-4-16z" fill="currentColor" fill-opacity="0.25"/>${accent('M16 8l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z')}`),
 };

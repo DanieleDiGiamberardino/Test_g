@@ -81,6 +81,8 @@ export function rollAreaLevel(game, spawn, rand) {
 // Valore tra il moltiplicatore al floor e quello al cap, secondo il livello del nemico
 const ramp = ([from, to], level, { floor, cap }) => from + (to - from) * Math.min(1, Math.max(0, (level - floor) / (cap - floor)));
 
+const HARD_DRAGONS = ['nightmare', 'torment'];
+
 // La crescita è relativa al livello dei valori base; la Difesa è lineare, come nei dungeon
 export function scaleMob(base, level, difficulty) {
   const up = level - base.level;
@@ -95,7 +97,9 @@ export function scaleMob(base, level, difficulty) {
     gold: base.gold.map((g) => g * difficulty.goldMult),
     rarityMult: difficulty.rarity,
     setMult: difficulty.setMult,
-    ...(base.isBoss && difficulty.fragments ? { fragments: difficulty.fragments * BOSS_FRAGMENT_MULT } : {}),
+    ...(base.isBoss && difficulty.fragments ? { fragments: difficulty.fragments * BOSS_FRAGMENT_MULT * (base.dragon ? 2 : 1) } : {}),
+    // Da Incubo i Draghi lasciano un pezzo in più e almeno Epico
+    ...(base.dragon && HARD_DRAGONS.includes(difficulty.id) ? { dropCount: 3, minRarity: 'epic', sigils: base.sigils + 2 } : {}),
   };
 }
 

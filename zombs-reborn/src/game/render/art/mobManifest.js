@@ -11,10 +11,12 @@ import { sniper, shielder, detonator, artillery, TACTICAL_POINTS } from './mobs/
 import { TRAITS, TIERS } from './mobs/overlays.js';
 import { king, ashLord, hunter, obelisk, KING_POINTS, LORD_POINTS, HUNTER_POINTS } from './bosses/zone.js';
 import { EXTRAS } from './bosses/dungeon.js';
+import { duneDragon, frostDragon, obsidianDragon, DRAGON_POINTS } from './bosses/dragons.js';
 
 const SHAPES = {
   ratkin: [ratkin, RATKIN_POINTS], wolf: [wolf, WOLF_POINTS], ruin_raider: [raider, RAIDER_POINTS],
   bone_guardian: [guardian, GUARDIAN_POINTS], shadow_cultist: [cultist, CULTIST_POINTS],
+  dune_dragon: [duneDragon, DRAGON_POINTS], frost_dragon: [frostDragon, DRAGON_POINTS], obsidian_dragon: [obsidianDragon, DRAGON_POINTS],
   ratkin_king: [king, KING_POINTS], ash_lord: [ashLord, LORD_POINTS], void_hunter: [hunter, HUNTER_POINTS],
   sniper: [sniper, TACTICAL_POINTS], shielder: [shielder, TACTICAL_POINTS],
   detonator: [detonator, TACTICAL_POINTS], hazard_placer: [artillery, TACTICAL_POINTS],
@@ -63,7 +65,7 @@ export function mobEntries() {
     out[t.key] = creature(t.archetype, a.color, a.accent);
     out[`void_${t.key}`] = creature(t.archetype, VOID.color, VOID.accent, { tier: 'torment' });
   }
-  for (const id of ['ratkin_king', 'ash_lord']) out[`void_${id}`] = creature(id, VOID.color, VOID.accent, { tier: 'torment', extra: boss });
+  for (const id of ['ratkin_king', 'ash_lord', 'dune_dragon', 'frost_dragon', 'obsidian_dragon']) out[`void_${id}`] = creature(id, VOID.color, VOID.accent, { tier: 'torment', extra: boss });
   out[HUNTER.id] = creature('void_hunter', '#3b3486', HUNTER.accent, { extra: boss });
   for (const [id, b] of Object.entries(DUNGEON_BOSSES)) {
     out[`boss_${id}`] = creature(b.shape, b.color, b.accent, { extra: { ...boss, res: 4, w: 88, h: 84, ax: 44, ay: 74, stroke: 1.7 } }, EXTRAS[id]);

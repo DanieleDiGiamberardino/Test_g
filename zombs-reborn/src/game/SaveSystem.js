@@ -30,6 +30,7 @@ import { needsMigration9, backup9, migrate9 } from './Migration9.js';
 import { needsMigrationT2, backupT2, migrateT2 } from './MigrationTappa2.js';
 import { needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js';
 import { sanitizeLoadout } from './LoadoutRules.js';
+import { sanitizePortals } from './Portals.js';
 import { SAVE_SCHEMA, needsMigrationT4, backupT4, sanitizeHeroExtras, migrateT4 } from './MigrationTappa4.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
@@ -51,6 +52,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     classId: h.classId,
     name: game.heroName,
     currentZone: game.currentZone,
+    discoveredPortals: game.discoveredPortals,
     difficulty: game.difficulty,
     hero: {
       level: h.level,
@@ -153,6 +155,7 @@ export function loadGame(game, slot = game.saveSlot ?? Save.slot) {
     if (d.quest?.level) game.quest.level = num(d.quest.level, 1, 1);
     if (d.quest?.counts) game.quest.counts = Object.fromEntries(Object.entries(d.quest.counts).map(([k, v]) => [k, num(v, 0)]));
     Object.assign(game, sanitizeHeroExtras(d));
+    game.discoveredPortals = sanitizePortals(d.discoveredPortals);
     game.relicSeen = Boolean(d.relicSeen);
     game.relicRolls = num(d.relicRolls, 0);
     game.auto.enabled = Boolean(d.auto);

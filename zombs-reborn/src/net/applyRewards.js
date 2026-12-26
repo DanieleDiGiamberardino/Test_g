@@ -6,6 +6,7 @@ import { addItem, grantRecycle } from '../game/InventorySystem.js';
 import { pushItem, pushCurrency } from '../game/LootFeedSystem.js';
 import { updateAccount } from '../game/AccountStore.js';
 import { saveGame } from '../game/SaveSystem.js';
+import { unlockPortal } from '../game/PortalSystem.js';
 
 const amount = (v) => (Number.isFinite(v) && v > 0 ? Math.round(v) : 0);
 
@@ -33,6 +34,7 @@ const EVENTS = {
   obelisk: (profile) => emitCombatEvent(profile, 'obelisk'),
   perfectDodge: (profile) => emitCombatEvent(profile, 'perfectDodge'),
   interrupt: (profile) => emitCombatEvent(profile, 'interrupt'),
+  portal: (profile, e) => unlockPortal(profile, e.id),
 };
 
 // Gli oggetti prendono un numero del profilo: ritorna la corrispondenza con quelli del server

@@ -31,7 +31,7 @@ export function setWorld(view, seed, zone, dungeonId) {
   if (dungeonId) view.nodes = pillarNodes(layoutFor(dungeonId));
   else generateWorld(view);
   view.nodeGrid.rebuild(view.nodes);
-  for (const list of [view.particles, view.floatingTexts, view.decals, view.rings, view.slashes, view.lightnings]) list.length = 0;
+  for (const list of [view.particles, view.floatingTexts, view.decals, view.rings, view.slashes, view.lightnings, view.impacts, view.fx]) list.length = 0;
   view.onWorldChange?.();
   return true;
 }

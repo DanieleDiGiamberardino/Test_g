@@ -14,6 +14,8 @@ export const NET = {
   rate: { capacity: 90, perSecond: 60 },
   maxRooms: 40,
   viewRadius: 900,
+  // Oltre questa distanza i suoni dei compagni non arrivano
+  hearRadius: 650,
   smooth: { limit: 64, time: 0.09 },
   ping: { max: 3, window: 5, life: 4 },
   localPort: 8787,

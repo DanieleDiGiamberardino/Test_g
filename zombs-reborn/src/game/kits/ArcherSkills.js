@@ -2,6 +2,7 @@ import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
 import { hasState } from '../ComboSystem.js';
 import { resolveCollisions } from '../WorldSystem.js';
 import { spawnParticles } from '../Effects.js';
+import { voiceSkill } from '../SoundSkills.js';
 import { getExtraCount } from '../TalentEffects.js';
 import { powerArrows, powerLeapTrap } from '../LegendaryPowers.js';
 import { aim, nearestMob, slotHit, thirdSlotMods, startBuff } from './kitUtils.js';
@@ -25,7 +26,7 @@ export const ARCHER_EFFECTS = {
     volley(game, def.count + (variant.extra || 0) + getExtraCount(game, def.id) + powerArrows(game), variant.spread || 0.12, {
       speed: def.speed, range: def.range + 40, mult: def.mult * power, hit: { ...hit, bonus: hit.bonus + marked },
     });
-    game.sound.playSwordSlash();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   pierce(game, def, variant, power) {
@@ -35,7 +36,7 @@ export const ARCHER_EFFECTS = {
       mult: def.mult * power * (variant.damageMult || 1) * (variant.countMult || 1),
       hit: { ...slotHit(game, def), ...(variant.bleedStacks ? { bleed: variant.bleedStacks } : {}) },
     });
-    game.sound.playDash();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   rain(game, def, variant, power) {
@@ -45,10 +46,10 @@ export const ARCHER_EFFECTS = {
     const boost = thirdSlotMods(game, def, variant, target, def.radius);
     const ticks = Math.round(def.duration / def.interval);
     spawnArea(game, {
-      x, y, radius: def.radius, duration: def.duration, interval: def.interval, style: 'rain', slow: variant.slow,
+      x, y, radius: def.radius, duration: def.duration, interval: def.interval, style: 'rain', vfx: def.vfx, slow: variant.slow,
       mult: (def.mult * power * boost * (variant.damageMult || 1)) / ticks, hit: slotHit(game, def),
     });
-    game.sound.playSwordSlash();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   leap(game, def, variant, power) {

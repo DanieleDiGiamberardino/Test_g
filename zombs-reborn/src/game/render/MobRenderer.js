@@ -4,6 +4,7 @@ import { BIOME_SHAPES } from './BiomeMobShapes.js';
 import { registerVariantSprites } from './VariantOrnaments.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawMobSprite, spriteId } from './MobSprite.js';
+import { impactPunch } from './juice.js';
 import { drawEliteRing, drawMobStatus } from './MobStatus.js';
 
 export { drawEliteTag, drawObeliskAuras } from './MobStatus.js';
@@ -84,6 +85,8 @@ function hitOffset(m, hero, now) {
 export function drawMob(ctx, m, now, hero, scene = {}) {
   if (m.def.elite) drawEliteRing(ctx, m, now);
   const hit = hitOffset(m, hero, now);
+  const punch = impactPunch(m, scene.impacts, scene.reduced);
+  if (punch) Object.assign(hit, { x: hit.x + punch.x, y: hit.y + punch.y, flash: punch.flash });
   if (!drawMobSprite(ctx, m, now, { hit, ...scene })) drawVectorMob(ctx, m, now, hit);
   drawMobStatus(ctx, m, now);
 }

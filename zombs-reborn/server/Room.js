@@ -9,7 +9,7 @@ import { collectRewards } from '../src/coop/CoopRewards.js';
 import { sanitizeAccount } from '../src/game/AccountStore.js';
 import { resolveAppearance, encodeLook } from '../src/game/Appearance.js';
 import { ERRORS } from '../src/net/protocol.js';
-import { createRecorder } from './fxRecorder.js';
+import { createRecorder } from './soundRecorder.js';
 import { TeamStash } from './teamStash.js';
 
 // L'aspetto già risolto (Trasmog, fasce, aure): viaggia con la card, non a ogni snapshot

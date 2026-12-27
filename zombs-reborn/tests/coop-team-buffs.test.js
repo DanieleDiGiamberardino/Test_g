@@ -57,9 +57,10 @@ test('Grido e Inno arrivano agli alleati nel raggio, non oltre', () => {
   cast(game, 'h1', 'warcry');
   cast(game, 'h2', 'fervorhymn');
   const got = temp(game, 'h3');
-  // Grido in Furia: +45% Attacco e +25% velocità; l’Inno è più debole e non si aggiunge
+  // Grido in Furia: +45% Attacco e +25% velocità; l’Inno dà altro, quindi si somma
   assert.ok(Math.abs(got.damagePct - 0.45) < 1e-9);
   assert.equal(got.atkSpeed, 0.25);
+  assert.deepEqual([got.speedPct, got.cdr, got.manaRegen], [0.2, 0.15, 4]);
   as(game, 'h3', () => { game.buffs = {}; });
   hero(game, 'h3').x += 900;
   cast(game, 'h1', 'warcry');
@@ -90,8 +91,8 @@ test('Set dell’Eclissi: agli alleati una volta sola, anche con due portatori',
   as(game, 'h1', () => {
     game.hero.stats.eclipse = true;
     onSetSkill(game);
-    // Resta solo l’Inno ricevuto: l’Eclissi del compagno non si aggiunge alla propria
-    assert.equal(sumBuffStats(game).damagePct, 0.2);
+    // L’Inno non dà danno e l’Eclissi del compagno non si aggiunge alla propria
+    assert.equal(sumBuffStats(game).damagePct || 0, 0);
     assert.equal(listActiveBuffs(game).filter((b) => b.id === 'eclipse').length, 1);
   });
 });
@@ -100,13 +101,13 @@ test('il proprio lancio su un buff ricevuto torna di squadra quando scade', () =
   const game = squad();
   cast(game, 'h2', 'fervorhymn');
   as(game, 'h1', () => {
-    applyBuff(game, 'fervorhymn', { duration: 1, mods: { damagePct: 0.3, atkSpeed: 0.3 } });
+    applyBuff(game, 'fervorhymn', { duration: 1, mods: { speedPct: 0.3, manaRegen: 6 } });
     assert.equal(game.buffs.fervorhymn.team, false);
   });
   step(game, 1.2);
   as(game, 'h1', () => {
     assert.equal(game.buffs.fervorhymn.team, true);
-    assert.equal(game.buffs.fervorhymn.mods.damagePct, 0.2);
+    assert.equal(game.buffs.fervorhymn.mods.speedPct, 0.2);
   });
 });
 

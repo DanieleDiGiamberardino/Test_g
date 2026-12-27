@@ -71,6 +71,14 @@ function pushDrop(game, pos, data, spread = 20) {
   game.drops.push({ x: pos.x + Math.cos(a) * r, y: pos.y + Math.sin(a) * r, life: DROP_LIFE, ...data });
 }
 
+// Un rintocco per rarità; le Reliquie suonano come i Leggendari
+export function chime(game, item, precious = true) {
+  if (item.setId) game.sound.playSetDrop();
+  else if (item.rarity === 'legendary') game.sound.playLegendaryDrop();
+  else if (item.rarity === 'epic') game.sound.playEpicDrop();
+  else if (item.rarity === 'rare' || precious) game.sound.playRareDrop();
+}
+
 export function dropItem(game, pos, item, { spread = 20, silent = false } = {}) {
   const precious = isProtected(item);
   pushDrop(game, pos, {
@@ -80,8 +88,7 @@ export function dropItem(game, pos, item, { spread = 20, silent = false } = {}) 
     ...(precious ? { life: PRECIOUS_DROP_LIFE } : {}),
   }, spread);
   if (silent) return;
-  if (isJackpot(item)) game.sound.playLegendaryDrop();
-  else if (precious) game.sound.playRareDrop();
+  chime(game, item, precious);
 }
 
 // Prima i pezzi del set che il giocatore non possiede ancora

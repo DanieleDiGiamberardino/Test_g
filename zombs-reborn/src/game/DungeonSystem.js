@@ -14,7 +14,7 @@ import { setupRooms, updateRooms, isDungeonWon } from './DungeonRooms.js';
 import { layoutFor, pillarNodes } from './DungeonLayout.js';
 import { updateTelegraphs } from './TelegraphSystem.js';
 import { updateDebuffs } from './BossDirector.js';
-import { isJackpot, dropItem } from './LootSystem.js';
+import { isJackpot, dropItem, chime } from './LootSystem.js';
 import { isProtected } from './InventorySystem.js';
 import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
@@ -182,7 +182,8 @@ function win(game) {
   victorySummary(game, id, metrics, rewards);
   const { gold, fragments, xp, drops } = rewards;
   const items = drops.map((d) => d.item);
-  if (items.some(isJackpot)) game.sound.playLegendaryDrop();
+  const best = items.find((i) => i.setId) || items.find(isJackpot);
+  if (best) chime(game, best);
   const next = EXPEDITIONS[EXPEDITIONS.findIndex((e) => e.id === id) + 1];
   game.pushBanner('dawn', `${expedition.name.toUpperCase()} COMPLETATA`, first && next ? `${next.name.toUpperCase()} SBLOCCATA` : 'VITTORIA',
     `+${formatNumber(gold)} Oro • +${formatNumber(fragments)} ◆ • +${formatNumber(xp)} XP`, null, first ? 4200 : 2200);

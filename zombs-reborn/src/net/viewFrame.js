@@ -1,6 +1,8 @@
 // Tra uno snapshot e l'altro: posizioni interpolate, proprio eroe predetto, camera ed effetti
 import { updateEffects, addFloatingText, addRing } from '../game/Effects.js';
 import { updateLootFeed } from '../game/LootFeedSystem.js';
+import { addImpact } from '../game/Impacts.js';
+import { spawnFx } from '../game/VisualFx.js';
 import { vfxLife } from '../data/vfx.js';
 
 const decay = (v, dt, rate) => Math.max(0, (v || 0) - dt * rate);
@@ -65,7 +67,16 @@ export function playFx(view, snap) {
       view.slashes.push({ x: v[0], y: v[1], angle: v[2], radius: v[3], arc: v[4], color: v[5], vfx: v[6] || undefined, life, maxLife: life, ally: Boolean(v[7]) });
     }
     else if (kind === 'l') view.lightnings.push({ x1: v[0], y1: v[1], x2: v[2], y2: v[3], life: 0.16, maxLife: 0.16, ally: Boolean(v[4]) });
-    else if (kind === 'combo') view.combo = { classes: v.slice(2), until: view.time + 1.6 };
+    else if (kind === 'i') {
+      addImpact(view, { x: v[0], y: v[1], radius: v[2], weight: v[3], theme: v[4] || null });
+      view.impacts.at(-1).ally = Boolean(v[5]);
+    } else if (kind === 'k') {
+      spawnFx(view, 'kill', v[0], v[1], v[2]);
+      view.fx.at(-1).ally = Boolean(v[3]);
+    } else if (kind === 'combo') view.combo = { classes: v.slice(2), until: view.time + 1.6 };
   }
-  for (const name of snap.snd || []) view.sound[name]?.();
+  for (const [name, ally] of snap.snd || []) {
+    if (ally && view.sound.playAlly) view.sound.playAlly(name);
+    else view.sound[name]?.();
+  }
 }

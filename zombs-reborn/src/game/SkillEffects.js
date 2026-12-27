@@ -6,6 +6,7 @@ import { applyStun, pullMobs } from './CombatEffects.js';
 import { sees } from './DungeonLayout.js';
 import { applyState } from './ComboSystem.js';
 import { onChargeEnd } from './TalentEffects.js';
+import { voiceSkill } from './SoundSkills.js';
 import { powerSpinMult } from './LegendaryPowers.js';
 import { addFloatingText, addRing, addShake, spawnParticles } from './Effects.js';
 
@@ -53,11 +54,11 @@ export const SKILL_EFFECTS = {
     const target = hero.attackTarget || nearestMob(game, def.range + 30);
     if (target) hero.angle = Math.atan2(target.y - hero.y, target.x - hero.x);
     hero.swingTimer = 0.2;
-    game.sound.playSwordSlash();
+    voiceSkill(game, 'cleave', 'cast');
     const { cleaveBleed } = hero.stats;
     arcAttack(game, {
       range: def.range, arc: variant.arc ?? def.arc, mult: def.mult * power, color: '#fbbf24',
-      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0), skill: true, skillId: 'cleave',
+      forceCrit: variant.forceCrit, bleed: variant.bleedStacks || (cleaveBleed ? 1 : 0), skill: true, skillId: 'cleave', vfx: def.vfx,
     });
     return true;
   },
@@ -113,11 +114,11 @@ export const SKILL_EFFECTS = {
         if (id !== def.id) game.skillCd[id] = Math.max(0, game.skillCd[id] - hero.stats.cryRefund);
       }
     }
-    addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45);
+    addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45, def.vfx);
     // Innesco: il Grido Marchia chi è vicino, pronto per la Breccia della Carica
     forEachMobInRadius(game, hero.x, hero.y, def.markRadius, (m) => applyState(m, 'mark'));
     addFloatingText(game, hero.x, hero.y - 44, 'GRIDO DI GUERRA!', '#fbbf24');
-    game.sound.playHeal();
+    voiceSkill(game, 'warcry', 'cast');
     return true;
   },
 };
@@ -127,6 +128,7 @@ export function chargeImpact(game, { mult, variant, power }) {
   const { x, y, stats } = game.hero;
   const hit = { bonus: stats.chargeDamage, mark: stats.ashMark, skill: true, skillId: 'charge' };
   addRing(game, x, y, CHARGE_IMPACT.radius, '#fbbf24', 0.3, SKILL_BY_ID.charge.vfx);
+  voiceSkill(game, 'charge', 'hit');
   areaAttack(game, x, y, CHARGE_IMPACT.radius, mult, hit);
   if (variant.stun) forEachMobInRadius(game, x, y, variant.stunRadius, (m) => applyStun(m, variant.stun));
   if (variant.explodeMult) {

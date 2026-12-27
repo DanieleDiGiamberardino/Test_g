@@ -127,14 +127,16 @@ test('numeri: critico, cure raggruppate e rigenerazione silenziosa', () => {
   assert.equal(game.hero.hp, 22);
 });
 
-test('drop Leggendari e di Set hanno un suono dedicato', () => {
+test('ogni drop di pregio ha il suo rintocco: Raro, Epico, Leggendario, Set', () => {
   const game = newGame(12);
   const played = [];
   game.sound = new Proxy({}, { get: (t, k) => () => played.push(k) });
   dropItem(game, game.hero, createItem(game, { slot: 'ring', rarity: 'legendary' }));
   dropItem(game, game.hero, createItem(game, { slot: 'helm', setId: 'ashen' }));
   dropItem(game, game.hero, createItem(game, { slot: 'ring', rarity: 'epic' }));
-  assert.deepEqual(played, ['playLegendaryDrop', 'playLegendaryDrop', 'playRareDrop']);
+  dropItem(game, game.hero, createItem(game, { slot: 'ring', rarity: 'rare' }));
+  dropItem(game, game.hero, createItem(game, { slot: 'ring', rarity: 'common' }));
+  assert.deepEqual(played, ['playLegendaryDrop', 'playSetDrop', 'playEpicDrop', 'playRareDrop']);
 });
 
 test('ogni slot, skill, artefatto e voce del Bestiario ha un’icona', () => {

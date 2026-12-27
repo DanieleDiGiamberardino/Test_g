@@ -1,15 +1,16 @@
 // Ciò che un eroe dà agli altri: aure a terra, potenziamenti di squadra, Set dell'Eclissi e del Vuoto
 import { SUPPORT, SET_TUNING } from '../data/config.js';
 import { receiveBuff, flushBuffs } from '../game/BuffSystem.js';
+import { scaled } from '../game/skills/cast.js';
 import { countVoidHit } from '../game/SetEffects.js';
 
 // Potenziamenti a tempo che valgono anche per i compagni nel raggio
+const fromEffect = (d, variant, power) => ({ duration: d.effect.duration, mods: scaled(d.effect.mods, power) });
 const SHARED = {
   warcry: (d, variant, power) => ({ duration: d.duration, mods: { damagePct: (d.atkBuff + (variant.atkBuff || 0)) * power, atkSpeed: variant.atkSpeed || 0 } }),
   blessing: (d, variant, power) => ({ duration: d.duration, mods: { damagePct: d.atkBuff * power, atkSpeed: variant.atkSpeed || 0 } }),
-  fervorhymn: (d, variant, power) => ({
-    duration: d.effect.duration, mods: Object.fromEntries(Object.entries(d.effect.mods).map(([k, v]) => [k, v * power])),
-  }),
+  fervorhymn: fromEffect,
+  chargeorder: fromEffect,
 };
 
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);

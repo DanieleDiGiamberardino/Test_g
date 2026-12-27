@@ -7,6 +7,7 @@ import { applyStun } from './CombatEffects.js';
 import { applyState } from './ComboSystem.js';
 import { giveShield } from './kits/kitUtils.js';
 import { cutCooldowns } from './TalentProcs.js';
+import { voiceParry } from './SoundSkills.js';
 import { addStagger } from './StaggerSystem.js';
 import { addFloatingText, addRing } from './Effects.js';
 import { spawnFx } from './VisualFx.js';
@@ -70,9 +71,9 @@ export function resolveParry(game, dmg, source) {
   const blocked = Math.round(dmg * p.block);
   const c = p.counter;
   const foe = source && !source.dead ? source : nearestFoe(game);
-  addRing(game, hero.x, hero.y, hero.radius + 30, '#f8fafc', 0.35);
+  addRing(game, hero.x, hero.y, hero.radius + 30, '#f8fafc', 0.35, p.id);
   addFloatingText(game, hero.x, hero.y - 48, 'PARATA!', '#fde68a', 1.1);
-  game.sound.playParry();
+  voiceParry(game);
   game.hitstopSeq += 1;
   if (!source?.def.dummy) emitCombatEvent(game, 'parry', { manual: p.manual });
   if (game.dungeon) {

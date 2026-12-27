@@ -1,9 +1,11 @@
 import { SoundFx } from './SoundFx.js';
+import { SoundSkills } from './SoundSkills.js';
 import { musicLevel, sfxLevel } from './soundMix.js';
 import { RNG } from '../core/RNG.js';
 
 // Rumore e variazioni dei suoni: fuori dal flusso casuale della simulazione
 const noise = new RNG(0xa0d10);
+const ALLY_VOICE = 0.35;
 
 export class Sound {
   constructor() {
@@ -20,6 +22,10 @@ export class Sound {
     this.brownBuf = null;
     this.muted = false;
     this.lastPlayed = new Map();
+    // Abbassa le voci dei compagni mentre nascono
+    this.voice = 1;
+    // Uscita della voce di skill che si sta componendo
+    this.out = null;
 
     this.bgmEl = null;
     this.bgmReady = false;
@@ -236,6 +242,13 @@ export class Sound {
     return this.muted;
   }
 
+  // Suono di un compagno: stesso effetto, più piano
+  playAlly(name) {
+    if (!Object.hasOwn(SoundFx, name) && !Object.hasOwn(SoundSkills, name)) return;
+    this.voice = ALLY_VOICE;
+    try { this[name](); } finally { this.voice = 1; }
+  }
+
   canPlay(id, minGapMs = 45) {
     if (this.muted || !this.init()) return false;
     if (this.ctx.state === 'suspended') this.ctx.resume();
@@ -273,7 +286,7 @@ export class Sound {
     }
 
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(vol, t + attack);
+    gain.gain.linearRampToValueAtTime(vol * this.voice, t + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
     if (filterFreq) {
@@ -286,7 +299,7 @@ export class Sound {
       osc.connect(gain);
     }
 
-    gain.connect(this.sfxBus);
+    gain.connect(this.out || this.sfxBus);
     osc.start(t);
     osc.stop(t + dur + 0.03);
   }
@@ -316,16 +329,16 @@ export class Sound {
 
     const gain = this.ctx.createGain();
     gain.gain.setValueAtTime(0.0001, t);
-    gain.gain.linearRampToValueAtTime(vol, t + attack);
+    gain.gain.linearRampToValueAtTime(vol * this.voice, t + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
 
     src.connect(flt);
     flt.connect(gain);
-    gain.connect(this.sfxBus);
+    gain.connect(this.out || this.sfxBus);
 
     const maxStart = Math.max(0, src.buffer.duration - dur - 0.05);
     src.start(t, noise.next() * maxStart, dur + 0.03);
   }
 }
 
-Object.assign(Sound.prototype, SoundFx);
+Object.assign(Sound.prototype, SoundFx, SoundSkills);

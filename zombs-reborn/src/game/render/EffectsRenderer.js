@@ -1,5 +1,5 @@
 import { allyAlpha } from './allyAlpha.js';
-import { drawShape } from './TelegraphRenderer.js';
+import { drawShape, drawOutline } from './TelegraphRenderer.js';
 import { hash, jagged } from './vfx/seed.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 function telegraphPath(ctx, t, radius) {
@@ -46,6 +46,20 @@ export function drawTelegraphs(ctx, mobs, blasts = []) {
     ctx.stroke();
     telegraphPath(ctx, t, t.radius * (1 - t.time / t.windup));
     ctx.fill();
+  }
+}
+
+// I bordi degli stessi preavvisi, da ripassare sopra gli effetti delle skill
+export function drawTelegraphOutlines(ctx, mobs, blasts = []) {
+  for (const t of [...mobs.filter((m) => !m.dead && m.telegraph).map((m) => m.telegraph), ...blasts]) {
+    if (t.shape === 'line' || t.shape === 'donut') drawOutline(ctx, t, '#ef4444');
+    else if (t.shape === 'fan') drawAim(ctx, t);
+    else {
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 3;
+      telegraphPath(ctx, t, t.radius);
+      ctx.stroke();
+    }
   }
 }
 

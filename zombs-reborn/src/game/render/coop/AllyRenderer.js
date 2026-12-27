@@ -1,6 +1,7 @@
 // Gli alleati sulla mappa: stesso disegno dell'eroe, nome, HP e stato di chi è a terra
 import { drawHero } from '../HeroRenderer.js';
 import { drawParry } from '../ParryRenderer.js';
+import { drawCharge } from '../vfx/windup.js';
 import { allyAlpha } from '../allyAlpha.js';
 import { getClass } from '../../../data/config.js';
 import { MOUNT } from '../../../data/mounts.js';
@@ -73,6 +74,7 @@ export function drawAllies(ctx, game, now) {
     if (!ally.connected) ctx.globalAlpha = 0.4;
     drawHero(ctx, sceneFor(game, ally), now);
     drawParry(ctx, ally.hero, allyAlpha({ ally: true }));
+    drawCharge(ctx, ally.hero, allyAlpha({ ally: true }));
     drawLabel(ctx, ally, color);
     ctx.restore();
   }

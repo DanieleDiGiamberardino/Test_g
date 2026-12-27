@@ -60,6 +60,24 @@ export function drawShape(ctx, t, progress) {
   ctx.stroke();
 }
 
+// Solo il bordo, ridisegnato sopra gli effetti delle skill: il pericolo si legge sempre
+export function drawOutline(ctx, t, color = t.color) {
+  ctx.globalAlpha = 1;
+  for (const [width, style] of [[5, 'rgba(20, 20, 28, 0.55)'], [2.5, color]]) {
+    ctx.lineWidth = width;
+    ctx.strokeStyle = style;
+    trace(ctx, t);
+    ctx.stroke();
+  }
+}
+
+export function drawDungeonOutlines(ctx, dungeon) {
+  for (const t of dungeon.telegraphs) {
+    if (t.shape === 'none') continue;
+    for (const o of t.soak ? t.towers : [t]) drawOutline(ctx, o, t.color);
+  }
+}
+
 // Pozze persistenti, di spedizione e di mondo aperto
 export function drawPools(ctx, pools) {
   for (const p of pools) {

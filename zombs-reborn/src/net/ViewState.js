@@ -49,6 +49,9 @@ const newAlly = (id) => ({ id, hero: { x: 0, y: 0, angle: 0, radius: 16, walkPha
 // `pa` = [skill, scadenza, finestra]; il tempo rimasto lo aggiorna `updateTimers`
 const parryOf = (pa) => (pa ? { id: pa[0], due: pa[1], window: pa[2], time: pa[2] } : null);
 
+// `cg` = [skill, scadenza, durata] di un colpo caricato
+const chargeOf = (cg) => (cg ? { id: cg[0], due: cg[1], windup: cg[2], time: cg[2] } : null);
+
 function updateAlly(ally, raw, card) {
   const { hero } = ally;
   ally.name = card?.name || '';
@@ -64,7 +67,7 @@ function updateAlly(ally, raw, card) {
   hero.swung = raw.sw;
   Object.assign(hero, {
     classId: ally.classId, hp: raw.hp, stats: { maxHp: raw.mh, maxMana: raw.mm }, mana: raw.mp, shield: raw.sh, level: raw.lv,
-    angle: raw.a, dead: Boolean(raw.dd), dodging: Boolean(raw.dg), parry: parryOf(raw.pa), mount: raw.mt || null,
+    angle: raw.a, dead: Boolean(raw.dd), dodging: Boolean(raw.dg), parry: parryOf(raw.pa), charge: chargeOf(raw.cg), mount: raw.mt || null,
   });
   Object.assign(ally, {
     down: raw.dn ? { bleed: raw.dn[0], progress: raw.dn[1] / 100, out: Boolean(raw.dn[2]) } : null,
@@ -79,7 +82,7 @@ function updateOwn(view, mine, me) {
   hero.swung = mine.sw;
   hero.stats = { ...hero.stats, ...me.st };
   Object.assign(hero, {
-    hp: mine.hp, shield: mine.sh, level: mine.lv, mana: mine.mp, dead: Boolean(mine.dd), parry: parryOf(mine.pa),
+    hp: mine.hp, shield: mine.sh, level: mine.lv, mana: mine.mp, dead: Boolean(mine.dd), parry: parryOf(mine.pa), charge: chargeOf(mine.cg),
     venom: mine.vn ? { time: mine.vn } : null,
     respawnTimer: mine.dn ? Infinity : 0, mount: mine.mt || null,
   });
@@ -156,13 +159,13 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
   const others = Object.fromEntries(Object.entries(state.h).filter(([id]) => id !== view.youId));
   sync(maps.a, others, (raw, id) => newAlly(id), (ally, raw, id) => updateAlly(ally, raw, cards.get(id)));
   view.projectiles = sync(maps.pr, state.pr || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
-    (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, style: raw.s, color: raw.c, size: raw.z, vfx: raw.v || undefined, ally: Boolean(raw.al) }));
+    (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, angle: Math.atan2(raw.vy, raw.vx), style: raw.s, color: raw.c, size: raw.z, vfx: raw.v || undefined, ally: Boolean(raw.al) }));
   const shots = sync(maps.sh, state.sh || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
     (s, raw) => Object.assign(s, { vx: raw.vx, vy: raw.vy, radius: raw.r, color: raw.c }));
   const spots = (section, extra) => Object.values(state[section] || {}).map((o) => ({
     x: o.x, y: o.y, radius: o.r, due: o.due, duration: o.dur, windup: o.dur, delay: o.dur, ...extra?.(o),
   }));
-  view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr), vfx: o.v || undefined, ally: Boolean(o.al) }));
+  view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr), windup: o.w || 0, vfx: o.v || undefined, ally: Boolean(o.al) }));
   const pools = spots('pl');
   view.blasts = spots('bl', () => ({ shape: 'circle' }));
   if (view.dungeon) {
@@ -189,6 +192,7 @@ export function updateTimers(view, tick) {
   for (const m of view.mobs) if (m.telegraph) left(m.telegraph);
   for (const h of [view.hero, ...[...view.allies.values()].map((a) => a.hero)]) {
     if (h.parry) h.parry.time = Math.min(h.parry.window, Math.max(0, (h.parry.due - tick) / NET.tickRate));
+    if (h.charge) h.charge.time = Math.min(h.charge.windup, Math.max(0, (h.charge.due - tick) / NET.tickRate));
   }
   const d = view.dungeon;
   if (d) for (const list of [d.pools, d.hazards, d.telegraphs]) list.forEach(left);

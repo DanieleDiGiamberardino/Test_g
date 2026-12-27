@@ -1,5 +1,8 @@
 import { allyAlpha } from './allyAlpha.js';
-import { TEXT_STYLES, TEXT_POP_TIME } from '../../data/fx.js';
+import { TEXT_STYLES } from '../../data/fx.js';
+import { SHARDS } from '../../data/juice.js';
+import { groupTexts, shardColor, textMotion } from './juice.js';
+import { chunk, ink } from './vfx/brush.js';
 
 function circle(ctx, x, y, r) {
   ctx.beginPath();
@@ -18,6 +21,19 @@ function drawSparks(ctx, fx, x, y, t, distance) {
     ctx.lineTo(x + Math.cos(b.angle) * r, y + Math.sin(b.angle) * r);
     ctx.stroke();
   }
+}
+
+// Frammenti del nemico abbattuto nel colore dell'elemento: volano, ricadono e si spengono
+function drawShards(ctx, fx, color, t, alpha) {
+  const out = 1 - (1 - t) ** 2;
+  fx.bits.forEach((b, i) => {
+    if (i % 2) return;
+    const x = fx.x + Math.cos(b.angle) * SHARDS.reach * b.reach * out;
+    const y = fx.y + Math.sin(b.angle) * SHARDS.reach * b.reach * out * 0.7 - Math.sin(t * Math.PI) * 26 + t * t * SHARDS.gravity * 0.25;
+    ctx.globalAlpha = alpha * Math.min(1, (1 - t) * 2.5);
+    chunk(ctx, x, y, b.size * 1.7, i + 3, b.angle + t * 8, 4, 0.45);
+    ink(ctx, color, 2);
+  });
 }
 
 // Colonna di luce con anello a terra e faville che salgono (level-up e quest)
@@ -49,7 +65,9 @@ export function drawFx(ctx, game, reduced = false) {
     const fx = reduced ? { ...source, bits: source.bits.filter((_, i) => i % 2 === 0) } : source;
     const t = 1 - fx.life / fx.maxLife;
     const { x, y } = fx.follow ? game.hero : fx;
-    ctx.globalAlpha = Math.max(0, 1 - t);
+    const alpha = allyAlpha(fx);
+    if (!alpha) continue;
+    ctx.globalAlpha = Math.max(0, 1 - t) * alpha;
     if (fx.follow) drawPillar(ctx, fx, x, y, t);
     else drawSparks(ctx, fx, x, y, t, fx.type === 'crit' ? 34 : 48);
     if (fx.type === 'kill') {
@@ -57,25 +75,25 @@ export function drawFx(ctx, game, reduced = false) {
       ctx.lineWidth = 4 * (1 - t) + 1;
       circle(ctx, x, y, 8 + t * 36);
       ctx.stroke();
+      if (!reduced) drawShards(ctx, source, shardColor(game, source) || fx.color, t, alpha);
     }
   }
   ctx.restore();
 }
 
-export function drawFloatingTexts(ctx, texts) {
+export function drawFloatingTexts(ctx, texts, reduced = false) {
   ctx.textAlign = 'center';
   ctx.lineJoin = 'round';
-  for (const t of texts) {
+  for (const t of groupTexts(texts)) {
     const style = TEXT_STYLES[t.kind] || TEXT_STYLES.info;
-    const age = t.maxLife - t.life;
-    const scale = 1 + (style.pop || 0) * Math.max(0, 1 - age / TEXT_POP_TIME);
+    const { x, y, scale } = textMotion(t, style, reduced);
     ctx.font = `800 ${Math.round(style.size * scale)}px Rubik, sans-serif`;
     ctx.lineWidth = style.width;
     ctx.strokeStyle = style.stroke;
     ctx.globalAlpha = Math.min(1, t.life / 0.35) * allyAlpha(t);
-    ctx.strokeText(t.text, t.x, t.y);
+    ctx.strokeText(t.text, t.x + x, t.y + y);
     ctx.fillStyle = style.fill || t.color;
-    ctx.fillText(t.text, t.x, t.y);
+    ctx.fillText(t.text, t.x + x, t.y + y);
   }
   ctx.globalAlpha = 1;
 }

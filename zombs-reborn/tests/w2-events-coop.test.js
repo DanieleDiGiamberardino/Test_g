@@ -190,7 +190,7 @@ test('avvisi: quelli del profilo compaiono anche se la vista co-op ne ha già mo
 });
 
 test('un client col protocollo 7 viene rifiutato', () => {
-  assert.equal(PROTOCOL, 8);
+  assert.equal(PROTOCOL, 9);
   const { client, run } = netRoom();
   const c = client();
   hello(c, 'create', 'warrior', 30);

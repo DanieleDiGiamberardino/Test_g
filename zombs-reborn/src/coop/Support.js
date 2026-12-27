@@ -40,6 +40,8 @@ export function onPartyCast(game, def, variant, power) {
   shareCastBuffs(game, def, variant, power);
   const d = { ...def, ...variant.set };
   const healPct = (d.healPct || d.heal || 0) * power;
+  // Una cura divisa nel tempo: il resto arriva dall'area che segue chi l'ha lanciata
+  const direct = healPct * (1 - (d.over?.share || 0));
   const shieldPct = (d.shieldPct || d.shield || variant.shieldPct || 0) * power * (1 + (caster.hero.stats.supportPct || 0));
   if (!healPct && !shieldPct && !d.cleanse) return;
   const at = { x: caster.hero.x, y: caster.hero.y };
@@ -54,7 +56,7 @@ export function onPartyCast(game, def, variant, power) {
     const smart = ally === chosen && healPct ? healPct * SUPPORT.smartShare : 0;
     if (!inArea && !smart) continue;
     party.runAs(ally.id, () => {
-      const pct = (inArea ? healPct : 0) + smart;
+      const pct = (inArea ? direct : 0) + smart;
       if (pct) healHero(game, game.hero.stats.maxHp * pct);
       if (inArea && shieldPct) shield(game, shieldPct);
       if (inArea && d.cleanse) cleanse(game);

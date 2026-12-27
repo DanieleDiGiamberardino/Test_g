@@ -67,7 +67,7 @@ export function drawMobSprite(ctx, m, now, { hit, difficulty, dungeonId }) {
   ctx.scale(side, 1);
   ctx.rotate(pose.tilt);
   ctx.scale(pose.sx * scale, pose.sy * scale);
-  drawSprite(ctx, sprite, 0, 0, { flash: m.hitFlash > MOB_FLASH });
+  drawSprite(ctx, sprite, 0, 0, { flash: m.hitFlash > (hit.flash ?? MOB_FLASH) });
   ctx.restore();
   return true;
 }

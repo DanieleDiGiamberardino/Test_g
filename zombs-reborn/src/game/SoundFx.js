@@ -13,15 +13,33 @@ export const SoundFx = {
     this.noise({ dur: 0.055, vol: 0.14, filterType: 'lowpass', freq: 560, brown: true });
   },
 
+  // Raro: due rintocchi brevi
   playRareDrop() {
     if (!this.canPlay('raredrop', 300)) return;
+    [659.25, 987.77].forEach((f, idx) => {
+      this.tone({ type: 'sine', freq: f, dur: 0.34, vol: 0.13, attack: 0.006, delay: idx * 0.09 });
+    });
+  },
+
+  // Epico: arpeggio di quattro note con un basso leggero
+  playEpicDrop() {
+    if (!this.canPlay('epicdrop', 300)) return;
     [587.33, 880, 1174.66, 1479.98].forEach((f, idx) => {
       this.tone({ type: 'sine', freq: f, dur: 0.5, vol: 0.15, attack: 0.008, delay: idx * 0.075 });
     });
     this.tone({ type: 'triangle', freq: 146.83, dur: 0.55, vol: 0.14, attack: 0.02, filterFreq: 600 });
   },
 
-  // Leggendari e Set: rintocco basso e arpeggio alto
+  // Set: due campane in quinta e la loro eco, in minore
+  playSetDrop() {
+    if (!this.canPlay('setdrop', 500)) return;
+    [[392, 0], [587.33, 0], [466.16, 0.22], [698.46, 0.22], [783.99, 0.44], [1174.66, 0.44]].forEach(([freq, delay]) => {
+      this.tone({ type: 'triangle', freq, dur: 0.95, vol: 0.12, attack: 0.004, delay, filterFreq: 2600 });
+    });
+    this.tone({ type: 'sine', freq: 98, dur: 1.1, vol: 0.2, attack: 0.01 });
+  },
+
+  // Leggendario: rintocco basso e arpeggio alto
   playLegendaryDrop() {
     if (!this.canPlay('legendary', 500)) return;
     this.tone({ type: 'triangle', freq: 98, dur: 0.9, vol: 0.2, attack: 0.01, filterFreq: 500 });

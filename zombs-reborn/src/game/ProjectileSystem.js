@@ -2,15 +2,21 @@ import { hitMob, areaAttack, forEachMobInRadius, teslaChain } from './CombatSyst
 import { rollHit } from './DamageSystem.js';
 import { healHero } from './HeroSystem.js';
 import { applyStun } from './CombatEffects.js';
+import { applyState } from './ComboSystem.js';
 import { addRing, addShake, spawnParticles } from './Effects.js';
 import { blockedAt } from './DungeonLayout.js';
 import { swapPop } from './gameUtils.js';
 import { getRelicEffects } from './RelicSystem.js';
 import { applyBuff } from './BuffSystem.js';
+import { landArea } from './skills/shapes.js';
+import { skillImpact, addImpact } from './Impacts.js';
 import { asOwner, eachTarget } from './partyHooks.js';
+import { voiceSkill } from './SoundSkills.js';
+import { BURST_VFX } from '../data/vfx.js';
 
 const STEP = 12;
 
+// `delay` rimanda il primo impulso; `windup` lo dichiara al disegno e `burst` è il colpo che cade alla fine.
 // Proiettili e aree dell'eroe. Ogni colpo passa da hitMob: stesse formule della mischia
 export function spawnProjectile(game, { angle, speed, range, size = 8, ...data }) {
   const { x, y } = game.hero;
@@ -26,9 +32,11 @@ export function spawnArea(game, { interval = 0.5, duration = interval, delay = 0
 }
 
 function explode(game, p) {
-  addRing(game, p.x, p.y, p.explode, p.color, 0.35);
+  addRing(game, p.x, p.y, p.explode, p.color, 0.35, BURST_VFX[p.vfx]);
   spawnParticles(game, p.x, p.y, p.color, 8);
   addShake(game, 3);
+  if (p.hit?.skillId) voiceSkill(game, p.hit.skillId, 'hit');
+  if (p.hit?.rider) skillImpact(game, p.hit.rider, p.x, p.y, p.explode);
   areaAttack(game, p.x, p.y, p.explode, p.mult, p.hit);
   if (p.stun) forEachMobInRadius(game, p.x, p.y, p.explode, (m) => applyStun(m, p.stun));
   if (p.pool) spawnArea(game, { x: p.x, y: p.y, radius: p.explode, style: 'fire', hit: p.hit, ...p.pool });
@@ -36,7 +44,10 @@ function explode(game, p) {
 
 function strike(game, p, m) {
   p.hits.add(m);
+  if (p.hitVfx) addRing(game, m.x, m.y, m.radius + 16, p.color, 0.3, p.hitVfx);
   hitMob(game, m, p.mult, p.hit);
+  // Chi esplode stordisce tutta l'area; chi trapassa (Martello) stordisce chi tocca
+  if (p.stun) applyStun(m, p.stun);
   if (p.splash) {
     addRing(game, m.x, m.y, p.splash.radius, p.color, 0.2);
     forEachMobInRadius(game, m.x, m.y, p.splash.radius, (o) => {
@@ -109,17 +120,30 @@ function inside(a, o) {
 
 function springTrap(game, a) {
   addRing(game, a.x, a.y, a.radius, a.color || '#facc15', 0.4, a.vfx);
+  if (a.hit?.rider) {
+    skillImpact(game, a.hit.rider, a.x, a.y, a.radius);
+    voiceSkill(game, a.hit.rider.id, 'hit');
+  }
   areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
-  forEachMobInRadius(game, a.x, a.y, a.radius, (m) => applyStun(m, a.stun));
+  forEachMobInRadius(game, a.x, a.y, a.radius, (m) => {
+    applyStun(m, a.stun);
+    applyState(m, 'stun');
+  });
 }
 
 function tickArea(game, a) {
+  if (a.burst) return landArea(game, a);
   if (a.ring) {
     addRing(game, a.x, a.y, a.radius, a.ring, 0.3, a.vfx);
     // In squadra l'anello di un'aura utile non si attenua mai
     if (game.party && (a.aura || a.regenPct || a.manaPct)) game.rings.at(-1).support = true;
   }
-  if (a.mult) areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
+  if (a.mult) {
+    // Solo per lo stile dei numeri: una zona con più colpi
+    game.zoneTick = a.duration > a.interval * 1.5;
+    areaAttack(game, a.x, a.y, a.radius, a.mult, a.hit);
+    game.zoneTick = false;
+  }
   if (a.slow) forEachMobInRadius(game, a.x, a.y, a.radius, (m) => { m.slow = a.interval + 0.15; });
   // Mana, stendardi, aure e cure a terra valgono per tutta la squadra
   if (a.manaPct || a.aura || a.regenPct) eachTarget(game, () => tickAlly(game, a));
@@ -158,5 +182,11 @@ function stepArea(game, a, dt) {
     a.next += a.interval;
     tickArea(game, a);
   }
-  return a.time <= 1e-9;
+  const over = a.time <= 1e-9;
+  // Gran finale di una firma a zona: ciò che resta a terra
+  if (over && a.finale) {
+    voiceSkill(game, a.hit.skillId, 'hit');
+    addImpact(game, { x: a.x, y: a.y, radius: a.radius, weight: 2, theme: a.vfx });
+  }
+  return over;
 }

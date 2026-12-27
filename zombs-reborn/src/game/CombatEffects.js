@@ -59,6 +59,8 @@ export function absorbWithShield(game, dmg) {
   if (hero.shield <= 0) return dmg;
   const absorbed = Math.min(hero.shield, dmg);
   hero.shield -= absorbed;
+  // Il Bastione Inespugnabile restituisce ciò che lo scudo ha fermato
+  hero.absorbed += absorbed;
   addFloatingText(game, hero.x + 16, hero.y - 30, `(${formatNumber(absorbed)})`, '#7dd3fc');
   return dmg - absorbed;
 }

@@ -70,7 +70,7 @@ export class Party {
   tagFx() {
     const by = this.hostile ? 0 : this.activeId ?? 0;
     const { game } = this;
-    for (const list of [game.floatingTexts, game.rings, game.slashes, game.lightnings]) for (const o of list) o.by ??= by;
+    for (const list of [game.floatingTexts, game.rings, game.slashes, game.lightnings, game.impacts, game.fx]) for (const o of list) o.by ??= by;
   }
 
   each(fn) {

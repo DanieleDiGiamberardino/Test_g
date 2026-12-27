@@ -33,12 +33,27 @@ function push(game, mob, distance) {
   resolveCollisions(game, mob);
 }
 
+// Un'uccisione restituisce parte della ricarica, una volta per lancio
+function refund(game, d) {
+  const cast = game.skillSource[d.id];
+  if (!d.killRefund || !cast || cast.refunded) return;
+  cast.refunded = true;
+  game.skillCd[d.id] *= 1 - d.killRefund;
+}
+
 export function afflict(game, mob, d, { dealt, bleeding }) {
   const leech = (d.leech || 0) + (bleeding ? d.bleedLeech || 0 : 0);
   if (leech) healHero(game, dealt * leech);
-  if (mob.dead) return;
+  if (mob.dead) {
+    refund(game, d);
+    return;
+  }
   if (d.bleed) applyBleed(mob, d.bleed);
-  if (d.stun) applyStun(mob, d.stun);
+  // Come la Carica: chi è stordito è pronto per la Frantumazione
+  if (d.stun) {
+    applyStun(mob, d.stun);
+    applyState(mob, 'stun');
+  }
   if (d.freeze) {
     applyStun(mob, d.freeze);
     applyState(mob, 'frozen', d.freeze);

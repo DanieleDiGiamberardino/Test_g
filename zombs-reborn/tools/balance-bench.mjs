@@ -1,6 +1,7 @@
 // Banco di bilanciamento sulle 4 classi: spedizioni (a mano e AFK), Draghi, mob di bioma.
-//   node tools/balance-bench.mjs [exp|dragon|mob|all] [--runs 20] [--class mage,cleric] [--only crypt,frost_dragon]
+//   node tools/balance-bench.mjs [exp|dragon|mob|all|skills] [--runs 20] [--class mage,cleric] [--only crypt,frost_dragon]
 //                                [--mode afk100,man80,man100] [--jobs 12] [--json file]
+// `skills`: danno per lancio e DPS dei rami (--only accetta id di skill), un processo per classe
 // Semi fissi: stesso codice, stessi numeri. Ogni caso gira in un processo a parte
 import { fork } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -120,6 +121,16 @@ async function main() {
   const classes = list('class', CLASSES);
   const only = list('only', null);
   const wanted = (id) => !only || only.includes(id);
+  if (what === 'skills') {
+    const { measureParallel } = await import('./skill-bench.mjs');
+    const result = await measureParallel({ classes, only });
+    console.log('Danno per lancio (× Attacco): 1 e 4 bersagli, poi con stati e vita al 20%');
+    console.table(result.casts);
+    console.log('DPS (× Attacco) contro un boss e tre nemici, 60 s');
+    console.table(result.branches);
+    if (option('json', null)) writeFileSync(option('json'), JSON.stringify(result, null, 1));
+    return;
+  }
   const jobs = [];
   if (what === 'exp' || what === 'all') {
     for (const mode of list('mode', ['man80', 'man100', 'afk100'])) for (const id of only || EXPEDITIONS) for (const classId of classes) if (what === 'exp' || EXPEDITIONS.includes(id)) jobs.push({ kind: 'exp', group: mode, id, mode, classId });

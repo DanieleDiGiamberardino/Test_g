@@ -2,6 +2,7 @@ import { areaAttack, forEachMobInRadius } from '../CombatSystem.js';
 import { applyState } from '../ComboSystem.js';
 import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
+import { voiceSkill } from '../SoundSkills.js';
 import { skillTalent } from '../TalentSystem.js';
 import { aim, slotHit, thirdSlotMods, startBuff, giveShield, heal } from './kitUtils.js';
 
@@ -27,7 +28,7 @@ export const CLERIC_EFFECTS = {
         mult: echo.mult * power, hit,
       });
     }
-    game.sound.playShockwave();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   consecrate(game, def, variant, power) {
@@ -41,7 +42,7 @@ export const CLERIC_EFFECTS = {
       manaPct: skillTalent(game, 'areaMana', def.id)?.pct, follow: Boolean(skillTalent(game, 'followArea', def.id)),
     });
     addRing(game, x, y, radius, HOLY, 0.5);
-    game.sound.playHeal();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   healwave(game, def, variant, power) {
@@ -49,14 +50,14 @@ export const CLERIC_EFFECTS = {
     const { x, y } = hero;
     const boost = thirdSlotMods(game, def, variant, hero, def.radius);
     const mult = def.mult * power * boost * (variant.damageMult || 1);
-    addRing(game, x, y, def.radius, HOLY, 0.5);
+    addRing(game, x, y, def.radius, HOLY, 0.5, def.vfx);
     spawnParticles(game, x, y, '#4ade80', 14);
     addShake(game, 3);
     areaAttack(game, x, y, def.radius, mult, slotHit(game, def));
     heal(game, def.healPct * power);
     if (variant.shieldPct) giveShield(game, variant.shieldPct * power, 6);
     if (variant.echo) spawnArea(game, { x, y, radius: def.radius, delay: variant.echo, interval: 0.1, ring: HOLY, mult, hit: slotHit(game, def) });
-    game.sound.playHeal();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   blessing(game, def, variant, power) {

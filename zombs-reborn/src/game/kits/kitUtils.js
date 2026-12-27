@@ -1,3 +1,4 @@
+import { voiceSkill } from '../SoundSkills.js';
 import { refreshHeroStats, healHero } from '../HeroSystem.js';
 import { pullMobs } from '../CombatEffects.js';
 import { sees } from '../DungeonLayout.js';
@@ -59,9 +60,9 @@ export function startBuff(game, def, variant, power) {
       if (id !== def.id) game.skillCd[id] = Math.max(0, game.skillCd[id] - hero.stats.cryRefund);
     }
   }
-  addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45);
+  addRing(game, hero.x, hero.y, 90, '#f59e0b', 0.45, def.vfx);
   addFloatingText(game, hero.x, hero.y - 44, `${def.name.toUpperCase()}!`, '#fbbf24');
-  game.sound.playHeal();
+  voiceSkill(game, def.id, 'cast', 'playHeal');
 }
 
 export function giveShield(game, pct, duration) {

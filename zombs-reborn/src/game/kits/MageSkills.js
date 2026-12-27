@@ -3,6 +3,7 @@ import { applyStun } from '../CombatEffects.js';
 import { applyState } from '../ComboSystem.js';
 import { spawnProjectile, spawnArea } from '../ProjectileSystem.js';
 import { addRing, addShake, spawnParticles } from '../Effects.js';
+import { voiceSkill } from '../SoundSkills.js';
 import { getExtraCount } from '../TalentEffects.js';
 import { powerJumps } from '../LegendaryPowers.js';
 import { aim, nearestMob, slotHit, thirdSlotMods, startBuff } from './kitUtils.js';
@@ -15,22 +16,22 @@ export const MAGE_EFFECTS = {
     for (let i = 0; i < count; i++) {
       spawnProjectile(game, {
         angle: game.hero.angle + (i - (count - 1) / 2) * 0.28, speed: def.speed, range: def.range, size: 12,
-        style: 'fire', color: '#fb923c', mult, explode: def.radius * (variant.radiusMult || 1),
+        style: 'fire', vfx: def.vfx, color: '#fb923c', mult, explode: def.radius * (variant.radiusMult || 1),
         pool: variant.pool && { ...variant.pool, mult: variant.pool.mult * power },
         hit: slotHit(game, def),
       });
     }
-    game.sound.playExplosion();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   frostnova(game, def, variant, power) {
     const { x, y } = game.hero;
     const radius = def.radius * (variant.radiusMult || 1);
     const freeze = variant.freeze || def.freeze;
-    addRing(game, x, y, radius, '#7dd3fc', 0.45);
+    addRing(game, x, y, radius, '#7dd3fc', 0.45, def.vfx);
     spawnParticles(game, x, y, '#bae6fd', 14);
     addShake(game, 4);
-    game.sound.playShockwave();
+    voiceSkill(game, def.id, 'hit');
     areaAttack(game, x, y, radius, def.mult * power, slotHit(game, def));
     forEachMobInRadius(game, x, y, radius, (m) => {
       applyStun(m, freeze);
@@ -63,7 +64,7 @@ export const MAGE_EFFECTS = {
         if (id !== def.id) game.skillCd[id] = Math.max(0, game.skillCd[id] - variant.cdrPerHit * hit.size);
       }
     }
-    game.sound.playShockwave();
+    voiceSkill(game, def.id, 'cast');
     return true;
   },
   arcaneshield(game, def, variant, power) {

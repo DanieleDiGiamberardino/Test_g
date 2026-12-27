@@ -13,18 +13,18 @@ const BENCH_BAR = {
 
 const SEEDS = [11, 23, 47];
 const STEP = 0.05;
-export function benchGame(classId, seed, { points = [], gearSkill = 0 } = {}) {
+export function benchGame(classId, seed, { points = [], gearSkill = 0, level = 80 } = {}) {
   seedRandom(seed);
   store.clear();
   const game = new Game({ sound });
   game.startFromMenu(false, { classId });
   initState(game, 1000, classId);
-  game.hero.level = 80;
+  game.hero.level = level;
   game.nodes = [];
   game.nodeGrid.rebuild([]);
   Object.assign(game.hero, { x: 1440, y: 900 });
   for (const { id } of config.GEAR_SLOTS) {
-    game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level: 80 });
+    game.equipped[id] = createItem(game, { slot: id, rarity: 'epic', level });
     game.equipped[id].affixes = gearSkill ? [{ key: 'skillCleave', value: gearSkill }] : [];
     game.enhance[id] = 10;
   }
@@ -54,7 +54,7 @@ function arena(game, hp) {
     // Il primo nemico minore è addosso all'eroe: partono Balzo, Nova e le difese
     const at = { x: game.hero.x + (i === 1 ? 46 : reach + (i % 2) * 14), y: game.hero.y + [0, -34, 34, 14][i] };
     const max = i ? hp * 4 : 1e9;
-    Object.assign(m, at, { homeX: at.x, homeY: at.y, hp: max, maxHp: max, dead: false, state: 'idle', def: { ...m.def, speed: 0, damage: 0, gold: [0, 0], xp: 0, level: 80, defense: 0 } });
+    Object.assign(m, at, { homeX: at.x, homeY: at.y, hp: max, maxHp: max, dead: false, state: 'idle', def: { ...m.def, speed: 0, damage: 0, gold: [0, 0], xp: 0, level: game.hero.level, defense: 0 } });
   });
   game.mobs = [boss, ...trash];
   game.packs = [];
@@ -63,7 +63,7 @@ function arena(game, hp) {
 }
 
 // Danno inflitto in 60s; la vita del boss scende col tempo, così contano anche le esecuzioni
-function damageRun(game) {
+export function damageRun(game) {
   const { boss, trash } = arena(game, game.hero.stats.attack);
   let total = 0;
   for (let t = 0; t < 60; t += STEP) {

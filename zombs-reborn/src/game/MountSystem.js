@@ -80,7 +80,7 @@ export function toggleMount(game) {
       return false;
     }
     // Salendo si lascia il bersaglio, o il primo attacco farebbe subito scendere
-    Object.assign(hero, { mount: id, attackTarget: null, parry: null });
+    Object.assign(hero, { mount: id, attackTarget: null, parry: null, charge: null });
     if (hero.order?.kind === 'attack') hero.order = null;
   }
   game.sound.playPlace();

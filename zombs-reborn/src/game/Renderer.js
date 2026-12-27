@@ -8,8 +8,9 @@ import { drawDungeon, drawPillar, drawHazards, withDungeonClip } from './render/
 import { drawInteractables, drawInteractableLabels, drawEntrances } from './render/DungeonProps.js';
 import { drawDodgeFx } from './render/DodgeFxRenderer.js';
 import { drawParry } from './render/ParryRenderer.js';
-import { drawGroundVfx, drawAirVfx } from './render/SkillVfxRenderer.js';
-import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
+import { drawCharge } from './render/vfx/windup.js';
+import { drawGroundVfx, drawAirVfx, hasAirVfx, signatureShake } from './render/SkillVfxRenderer.js';
+import { drawDungeonTelegraphs, drawDungeonOutlines, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawWaypoints } from './render/WaypointRenderer.js';
@@ -19,8 +20,9 @@ import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js
 import { drawHero } from './render/HeroRenderer.js';
 import { onRasterReady } from './render/sprites/SpriteCache.js';
 import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
-import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawDropBadges } from './render/EffectsRenderer.js';
+import { drawDrops, drawCombatEffects, drawParticles, drawTelegraphs, drawTelegraphOutlines, drawDropBadges } from './render/EffectsRenderer.js';
 import { drawFx, drawFloatingTexts } from './render/FxRenderer.js';
+import { Hitstop } from './render/juice.js';
 import { drawAmbientWeather, drawVignette } from './render/AtmosphereRenderer.js';
 import { renderMinimap } from './render/MinimapRenderer.js';
 import { renderTacticalMap } from './render/TacticalMapRenderer.js';
@@ -29,8 +31,6 @@ import { drawAllies } from './render/coop/AllyRenderer.js';
 import { drawPings, drawCoopMinimap } from './render/coop/PingRenderer.js';
 import { drawOffscreenArrows } from './render/coop/OffscreenArrows.js';
 
-// Durata del fermo immagine dopo una schivata perfetta: solo disegno, la simulazione prosegue
-const HITSTOP_MS = 45;
 // Caso solo visivo: non deve toccare il flusso di Math.random della simulazione
 const fxRng = new RNG(0x5eed);
 
@@ -48,8 +48,7 @@ export class Renderer {
     this.invalidateWorldCache();
     // Gli sprite cotti nel terreno (case, oggetti scenici) lo fanno rifare quando sono pronti
     onRasterReady((key, spec) => { if (spec.baked) this.terrainDirty = true; });
-    this.hitstopSeq = 0;
-    this.frozenUntil = 0;
+    this.hitstop = new Hitstop();
 
     this.weatherMotes = Array.from({ length: 30 }, () => ({
       x: fxRng.next(),
@@ -78,12 +77,9 @@ export class Renderer {
     const h = this.canvas.height;
     const now = performance.now() * 0.001;
     const settings = getSettings();
-    if (game.hitstopSeq !== this.hitstopSeq) {
-      this.hitstopSeq = game.hitstopSeq;
-      if (!settings.reducedFx && game.hitstopSeq > 0) this.frozenUntil = now + HITSTOP_MS / 1000;
-    }
-    if (now < this.frozenUntil) return;
-    const shake = !settings.reducedFx && game.shake > 0.2 ? game.shake : 0;
+    if (this.hitstop.frozen(game, now, settings.reducedFx)) return;
+    const jolt = Math.max(game.shake || 0, signatureShake(game));
+    const shake = !settings.reducedFx && jolt > 0.2 ? jolt : 0;
     const camX = game.camera.x - w / 2 + (fxRng.next() - 0.5) * shake;
     const camY = game.camera.y - h / 2 + (fxRng.next() - 0.5) * shake;
     const visible = (o, pad) => inViewCircle(o.x, o.y, pad, camX, camY, w, h);
@@ -99,6 +95,9 @@ export class Renderer {
     else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
+    // Skill a terra sotto ogni preavviso nemico
+    drawAreas(ctx, game, now);
+    drawGroundVfx(ctx, game, now, settings.reducedFx);
     withDungeonClip(ctx, game.dungeon, () => drawTelegraphs(ctx, game.mobs, game.blasts));
     if (!game.dungeon) drawObeliskAuras(ctx, game.mobs, now);
     withDungeonClip(ctx, game.dungeon, () => drawPools(ctx, game.pools));
@@ -109,8 +108,6 @@ export class Renderer {
         drawDungeonTelegraphs(ctx, game);
       });
     }
-    drawAreas(ctx, game, now);
-    drawGroundVfx(ctx, game, now, settings.reducedFx);
     drawMoveMarker(ctx, game.hero, now);
     drawDrops(ctx, game.drops, now);
     if (!game.dungeon) {
@@ -123,7 +120,7 @@ export class Renderer {
       drawNpcs(ctx, game, now);
     }
     // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)
-    const scene = { difficulty: game.difficulty, dungeonId: game.dungeon?.id };
+    const scene = { difficulty: game.difficulty, dungeonId: game.dungeon?.id, impacts: game.impacts, reduced: settings.reducedFx };
     const inView = game.mobs.filter((m) => !m.dead && visible(m, m.radius + 110)).sort((a, b) => a.y - b.y);
     for (const m of inView) drawMob(ctx, m, now, game.hero, scene);
     for (const m of game.mobs) {
@@ -133,6 +130,7 @@ export class Renderer {
       drawDodgeFx(ctx, game, now);
       drawHero(ctx, game, now);
       drawParry(ctx, game.hero);
+      drawCharge(ctx, game.hero);
     }
     // Co-op: `allies` esiste solo nella vista di squadra
     if (game.allies) drawAllies(ctx, game, now);
@@ -150,11 +148,17 @@ export class Renderer {
     }
     drawCombatEffects(ctx, game);
     drawAirVfx(ctx, game, now, settings.reducedFx);
+    if (hasAirVfx(game)) {
+      withDungeonClip(ctx, game.dungeon, () => {
+        drawTelegraphOutlines(ctx, game.mobs, game.blasts);
+        if (game.dungeon) drawDungeonOutlines(ctx, game.dungeon);
+      });
+    }
     drawParticles(ctx, visibleParticles(game.particles, settings));
     drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);
     if (!game.dungeon) drawEventLabel(ctx, game);
-    drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings));
+    drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings), settings.reducedFx);
     if (game.allies) drawPings(ctx, game, now);
     ctx.restore();
 

@@ -5,12 +5,14 @@ import fs from 'node:fs';
 import { referenceGame } from './helpers-tappa3.js';
 import { coopGame, hero, member, openField, match } from './helpers-coop.js';
 
-const { VFX_LIFE, CLASSIC_VFX, vfxLife } = await import('../src/data/vfx.js');
+const { VFX_LIFE, CLASSIC_VFX, BURST_VFX, vfxLife } = await import('../src/data/vfx.js');
 const { SKILL_BY_ID, CLASS_SKILLS, CLASS_IDS, ENEMY_TYPES } = await import('../src/data/config.js');
 const { PROTOCOL } = await import('../src/net/protocol.js');
 const { SHAPES } = await import('../src/game/skills/shapes.js');
 const { createMob, scaleToLevel } = await import('../src/game/SpawnSystem.js');
-const { drawGroundVfx, drawAirVfx, ARCHETYPES, isFieldVfx } = await import('../src/game/render/SkillVfxRenderer.js');
+const { drawGroundVfx, drawAirVfx, isFieldVfx } = await import('../src/game/render/SkillVfxRenderer.js');
+const { ARCHETYPES } = await import('../src/game/render/vfx/registry.js');
+const { SHOTS } = await import('../src/game/render/vfx/shots.js');
 const { drawProjectiles, drawAreas } = await import('../src/game/render/ProjectileRenderer.js');
 const { drawCombatEffects } = await import('../src/game/render/EffectsRenderer.js');
 const { drawParry, PARRY_SHAPES } = await import('../src/game/render/ParryRenderer.js');
@@ -37,20 +39,23 @@ const draw = (game, now = 1, reduced = false) => {
 };
 const styles = (log) => log.filter(([k]) => k === '=fillStyle' || k === '=strokeStyle').map(([, v]) => v);
 
-test('tutte le 76 skill dichiarano un `vfx` valido e tutti i 9 archetipi sono usati', () => {
+test('tutte le 76 skill dichiarano un `vfx` valido e ogni archetipo ha un disegno e chi lo usa', () => {
   const list = CLASS_IDS.flatMap((c) => CLASS_SKILLS[c]);
   assert.equal(list.length, 76);
   for (const s of list) assert.ok(VFX_LIFE[s.vfx] > 0 || CLASSIC_VFX.includes(s.vfx), `${s.id}: ${s.vfx}`);
-  for (const type of Object.keys(VFX_LIFE)) assert.ok(list.some((s) => s.vfx === type), type);
-  assert.deepEqual(Object.keys(ARCHETYPES).concat('lance').sort(), Object.keys(VFX_LIFE).sort());
-  assert.equal(vfxLife('slash'), 0);
+  // Gli altri nomi nascono da un colpo: scoppi dei proiettili, segni sui colpiti, parate riuscite, cavalieri
+  const used = new Set([...list.flatMap((s) => [s.vfx, s.hitVfx, s.touch, s.shape === 'parry' && s.id]), ...Object.values(BURST_VFX), 'knight']);
+  for (const type of Object.keys(VFX_LIFE)) assert.ok(used.has(type), type);
+  assert.deepEqual([...new Set([...Object.keys(ARCHETYPES), ...Object.keys(SHOTS), 'knight'])].sort(), Object.keys(VFX_LIFE).sort());
+  assert.equal(vfxLife('arrow'), 0);
   assert.equal(vfxLife('toString'), 0);
 });
 
 test('ogni archetipo disegna, è identico a parità di tempo e resta leggibile con gli effetti ridotti', () => {
   for (const [vfx, set] of Object.entries(ARCHETYPES)) {
     const base = { x: 400, y: 300, radius: 120, color: '#f87171', vfx, angle: 0.4, arc: 1.2, life: vfxLife(vfx) / 2, maxLife: vfxLife(vfx) };
-    const game = vfx === 'cone' ? scene({ slashes: [base] }) : scene({ rings: [base] });
+    base.life = base.maxLife * 0.8;
+    const game = ['cone', 'slash', 'slam', 'carnage', 'cavalry', 'deadshot'].includes(vfx) ? scene({ slashes: [base] }) : scene({ rings: [base] });
     const first = draw(game);
     assert.ok(first.length > 10, vfx);
     assert.deepEqual(draw(game), first, vfx);
@@ -60,7 +65,7 @@ test('ogni archetipo disegna, è identico a parità di tempo e resta leggibile c
     drawCombatEffects(ground, game);
     assert.equal(ground.log.filter(([k]) => k === 'arc').length, 0, `${vfx}: niente disegno generico sotto`);
   }
-  for (const vfx of ['banner', 'vortex', 'storm', 'net']) {
+  for (const vfx of Object.keys(ARCHETYPES).filter((k) => ARCHETYPES[k].field)) {
     const area = { x: 400, y: 300, radius: 130, color: '#86efac', vfx, style: 'banner' };
     assert.ok(isFieldVfx(area));
     assert.ok(draw(scene({ areas: [area] })).length > 10, vfx);
@@ -69,7 +74,7 @@ test('ogni archetipo disegna, è identico a parità di tempo e resta leggibile c
     assert.equal(plain.log.filter(([k]) => k === 'arc').length, 0, `${vfx}: la zona non si disegna due volte`);
   }
   const lance = fakeCtx();
-  drawProjectiles(lance, scene({ projectiles: [{ x: 1, y: 2, vx: 5, vy: 0, style: 'arrow', color: '#7dd3fc', size: 10, vfx: 'lance' }] }), 1);
+  drawProjectiles(lance, scene({ projectiles: [{ x: 1, y: 2, vx: 5, vy: 0, style: 'arrow', color: '#7dd3fc', size: 10, vfx: 'heavyarrow' }] }), 1);
   assert.ok(lance.log.some(([k]) => k === 'createLinearGradient'));
 });
 
@@ -119,21 +124,21 @@ test('Parata: una silhouette per classe, varia con la skill e si stringe col tem
   assert.equal(none.log.length, 0);
 });
 
-test('PROTOCOL 8: `vfx` passa nel pacchetto effetti, anche dorato e affollato', () => {
-  assert.equal(PROTOCOL, 8);
+test('PROTOCOL 9: `vfx` passa nel pacchetto effetti, anche dorato e affollato', () => {
+  assert.equal(PROTOCOL, 9);
   const game = coopGame();
   const ring = (extra) => ({ x: 10, y: 20, radius: 90, color: '#fde68a', life: 0.3, maxLife: 0.3, by: 'h2', ...extra });
-  game.rings.push(ring({ vfx: 'pillar' }), ...Array.from({ length: 12 }, () => ring({ color: '#fbbf24' })));
+  game.rings.push(ring({ vfx: 'judgement' }), ...Array.from({ length: 12 }, () => ring({ color: '#fbbf24' })));
   game.slashes.push({ ...ring({ vfx: 'cone' }), angle: 1, arc: 2 });
   const fx = drainFx(game);
-  const tagged = fx.find((e) => e.wire[0] === 'r' && e.wire[5] === 'pillar');
+  const tagged = fx.find((e) => e.wire[0] === 'r' && e.wire[5] === 'judgement');
   assert.ok(tagged, 'l\'anello della skill non si perde');
   assert.equal(tagged.by, 'h2', 'un pilastro dorato resta un colpo, non un aiuto');
   assert.equal(fx.filter((e) => e.wire[0] === 'r').length, 8);
   const view = scene({ floatingTexts: [], particles: [], sound: {} });
   playFx(view, { fx: [[...tagged.wire, 1], fx.find((e) => e.wire[0] === 's').wire] });
-  assert.equal(view.rings[0].vfx, 'pillar');
-  assert.equal(view.rings[0].maxLife, VFX_LIFE.pillar);
+  assert.equal(view.rings[0].vfx, 'judgement');
+  assert.equal(view.rings[0].maxLife, VFX_LIFE.judgement);
   assert.equal(view.rings[0].ally, true);
   assert.equal(view.slashes[0].vfx, 'cone');
   assert.equal(view.slashes[0].ally, false);
@@ -168,7 +173,7 @@ test('alleati attenuati: in «solo aiuti» i loro archetipi spariscono', () => {
 test('nei disegni nuovi o toccati niente Math.random né shadowBlur, e restano sotto le 350 righe', () => {
   const root = new URL('../src/game/render/', import.meta.url);
   const files = ['SkillVfxRenderer.js', 'ParryRenderer.js', 'ProjectileRenderer.js', 'EffectsRenderer.js', 'DodgeFxRenderer.js', 'coop/AllyRenderer.js',
-    ...fs.readdirSync(new URL('vfx/', root)).map((f) => `vfx/${f}`)];
+    ...fs.readdirSync(new URL('vfx/', root), { recursive: true }).map((f) => `vfx/${String(f).replaceAll('\\', '/')}`).filter((f) => f.endsWith('.js'))];
   for (const f of files) {
     const code = fs.readFileSync(new URL(f, root), 'utf8').replace(/\/\/.*$/gm, '');
     assert.ok(!code.includes('Math.random') && !code.includes('shadowBlur'), f);

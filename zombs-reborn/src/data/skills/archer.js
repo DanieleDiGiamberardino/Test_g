@@ -11,7 +11,7 @@ export const ARCHER_BASE = [
     ],
   },
   {
-    id: 'pierce', vfx: 'lance', name: 'Freccia Perforante', desc: 'Freccia pesante che trapassa tutti.', unlockLevel: 6, mana: 16, cooldown: 6,
+    id: 'pierce', vfx: 'heavyarrow', name: 'Freccia Perforante', desc: 'Freccia pesante che trapassa tutti.', unlockLevel: 6, mana: 16, cooldown: 6,
     range: 440, mult: 2.3, speed: 900, stagger: 45, ai: 'target', tags: ['ignite', 'heavy'],
     variants: [
       { id: 'weighty', name: 'Pesante', desc: '+35% danni, punta più larga.', damageMult: 1.35, size: 16 },
@@ -20,7 +20,7 @@ export const ARCHER_BASE = [
     ],
   },
   {
-    id: 'rain', vfx: 'rain', name: 'Pioggia di Frecce', desc: 'Frecce dal cielo sul bersaglio.', unlockLevel: 2, mana: 22, cooldown: 9,
+    id: 'rain', vfx: 'rainFire', name: 'Pioggia di Frecce', desc: 'Frecce dal cielo sul bersaglio.', unlockLevel: 2, mana: 22, cooldown: 9,
     range: 380, radius: 120, mult: 2.3, duration: 2.5, interval: 0.5, stagger: 40, ai: 'cluster', tags: [],
     variants: [
       { id: 'fire', name: 'Incendiaria', desc: 'Le frecce Bruciano.', applies: ['burn'] },
@@ -29,7 +29,7 @@ export const ARCHER_BASE = [
     ],
   },
   {
-    id: 'leap', vfx: 'arrow', name: 'Balzo all’Indietro', desc: 'Salti indietro e tiri più veloce.', unlockLevel: 4, mana: 14, cooldown: 10,
+    id: 'leap', vfx: 'auraHaste', name: 'Balzo all’Indietro', desc: 'Salti indietro e tiri più veloce.', unlockLevel: 4, mana: 14, cooldown: 10,
     distance: 190, atkBuff: 0.2, duration: 6, stagger: 25, ai: 'escape', buff: true,
     variants: [
       { id: 'evasive', name: 'Evasivo', desc: 'Atterri con uno scudo del 20% degli HP.', shieldPct: 0.2 },
@@ -44,7 +44,7 @@ const ARROW = { shape: 'shot', style: 'arrow', speed: 850, range: 400, color: '#
 export const ARCHER_SPECS = [
   ...specialization('sniper', [
     {
-      ...ARROW, id: 'chargedshot', vfx: 'lance', name: 'Colpo Caricato', desc: 'Freccia pesante, più forte da lontano.', mana: 14, cooldown: 6, range: 480, speed: 1000, size: 14, pierce: true, mult: 2.4, far: { distance: 220, bonus: 0.4 }, stagger: 40, tags: ['heavy'], ai: 'target',
+      ...ARROW, id: 'chargedshot', vfx: 'heavyarrow', name: 'Colpo Caricato', desc: 'Tendi l’arco per 0,35s: freccia pesante, più forte da lontano, che spezza la Difesa.', mana: 14, cooldown: 6, range: 480, speed: 1000, size: 14, pierce: true, charge: 0.35, mult: 3.2, far: { distance: 220, bonus: 0.4 }, stagger: 40, tags: ['heavy'], ai: 'target',
       variants: [
         rune('siege', 'D’Assedio', 'Spezza la Difesa per 5s.', { sunder: 5 }),
         rune('horizon', 'Orizzonte', 'Bonus distanza +70%.', { far: { distance: 220, bonus: 0.7 } }),
@@ -65,17 +65,17 @@ export const ARCHER_SPECS = [
       ],
     },
     {
-      ...ARROW, id: 'executeshot', vfx: 'arrow', name: 'Freccia Esecutrice', desc: 'Micidiale sui feriti.', mana: 22, cooldown: 10, speed: 950, mult: 2.8, execute: { threshold: 0.4, bonus: 1 }, color: '#f87171', stagger: 40, tags: ['ignite'], ai: 'target',
+      ...ARROW, id: 'executeshot', vfx: 'heavyarrow', name: 'Freccia Esecutrice', desc: 'Micidiale sui feriti.', mana: 22, cooldown: 10, speed: 950, mult: 2.8, execute: { threshold: 0.4, bonus: 1 }, color: '#f87171', stagger: 40, tags: ['ignite'], ai: 'target',
       variants: [
         rune('mercy', 'Spietata', 'Colpisce sotto il 55% HP.', { execute: { threshold: 0.55, bonus: 0.8 } }),
         rune('drink', 'Predatrice', 'Ti cura il 15% del danno.', { leech: 0.15 }),
       ],
     },
     {
-      ...ARROW, id: 'deadshot', vfx: 'lance', name: 'Tiro Mortale', desc: 'Linea perforante che spezza la guardia.', mana: 34, cooldown: 20, range: 560, speed: 1100, size: 20, pierce: true, mult: 5, color: '#fde68a', stagger: 90, tags: ['heavy', 'breach'], ai: 'target',
+      ...ARROW, id: 'deadshot', vfx: 'deadshot', trail: true, hitVfx: 'pierced', name: 'Tiro Mortale', desc: 'Prendi la mira per 0,6s, poi una linea che trapassa tutto.', mana: 34, cooldown: 20, range: 560, speed: 1100, size: 20, pierce: true, charge: 0.6, mult: 5.55, color: '#fde68a', stagger: 90, tags: ['heavy', 'breach'], ai: 'target',
       variants: [
-        rune('rail', 'Ferrea', '+30% danni.', { mult: 6.5 }),
-        rune('trident', 'Tridente', 'Tre linee al 55%.', { count: 3, spread: 0.3, mult: 2.75 }),
+        rune('rail', 'Ferrea', '+30% danni.', { mult: 7.2 }),
+        rune('trident', 'Tridente', 'Tre linee al 55%.', { count: 3, spread: 0.3, mult: 3.05 }),
       ],
     },
   ]),
@@ -95,7 +95,7 @@ export const ARCHER_SPECS = [
       ],
     },
     {
-      id: 'blasttrap', vfx: 'net', name: 'Trappola Esplosiva', desc: 'Trappola che stordisce e rallenta.', mana: 20, cooldown: 12, shape: 'trap', radius: 100, mult: 2.6, stun: 2, color: '#f97316', stagger: 40, ai: 'nova',
+      id: 'blasttrap', vfx: 'mine', name: 'Trappola Esplosiva', desc: 'Trappola che esplode al passaggio e Stordisce per 2s.', mana: 20, cooldown: 12, shape: 'trap', radius: 100, mult: 2.6, stun: 2, color: '#f97316', stagger: 40, ai: 'nova',
       variants: [
         rune('wide', 'Ampia', 'Raggio molto maggiore.', { radius: 150 }),
         rune('mortar', 'Carica Pesante', '+35% danni.', { mult: 3.5 }),
@@ -109,7 +109,7 @@ export const ARCHER_SPECS = [
       ],
     },
     {
-      id: 'hunternet', vfx: 'net', name: 'Rete del Cacciatore', desc: 'Blocca interi branchi.', mana: 30, cooldown: 22, shape: 'blast', range: 380, radius: 170, mult: 2.2, stun: 3, slow: 4, color: '#a3e635', stagger: 60, ai: 'cluster',
+      id: 'hunternet', vfx: 'huntnet', name: 'Rete del Cacciatore', desc: 'Blocca interi branchi.', mana: 30, cooldown: 22, shape: 'blast', range: 380, radius: 170, mult: 2.2, stun: 3, slow: 4, color: '#a3e635', stagger: 60, ai: 'cluster',
       variants: [
         rune('barbed', 'Spinata', 'Fa sanguinare fino a 4.', { bleed: 4 }),
         rune('vast', 'Vasta', 'Raggio molto maggiore.', { radius: 250 }),
@@ -125,7 +125,7 @@ export const ARCHER_SPECS = [
       ],
     },
     {
-      id: 'bowfrenzy', vfx: 'aura', name: 'Frenesia dell’Arco', desc: 'Picco di velocità d’attacco.', mana: 18, cooldown: 18, shape: 'none', effect: { duration: 7, mods: { atkSpeed: 0.45 } }, stagger: 0, ai: 'buff', buff: true,
+      id: 'bowfrenzy', vfx: 'auraHaste', color: '#22c55e', name: 'Frenesia dell’Arco', desc: 'Picco di velocità d’attacco.', mana: 18, cooldown: 18, shape: 'none', effect: { duration: 7, mods: { atkSpeed: 0.45 } }, stagger: 0, ai: 'buff', buff: true,
       variants: [
         rune('wild', 'Sfrenata', '+65% velocità.', { effect: { duration: 6, mods: { atkSpeed: 0.65 } } }),
         rune('keen', 'Acuta', 'Aggiunge Critico.', { effect: { duration: 7, mods: { atkSpeed: 0.45, crit: 0.12 } } }),
@@ -139,14 +139,14 @@ export const ARCHER_SPECS = [
       ],
     },
     {
-      id: 'endlessrain', vfx: 'rain', name: 'Pioggia Incessante', desc: 'Pioggia prolungata su una vasta area.', mana: 30, cooldown: 16, shape: 'zone', at: 'target', range: 400, radius: 160, duration: 6, interval: 0.4, mult: 4.8, style: 'rain', color: '#86efac', stagger: 35, ai: 'cluster',
+      id: 'endlessrain', vfx: 'rainMire', name: 'Pioggia Incessante', desc: 'Pioggia prolungata su una vasta area.', mana: 30, cooldown: 16, shape: 'zone', at: 'target', range: 400, radius: 160, duration: 6, interval: 0.4, mult: 4.8, style: 'rain', color: '#86efac', stagger: 35, ai: 'cluster',
       variants: [
         rune('tar', 'Pece', 'Rallenta.', { slow: 0.5 }),
         rune('flame', 'Fiammante', 'Brucia.', { states: ['burn'] }),
       ],
     },
     {
-      id: 'steeldeluge', vfx: 'rain', name: 'Diluvio d’Acciaio', desc: 'Scarica continua attorno a te.', mana: 40, cooldown: 24, shape: 'zone', at: 'hero', follow: true, radius: 210, duration: 5, interval: 0.25, mult: 7.5, style: 'rain', color: '#86efac', stagger: 70, ai: 'nova', buff: true,
+      id: 'steeldeluge', vfx: 'deluge', finale: true, name: 'Diluvio d’Acciaio', desc: 'Scarica continua attorno a te.', mana: 40, cooldown: 24, shape: 'zone', at: 'hero', follow: true, radius: 210, duration: 5, interval: 0.25, mult: 7.5, style: 'rain', color: '#86efac', stagger: 70, ai: 'nova', buff: true,
       variants: [
         rune('long', 'Infinito', 'Dura 7s.', { duration: 7, mult: 10 }),
         rune('razor', 'Rasoio', 'Fa sanguinare.', { bleed: 3 }),

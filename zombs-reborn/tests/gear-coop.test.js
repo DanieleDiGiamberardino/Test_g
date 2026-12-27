@@ -50,7 +50,7 @@ function duo(options = {}, extra = { tweak: dressed }) {
 
 test('il compagno vede Set, aure e accento; Trasmog ed elmo nascosto cambiano a partita in corso', () => {
   const { seen, send } = duo({ setup: CAMPAIGN });
-  assert.equal(PROTOCOL, 8);
+  assert.equal(PROTOCOL, 9);
   assert.deepEqual(seen(), { classId: 'warrior', weapon: 'rare.2', helm: 'set.void', armor: 'set.void', accent: 'void', auraW: 3, auraA: 2 });
   send((game) => { game.transmog = { weapon: 'legendary.4', helm: null, armor: 'set.ashen', hideHelm: true }; });
   assert.deepEqual(seen(), { classId: 'warrior', weapon: 'legendary.4', helm: 'x', armor: 'set.ashen', accent: null, auraW: 3, auraA: 2 });

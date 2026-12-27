@@ -1,4 +1,4 @@
-// Stendardo, bufera, tempesta e rete. Servono sia alle zone a terra (`area`, senza fine visiva: `t` = null)
+// Stendardo, turbine e fulmine globulare. Servono sia alle zone a terra (`area`, senza fine visiva: `t` = null)
 // sia agli anelli di un colpo (`t` 0..1). Il seme non usa mai la posizione delle zone: possono seguire l'eroe
 import { hash, noise, jagged } from './seed.js';
 
@@ -155,41 +155,6 @@ export const storm = {
       const seed = hash(step, i, 31);
       const angle = (i * TAU) / 6 + noise(seed, 1);
       jagged(ctx, o.x, y, o.x + Math.cos(angle) * 42, y + Math.sin(angle) * 42, seed, 7, 4);
-    }
-  },
-};
-
-export const net = {
-  ground(ctx, o, t, { a, now, reduced }) {
-    const alpha = a * life(t);
-    const r = o.radius * (t === null ? 1 : Math.min(1, 0.3 + t * 5));
-    floor(ctx, { ...o, radius: r }, alpha, 1);
-    const pulse = t === null && !reduced ? 0.8 + Math.sin(now * 4) * 0.2 : 1;
-    ctx.globalAlpha = alpha * 0.85 * pulse;
-    ctx.lineWidth = 2;
-    const spokes = reduced ? 8 : 12;
-    const at = (i, k) => [o.x + Math.cos((i * TAU) / spokes) * r * k, o.y + Math.sin((i * TAU) / spokes) * r * k];
-    for (let i = 0; i < spokes; i++) {
-      ctx.beginPath();
-      ctx.moveTo(o.x, o.y);
-      ctx.lineTo(...at(i, 1));
-      ctx.stroke();
-    }
-    ctx.fillStyle = '#f8fafc';
-    for (const k of [0.34, 0.66, 0.97]) {
-      // Fili tesi tra un raggio e l'altro, con i nodi
-      ctx.beginPath();
-      ctx.moveTo(...at(0, k));
-      for (let i = 1; i <= spokes; i++) {
-        const [px, py] = at(i, k);
-        const [qx, qy] = at(i - 0.5, k * 0.86);
-        ctx.quadraticCurveTo(qx, qy, px, py);
-      }
-      ctx.stroke();
-      for (let i = 0; i < spokes; i++) {
-        const [px, py] = at(i, k);
-        ctx.fillRect(px - 2.5, py - 2.5, 5, 5);
-      }
     }
   },
 };

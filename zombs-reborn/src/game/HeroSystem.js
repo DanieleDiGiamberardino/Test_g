@@ -6,6 +6,7 @@ import { updateBasicAttack, attackReach } from './BasicAttack.js';
 import { chargeImpact, updateSpin } from './SkillEffects.js';
 import { dashImpact } from './skills/shapes.js';
 import { resolveParry, updateParry } from './ParrySystem.js';
+import { updateCharge } from './ChargedCast.js';
 import { onDamaged, updateTalentTimers, guardFactor, onShieldedHit, onShieldEnd, onOverheal } from './TalentDefense.js';
 import { refreshHeroStats } from './HeroStats.js';
 import { absorbWithShield, reflectThorns, updateShield } from './CombatEffects.js';
@@ -35,7 +36,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 
 // Stato di combattimento temporaneo: si azzera a ingresso/uscita dungeon e alla morte
 export const freshCombatState = () => ({
-  dash: null, dodge: null, spin: null, parry: null, empoweredCrit: false, shield: 0, shieldTime: 0,
+  dash: null, dodge: null, spin: null, parry: null, charge: null, absorbed: 0, empoweredCrit: false, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
   hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, combo: null, venom: null,
 });
@@ -186,6 +187,7 @@ function updateTimers(game, dt) {
   updateSetTimers(game, dt);
   updateSpin(game, dt);
   updateParry(game, dt);
+  updateCharge(game, dt);
   if (isInVillage(game, hero.x, hero.y)) healHero(game, s.maxHp * HERO.villageRegenPct * dt, { show: false });
   else if (hero.combatTimer <= 0) healHero(game, s.maxHp * HERO.hpRegenPct * dt, { show: false });
 }

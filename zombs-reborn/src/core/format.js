@@ -8,6 +8,13 @@ export function formatNumber(value) {
   return `${(v / size).toFixed(1).replace('.', ',')}${unit}`;
 }
 
+// Il contrario di `formatNumber`, anche con il «!» dei critici
+export function parseNumber(text) {
+  const [, digits, unit] = /^([\d,]+)([KMB]?)/.exec(text) || [];
+  if (!digits) return 0;
+  return Number(digits.replace(',', '.')) * (UNITS.find(([, u]) => u === unit)?.[0] || 1);
+}
+
 // Per gli spazi stretti (sfere HP): da tre cifre in su il decimale non si mostra
 export function formatShort(value) {
   const v = Math.round(value);

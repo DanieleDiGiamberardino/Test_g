@@ -1,6 +1,7 @@
 import { MAX_PARTICLES, MAX_DECALS, swapPop } from './gameUtils.js';
 import { HEAL_TEXT_INTERVAL } from '../data/fx.js';
 import { updateFx } from './VisualFx.js';
+import { updateImpacts } from './Impacts.js';
 import { formatNumber } from '../core/format.js';
 import { vfxLife } from '../data/vfx.js';
 
@@ -18,6 +19,7 @@ export function clearEffects(game) {
   game.shots = [];
   game.shake = 0;
   game.fx = [];
+  game.impacts = [];
   game.healPool = 0;
   game.healTimer = 0;
 }
@@ -69,6 +71,7 @@ export function addDecal(game, x, y, radius, type = 'blood') {
 
 export function updateEffects(game, dt) {
   updateFx(game, dt);
+  updateImpacts(game, dt);
   flushHeal(game, dt);
   const friction = Math.pow(0.92, dt * 60);
   for (let i = game.particles.length - 1; i >= 0; i--) {

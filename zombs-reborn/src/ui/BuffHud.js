@@ -9,7 +9,7 @@ const EXPIRING = 2;
 
 const LABELS = {
   damagePct: 'Danno', atkSpeed: 'Velocità d’Attacco', critDamage: 'Danno Critico', crit: 'Critico', speedPct: 'Velocità',
-  defensePct: 'Difesa', damageReduction: 'Riduzione danni', thorns: 'Spine', lifesteal: 'Rubavita', manaRegen: 'Mana al secondo',
+  defensePct: 'Difesa', damageReduction: 'Riduzione danni', thorns: 'Spine', lifesteal: 'Rubavita', manaRegen: 'Mana al secondo', cdr: 'Riduzione ricariche',
 };
 
 // Durata piena vista per ogni buff: lo sweep è la quota che resta

@@ -1,0 +1,25 @@
+// Nome dell'archetipo → disegni. Ogni voce può avere: `ground` e `air` (anelli, fendenti e zone, sotto e
+// sopra i nemici), `wait` e `fall` (colpo annunciato), `mark` (residuo dell'impatto), `field` (zona persistente)
+import { crack } from './impacts.js';
+import { banner, vortex, storm } from './fields.js';
+import { cone } from './flows.js';
+import { NOVAS } from './novas.js';
+import { AURAS } from './auras.js';
+import { slash, slam, PARRIES } from './strikes.js';
+import { ZONES_ART } from './zones.js';
+import { rainFire, rainMire } from './rains.js';
+import { meteor } from './signatures/meteor.js';
+import { glacial, ionstorm } from './signatures/mage.js';
+import { carnage, bastion, cavalry } from './signatures/warrior.js';
+import { deadshot, pierced, huntnet, deluge } from './signatures/archer.js';
+import { judgement, verdict, miracle, blessed, lightbanner } from './signatures/cleric.js';
+
+export const ARCHETYPES = {
+  sky: meteor, glacial, ionstorm, carnage, bastion, cavalry, deadshot, pierced, huntnet, deluge, judgement, verdict, miracle, blessed, lightbanner,
+  crack, slash, slam, cone, rainFire, rainMire, vortex,
+  banner: { ...banner, field: true }, storm: { ...storm, field: true },
+  ...NOVAS, ...AURAS, ...ZONES_ART, ...PARRIES,
+};
+
+// Il nome può arrivare dalla rete: solo le voci vere
+export const archetype = (vfx) => (Object.hasOwn(ARCHETYPES, vfx) ? ARCHETYPES[vfx] : null);

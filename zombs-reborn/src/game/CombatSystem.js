@@ -55,7 +55,9 @@ export function damageMob(game, m, dmg, { isCrit = false, silent = false, depth 
   game.party?.onDamage(m, dealt);
   m.hitFlash = 1;
   provokePack(game, m);
-  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${formatNumber(dmg)}!` : formatNumber(dmg), isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, isCrit ? 'crit' : kind);
+  // Una zona colpisce di continuo: anche i suoi critici restano numeri piccoli, il disegno li somma
+  const style = game.zoneTick ? 'zone' : isCrit ? 'crit' : kind;
+  addFloatingText(game, m.x, m.y - m.radius - 6, isCrit ? `${formatNumber(dmg)}!` : formatNumber(dmg), isCrit ? '#fb923c' : color, isCrit ? 1.1 : 0.95, style);
   if (isCrit) spawnFx(game, 'crit', m.x, m.y);
   if (!silent) {
     game.sound.playHitMob();

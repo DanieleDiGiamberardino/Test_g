@@ -3,7 +3,7 @@ import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 import { allyAlpha } from './allyAlpha.js';
 import { isFieldVfx } from './SkillVfxRenderer.js';
-import { drawLance } from './vfx/flows.js';
+import { SHOTS, drawKnight } from './vfx/shots.js';
 import { getSettings } from '../../core/Settings.js';
 
 // Alone pre-cotto al posto di `shadowBlur`
@@ -77,7 +77,10 @@ const SHAPES = {
 };
 
 export function drawProjectiles(ctx, game, now) {
+  // I cavalieri nascono in fila: il posto nel terzetto dice la corsia
+  let knights = 0;
   for (const p of game.projectiles || []) {
+    const lane = p.style === 'knight' ? (knights++ % 3) - 1 : 0;
     fade = allyAlpha(p);
     if (!fade) continue;
     ctx.save();
@@ -86,7 +89,9 @@ export function drawProjectiles(ctx, game, now) {
     ctx.rotate(p.angle);
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
-    if (p.vfx === 'lance') drawLance(ctx, p, getSettings().reducedFx);
+    const { reducedFx } = getSettings();
+    if (Object.hasOwn(SHOTS, p.vfx)) SHOTS[p.vfx](ctx, p, now, reducedFx);
+    else if (p.style === 'knight') drawKnight(ctx, p, now, reducedFx, lane);
     else (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now);
     ctx.restore();
   }

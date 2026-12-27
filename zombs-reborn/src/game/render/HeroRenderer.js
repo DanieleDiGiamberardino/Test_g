@@ -23,6 +23,14 @@ function colorOf(id) {
   return look.setId ? MATERIALS[`set-${look.setId}`][1] : RARITIES[look.rarity].color;
 }
 
+// Salto Brutale: durante il balzo il corpo si stacca dall'ombra. La durata si ricorda al primo disegno
+const jumps = new WeakMap();
+function jumpLift({ dash }) {
+  if (!dash?.impact) return 0;
+  if (!jumps.has(dash)) jumps.set(dash, dash.time);
+  return Math.sin((1 - Math.max(0, dash.time) / jumps.get(dash)) * Math.PI) * 46;
+}
+
 export function drawHero(ctx, game, now) {
   const p = game.hero;
 
@@ -46,7 +54,12 @@ export function drawHero(ctx, game, now) {
 
   const rider = () => { if (!drawHeroSprite(ctx, game, now)) drawVectorHero(ctx, game, now); };
   if (p.mount) drawMounted(ctx, p, now, FEET, rider);
-  else rider();
+  else {
+    ctx.save();
+    ctx.translate(0, -jumpLift(p));
+    rider();
+    ctx.restore();
+  }
   drawBuffOver(ctx, game, now, reduced);
 }
 

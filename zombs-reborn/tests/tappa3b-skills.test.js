@@ -136,7 +136,7 @@ test('ogni skill e runa del catalogo si lancia', () => {
         const label = `${classId}/${skill.id}/${variant.id}`;
         if (game.skillVariants[skill.id] !== variant.id) assert.ok(selectVariant(game, skill.id, variant.id), label);
         assert.ok(castSkill(game, skill.id), label);
-        for (let t = 0; t < 2; t += 0.05) {
+        for (let t = 0; t < 3; t += 0.05) {
           game.hero.swingCooldown = 99;
           game.update(0.05);
         }

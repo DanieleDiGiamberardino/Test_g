@@ -6,7 +6,7 @@ import { sanitizeAccount } from '../src/game/AccountStore.js';
 import { ERRORS, PROTOCOL, normalizeCode } from '../src/net/protocol.js';
 import { Room } from './Room.js';
 import { newCode } from './roomCodes.js';
-import { createRecorder } from './fxRecorder.js';
+import { createRecorder } from './soundRecorder.js';
 
 const MAX_DROPPED = 200;
 

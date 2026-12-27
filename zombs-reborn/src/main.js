@@ -124,6 +124,7 @@ const game = new Game({
 });
 ready = true;
 game.survivalOn = true;
+game.zoneEventsOn = true;
 
 const ACTIONS = {
   ...lobbyActions(game),

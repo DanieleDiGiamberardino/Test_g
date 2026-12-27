@@ -91,6 +91,11 @@ function mobState(game, state, m) {
 const byId = (list, fn) => Object.fromEntries(list.map((o, i) => [o.id ?? i, fn(o)]));
 const spot = (game, o) => ({ x: r(o.x), y: r(o.y), r: r(o.radius), due: due(game, o.time), dur: r2(o.duration ?? o.windup ?? o.delay ?? o.time) });
 
+// Evento di Zona: scadenza in tick, così il delta non cambia a ogni pacchetto
+const eventState = (game, ev) => (ev ? {
+  k: ev.type, i: ev.spot.id, s: ev.state === 'active' ? 1 : 0, d: game.tick + r((ev.endsAt - game.time) * NET.tickRate), p: ev.progress, n: ev.goal,
+} : 0);
+
 export function buildState(game, ctx) {
   const { party, dungeon: d } = game;
   const me = ctx.hero;
@@ -98,7 +103,7 @@ export function buildState(game, ctx) {
   const state = { df: {} };
   state.g = {
     zone: game.currentZone, diff: game.difficulty, lead: party.leaderId, ch: party.charges,
-    cl: party.content, dm: game.dummyMode, du: d ? { id: d.id, t: Math.ceil(d.time), w: d.wave, b: d.boss ? 1 : 0, ps: d.partySize, br: d.open ? 1 : 0, ch: d.chests.map((c) => ({ ...c })), sh: { ...d.shrine } } : 0,
+    cl: party.content, ze: eventState(game, game.zoneEvent), dm: game.dummyMode, du: d ? { id: d.id, t: Math.ceil(d.time), w: d.wave, b: d.boss ? 1 : 0, ps: d.partySize, br: d.open ? 1 : 0, ch: d.chests.map((c) => ({ ...c })), sh: { ...d.shrine } } : 0,
   };
   state.h = Object.fromEntries([...party.members.values()].map((m) => [m.id, heroState(game, m, m === ctx)]));
   state.me = party.runAs(ctx.id, () => ownState(game, ctx));

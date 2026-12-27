@@ -20,6 +20,8 @@ import { updateDummy } from './DummySystem.js';
 import { updateCamp } from './CampSystem.js';
 import { discoverPortals } from './PortalSystem.js';
 import { updateThreat } from './ThreatSystem.js';
+import { updateZoneEvent } from './ZoneEventSystem.js';
+import { dropZoneEvent } from './ZoneEventState.js';
 import { updateDrops } from './LootSystem.js';
 import { updateLootFeed } from './LootFeedSystem.js';
 import { updateEffects } from './Effects.js';
@@ -150,6 +152,7 @@ export class Game {
 
   returnToMenu() {
     abandonDungeon(this);
+    dropZoneEvent(this);
     saveGame(this);
     this.inMenu = true;
     this.paused = false;
@@ -227,6 +230,7 @@ export class Game {
       updateSpawns(this, dt);
       updateRerun(this, dt);
       updateThreat(this);
+      updateZoneEvent(this, dt);
     }
     updateEffects(this, dt);
     updateLootFeed(this, dt);

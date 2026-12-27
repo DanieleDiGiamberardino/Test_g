@@ -12,6 +12,7 @@ import { withFragmentBonus } from './InventorySystem.js';
 import { applyBuff, hasBuff, flushBuffs } from './BuffSystem.js';
 import { healHero } from './HeroSystem.js';
 import { addFloatingText, spawnParticles } from './Effects.js';
+import { emitCombatEvent } from './CombatEvents.js';
 import { updateAccount } from './AccountStore.js';
 
 export const CHEST_RANGE = 70;
@@ -81,7 +82,10 @@ export function openChest(game, chest) {
   }
   chest.open = true;
   const def = CHESTS[chest.kind];
-  present(game, () => fillSack(game, chest));
+  present(game, () => {
+    fillSack(game, chest);
+    if (chest.kind === 'treasure') emitCombatEvent(game, 'treasure');
+  });
   if (def.sigils) game.dungeon.chestSigils += game.dungeon.lootRng.int(...def.sigils);
   spawnParticles(game, chest.x, chest.y, '#facc15', 18);
   addFloatingText(game, chest.x, chest.y - 40, def.name, '#facc15', 1.6);

@@ -12,6 +12,7 @@ export class RoomSim {
     const { difficulty, zone, activity, expedition } = room.settings;
     this.game = new CoopGame({ sound: this.sound, seed, difficulty, zone });
     this.game.survivalOn = true;
+    this.game.zoneEventsOn = true;
     for (const member of room.members.values()) this.join(member);
     this.game.party.leaderId = room.leader;
     if (activity === 'dungeon') this.game.startDungeon(expedition);

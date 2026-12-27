@@ -11,6 +11,7 @@ export function onReward(ctx, kind, value) {
 
 const summaryOf = (mob) => ({
   id: mob.def.id, boss: Boolean(mob.def.isBoss), elite: Boolean(mob.def.elite), hunter: Boolean(mob.def.hunter),
+  ...(mob.def.guardian ? { guardian: true } : {}),
 });
 
 export function onPartyEvent(party, type, data) {

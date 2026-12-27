@@ -15,6 +15,7 @@ import { updateStatusEffects } from '../game/CombatEffects.js';
 import { updateDrops } from '../game/LootSystem.js';
 import { updateSpawns } from '../game/SpawnSystem.js';
 import { updateThreat } from '../game/ThreatSystem.js';
+import { updateZoneEvent } from '../game/ZoneEventSystem.js';
 import { updateEffects } from '../game/Effects.js';
 import { refreshHeroStats } from '../game/HeroStats.js';
 import { pickTarget, updateFixate } from './Aggro.js';
@@ -114,6 +115,7 @@ export function stepCoop(game, dt) {
     party.runAs(lead, () => {
       updateSpawns(game, dt);
       updateThreat(game);
+      updateZoneEvent(game, dt);
     });
   }
   updateRevive(game, dt);

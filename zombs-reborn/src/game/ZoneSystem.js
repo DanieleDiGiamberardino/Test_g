@@ -5,6 +5,7 @@ import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { zoneLevels } from './DifficultySystem.js';
+import { dropZoneEvent } from './ZoneEventState.js';
 import { clearEffects } from './Effects.js';
 
 export const getZone = (game) => ZONES[game.currentZone] || ZONES.lightshire;
@@ -39,6 +40,7 @@ export function travelTo(game, id, { viaGate = false, at: point = null } = {}) {
   if (id === game.currentZone || game.dungeon || game.hero.dead || !(point ? ZONES[id] : canTravel(game, id))) return false;
   // In squadra viaggia solo il Leader
   if (game.party && !game.party.mayTravel()) return false;
+  dropZoneEvent(game);
   const from = game.currentZone;
   const { mobs, packs, nodes, drops, hero } = game;
   // I branchi in caccia tornano a casa: al rientro non devono stare addosso all'eroe

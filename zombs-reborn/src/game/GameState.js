@@ -18,6 +18,7 @@ import { createLootFeed } from './LootFeedSystem.js';
 import { createHeroExtras } from './MigrationTappa4.js';
 import { sanitizePortals } from './Portals.js';
 import { loadAccount } from './AccountStore.js';
+import { createZoneEvents } from './ZoneEventState.js';
 import { newHeroUid } from './heroUid.js';
 
 export function initState(game, seed = null, classId = 'warrior') {
@@ -73,6 +74,7 @@ export function initState(game, seed = null, classId = 'warrior') {
   game.currentZone = 'lightshire';
   game.discoveredPortals = sanitizePortals();
   game.zoneState = {};
+  Object.assign(game, createZoneEvents());
   game.chapter = getChapter(ZONES.lightshire.chapterId);
   game.toasts = [];
   game.autoSalvage = { common: false, uncommon: false, rare: false, epic: false };

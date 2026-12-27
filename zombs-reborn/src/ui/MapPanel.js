@@ -38,7 +38,7 @@ function zoneView(model) {
       ${markers}${labels}
       <canvas id="tactical-hero" width="640" height="640"></canvas>
     </div>
-    <p class="hint tmap-legend"><b class="key-hero">●</b> Tu • <b class="key-quest">◎</b> Obiettivo della Campagna</p>`;
+    <p class="hint tmap-legend"><b class="key-hero">●</b> Tu • <b class="key-quest">◎</b> Obiettivo della Campagna • <b class="key-bounty">◇</b> Taglia • <b class="key-event">!</b> Evento</p>`;
 }
 
 export function renderMapPanel(game) {

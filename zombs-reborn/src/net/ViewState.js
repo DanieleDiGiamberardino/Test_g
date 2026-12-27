@@ -7,6 +7,8 @@ import { createRunMetrics } from '../game/RunMetrics.js';
 import { createMeter } from '../game/DpsMeter.js';
 import { setWorld } from './CoopView.js';
 import { layoutFor } from '../game/DungeonLayout.js';
+import { landscapeOf } from '../data/landscape.js';
+import { ZONE_EVENTS } from '../data/zoneEvents.js';
 import { decodeLook } from '../game/Appearance.js';
 
 const SWING = 0.2;
@@ -121,11 +123,29 @@ function updateDungeon(view, state, me) {
   };
 }
 
+// L'Evento arriva dentro `g`: si vede su tracker e minimappa anche da lontano. Proposta e avvio si annunciano qui
+function updateZoneEvent(view, ze) {
+  const previous = view.zoneEvent;
+  const spot = ze && Object.hasOwn(ZONE_EVENTS, ze.k) ? landscapeOf(view.currentZone).landmarks.find((l) => l.id === ze.i) : null;
+  if (!spot) {
+    view.zoneEvent = null;
+    return;
+  }
+  const state = ze.s ? 'active' : 'offer';
+  const known = previous?.spot === spot;
+  view.zoneEvent = { type: ze.k, spot, state, due: ze.d, time: known ? previous.time : 0, progress: ze.p, goal: ze.n };
+  if (known && previous.state === state) return;
+  const def = ZONE_EVENTS[ze.k];
+  if (state === 'active') view.pushBanner('boss', 'EVENTO', def.name.toUpperCase(), def.goal, def.color, 2600);
+  else view.pushToast(`Evento: ${def.name}`, `${spot.name} • raggiungilo e premi [E]`);
+}
+
 export function applyState(view, state, { seed, cards, tick = 0 }) {
   const { g, me } = state;
   if (!g || !me) return;
   view.defs = state.df;
   setWorld(view, seed, g.zone, g.du?.id);
+  updateZoneEvent(view, g.ze);
   view.difficulty = g.diff;
   view.squad = { leader: g.lead, charges: g.ch, content: g.cl };
   updateDungeon(view, state, me);
@@ -165,6 +185,7 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
 export function updateTimers(view, tick) {
   const left = (o) => { o.time = Math.max(0, (o.due - tick) / NET.tickRate); };
   for (const list of [view.areas, view.pools, view.blasts]) list.forEach(left);
+  if (view.zoneEvent) left(view.zoneEvent);
   for (const m of view.mobs) if (m.telegraph) left(m.telegraph);
   for (const h of [view.hero, ...[...view.allies.values()].map((a) => a.hero)]) {
     if (h.parry) h.parry.time = Math.min(h.parry.window, Math.max(0, (h.parry.due - tick) / NET.tickRate));

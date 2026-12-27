@@ -35,6 +35,10 @@
 .qt-desc { font-size: 11px; color: #f8fafc; }
 .qt-desc em { font-style: normal; color: #cdc6d6; }
 .qt-travel { font-size: 12px; color: #fdba74; }
+.qt-hint { color: #c8b98f; }
+.qt-event i { font-style: normal; }
+.qt-event b { white-space: nowrap; }
+.qt-event.active > span { color: #fca5a5; }
 .qt-journal { padding: 4px 10px; font-size: 11px; }
 
 #toast-stack { display: flex; flex-direction: column; gap: 6px; }

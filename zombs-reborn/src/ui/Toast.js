@@ -1,13 +1,14 @@
 import { $ } from './dom.js';
 
 const LIFE_MS = 4500;
-let lastSeq = 0;
+// Per oggetto e non per numero: in co-op gli avvisi del profilo e della vista hanno contatori diversi
+const shown = new WeakSet();
 
 export function renderToasts(game) {
   if (game.inMenu) return;
   for (const toast of game.toasts) {
-    if (toast.seq <= lastSeq) continue;
-    lastSeq = toast.seq;
+    if (shown.has(toast)) continue;
+    shown.add(toast);
     const el = document.createElement('div');
     el.className = 'toast panel';
     el.append(document.createElement('strong'), document.createElement('span'));

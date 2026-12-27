@@ -12,6 +12,8 @@ export const emptyAccount = () => ({
   mounts: { owned: [], selected: {} },
   // Ritorno dei Draghi in ms reali: vale per tutti gli eroi, come i loro Sigilli
   dragons: {},
+  // Prossimo premio degli Eventi di Zona, per regione, in ms reali
+  events: {},
   // Aspetti ottenuti, condivisi tra gli eroi
   wardrobe: { weapon: [], helm: [], armor: [] },
 });
@@ -23,6 +25,7 @@ const count = (v) => Number.isInteger(v) && v >= 0;
 export const isValidAccount = (d) => isObject(d) && count(d.sigils) && isObject(d.stations) && isObject(d.blessings)
   && Array.isArray(d.unlocked) && d.unlocked.every((id) => typeof id === 'string')
   && (d.mounts === undefined || (isObject(d.mounts) && Array.isArray(d.mounts.owned) && d.mounts.owned.every((id) => typeof id === 'string')))
+  && (d.events === undefined || isObject(d.events))
   && (d.wardrobe === undefined || (isObject(d.wardrobe) && LOOK_SLOTS.every((slot) => d.wardrobe[slot] === undefined || Array.isArray(d.wardrobe[slot]))))
   && STATION_IDS.every((id) => d.stations[id] === undefined || (Number.isInteger(d.stations[id]) && d.stations[id] >= 1 && d.stations[id] <= STATION_MAX));
 
@@ -39,6 +42,7 @@ export function sanitizeAccount(d) {
   if (Array.isArray(d.mounts?.owned)) account.mounts.owned = [...new Set(d.mounts.owned.filter((id) => typeof id === 'string'))];
   for (const [slot, id] of Object.entries(d.mounts?.selected || {})) if (typeof id === 'string') account.mounts.selected[slot] = id;
   for (const [id, at] of Object.entries(isObject(d.dragons) ? d.dragons : {})) if (Number.isFinite(at) && at > 0) account.dragons[id] = at;
+  for (const [id, at] of Object.entries(isObject(d.events) ? d.events : {})) if (Number.isFinite(at) && at > 0) account.events[id] = at;
   for (const slot of LOOK_SLOTS) {
     const ids = d.wardrobe?.[slot];
     if (Array.isArray(ids)) account.wardrobe[slot] = [...new Set(ids.filter((id) => isLook(slot, id)))];

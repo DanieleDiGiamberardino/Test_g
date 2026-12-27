@@ -7,6 +7,7 @@ import { isSkillUnlocked } from './LoadoutRules.js';
 import { createRelic, pickNewRelic } from './RelicSystem.js';
 import { addItem, withFragmentBonus } from './InventorySystem.js';
 import { dropItem } from './LootSystem.js';
+import { canTravel } from './ZoneSystem.js';
 import { grantItem } from './MilestoneSystem.js';
 import { updateAccount } from './AccountStore.js';
 import { saveGame } from './SaveSystem.js';
@@ -17,6 +18,8 @@ const hasParry = (game) => CLASS_SKILLS[getClass(game.hero.classId).id]
 export function isOffered(game, { needs }) {
   if (needs.level && game.hero.level < needs.level) return false;
   if (needs.difficulty && !isDifficultyUnlocked(profileOf(game), needs.difficulty)) return false;
+  // Almeno una delle regioni in cui si completa dev'essere aperta
+  if (needs.zones && !needs.zones.some((id) => canTravel(game, id))) return false;
   return !needs.parry || hasParry(game);
 }
 
@@ -38,10 +41,12 @@ export function fillBounties(game) {
 
 export const isComplete = (entry) => entry.progress >= BOUNTY_BY_ID[entry.id].goal;
 
-export function advanceBounties(game, event) {
+// `data`: i fatti da confrontare con l'eventuale `where` della Taglia
+export function advanceBounties(game, event, data = {}) {
   for (const entry of game.bounties.active) {
     const bounty = BOUNTY_BY_ID[entry.id];
     if (bounty?.event !== event || isComplete(entry)) continue;
+    if (bounty.where && Object.entries(bounty.where).some(([key, value]) => data[key] !== value)) continue;
     entry.progress += 1;
     if (isComplete(entry)) {
       game.sound.playDawn();
@@ -50,12 +55,12 @@ export function advanceBounties(game, event) {
   }
 }
 
-const levelGold = (game) => Math.round(BOUNTY_RULES.gold * GOLD_GROWTH ** (game.hero.level - 1));
+export const bountyGold = (game) => Math.round(BOUNTY_RULES.gold * GOLD_GROWTH ** (game.hero.level - 1));
 const boardMult = (game) => 1 + BOUNTY_RULES.boardBonus * (game.camp.stations.board - 1);
 
 export function bountyReward(game, id) {
   const { points } = BOUNTY_BY_ID[id];
-  return { points, gold: levelGold(game) * points, sigils: Math.round(BOUNTY_RULES.sigilsPerPoint * points * boardMult(game)) };
+  return { points, gold: bountyGold(game) * points, sigils: Math.round(BOUNTY_RULES.sigilsPerPoint * points * boardMult(game)) };
 }
 
 function creditSigils(game, sigils) {
@@ -98,7 +103,7 @@ const OPENERS = {
     return grantItem(game, { slot: weakestSlot(game), rarity: CHEST_TUNING.rarity[board - 1] }).name;
   },
   riches(game, board) {
-    const gold = levelGold(game) * (CHEST_TUNING.goldMult + board - 1);
+    const gold = bountyGold(game) * (CHEST_TUNING.goldMult + board - 1);
     const fragments = withFragmentBonus(game, CHEST_TUNING.fragments * board);
     game.gold += gold;
     game.fragments += fragments;

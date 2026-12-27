@@ -10,6 +10,7 @@ import { ENEMY_TYPES, MINION_ARCHETYPES, EXPEDITIONS, DUNGEON_BOSSES, HERO } fro
 import { VETERANS, TACTICAL, VOID, HUNTER, OBELISK } from '../src/data/variants.js';
 import { DUMMY } from '../src/data/dummy.js';
 import { getChapter } from '../src/data/chapters.js';
+import { LANDSCAPES } from '../src/data/landscape.js';
 
 const NOW = 1.2;
 
@@ -91,8 +92,20 @@ function worldPage(ctx) {
   };
 }
 
+// Landmark di regione, sui colori di fondo del loro bioma
+function landmarksPage(ctx) {
+  const grounds = [1, 5, 2, 3, 4].map((id) => getChapter(id).theme.ground);
+  return () => {
+    Object.values(LANDSCAPES).forEach(({ landmarks }, row) => {
+      ctx.fillStyle = grounds[row];
+      ctx.fillRect(0, row * 144, 1280, 144);
+      landmarks.forEach((m, col) => place(ctx, `landmark/${m.kind}`, {}, 170 + col * 300, 106 + row * 144, m.name));
+    });
+  };
+}
+
 export function showPage(page, ctx) {
-  const draw = ({ world: worldPage, gear: showGear }[page] || mobsPage)(ctx);
+  const draw = ({ world: worldPage, gear: showGear, landmarks: landmarksPage }[page] || mobsPage)(ctx);
   const frame = () => {
     ctx.fillStyle = page === 'world' ? '#4e8a4c' : '#46564a';
     ctx.fillRect(0, 0, 1280, 720);

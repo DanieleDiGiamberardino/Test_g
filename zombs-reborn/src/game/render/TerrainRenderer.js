@@ -8,23 +8,15 @@ import { drawSprite } from './sprites/drawSprite.js';
 import { drawVillagePaving, drawZoneDetails } from './sprites/tiles.js';
 import { getZone } from '../ZoneSystem.js';
 import { sceneTheme, drawDifficultyGround, drawDifficultyProps } from './DifficultyScenery.js';
-
-function drawRoads(ctx, zone, theme) {
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  const [edge, fill] = theme.road || ['#8a6a43', '#b69367'];
-  for (const [width, color] of [[84, edge], [68, fill]]) {
-    ctx.lineWidth = width;
-    ctx.strokeStyle = color;
-    for (const road of [...zone.roads, ...(zone.gateTrails || [])]) {
-      ctx.beginPath();
-      road.forEach(([x, y], i) => (i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y)));
-      ctx.stroke();
-    }
-  }
-}
+import { landscapeOf } from '../../data/landscape.js';
+import { drawBiomeGround } from './world/biomeGround.js';
+import { roadPaths, drawRoads } from './world/roads.js';
+import { streamPaths, drawStreams, crossings, drawCrossings } from './world/streams.js';
+import { drawPlazas } from './world/plazas.js';
+import { drawLair, lairOf } from './world/lairs.js';
 
 export function rebuildTerrainCache(renderer, game) {
+  const started = performance.now();
   const ctx = renderer.terrainCanvas.getContext('2d');
   const theme = sceneTheme(game);
   const zone = getZone(game);
@@ -32,6 +24,9 @@ export function rebuildTerrainCache(renderer, game) {
 
   ctx.fillStyle = theme.ground;
   ctx.fillRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+  // Geografia con flussi propri: non sposta la disposizione di macchie e ciuffi
+  const scene = new RNG(game.worldSeed).fork(`scene_${zone.id}`);
+  drawBiomeGround(ctx, zone.id, scene.fork('ground'));
 
   // Macchie organiche di tono
   const patches = theme.patches || ['rgba(30, 82, 36, 0.16)', 'rgba(134, 210, 102, 0.12)'];
@@ -81,9 +76,17 @@ export function rebuildTerrainCache(renderer, game) {
   const detail = new RNG(game.worldSeed).fork(`detail_${zone.id}`);
   drawZoneDetails(ctx, zone, detail);
   drawDifficultyGround(ctx, game);
+  const landscape = landscapeOf(zone.id);
+  const roads = roadPaths(zone, scene);
+  const streams = streamPaths(landscape.streams, scene);
+  drawStreams(ctx, streams, game.nodes, scene.fork('streams'));
   drawVillageGround(ctx, zone, theme);
   drawVillagePaving(ctx, zone, detail);
-  drawRoads(ctx, zone, theme);
+  drawRoads(ctx, roads, theme, scene.fork('gravel'));
+  drawCrossings(ctx, crossings(roads, streams), scene.fork('crossings'));
+  // La tana copre la fine del sentiero che vi porta
+  drawLair(ctx, lairOf(zone, landscape), scene.fork('lair'));
+  drawPlazas(ctx, zone, roads, scene.fork('plazas'));
   drawHouses(ctx, zone);
   drawDifficultyProps(ctx, game);
 
@@ -91,6 +94,8 @@ export function rebuildTerrainCache(renderer, game) {
   ctx.lineWidth = 14;
   ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
   renderer.terrainDirty = false;
+  // Leggibile dagli strumenti di verifica
+  performance.measure('terrain', { start: started });
 }
 
 export function drawDecals(ctx, decals) {

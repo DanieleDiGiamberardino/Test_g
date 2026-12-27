@@ -6,7 +6,7 @@ import { readAccount, updateAccount } from './AccountStore.js';
 // Sostituibile nei test
 export const dragonClock = { now: () => Date.now() };
 // Il server e il browser non battono lo stesso secondo
-const TOLERANCE = 5;
+export const TOLERANCE = 5;
 
 const respawnOf = (id) => Object.values(ZONES).flatMap((z) => z.spawns).find((s) => s.type === id && ENEMY_TYPES[id].dragon)?.respawn || 0;
 

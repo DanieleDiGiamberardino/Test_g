@@ -10,6 +10,7 @@ import { isProtected } from './InventorySystem.js';
 import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
 import { saveGame } from './SaveSystem.js';
+import { dropZoneEvent } from './ZoneEventState.js';
 import { clearEffects } from './Effects.js';
 import { updateAccount } from './AccountStore.js';
 
@@ -105,6 +106,7 @@ export function scaleMob(base, level, difficulty) {
 
 // Rigenera la campagna con la taratura corrente
 function regenerate(game) {
+  dropZoneEvent(game);
   // Il loot prezioso ancora a terra, di ogni zona, segue l'eroe
   const precious = [game.drops, ...Object.values(game.zoneState).map((z) => z.drops)].flat()
     .filter((d) => d.kind === 'item' && isProtected(d.item)).map((d) => d.item);

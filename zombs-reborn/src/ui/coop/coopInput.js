@@ -6,6 +6,7 @@ import { getSkills } from '../../game/SkillSystem.js';
 import { dodgeDirection } from '../../game/DodgeSystem.js';
 import { toggleMap } from '../../game/MapModel.js';
 import { findTarget, arrive, interactNearby, INTERACT_RANGE } from '../../game/InteractionSystem.js';
+import { EVENT_RULES } from '../../data/zoneEvents.js';
 import { cancelSelection } from '../../game/BatchInventorySystem.js';
 import { closeSummary } from '../../game/DungeonSystem.js';
 import { REVIVE } from '../../data/config.js';
@@ -35,6 +36,10 @@ export function bindCoopInput(coop, canvas, actions) {
     const { hero, allies } = view();
     return [...allies.values()].filter((a) => a.down && Math.hypot(a.hero.x - hero.x, a.hero.y - hero.y) <= REVIVE.range)
       .sort((a, b) => Math.hypot(a.hero.x - hero.x, a.hero.y - hero.y) - Math.hypot(b.hero.x - hero.x, b.hero.y - hero.y))[0]?.id || null;
+  };
+  const eventInReach = () => {
+    const { hero, zoneEvent: ev } = view();
+    return ev?.state === 'offer' && Math.hypot(ev.spot.x - hero.x, ev.spot.y - hero.y) <= EVENT_RULES.startRange;
   };
   const ping = (at) => order('PING', { kind: pingKind(view(), at), ...at });
 
@@ -77,6 +82,7 @@ export function bindCoopInput(coop, canvas, actions) {
       if (downed) revive(downed);
       else if (view().down) return;
       else if (view().dungeon) order('INTERACT_DUNGEON');
+      else if (eventInReach()) order('INTERACT_EVENT');
       else interactNearby(view());
     } else if (k === 'c') actions.role();
     else if (k === 'h') order('TOGGLE_MOUNT');

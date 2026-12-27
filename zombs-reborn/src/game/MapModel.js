@@ -1,5 +1,6 @@
 import { ENEMY_TYPES, WORLD_SIZE } from '../data/config.js';
 import { getZone } from './ZoneSystem.js';
+import { landscapeOf } from '../data/landscape.js';
 import { areaLevels, riskOf } from './DifficultySystem.js';
 import { getObjectiveMobType, getObjectiveExit } from './ObjectiveGuide.js';
 
@@ -49,6 +50,8 @@ export function getTacticalMap(game) {
     safe: zone.village,
     areas,
     pois: pointsOfInterest(zone, getObjectiveExit(game)?.id),
+    // A parte dai punti di interesse: solo icone, senza etichette
+    landmarks: landscapeOf(zone.id).landmarks,
     hero: { x: game.hero.x, y: game.hero.y, angle: game.hero.angle },
   };
 }

@@ -9,6 +9,12 @@ import * as biomeNodes from './world/biomeNodes.js';
 import * as props from './world/props.js';
 import { waypoint } from './world/waypoint.js';
 import * as dungeonProps from './world/dungeonProps.js';
+import * as greenMarks from './world/landmarksGreen.js';
+import * as sandMarks from './world/landmarksSand.js';
+import * as frostMarks from './world/landmarksFrost.js';
+import * as emberMarks from './world/landmarksEmber.js';
+
+const landmarks = { ...greenMarks, ...sandMarks, ...frostMarks, ...emberMarks };
 
 const nodes = { ...ruinNodes, ...biomeNodes };
 
@@ -37,6 +43,7 @@ export function worldEntries() {
   out['world/house'] = { draw: house, ...sized };
   out['world/tent'] = { draw: tent, ...sized };
   for (const id of Object.keys(nodes)) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });
+  for (const id of Object.keys(landmarks)) out[`landmark/${id}`] = make(landmarks[id], 160, 140, 80, 100);
   out['prop/banner'] = make(props.banner, 44, 64, 12, 56, { tints: [], baked: true });
   out['prop/barricade'] = make(props.barricade, 72, 40, 36, 22, { baked: true });
   out['prop/pillar'] = make(props.pillar, 40, 72, 20, 66, { baked: true });

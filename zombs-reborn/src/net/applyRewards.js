@@ -5,6 +5,7 @@ import { emitCombatEvent } from '../game/CombatEvents.js';
 import { addItem, grantRecycle } from '../game/InventorySystem.js';
 import { pushItem, pushCurrency } from '../game/LootFeedSystem.js';
 import { claimDragon } from '../game/DragonRewards.js';
+import { payZoneEvent } from '../game/ZoneEventRewards.js';
 import { updateAccount } from '../game/AccountStore.js';
 import { saveGame } from '../game/SaveSystem.js';
 import { unlockPortal } from '../game/PortalSystem.js';
@@ -25,7 +26,7 @@ const EVENTS = {
     profile.kills += 1;
     registerKill(profile, e.id);
     if (e.boss && !e.dungeon) profile.bossKills += 1;
-    const def = { id: e.id, isBoss: e.boss, elite: e.elite, hunter: e.hunter };
+    const def = { id: e.id, isBoss: e.boss, elite: e.elite, hunter: e.hunter, guardian: e.guardian };
     inContext(profile, e.dungeon, () => emitCombatEvent(profile, 'kill', { mob: { def } }));
   },
   clear(profile, e) {
@@ -41,6 +42,9 @@ const EVENTS = {
   parry: (profile, e) => emitCombatEvent(profile, 'parry', { manual: e.manual }),
   obelisk: (profile) => emitCombatEvent(profile, 'obelisk'),
   perfectDodge: (profile) => emitCombatEvent(profile, 'perfectDodge'),
+  treasure: (profile) => emitCombatEvent(profile, 'treasure'),
+  // L'oggetto nasce qui e solo a premio incassato; da `takeItems` passano Guardaroba, zaino pieno e riciclo
+  zoneEvent: (profile, e) => payZoneEvent(profile, e, (_, item, salvaged) => takeItems(profile, [{ item, salvaged }])),
   interrupt: (profile) => emitCombatEvent(profile, 'interrupt'),
   portal: (profile, e) => unlockPortal(profile, e.id),
 };

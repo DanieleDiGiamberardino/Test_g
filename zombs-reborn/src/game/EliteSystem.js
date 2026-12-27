@@ -1,6 +1,6 @@
 import { ELITE, ELITE_AFFIXES } from '../data/config.js';
 
-function pickAffixes([min, max], rand, difficultyId) {
+export function pickAffixes([min, max], rand, difficultyId) {
   const count = min + Math.floor(rand() * (max - min + 1));
   const pool = Object.keys(ELITE_AFFIXES).filter((id) => ELITE_AFFIXES[id].from?.includes(difficultyId) ?? true);
   return Array.from({ length: count }, () => pool.splice(Math.floor(rand() * pool.length), 1)[0]);

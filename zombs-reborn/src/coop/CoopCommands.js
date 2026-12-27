@@ -5,6 +5,7 @@ import { getSkills } from '../game/SkillSystem.js';
 import { orderAt, interactNearby } from '../game/InteractionSystem.js';
 import { toggleAuto } from '../game/AutoPilot.js';
 import { toggleSkillAutoCast, holdManualCast } from '../game/ManualAutoCast.js';
+import { startZoneEvent } from '../game/ZoneEventSystem.js';
 import { teleportToPortal } from '../game/PortalSystem.js';
 import { setDummyMode, togglePractice, resetMeter } from '../game/DummySystem.js';
 import { respawnAtCamp } from './Revive.js';
@@ -42,6 +43,10 @@ const HANDLERS = {
   // Tasto E in spedizione: Bauli e Santuario sono del server
   INTERACT_DUNGEON(game, ctx) {
     if (game.dungeon && !ctx.down) interactNearby(game);
+  },
+  // Tasto E su un Evento di Zona: lo avvia solo il server, che ricontrolla distanza e stato
+  INTERACT_EVENT(game, ctx) {
+    if (!ctx.down) startZoneEvent(game);
   },
   REVIVE_HOLD(game, ctx, { target }) {
     ctx.reviving = !ctx.down && target !== ctx.id && game.party.members.has(target) ? target : null;

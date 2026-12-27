@@ -20,6 +20,7 @@ import { refreshHeroStats, freshCombatState } from './HeroSystem.js';
 import { clearBuffs } from './BuffSystem.js';
 import { setupInteractables, updateChests, updateShrine, grantChestSigils } from './DungeonInteract.js';
 import { updateModifiers } from './DungeonModifiers.js';
+import { dropZoneEvent } from './ZoneEventState.js';
 import { clearEffects, spawnParticles } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 import { swapPop } from './gameUtils.js';
@@ -83,6 +84,7 @@ export function enterDungeon(game, id, { partySize = 1 } = {}) {
   game.lastHit = null;
   game.sack = null;
   saveGame(game);
+  dropZoneEvent(game);
   const { level, duration, modifiers } = EXPEDITION_BY_ID[id];
   const { mobs, packs, nodes, drops, hero } = game;
   game.dungeon = {

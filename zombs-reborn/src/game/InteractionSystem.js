@@ -5,6 +5,7 @@ import { holdAuto } from './AutoPilot.js';
 import { openStation } from './CampSystem.js';
 import { canCollect } from './LootSystem.js';
 import { addFloatingText } from './Effects.js';
+import { canStartEvent, startZoneEvent } from './ZoneEventSystem.js';
 import { interactables, openChest, useShrine } from './DungeonInteract.js';
 
 const MOB_PICK_PAD = 10;
@@ -12,6 +13,7 @@ const DROP_PICK_RADIUS = 20;
 const NPC_PICK_RADIUS = 28;
 const PORTAL_PICK_RADIUS = 40;
 const STATION_PICK_RADIUS = 34;
+const EVENT_PICK_RADIUS = 64;
 export const INTERACT_RANGE = 70;
 
 export function clearOrder(game) {
@@ -26,6 +28,8 @@ export function findTarget(game, x, y) {
   if (drop) return { kind: 'drop', target: drop };
   if (game.dungeon) return interactables(game).find((s) => near(s.target, PORTAL_PICK_RADIUS)) || null;
   const zone = getZone(game);
+  const ev = game.zoneEvent;
+  if (ev?.state === 'offer' && near({ x: ev.spot.x, y: ev.spot.y - 24 }, EVENT_PICK_RADIUS)) return { kind: 'event', target: ev.spot };
   const station = Object.keys(STATIONS).find((id) => near(zone.camp[id], STATION_PICK_RADIUS));
   if (station) return { kind: 'station', target: { id: station, ...zone.camp[station] } };
   if (near(zone.stash, PORTAL_PICK_RADIUS)) return { kind: 'stash', target: zone.stash };
@@ -54,9 +58,10 @@ function useExit(game, exit) {
 
 export function arrive(game, { kind, target }) {
   // In squadra il server muove solo i passaggi: finestre e battute le apre il client di chi arriva
-  if (game.party && !['exit', 'chest', 'shrine'].includes(kind)) return;
+  if (game.party && !['exit', 'chest', 'shrine', 'event'].includes(kind)) return;
   if (kind === 'chest') openChest(game, target);
   else if (kind === 'shrine') useShrine(game);
+  else if (kind === 'event') startZoneEvent(game);
   else if (kind === 'portal' || kind === 'stash') {
     game.panel = kind === 'portal' ? 'dungeon' : 'stash';
     game.emitHud();
@@ -77,6 +82,10 @@ export function arrive(game, { kind, target }) {
 // Tasto E: la stazione, il Baule, il Portale, l'NPC (in spedizione: baule o Santuario) più vicino, se a portata
 export function interactNearby(game) {
   if (game.hero.dead) return false;
+  if (canStartEvent(game)) {
+    clearOrder(game);
+    return startZoneEvent(game);
+  }
   const zone = game.dungeon ? null : getZone(game);
   const spots = game.dungeon ? interactables(game) : [
     ...Object.keys(STATIONS).map((id) => ({ kind: 'station', target: { id, ...zone.camp[id] } })),

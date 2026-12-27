@@ -9,6 +9,7 @@ import { CLASS_IDS, RARITIES, ENEMY_TYPES, MINION_ARCHETYPES, EXPEDITIONS, DIFFI
 import { VETERANS, TACTICAL, HUNTER, OBELISK } from '../src/data/variants.js';
 import { STATIONS } from '../src/data/camp.js';
 import { ZONES } from '../src/data/zones.js';
+import { LANDSCAPES } from '../src/data/landscape.js';
 import { lookSvg } from '../src/game/render/art/heroManifest.js';
 import { SET_LOOKS } from '../src/data/gearLooks.js';
 import { spriteId } from '../src/game/render/MobSprite.js';
@@ -89,6 +90,7 @@ test('sprite: nessuna chiave mancante per nemici, varianti, Boss, Campo Base e m
     ...zones.flatMap((z) => z.npcs.map((n) => `npc/${n.id}`)),
     ...zones.flatMap((z) => z.nodeTypes.map((t) => `node/${t}`)),
     'world/house', 'world/tent', 'prop/banner', 'prop/barricade', 'prop/pillar',
+    ...Object.values(LANDSCAPES).flatMap((l) => l.landmarks.map((m) => `landmark/${m.kind}`)),
   ];
   const real = Math.random;
   Math.random = () => assert.fail('Math.random negli sprite');

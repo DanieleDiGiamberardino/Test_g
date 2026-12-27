@@ -105,7 +105,8 @@ function killMob(game, m, depth) {
   // Nel dungeon niente oro, loot, quest o reliquie: le ricompense arrivano alla vittoria
   if (game.dungeon) onDungeonKill(game, m);
   else {
-    eachPresent(game, () => zoneCoins(game, m));
+    // Gli Eventi di Zona pagano solo alla fine
+    if (!def.event) eachPresent(game, () => zoneCoins(game, m));
     if (def.blast) addBlast(game, m);
   }
   if (def.deathPool) addDeathPool(game, m);
@@ -118,7 +119,7 @@ function killMob(game, m, depth) {
   eachPresent(game, () => gainXp(game, (game.party ? game.party.killXp(def) : def.xp) * (1 + survivalBonuses(game.survival).xp)));
   onSetKill(game, m);
   eachPresent(game, () => {
-    if (!game.dungeon) {
+    if (!game.dungeon && !def.event) {
       dropLoot(game, m);
       if (def.isBoss || def.elite) dropRelic(game, m);
       grantDragonSigils(game, def);

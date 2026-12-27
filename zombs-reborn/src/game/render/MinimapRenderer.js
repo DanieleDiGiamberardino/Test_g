@@ -1,7 +1,11 @@
 import { WORLD_SIZE, EXPEDITION_BY_ID } from '../../data/config.js';
 import { dungeonView, drawDungeonPlan } from './DungeonMinimap.js';
 import { getZone } from '../ZoneSystem.js';
+import { landscapeOf } from '../../data/landscape.js';
+import { drawMapIcon } from './mapIcons.js';
 import { difficultyLook, sceneTheme } from './DifficultyScenery.js';
+import { bountyHint } from '../BountyGuide.js';
+import { drawEventMark, drawBountyMark } from './ZoneEventRenderer.js';
 import { getObjectiveSpawn, getObjectiveExit } from '../ObjectiveGuide.js';
 
 function dot(ctx, x, y, r, color) {
@@ -38,6 +42,7 @@ function rebuildBackground(renderer, game, size) {
     ctx.fillStyle = ['tree', 'cactus', 'snowpine', 'spire'].includes(n.type) ? theme.treeStroke : theme.stoneOuter;
     ctx.fillRect(n.x * s - 1, n.y * s - 1, 2.5, 2.5);
   }
+  for (const p of landscapeOf(zone.id).landmarks) drawMapIcon(ctx, p.icon, p.x * s, p.y * s, 3.6);
   renderer.minimapBg = bg;
   renderer.minimapDirty = false;
 }
@@ -74,6 +79,11 @@ export function renderMinimap(renderer, game, camX, camY, viewW, viewH) {
     for (const w of getZone(game).waypoints) dot(ctx, w.x * s, w.y * s, 3.2, '#7dd3fc');
     for (const e of getZone(game).entrances) dot(ctx, e.x * s, e.y * s, 3.2, EXPEDITION_BY_ID[e.id].theme.ring);
     for (const e of exits) dot(ctx, e.x * s, e.y * s, 3.2, '#fdba74');
+  }
+  if (!game.dungeon) {
+    const hint = bountyHint(game);
+    if (hint?.point) drawBountyMark(ctx, hint.point.x * s, hint.point.y * s, 4.5);
+    if (game.zoneEvent) drawEventMark(ctx, game.zoneEvent, s, 5, performance.now() * 0.001);
   }
   for (const m of game.mobs) {
     if (m.dead || m.def.dummy) continue;

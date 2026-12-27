@@ -1,6 +1,8 @@
 // Taglie: contratti che avanzano mentre si combatte. `event` è il fatto contato, `needs` il
 // requisito per proporle (letto da BountySystem). Punti: 1 ordinarie, 2 Élite e Spedizioni
-const bounty = (id, title, desc, event, goal, points, needs = {}) => ({ id, title, desc, event, goal, points, needs });
+// `where` restringe il fatto (id del nemico, tipo di evento…); `needs.zones`: basta una regione aperta
+const bounty = (id, title, desc, event, goal, points, needs = {}, where = null) => ({ id, title, desc, event, goal, points, needs, ...(where ? { where } : {}) });
+const hunt = (id, title, desc, enemy, zone) => bounty(id, title, desc, 'kill', 10, 1, { zones: [zone] }, { id: enemy });
 
 export const BOUNTIES = [
   bounty('b_slayer', 'Strage', 'Abbatti 50 nemici', 'kill', 50, 1),
@@ -12,6 +14,16 @@ export const BOUNTIES = [
   bounty('b_interrupt', 'Silenzio Forzato', 'Interrompi 3 lanci dei Boss', 'interrupt', 3, 2, { level: 25 }),
   bounty('b_obelisk', 'Spezzare la Corruzione', 'Distruggi 3 Obelischi Corrotti', 'obelisk', 3, 2, { difficulty: 'nightmare' }),
   bounty('b_hunter', 'Preda del Vuoto', 'Abbatti il Cacciatore del Vuoto', 'hunter', 1, 2, { difficulty: 'torment' }),
+  bounty('b_events', 'Pronto Intervento', 'Completa 2 Eventi di Zona', 'zoneEvent', 2, 2, { level: 3 }),
+  bounty('b_ritual', 'Rituale Spezzato', 'Interrompi un Rituale Élite', 'zoneEvent', 1, 2, { level: 6, zones: ['valscura', 'deserto', 'ossidiana'] }, { event: 'rituale' }),
+  bounty('b_purify', 'Terra Purificata', 'Purifica una Pietra Profanata', 'zoneEvent', 1, 1, { level: 6 }, { event: 'pietra' }),
+  hunt('b_cult', 'Culto d’Ombra', 'Abbatti 10 Cultisti dell’Ombra', 'shadow_cultist', 'valscura'),
+  hunt('b_priests', 'Sacerdoti del Sole', 'Abbatti 10 Sacerdoti Solari', 'sun_priest', 'deserto'),
+  hunt('b_rime', 'Cuori di Brina', 'Abbatti 10 Elementali di Brina', 'rime_elemental', 'tundra'),
+  hunt('b_golems', 'Golem di Basalto', 'Abbatti 10 Golem di Basalto', 'basalt_golem', 'ossidiana'),
+  bounty('b_dragon', 'Ammazzadraghi', 'Abbatti un Drago Elementale', 'boss', 1, 2, { zones: ['deserto', 'tundra', 'ossidiana'] }, { dragon: true }),
+  bounty('b_guardian', 'Custode Caduto', 'Sconfiggi il Guardiano di un’alcova', 'kill', 1, 2, { level: 25 }, { guardian: true }),
+  bounty('b_treasure', 'Alcova Violata', 'Apri un Baule del Tesoro in Spedizione', 'treasure', 1, 2, { level: 25 }),
 ];
 
 export const BOUNTY_BY_ID = Object.fromEntries(BOUNTIES.map((b) => [b.id, b]));

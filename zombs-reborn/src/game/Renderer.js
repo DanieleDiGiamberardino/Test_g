@@ -13,6 +13,8 @@ import { drawDungeonTelegraphs, drawHostileShots, drawDungeonMarks, drawPools } 
 import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
 import { drawWaypoints } from './render/WaypointRenderer.js';
+import { drawLandmarks } from './render/LandmarkRenderer.js';
+import { drawZoneEvent, drawEventLabel } from './render/ZoneEventRenderer.js';
 import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { onRasterReady } from './render/sprites/SpriteCache.js';
@@ -86,7 +88,8 @@ export class Renderer {
     const camY = game.camera.y - h / 2 + (fxRng.next() - 0.5) * shake;
     const visible = (o, pad) => inViewCircle(o.x, o.y, pad, camX, camY, w, h);
 
-    if (this.terrainDirty) rebuildTerrainCache(this, game);
+    // In spedizione `game.nodes` sono i pilastri: il terreno si rifà all'uscita
+    if (this.terrainDirty && !game.dungeon) rebuildTerrainCache(this, game);
 
     ctx.fillStyle = '#0b1120';
     ctx.fillRect(0, 0, w, h);
@@ -113,6 +116,8 @@ export class Renderer {
     if (!game.dungeon) {
       drawPortals(ctx, game, now);
       drawCamp(ctx, game, now);
+      drawZoneEvent(ctx, game, now, settings.reducedFx);
+      drawLandmarks(ctx, game, visible);
       drawWaypoints(ctx, game, now);
       drawEntrances(ctx, game, now);
       drawNpcs(ctx, game, now);
@@ -148,6 +153,7 @@ export class Renderer {
     drawParticles(ctx, visibleParticles(game.particles, settings));
     drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);
+    if (!game.dungeon) drawEventLabel(ctx, game);
     drawFloatingTexts(ctx, visibleTexts(game.floatingTexts, settings));
     if (game.allies) drawPings(ctx, game, now);
     ctx.restore();

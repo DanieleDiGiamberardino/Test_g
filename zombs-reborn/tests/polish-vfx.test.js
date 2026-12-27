@@ -119,8 +119,8 @@ test('Parata: una silhouette per classe, varia con la skill e si stringe col tem
   assert.equal(none.log.length, 0);
 });
 
-test('PROTOCOL 7: `vfx` passa nel pacchetto effetti, anche dorato e affollato', () => {
-  assert.equal(PROTOCOL, 7);
+test('PROTOCOL 8: `vfx` passa nel pacchetto effetti, anche dorato e affollato', () => {
+  assert.equal(PROTOCOL, 8);
   const game = coopGame();
   const ring = (extra) => ({ x: 10, y: 20, radius: 90, color: '#fde68a', life: 0.3, maxLife: 0.3, by: 'h2', ...extra });
   game.rings.push(ring({ vfx: 'pillar' }), ...Array.from({ length: 12 }, () => ring({ color: '#fbbf24' })));

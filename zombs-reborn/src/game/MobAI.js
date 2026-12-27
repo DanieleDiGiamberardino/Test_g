@@ -9,7 +9,7 @@ import { routeStep, lineOfSight } from './DungeonLayout.js';
 import { addFloatingText } from './Effects.js';
 import { MOUNT } from '../data/mounts.js';
 
-const LEASH = 520;
+export const LEASH = 520;
 
 export function provokePack(game, mob) {
   for (const m of game.mobs) {

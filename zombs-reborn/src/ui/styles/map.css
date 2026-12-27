@@ -54,6 +54,8 @@
 .tmap-legend { margin-top: 5px; text-align: center; }
 .key-hero { color: #fff; }
 .key-quest { color: var(--gold); }
+.key-bounty { color: #e8c98a; }
+.key-event { color: #f87171; }
 
 .minimap-open { position: relative; display: block; padding: 0; border: 0; border-radius: 8px; background: none; }
 .minimap-open:hover { filter: brightness(1.15); }

@@ -1,4 +1,7 @@
 import { getTacticalMap } from '../MapModel.js';
+import { bountyHint } from '../BountyGuide.js';
+import { drawEventMark, drawBountyMark } from './ZoneEventRenderer.js';
+import { drawMapIcon } from './mapIcons.js';
 
 function circle(ctx, x, y, r) {
   ctx.beginPath();
@@ -89,6 +92,11 @@ export function renderTacticalMap(renderer, game, now) {
   circle(ctx, model.safe.x * scale, model.safe.y * scale, model.safe.radius * scale);
   ctx.stroke();
   for (const area of model.areas) drawArea(ctx, area, scale, now);
+  for (const p of model.landmarks) drawMapIcon(ctx, p.icon, p.x * scale, p.y * scale, 10);
+  // Sopra la targhetta dell'area, che ne coprirebbe il centro
+  const hint = bountyHint(game);
+  if (hint?.point) drawBountyMark(ctx, hint.point.x * scale, hint.point.y * scale - 26, 9);
+  if (game.zoneEvent) drawEventMark(ctx, game.zoneEvent, scale, 12, now);
 
   const over = top.getContext('2d');
   over.clearRect(0, 0, size, size);

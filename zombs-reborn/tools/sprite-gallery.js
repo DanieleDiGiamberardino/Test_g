@@ -12,7 +12,7 @@ const canvas = document.getElementById('sheet');
 const ctx = canvas.getContext('2d');
 const NOW = 1.2;
 
-const gear = (rarity) => ({ weapon: { rarity }, armor: { rarity }, helm: { rarity } });
+const gear = (rarity) => Object.fromEntries(['weapon', 'armor', 'helm'].map((slot) => [slot, { slot, rarity, level: 30 }]));
 const POSES = [
   { name: 'Riposo', hero: {} },
   { name: 'Verso sinistra', hero: { angle: Math.PI - 0.2 } },
@@ -74,7 +74,7 @@ function frame() {
   requestAnimationFrame(frame);
 }
 
-// `?page=mobs` e `?page=world` mostrano gli altri fogli
+// `?page=mobs`, `?page=world` e `?page=gear` mostrano gli altri fogli
 const page = new URLSearchParams(location.search).get('page');
 if (page) import('./gallery-pages.js').then((m) => m.showPage(page, ctx));
 else {

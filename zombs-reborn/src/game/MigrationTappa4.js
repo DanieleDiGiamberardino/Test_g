@@ -1,6 +1,7 @@
 import { Save, slotKeys } from '../core/Save.js';
 import { MILESTONES, LEGACY_QUEST_IDS } from '../data/milestones.js';
 import { sanitizeSurvival } from './SurvivalSystem.js';
+import { emptyTransmog, sanitizeTransmog } from './Appearance.js';
 
 // Tappa 4: Pietre Miliari, Taglie, Campo Base e fasce regionali
 export const SAVE_SCHEMA = 12;
@@ -17,6 +18,8 @@ export const createHeroExtras = () => ({
   syncMax: false,
   threat: {},
   survival: 0,
+  // Aspetto scelto nel Guardaroba: null = quello dell'oggetto indossato
+  transmog: emptyTransmog(),
 });
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -41,6 +44,7 @@ export function sanitizeHeroExtras(d) {
   extras.warmth = num(d.warmth, 600);
   extras.syncMax = d.syncMax === true;
   extras.survival = sanitizeSurvival(d.survival);
+  extras.transmog = sanitizeTransmog(d.transmog);
   if (isObject(threat)) for (const [zone, value] of Object.entries(threat)) extras.threat[zone] = num(value, 100);
   return extras;
 }

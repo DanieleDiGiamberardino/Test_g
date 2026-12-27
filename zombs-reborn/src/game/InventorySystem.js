@@ -7,6 +7,7 @@ import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
 import { meetsLevel } from './StashSystem.js';
 import { getRelicSalvage } from './RelicSystem.js';
+import { noteLook } from './WardrobeSystem.js';
 
 // Le Reliquie non hanno stat: la Potenza cresce col Grado
 const RELIC_POWER = 40;
@@ -87,11 +88,14 @@ const weakestFirst = (a, b) =>
 export function addItem(game, item) {
   if (game.inventory.length < INVENTORY_SIZE) {
     game.inventory.push(item);
+    noteLook(game, item);
     return true;
   }
   const candidates = [item, ...game.inventory].filter((i) => !isKept(i)).sort(weakestFirst);
   const victim = item.rarity === 'common' && !isProtected(item) ? item : candidates[0];
   if (!victim) return false;
+  // Anche un pezzo riciclato subito è stato ottenuto
+  noteLook(game, item);
   if (victim !== item) game.inventory[game.inventory.indexOf(victim)] = item;
   const { gold, fragments } = grantRecycle(game, victim);
   addFloatingText(game, game.hero.x, game.hero.y - 50, `Zaino pieno: riciclato +${gold}G +${fragments}◆`, '#facc15');

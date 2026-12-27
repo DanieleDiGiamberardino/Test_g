@@ -7,17 +7,21 @@ import { newToken } from './roomCodes.js';
 import { importHero } from '../src/coop/HeroImport.js';
 import { collectRewards } from '../src/coop/CoopRewards.js';
 import { sanitizeAccount } from '../src/game/AccountStore.js';
+import { resolveAppearance, encodeLook } from '../src/game/Appearance.js';
 import { ERRORS } from '../src/net/protocol.js';
 import { createRecorder } from './fxRecorder.js';
 import { TeamStash } from './teamStash.js';
 
-const gearOf = (equipped) => Object.fromEntries(Object.entries(equipped).map(([slot, item]) => [slot, item?.rarity || null]));
+// L'aspetto già risolto (Trasmog, fasce, aure): viaggia con la card, non a ogni snapshot
+const lookOfHero = (fields) => encodeLook(resolveAppearance({
+  classId: fields.hero.classId, equipped: fields.equipped, enhance: fields.enhance, transmog: fields.transmog,
+}));
 
 // Un `UPDATE_HERO` ricarica un salvataggio intero: al massimo uno ogni quarto di secondo, vince l'ultimo
 const UPDATE_EVERY = NET.tickRate / 4;
 
 const cardOf = (fields) => ({
-  name: fields.heroName, classId: fields.hero.classId, level: fields.hero.level, gear: gearOf(fields.equipped), cp: fields.hero.stats.cp,
+  name: fields.heroName, classId: fields.hero.classId, level: fields.hero.level, look: lookOfHero(fields), cp: fields.hero.stats.cp,
 });
 
 export class Room {
@@ -171,7 +175,8 @@ export class Room {
       const rewards = collectRewards(ctx);
       if (rewards) this.reward(member, rewards);
       this.sim.game.updateHero(member.id, fields);
-      member.card = { ...cardOf(fields), cp: ctx.hero.stats.cp };
+      // Dal contesto: in Spedizione ciò che è bloccato resta quello con cui si è entrati
+      member.card = { ...cardOf({ ...fields, transmog: ctx.transmog }), cp: ctx.hero.stats.cp };
     } else {
       member.fields = fields;
       member.card = cardOf(fields);

@@ -7,6 +7,7 @@ import { createRunMetrics } from '../game/RunMetrics.js';
 import { createMeter } from '../game/DpsMeter.js';
 import { setWorld } from './CoopView.js';
 import { layoutFor } from '../game/DungeonLayout.js';
+import { decodeLook } from '../game/Appearance.js';
 
 const SWING = 0.2;
 
@@ -41,7 +42,7 @@ function updateMob(m, raw, view) {
   if (rose & 256) m.attackAnim = 1;
 }
 
-const newAlly = (id) => ({ id, hero: { x: 0, y: 0, angle: 0, radius: 16, walkPhase: 0, swingTimer: 0, hitFlash: 0, hunterStacks: 0, eclipseTime: 0 }, equipped: {} });
+const newAlly = (id) => ({ id, hero: { x: 0, y: 0, angle: 0, radius: 16, walkPhase: 0, swingTimer: 0, hitFlash: 0, hunterStacks: 0, eclipseTime: 0 } });
 
 // `pa` = [skill, scadenza, finestra]; il tempo rimasto lo aggiorna `updateTimers`
 const parryOf = (pa) => (pa ? { id: pa[0], due: pa[1], window: pa[2], time: pa[2] } : null);
@@ -51,7 +52,11 @@ function updateAlly(ally, raw, card) {
   ally.name = card?.name || '';
   ally.cp = card?.cp || 0;
   ally.classId = card?.classId || 'warrior';
-  ally.equipped = Object.fromEntries(Object.entries(card?.gear || {}).map(([slot, rarity]) => [slot, rarity ? { rarity } : null]));
+  // La card cambia di rado: si decodifica solo quando arriva nuova
+  if (ally.card !== card || !ally.look) {
+    ally.card = card;
+    ally.look = decodeLook(ally.classId, card?.look);
+  }
   if (raw.hp < hero.hp) hero.hitFlash = 1;
   if (raw.sw && !hero.swung) hero.swingTimer = SWING;
   hero.swung = raw.sw;

@@ -7,7 +7,7 @@ export const HERO_FIELDS = [
   'keys', 'auto', 'skillAutoCast', 'manualCastHold', 'buffs', 'buffIcds', 'buffsDirty', 'presets', 'overlay', 'batch',
   'discoveredPortals', 'gold', 'fragments', 'kills', 'bossKills', 'nextUid', 'drops', 'lootFeed', 'milestones', 'bounties', 'warmth',
   'fireTimer', 'relicSeen', 'relicRolls', 'autoSalvage', 'dungeonSummary', 'sack', 'summarySeq', 'camp', 'healPool',
-  'healTimer', 'hitstopSeq', 'toasts', 'panel', 'syncMax', 'meter', 'dummyPractice', 'practiceTimer', 'survival',
+  'healTimer', 'hitstopSeq', 'toasts', 'panel', 'syncMax', 'meter', 'dummyPractice', 'practiceTimer', 'survival', 'transmog',
 ];
 
 export const pluck = (source) => Object.fromEntries(HERO_FIELDS.map((key) => [key, source[key]]));

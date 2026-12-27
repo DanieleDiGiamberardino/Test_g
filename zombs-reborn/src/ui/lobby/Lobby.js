@@ -95,7 +95,7 @@ export function renderLobby(game) {
   slots = listSlots();
   trash = readTrash();
   ensureSelection();
-  const summary = slots.map(({ equipped, ...rest }) => rest);
+  const summary = slots.map(({ equipped, enhance, transmog, ...rest }) => rest);
   // Il nome digitato non entra nella firma: ridisegnare a ogni tasto perderebbe il cursore
   const sig = JSON.stringify([lobby.view, lobby.selected, lobby.confirm, lobby.createSlot, lobby.classId, lobby.difficulty, summary, trash?.name, trash?.level]);
   setHtml($('lobby'), sig, () => (lobby.view === 'create' ? createHtml() : listHtml()));
@@ -104,7 +104,7 @@ export function renderLobby(game) {
 export function animateLobby(now) {
   for (const canvas of $('lobby').querySelectorAll('canvas.lobby-hero')) {
     const hero = slots.find((h) => h.slot === Number(canvas.dataset.slot));
-    if (hero) drawClassPreview(canvas, hero.classId, hero.equipped, now, { scale: 1.45, lift: 14 });
+    if (hero) drawClassPreview(canvas, hero.classId, hero, now, { scale: 1.3, lift: -4 });
   }
   drawClassPreview($('lobby').querySelector('canvas.create-hero'), lobby.classId, {}, now, { scale: 2.8, lift: 20 });
 }

@@ -62,7 +62,7 @@ test('UPDATE_HERO: equip, talenti e barra cambiano stat e CP sul server, con le 
   assert.ok(h.stats.maxHp > before.maxHp);
   assert.deepEqual(ctx().equippedSkills.slice(0, 2), [bar[1], bar[0]]);
   const ally = players[1].session.view.allies.get(id);
-  assert.equal(ally.equipped.weapon.rarity, 'legendary', 'il compagno vede la nuova rarità');
+  assert.equal(ally.look.weapon, 'legendary.2', 'il compagno vede la nuova arma');
   assert.equal(ally.cp, h.stats.cp);
   assert.equal(players[0].session.view.hero.stats.cp, h.stats.cp, 'la propria HUD legge le stat del server');
   assert.equal(players[0].session.cp, h.stats.cp);

@@ -44,7 +44,8 @@ function signature(game) {
   if (activeTab === 'talents' || activeTab === 'skills') return buildSignature(game);
   const s = game.hero.stats;
   return JSON.stringify([
-    activeTab, game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
+    activeTab, buildUi.wardrobe, buildUi.wardrobeSlot, game.transmog, game.camp?.wardrobe,
+    game.overlay?.uid, canOpenStash(game), Boolean(game.dungeon), game.gold, game.fragments, game.hero.level, s.attack, s.defense, s.maxHp, s.maxMana, s.cp,
     game.inventory, game.equipped, game.presets, s.skillBonus,
     game.skillVariants, game.enhance, game.talents, game.autoSalvage, game.paragon.level, game.paragon.ranks,
     game.batch && [getSelection(game), game.batch.protectSpecial, game.batch.confirm],

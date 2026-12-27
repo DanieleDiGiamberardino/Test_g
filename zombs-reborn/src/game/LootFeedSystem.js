@@ -1,6 +1,7 @@
 // Righe del Loot Feed (`game.lootFeed`, mai salvate): valute accorpate, oggetti rari da soli
 import { RARITY_ORDER } from '../data/config.js';
 import { isUpgrade } from './InventorySystem.js';
+import { noteLook } from './WardrobeSystem.js';
 
 export const FEED = { rows: 5, merge: 2.5, ttl: 4.5, longTtl: 6.5 };
 
@@ -31,6 +32,7 @@ export function pushCurrency(game, kind, amount) {
 
 export function pushItem(game, item, { salvaged = false } = {}) {
   game.party?.onItem(item, salvaged);
+  noteLook(game, item);
   const rare = item.slot === 'relic' || item.setId || RARITY_ORDER.indexOf(item.rarity) >= RARITY_ORDER.indexOf('rare');
   if (!rare) {
     if (!merge(game, 'junk', 1)) push(game, { kind: 'junk', amount: 1 });

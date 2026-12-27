@@ -8,6 +8,6 @@ export function animatePreviews(game, now) {
     animateLobby(now);
     return;
   }
-  drawClassPreview($('portrait'), game.hero.classId, game.equipped, now, { scale: 0.88, attack: false, lift: 1 });
+  drawClassPreview($('portrait'), game.hero.classId, game, now, { scale: 0.88, attack: false, lift: 1 });
   if (game.panel === 'role') drawHeroPreview($('role-panel').querySelector('.hero-preview'), game, now);
 }

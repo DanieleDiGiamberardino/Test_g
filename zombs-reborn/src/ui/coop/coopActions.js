@@ -18,9 +18,10 @@ const PROFILE_ACTIONS = [
   'equip', 'unequip', 'recycle', 'autosalvage', 'enhance', 'relicup', 'star', 'starreset', 'reforge', 'rkeep', 'rdiscard',
   'stash', 'stsel', 'stput', 'sttake', 'campopen', 'campup', 'forge', 'forgetab', 'transmute', 'bless', 'claimm', 'claimb',
   'chest', 'tbranch', 'lslot', 'lequip', 'skillbook', 'learn', 'refund', 'respec', 'mountbuy', 'mountpick', 'cbsel', 'cbadd', 'cbclear', 'combobook', 'dslot', 'lclear', 'cbput', 'cbdrop',
+  'wopen', 'wclose', 'wslot', 'wpick', 'wreset', 'whelm',
 ];
 // In Spedizione talenti, barra e preset non si toccano; lo zaino resta come nel Solo
-const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip', 'cbadd', 'cbclear', 'dslot', 'lclear', 'cbput', 'cbdrop'];
+const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip', 'cbadd', 'cbclear', 'dslot', 'lclear', 'cbput', 'cbdrop', 'wpick', 'wreset', 'whelm'];
 
 // `?room=XXXXXX`, più `?ws=` se il server è personalizzato: chi apre il link finisce sullo stesso
 async function copyLink(coop) {

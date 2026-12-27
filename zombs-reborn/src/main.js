@@ -12,6 +12,7 @@ import './ui/styles/buffs.css';
 import './ui/styles/endgame.css';
 import './ui/styles/dungeon.css';
 import './ui/styles/gear.css';
+import './ui/styles/wardrobe.css';
 import './ui/styles/tracker.css';
 import './ui/styles/map.css';
 import './ui/styles/cards.css';
@@ -81,6 +82,7 @@ import { setDummyMode, togglePractice, resetMeter } from './game/DummySystem.js'
 import { getCapacity } from './game/StaggerSystem.js';
 import { campActions } from './ui/camp/campActions.js';
 import { bagActions } from './ui/bagActions.js';
+import { wardrobeActions } from './ui/role/wardrobeActions.js';
 import { bindDragDrop } from './ui/dragDrop.js';
 import { createCoop } from './ui/coop/coopController.js';
 import { lobbyCoopActions, playCoopActions } from './ui/coop/coopActions.js';
@@ -127,6 +129,7 @@ const ACTIONS = {
   ...lobbyActions(game),
   ...settingsActions(game),
   ...bagActions(game),
+  ...wardrobeActions(game),
   ...summaryActions(game),
   ...buildActions(game, (name, arg) => actionFor(name)?.(arg)),
   ...loadoutActions(game),

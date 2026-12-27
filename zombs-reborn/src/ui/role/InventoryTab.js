@@ -1,6 +1,8 @@
 import { ITEM_SLOTS, GEAR_PRESETS } from '../../data/config.js';
 import { slotButton } from './shared.js';
 import { bagHtml } from './BagSection.js';
+import { wardrobeHtml } from './WardrobeSection.js';
+import { buildUi } from '../buildState.js';
 import { formatNumber } from '../../core/format.js';
 
 // Disposizione del paperdoll: tre slot per lato
@@ -31,11 +33,12 @@ function presetsHtml(game) {
 }
 
 export function inventoryTabHtml(game) {
+  if (buildUi.wardrobe) return wardrobeHtml(game);
   return `
     <div class="paperdoll">
       ${dollColumn(game, LEFT_SLOTS)}
       <div class="doll-center">
-        <button class="game-btn" data-action="stats">STATS</button>
+        <div class="doll-buttons"><button class="game-btn" data-action="stats">STATS</button><button class="game-btn" data-action="wopen" title="Cambia l’aspetto senza toccare le statistiche">GUARDAROBA</button></div>
         <canvas class="hero-preview" width="170" height="170"></canvas>
         <span class="cp">CP <b>${formatNumber(game.hero.stats.cp)}</b></span>
         ${relicCell(game)}

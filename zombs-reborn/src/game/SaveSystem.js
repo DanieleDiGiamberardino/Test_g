@@ -32,6 +32,7 @@ import { needsMigrationT3b, backupT3b, migrateT3b } from './MigrationTappa3b.js'
 import { sanitizeLoadout, sanitizeCombos } from './LoadoutRules.js';
 import { sanitizePortals } from './Portals.js';
 import { recordMounts } from './MountSystem.js';
+import { recordLooks } from './WardrobeSystem.js';
 import { SAVE_SCHEMA, needsMigrationT4, backupT4, sanitizeHeroExtras, migrateT4 } from './MigrationTappa4.js';
 
 const PRE_2A_KEY = 'idle_rpg_save_v1_pre2a';
@@ -93,6 +94,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
     syncMax: game.syncMax,
     survival: game.survival,
     threat: game.threat,
+    transmog: game.transmog,
   };
   // Solo lo slot di questa partita ha un'ora attesa; l'ora cresce sempre, anche con due scritture nello stesso istante
   const expected = slot === game.saveSlot ? game.savedAt : null;
@@ -115,6 +117,7 @@ export function saveGame(game, slot = game.saveSlot ?? Save.slot) {
   writeSummary(slot, game);
   game.camp = recordUnlocks(profileOf(game), game.camp.unlocked) || game.camp;
   game.camp = recordMounts(profileOf(game)) || game.camp;
+  recordLooks(game);
   const now = new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   game.saveStatus = `Salvato ${now}`;
   return true;

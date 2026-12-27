@@ -9,10 +9,12 @@ import { CLASS_IDS, RARITIES, ENEMY_TYPES, MINION_ARCHETYPES, EXPEDITIONS, DIFFI
 import { VETERANS, TACTICAL, HUNTER, OBELISK } from '../src/data/variants.js';
 import { STATIONS } from '../src/data/camp.js';
 import { ZONES } from '../src/data/zones.js';
+import { lookSvg } from '../src/game/render/art/heroManifest.js';
+import { SET_LOOKS } from '../src/data/gearLooks.js';
 import { spriteId } from '../src/game/render/MobSprite.js';
 import { campStage } from '../src/game/render/campStage.js';
 
-const HERO_LAYERS = CLASS_IDS.flatMap((id) => ['body', 'main', 'off'].map((l) => `hero/${id}/${l}`)).concat('hero/archer/arrow');
+const HERO_LAYERS = CLASS_IDS.flatMap((id) => ['cape', 'body', 'head', 'helm', 'main', 'off'].map((l) => `hero/${id}/${l}`)).concat('hero/archer/arrow');
 
 // Valori per le opzioni che i dati passano agli sprite del mondo
 const SAMPLE = { sw: 120, sh: 96, roof: '#b45309', lv: 5, c1: '#2e6b34', c2: '#3c8543', c3: '#4d7c5a', glow: '#f0abfc' };
@@ -41,6 +43,26 @@ test('sprite: ogni eroe ha i suoi layer, in ogni rarità e da entrambi i lati', 
     checkSvg(buildSvg('fx/halo', { color: 'rare' }), 'fx/halo');
   } finally {
     Math.random = real;
+  }
+});
+
+test('sprite: ogni fascia e ogni Set ha il suo disegno, in ogni strato e classe', () => {
+  const armor = [0, 1, 2, 3, 4].map((aband) => ({ armor: 'rare', aband })).concat(SET_LOOKS.map((aset) => ({ armor: 'legendary', aset })));
+  const helm = [0, 1, 2, 3, 4].map((hband) => ({ helm: 'rare', hband })).concat(SET_LOOKS.map((hset) => ({ helm: 'legendary', hset })));
+  for (const classId of CLASS_IDS) {
+    for (const [layer, list] of [['body', armor], ['cape', armor], ['helm', helm]]) {
+      const prints = list.map((opts) => buildSvg(`hero/${classId}/${layer}`, opts));
+      prints.forEach((svg) => checkSvg(svg, `${classId}/${layer}`));
+      // Il mantello di Ferro e Acciaio può ripetere quello di base; tutto il resto si distingue
+      if (layer !== 'cape') assert.equal(new Set(prints).size, list.length, `${classId}/${layer}`);
+      else assert.ok(new Set(prints.slice(2)).size === list.length - 2, `${classId}/${layer}`);
+    }
+    const weapons = Object.keys(RARITIES).flatMap((weapon) => [0, 1, 2, 3, 4].map((wband) => buildSvg(`hero/${classId}/main`, { weapon, wband })));
+    weapons.forEach((svg) => checkSvg(svg, `${classId}/main`));
+    assert.equal(new Set(weapons).size, 25, classId);
+    for (const accent of SET_LOOKS) checkSvg(buildSvg(`hero/${classId}/main`, { weapon: 'epic', wband: 4, accent }), accent);
+    for (const slot of ['weapon', 'helm', 'armor']) checkSvg(lookSvg(slot, classId, { [slot]: 'epic' }), slot);
+    checkSvg(lookSvg('helm', classId, { hidden: true }), 'testa');
   }
 });
 

@@ -1,6 +1,8 @@
 // Campo Base condiviso tra gli slot eroe: Sigilli, stazioni, benedizioni e difficoltà sbloccate.
 // Come il Baule si rilegge a ogni operazione; un contenuto illeggibile non viene mai sovrascritto
 
+import { LOOK_SLOTS, isLook } from '../data/gearLooks.js';
+
 export const CAMP_KEY = 'idle_rpg_camp_v1';
 export const STATION_IDS = ['fire', 'forge', 'board', 'altar'];
 export const STATION_MAX = 5;
@@ -10,6 +12,8 @@ export const emptyAccount = () => ({
   mounts: { owned: [], selected: {} },
   // Ritorno dei Draghi in ms reali: vale per tutti gli eroi, come i loro Sigilli
   dragons: {},
+  // Aspetti ottenuti, condivisi tra gli eroi
+  wardrobe: { weapon: [], helm: [], armor: [] },
 });
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -19,6 +23,7 @@ const count = (v) => Number.isInteger(v) && v >= 0;
 export const isValidAccount = (d) => isObject(d) && count(d.sigils) && isObject(d.stations) && isObject(d.blessings)
   && Array.isArray(d.unlocked) && d.unlocked.every((id) => typeof id === 'string')
   && (d.mounts === undefined || (isObject(d.mounts) && Array.isArray(d.mounts.owned) && d.mounts.owned.every((id) => typeof id === 'string')))
+  && (d.wardrobe === undefined || (isObject(d.wardrobe) && LOOK_SLOTS.every((slot) => d.wardrobe[slot] === undefined || Array.isArray(d.wardrobe[slot]))))
   && STATION_IDS.every((id) => d.stations[id] === undefined || (Number.isInteger(d.stations[id]) && d.stations[id] >= 1 && d.stations[id] <= STATION_MAX));
 
 export function sanitizeAccount(d) {
@@ -34,6 +39,10 @@ export function sanitizeAccount(d) {
   if (Array.isArray(d.mounts?.owned)) account.mounts.owned = [...new Set(d.mounts.owned.filter((id) => typeof id === 'string'))];
   for (const [slot, id] of Object.entries(d.mounts?.selected || {})) if (typeof id === 'string') account.mounts.selected[slot] = id;
   for (const [id, at] of Object.entries(isObject(d.dragons) ? d.dragons : {})) if (Number.isFinite(at) && at > 0) account.dragons[id] = at;
+  for (const slot of LOOK_SLOTS) {
+    const ids = d.wardrobe?.[slot];
+    if (Array.isArray(ids)) account.wardrobe[slot] = [...new Set(ids.filter((id) => isLook(slot, id)))];
+  }
   return account;
 }
 

@@ -3,6 +3,7 @@ import { getClass, ZONES } from '../data/config.js';
 import { cleanName } from './heroName.js';
 import { clearSlotData, readAccount } from './AccountStore.js';
 import { disownEscrow } from './TeamEscrow.js';
+import { sanitizeTransmog } from './Appearance.js';
 
 // Indice degli slot: quale è attivo e il riassunto mostrato sulle card
 export const INDEX_KEY = 'idle_rpg_slots';
@@ -122,6 +123,8 @@ export function listSlots() {
       // Quel che serve a sapere quali difficoltà sono sbloccate
       profile: { level: data.hero.level, bestiary: data.bestiary || {}, dungeonClears: data.dungeon?.cleared || {}, account },
       equipped: data.equipped || {},
+      enhance: data.enhance || {},
+      transmog: sanitizeTransmog(data.transmog),
     };
   });
 }

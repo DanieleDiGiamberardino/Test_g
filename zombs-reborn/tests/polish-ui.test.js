@@ -31,10 +31,10 @@ test('slot in Duo / Trio: scelto, poi attivo, poi primo; mai uno cancellato o ro
 
 test('cambiando eroe schede, selezioni e finestre ripartono da zero', () => {
   const game = { campTab: 'forge', forgeTab: 'enhance', mapTab: 'travel', dungeonPick: 'crypt', settingsOpen: true };
-  Object.assign(buildUi, { confirm: 'x', combo: 1, skillSlot: 4, talentBranch: 'pyro' });
+  Object.assign(buildUi, { confirm: 'x', combo: 1, skillSlot: 4, talentBranch: 'pyro', wardrobe: true, wardrobeSlot: 'helm' });
   resetHeroUi(game);
   assert.deepEqual(game, { campTab: null, forgeTab: null, mapTab: null, dungeonPick: null, settingsOpen: false });
-  assert.deepEqual(buildUi, { confirm: null, combo: 0, skillSlot: 0, talentBranch: null });
+  assert.deepEqual(buildUi, { confirm: null, combo: 0, skillSlot: 0, talentBranch: null, wardrobe: false, wardrobeSlot: 'weapon' });
 });
 
 test('ritaglio: tutte le forme aperte nello stesso verso, con `nonzero`', () => {

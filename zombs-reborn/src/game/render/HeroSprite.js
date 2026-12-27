@@ -1,8 +1,11 @@
-// L'eroe a sprite: corpo, arma e mano secondaria su layer separati, visto di 3/4 e specchiato verso
+// L'eroe a sprite: mantello, corpo, testa, arma e mano secondaria su layer separati, visto di 3/4 e specchiato verso
 // il bersaglio. Solo lettura: la memoria del disegno (lato e movimento) sta in una WeakMap locale
 import { pickRaster, getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 import { breath, stride, attack, facing, HERO_FLASH } from './sprites/anim.js';
+import { lookFor, spriteOptions, heroLayers } from './HeroLayers.js';
+import { drawWeaponAura, drawShoulderAura } from './GearAuraRenderer.js';
+import { getSettings } from '../../core/Settings.js';
 
 // I piedi stanno poco sotto il centro della collisione
 export const FEET = 13;
@@ -34,24 +37,14 @@ function recall(hero, now) {
   return m;
 }
 
-function looks(game, side) {
-  const { weapon, armor, helm } = game.equipped;
-  return { weapon: weapon?.rarity, armor: armor?.rarity, helm: helm?.rarity, west: side < 0, hd: game.hero.hd };
-}
-
-function layers(classId, opts) {
-  const body = pickRaster(`hero/${classId}/body`, opts);
-  const main = pickRaster(`hero/${classId}/main`, opts);
-  const off = pickRaster(`hero/${classId}/off`, opts);
-  return body && main && off ? { body, main, off } : null;
-}
-
 function halo(ctx, x, y, color, now) {
   const r = getRaster('fx/halo', { color });
   if (!r) return;
-  ctx.globalAlpha = 0.7 + Math.sin(now * 5) * 0.2;
+  // Moltiplica: un compagno scollegato resta sbiadito anche nell'alone
+  const base = ctx.globalAlpha ?? 1;
+  ctx.globalAlpha = base * (0.7 + Math.sin(now * 5) * 0.2);
   drawSprite(ctx, r, x, y);
-  ctx.globalAlpha = 1;
+  ctx.globalAlpha = base;
 }
 
 function drawMain(ctx, parts, rig, state) {
@@ -71,6 +64,7 @@ function drawMain(ctx, parts, rig, state) {
   if (rig.size) ctx.scale(rig.size, rig.size);
   if (glow) halo(ctx, rig.tip, 0, HALO_COLORS[glow], now);
   drawSprite(ctx, parts.main, 0, 0, { flash });
+  if (state.aura) drawWeaponAura(ctx, state.look.auraW, state.look.accent, parts.main.w - parts.main.ax, classId === 'archer', state.aura);
   if (classId === 'archer' && swing.k < -0.1) {
     const arrow = pickRaster('hero/archer/arrow', state.opts);
     if (arrow) drawSprite(ctx, arrow, swing.k * 5, 0, { flash });
@@ -90,8 +84,9 @@ export function drawHeroSprite(ctx, game, now) {
   const p = game.hero;
   const m = recall(p, now);
   const classId = RIGS[p.classId] ? p.classId : 'warrior';
-  const opts = looks(game, m.side);
-  const parts = layers(classId, opts);
+  const look = lookFor(game);
+  const opts = spriteOptions(look, m.side, p.hd);
+  const parts = heroLayers(classId, opts);
   if (!parts) return false;
 
   const rig = RIGS[classId];
@@ -99,8 +94,10 @@ export function drawHeroSprite(ctx, game, now) {
   const moving = !p.mount && now < m.movingUntil;
   const pose = moving ? stride(p.walkPhase) : { ...breath(now), bob: 0, tilt: 0 };
   const rarity = opts.weapon;
+  // In guardia e in schivata l'aura si spegne: non deve coprire la lettura del momento
+  const aura = p.parry || p.dodge ? null : { now, reduced: getSettings().reducedFx, fade: game.auraAlpha ?? 1 };
   const state = {
-    classId, opts, now,
+    classId, opts, now, look, aura,
     aim: Math.atan2(Math.sin(p.angle), Math.cos(p.angle) * m.side),
     swing: attack(p.swingTimer),
     sway: Math.sin(now * 2.6 + 1) * 0.05,
@@ -127,7 +124,10 @@ export function drawHeroSprite(ctx, game, now) {
   const mainBehind = !state.parry && !rig.main.orbit && state.aim < -0.75;
   if (rig.off.behind) drawOff(ctx, parts, rig.off, state);
   if (mainBehind) drawMain(ctx, parts, rig.main, state);
+  drawSprite(ctx, parts.cape, 0, 0, { flash: state.flash });
   drawSprite(ctx, parts.body, 0, 0, { flash: state.flash });
+  drawSprite(ctx, parts.head, 0, 0, { flash: state.flash });
+  if (aura) drawShoulderAura(ctx, look.auraA, look.accent, aura);
   // In guardia lo scudo (o il tomo) passa davanti all'arma
   const offOnTop = state.parry && !rig.off.behind;
   if (!rig.off.behind && !offOnTop) drawOff(ctx, parts, rig.off, state);
@@ -137,18 +137,19 @@ export function drawHeroSprite(ctx, game, now) {
   return true;
 }
 
-// Immagine residua della schivata: solo il corpo
+// Immagine residua della schivata: mantello, corpo e testa
 export function drawHeroGhost(ctx, game, x, y, alpha) {
   const side = memory.get(game.hero)?.side || 1;
-  const body = pickRaster(`hero/${game.hero.classId}/body`, looks(game, side));
-  if (!body) return false;
+  const parts = heroLayers(game.hero.classId, spriteOptions(lookFor(game), side, game.hero.hd));
+  if (!parts) return false;
+  const layers = [parts.cape, parts.body, parts.head];
   ctx.save();
   ctx.translate(x, y + FEET);
   ctx.scale(side, 1);
   ctx.globalAlpha = alpha;
-  drawSprite(ctx, body, 0, 0, { flash: true });
+  for (const layer of layers) drawSprite(ctx, layer, 0, 0, { flash: true });
   ctx.globalAlpha = alpha * 0.8;
-  drawSprite(ctx, body, 0, 0);
+  for (const layer of layers) drawSprite(ctx, layer, 0, 0);
   ctx.restore();
   return true;
 }

@@ -14,7 +14,8 @@ function sceneFor(game, ally) {
     scene = Object.create(game);
     proxies.set(ally, scene);
   }
-  return Object.assign(scene, { hero: ally.hero, equipped: ally.equipped, buffs: {} });
+  // L'aspetto arriva già risolto dalla card di stanza; l'aura segue «Effetti Alleati»
+  return Object.assign(scene, { hero: ally.hero, equipped: {}, buffs: {}, look: ally.look, auraAlpha: allyAlpha({ ally: true }) });
 }
 
 function drawDowned(ctx, hero, down, name, color, now) {

@@ -6,6 +6,7 @@ import { saveGame, loadGame } from './SaveSystem.js';
 import { ensureIndex, setActiveSlot, writeSummary, removeSlot, listSlots } from './SlotStore.js';
 import { recordUnlocks } from './DifficultySystem.js';
 import { recordMounts } from './MountSystem.js';
+import { seedWardrobe } from './WardrobeSeed.js';
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
 import { updateBuffs } from './BuffSystem.js';
@@ -55,6 +56,7 @@ export class Game {
       recordUnlocks(profile);
       recordMounts(profile);
     }
+    seedWardrobe();
     this.loadedSlot = null;
     this.hasSave = false;
     if (!this.load()) initState(this);

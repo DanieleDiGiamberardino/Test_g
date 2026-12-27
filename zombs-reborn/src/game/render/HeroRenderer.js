@@ -1,4 +1,7 @@
 import { RARITIES } from '../../data/config.js';
+import { parseLook, HIDDEN } from '../../data/gearLooks.js';
+import { MATERIALS } from '../../ui/icons/defs.js';
+import { lookFor } from './HeroLayers.js';
 import { INK, circle } from './heroes/shared.js';
 import { drawWarrior } from './heroes/warrior.js';
 import { drawMage } from './heroes/mage.js';
@@ -13,7 +16,12 @@ import { getSettings } from '../../core/Settings.js';
 // Un modello per classe: nel registro se ne può sostituire uno senza toccare gli altri
 registerSprites('hero', { warrior: drawWarrior, mage: drawMage, archer: drawArcher, cleric: drawCleric });
 
-const rarityColor = (item) => (item ? RARITIES[item.rarity].color : null);
+// Colore di un aspetto per la riserva vettoriale
+function colorOf(id) {
+  const look = parseLook(id);
+  if (!look) return null;
+  return look.setId ? MATERIALS[`set-${look.setId}`][1] : RARITIES[look.rarity].color;
+}
 
 export function drawHero(ctx, game, now) {
   const p = game.hero;
@@ -45,15 +53,18 @@ export function drawHero(ctx, game, now) {
 // Riserva vettoriale: durante il caricamento degli sprite e senza DOM
 function drawVectorHero(ctx, game, now) {
   const p = game.hero;
-  const { weapon, armor, helm } = game.equipped;
-  const rare = weapon && !['common', 'uncommon'].includes(weapon.rarity);
+  const gear = lookFor(game);
+  const rarity = parseLook(gear.weapon)?.rarity;
+  const rare = rarity && !['common', 'uncommon'].includes(rarity);
   const look = {
     r: p.radius, now,
     swing: Math.sin((p.swingTimer / 0.2) * Math.PI),
     sway: Math.sin(p.walkPhase) * 2.2,
     flash: p.hitFlash > 0.2,
-    weapon: rarityColor(weapon), armor: rarityColor(armor), helm: rarityColor(helm),
-    glow: rare ? rarityColor(weapon) : null,
+    weapon: colorOf(gear.weapon), armor: colorOf(gear.armor),
+    // Elmo nascosto: al suo posto il colore della pelle
+    helm: gear.helm === HIDDEN ? '#f6c79b' : colorOf(gear.helm),
+    glow: rare ? colorOf(gear.weapon) : null,
   };
 
   ctx.save();

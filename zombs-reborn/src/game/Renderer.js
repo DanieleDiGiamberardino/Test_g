@@ -34,6 +34,7 @@ import { drawObjectiveArrow } from './render/ObjectiveArrow.js';
 import { drawOffscreenArrows } from './render/coop/OffscreenArrows.js';
 import { sceneLook } from './render/scene/index.js';
 import { drawAir, drawClouds, drawMotes, swayOf } from './render/scene/ambience.js';
+import { drawDrift, drawMist } from './render/scene/drift.js';
 import { drawGlows, outdoorGlows } from './render/scene/glow.js';
 import { drawDarkDungeon } from './render/scene/darkDungeon.js';
 import { setLight } from './render/scene/shadows.js';
@@ -150,7 +151,10 @@ export class Renderer {
       drawDungeon(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, game.dungeon, now);
       drawDungeonVeil(ctx, game);
     } else ctx.drawImage(this.terrainCanvas, 0, 0);
-    if (look) drawClouds(ctx, game, look, env);
+    if (look) {
+      drawMist(ctx, game, look, env);
+      drawClouds(ctx, game, look, env);
+    }
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     // Skill a terra sotto ogni preavviso nemico
@@ -198,7 +202,7 @@ export class Renderer {
       else drawNode(ctx, n, theme, look ? swayOf(look, n, now, env.reduced) : 0);
     }
     if (look) {
-      drawGlows(ctx, outdoorGlows(game, now, env.reduced, visible));
+      drawGlows(ctx, outdoorGlows(game, now, env.reduced, visible, look.glows));
       drawMotes(ctx, game, look, game.nodes.filter((n) => n.type === 'tree' && visible(n, n.radius)), env);
     }
     drawProjectiles(ctx, game, now);
@@ -212,6 +216,7 @@ export class Renderer {
     if (look) {
       // Aria e vignette, a schermo: sotto i bordi dei preavvisi
       drawAir(ctx, look, env);
+      drawDrift(ctx, game, look, env);
       ctx.save();
       ctx.translate(camX, camY);
       this.drawVignettes(ctx, game, w, h);
@@ -219,7 +224,7 @@ export class Renderer {
     }
     // Bordi nemici ripassati sopra landmark, archi, oggetti scenici ed effetti: non dipendono da `reducedFx`
     withDungeonClip(ctx, game.dungeon, () => {
-      drawTelegraphOutlines(ctx, game.mobs, game.blasts);
+      drawTelegraphOutlines(ctx, game.mobs, game.blasts, look?.outline);
       if (game.dungeon) drawDungeonOutlines(ctx, game.dungeon);
     });
   }

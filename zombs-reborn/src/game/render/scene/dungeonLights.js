@@ -66,14 +66,14 @@ export function collectLights(game, dark, now, reduced, visible) {
 }
 
 // Aloni sommati dopo il buio: ciò che brucia o brilla davvero
-export function emissiveGlows(game, now, reduced, visible) {
+export function emissiveGlows(game, now, reduced, visible, [near, wide] = ['#ff8a2a', '#ff7a1f']) {
   const { dungeon: d } = game;
   const out = [];
   const add = (x, y, r, color, a) => { if (visible({ x, y }, r)) out.push({ x, y, r, color, a }); };
   for (const t of litTorches(game)) {
     const a = flicker(t.x, t.y, now, reduced);
-    add(t.x, flameY(t) - 6, 46, '#ff8a2a', 0.42 * a);
-    add(t.x, flameY(t) + 6, 170, '#ff7a1f', 0.24 * a);
+    add(t.x, flameY(t) - 6, 46, near, 0.42 * a);
+    add(t.x, flameY(t) + 6, 170, wide, 0.24 * a);
   }
   if (litShrine(game)) add(d.shrine.x, d.shrine.y - 22, 62, SHRINES[d.shrine.id].color, 0.3);
   for (const c of d.chests || []) if (!c.open && !c.locked && isKnown(game, c.x, c.y)) add(c.x, c.y, 44, '#ffd166', 0.2);

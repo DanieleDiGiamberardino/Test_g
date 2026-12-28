@@ -1,13 +1,11 @@
 // Luci emissive: un alone radiale pre-generato per colore, sommato con `lighter`. Nessun `shadowBlur`
 import { DUNGEON, EXPEDITION_BY_ID } from '../../../data/config.js';
 import { landscapeOf } from '../../../data/landscape.js';
-import { RNG } from '../../../core/RNG.js';
 import { getZone } from '../../ZoneSystem.js';
 import { isUnlocked } from '../../DungeonSystem.js';
-import { roadPaths } from '../world/roads.js';
-import { nearestOnRoads } from '../world/plazas.js';
-import { streamPaths } from '../world/streams.js';
+import { lairOf } from '../world/lairs.js';
 import { noise } from '../vfx/seed.js';
+import { streamPoints } from './streamPoints.js';
 
 const SIZE = 128;
 const sprites = new Map();
@@ -52,27 +50,19 @@ export function drawGlows(ctx, glows) {
   ctx.restore();
 }
 
-// Punti dove l'acqua può brillare: gli stessi tracciati cotti nel terreno
-let water = { key: '', points: [] };
-function waterPoints(game, zone) {
-  const key = `${zone.id}|${game.worldSeed}`;
-  if (water.key === key) return water.points;
-  const { streams, pools = [] } = landscapeOf(zone.id);
-  const points = [];
-  const scene = new RNG(game.worldSeed).fork(`scene_${zone.id}`);
-  for (const s of streamPaths(streams, scene).filter((o) => o.kind === 'water')) {
-    s.points.forEach(([x, y], i) => { if (i % 2) points.push([x, y + (noise(s.seed, i) - 0.5) * s.width * 0.6]); });
-  }
-  for (const p of pools) for (let i = 0; i < 7; i++) points.push([p.x + (noise(71, i) - 0.5) * p.rx * 1.3, p.y + (noise(72, i) - 0.5) * p.ry * 1.1]);
-  // Non su ponti, guadi e isolotti
-  const roads = roadPaths(zone, scene);
-  const dry = ([x, y]) => (nearestOnRoads(roads, { x, y })?.d ?? 999) < 70 || game.nodes.some((n) => Math.hypot(n.x - x, n.y - y) < n.radius + 22);
-  water = { key, points: points.filter((p) => !dry(p)) };
-  return water.points;
+// `[{ r, color, a, dx, dy }]` per tipo di landmark o di ostacolo: i punti che nello sprite fanno luce
+function regionGlows(game, zone, { landmarks = {}, nodes = {}, lair }, add) {
+  const landscape = landscapeOf(zone.id);
+  const each = (o, scale, list) => { for (const { dx = 0, dy = 0, r, color, a } of list || []) add(o.x + dx * scale, o.y + dy * scale, r * scale, color, a); };
+  for (const p of landscape.landmarks) each(p, 1.4, landmarks[p.kind]);
+  for (const n of game.nodes) each(n, n.radius / 32, nodes[n.type]);
+  const nest = lair && lairOf(zone, landscape);
+  if (nest) each(nest, 1, lair);
 }
 
 // Tutto ciò che all'aperto fa luce. Solo ciò che è acceso: portali aperti, archi sbloccati, Pietre scoperte
-export function outdoorGlows(game, now, reduced, visible) {
+// `glows` (dal profilo, facoltativo): aloni di landmark, ostacoli, tana e corsi
+export function outdoorGlows(game, now, reduced, visible, glows = null) {
   const zone = getZone(game);
   const out = [];
   const add = (x, y, r, color, a) => { if (visible({ x, y }, r)) out.push({ x, y, r, color, a: a * flicker(x, y, now, reduced) }); };
@@ -87,10 +77,18 @@ export function outdoorGlows(game, now, reduced, visible) {
   for (const e of zone.exits) add(e.x, e.y - 6, 92, '#ff9d3c', 0.24);
   for (const w of zone.waypoints) if (game.discoveredPortals?.includes(w.id)) add(w.x, w.y - 2, 88, '#58b8ff', 0.3);
   for (const e of zone.entrances) if (isUnlocked(game, e.id)) add(e.x, e.y - 8, 105, EXPEDITION_BY_ID[e.id].theme.ring, 0.24);
-  waterPoints(game, zone).forEach(([x, y], i) => {
+  if (glows) regionGlows(game, zone, glows, add);
+  const points = streamPoints(game, zone);
+  points.lava.forEach(([x, y, k], i) => {
+    if (!glows?.lava || i % 2) return;
+    // Il respiro della lava: lento, e fermo con gli effetti ridotti
+    const pulse = reduced ? 1 : 0.86 + 0.14 * Math.sin(now * 0.9 + i * 0.7);
+    add(x, y, glows.lava.r, glows.lava.color, glows.lava.a * k * pulse);
+  });
+  points.shine.forEach(([x, y], i) => {
     if (!visible({ x, y }, 20)) return;
     const k = reduced ? 0.4 : Math.max(0, Math.sin(now * (0.7 + noise(5, i) * 0.8) + i * 2.4)) ** 6;
-    if (k > 0.02) out.push({ x, y, r: 17, ry: 5, color: '#dcf6ff', a: k * 0.75 });
+    if (k > 0.02) out.push({ x, y, r: 17, ry: 5, color: glows?.shine || '#dcf6ff', a: k * 0.75 });
   });
   return out;
 }

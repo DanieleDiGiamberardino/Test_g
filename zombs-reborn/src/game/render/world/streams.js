@@ -102,7 +102,7 @@ export function crossings(roads, streams) {
   return out;
 }
 
-export function drawCrossings(ctx, list, rng) {
+export function drawCrossings(ctx, list, rng, ford = 'rgba(235, 228, 208, 0.45)') {
   for (const c of list) {
     const style = STYLES[c.stream.kind];
     const span = c.stream.width / 2 + 24;
@@ -113,7 +113,7 @@ export function drawCrossings(ctx, list, rng) {
       // Guado: pietre piatte, il letto si intravede
       for (let x = -span + 8; x < span; x += 17) {
         for (let y = -c.half + 10; y < c.half; y += 18) {
-          blob(ctx, x + rng.range(-3, 3), y + rng.range(-3, 3), 8, 7, rng.next(), 'rgba(235, 228, 208, 0.45)');
+          blob(ctx, x + rng.range(-3, 3), y + rng.range(-3, 3), 8, 7, rng.next(), ford);
         }
       }
     } else {

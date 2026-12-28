@@ -97,6 +97,31 @@ const KINDS = {
       return 0.5 + (wide[i] - 0.5) * 1.05 + (wave > 0 ? wave * 0.75 : wave) * 0.1 * patch;
     };
   },
+  // Cuscini di muschio che salgono sulla pietra: toni bassi lisci, alti a grumi
+  moss() {
+    const [wide, clump, fine] = [field(SIZE, 5, 151, 4), field(SIZE, 17, 163, 3), field(SIZE, 48, 173, 2)];
+    return (i) => {
+      const cushion = Math.max(0, clump[i] - 0.48) * 1.5;
+      return 0.46 + (wide[i] - 0.5) * 1.1 + cushion * 0.55 + (fine[i] - 0.5) * (0.14 + cushion * 0.5);
+    };
+  },
+  // Neve portata dal vento: gobbe larghe con un filo d'ombra sottovento
+  snow() {
+    const [wide, warp, fine] = [field(SIZE, 4, 181, 3), field(SIZE, 5, 191, 3), field(SIZE, 40, 197, 2)];
+    return (i, x, y) => {
+      const drift = Math.sin(((y / SIZE) * 7 + (x / SIZE) * 3 + warp[i] * 3.4) * Math.PI * 2);
+      return 0.56 + (wide[i] - 0.5) * 0.95 + drift * 0.09 + (fine[i] - 0.5) * 0.12;
+    };
+  },
+  // Lastroni di roccia raffreddata: gradini netti e giunture dove il rumore passa per la metà
+  basalt() {
+    const [wide, plate, fine] = [field(SIZE, 5, 211, 4), field(SIZE, 8, 223, 3), field(SIZE, 34, 227, 3)];
+    return (i) => {
+      const step = Math.floor(plate[i] * 9) / 9;
+      const seam = Math.max(0, 1 - Math.abs(plate[i] - 0.5) * 30);
+      return 0.5 + (wide[i] - 0.5) * 0.7 + (step - 0.45) * 0.75 + (fine[i] - 0.5) * 0.34 - seam * 0.15;
+    };
+  },
 };
 
 const tiles = new Map();
@@ -115,15 +140,19 @@ export function detailTile({ kind, stops, grain }) {
 }
 
 // Sporcizia trasparente per strade e piazze: chiazze scure e chiare
-let grit = null;
-export function gritTile() {
-  if (grit || typeof document === 'undefined') return grit;
+const DIRT = { dark: [82, 40, 22], light: [255, 240, 208] };
+const grits = new Map();
+export function gritTile({ dark, light } = DIRT) {
+  if (typeof document === 'undefined') return null;
+  const key = `${dark}|${light}`;
+  if (grits.has(key)) return grits.get(key);
   const tone = field(SIZE, 9, 83, 5);
-  grit = pixels(SIZE, (put, i, x, y) => {
+  const grit = pixels(SIZE, (put, i, x, y) => {
     const k = (tone[i] - 0.5) * 2 + grainAt(x, y) * 0.14;
-    if (k < 0) put(82, 40, 22, -k * 130);
-    else put(255, 240, 208, k * 90);
+    if (k < 0) put(...dark, -k * 130);
+    else put(...light, k * 90);
   });
+  grits.set(key, grit);
   return grit;
 }
 
@@ -139,12 +168,14 @@ export function macroLayer({ dark, light, strength }, seed) {
 }
 
 // Nuvole: chiazze larghe e morbide di un solo colore, con cielo libero in mezzo
-let clouds = null;
+const clouds = new Map();
 export function cloudTile(tint) {
-  if (clouds || typeof document === 'undefined') return clouds;
+  if (typeof document === 'undefined') return null;
+  const key = String(tint);
+  if (clouds.has(key)) return clouds.get(key);
   const tone = field(256, 3, 131, 4);
-  clouds = pixels(256, (put, i) => put(...tint, smooth(Math.max(0, Math.min(1, (tone[i] - 0.5) * 4.5))) * 255));
-  return clouds;
+  clouds.set(key, pixels(256, (put, i) => put(...tint, smooth(Math.max(0, Math.min(1, (tone[i] - 0.5) * 4.5))) * 255)));
+  return clouds.get(key);
 }
 
 // Strisce sfumate da stirare: `haze` cala verso il basso, `gust` svanisce ai quattro lati

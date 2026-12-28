@@ -15,6 +15,7 @@ import { detailTile, gritTile, macroLayer } from './textures.js';
 import { edgeBumps, softShape, softStroke, wavyRing } from './edges.js';
 import { castShape, contact, offsetShape } from './shadows.js';
 import { cobble, drawStream, drawPool, tuft } from './details.js';
+import { paintLayers } from './layers.js';
 
 const spot = (rng, pad = 40) => pad + rng.next() * (WORLD_SIZE - pad * 2);
 
@@ -121,8 +122,8 @@ function roadColors(look, theme, tinted) {
   return { ...look.road, edge, side: edge, fill, center: fill, fringe: [edge, edge] };
 }
 
-function paintRoads(ctx, roads, colors, village, rng) {
-  const grit = gritTile();
+function paintRoads(ctx, roads, colors, village, rng, dirt) {
+  const grit = gritTile(dirt);
   for (const trail of [true, false]) {
     const paths = roads.filter((p) => p.trail === trail);
     if (!paths.length) continue;
@@ -135,7 +136,7 @@ function paintRoads(ctx, roads, colors, village, rng) {
     softStroke(ctx, lines, half * 0.36, half * 0.5, colors.center, { alpha: 0.6 });
     const pattern = grit && ctx.createPattern(grit, 'repeat');
     if (pattern) softStroke(ctx, lines, half - 3, 8, pattern, { steps: 2, alpha: 0.75 });
-    if (!trail) for (const side of [-1, 1]) softStroke(ctx, lines.map((l) => shifted(l, 14 * side)), 2.5, 5, '#3a2412', { alpha: 0.15, steps: 3 });
+    if (!trail) for (const side of [-1, 1]) softStroke(ctx, lines.map((l) => shifted(l, 14 * side)), 2.5, 5, colors.rut || '#3a2412', { alpha: 0.15, steps: 3 });
   }
   // Ciuffi o sabbia che mordono il ciglio, e sassi
   const crowded = (p, x, y) => Math.hypot(x - village.x, y - village.y) < village.radius
@@ -163,10 +164,10 @@ function shifted(line, by) {
 }
 
 // Piazza dell'area sicura: terra battuta, ciottoli fitti al centro e un giro di pietre sul confine
-function paintVillage(ctx, v, colors, base, rng) {
+function paintVillage(ctx, v, colors, base, rng, dirt) {
   const ring = wavyRing(rng, v.x, v.y, v.radius * 0.97, v.radius * 0.97, 0.022, 72);
   softShape(ctx, ring, [v.x, v.y], 58, base, { alpha: 0.9, steps: 9 });
-  const grit = gritTile() && ctx.createPattern(gritTile(), 'repeat');
+  const grit = gritTile(dirt) && ctx.createPattern(gritTile(dirt), 'repeat');
   if (grit) softShape(ctx, ring, [v.x, v.y], 70, grit, { steps: 4 });
   for (let r = 30; r < v.radius - 20; r += 21) {
     const count = Math.floor((Math.PI * 2 * r) / 25);
@@ -213,7 +214,19 @@ function paintPlazas(ctx, zone, roads, look, colors, rng) {
   }
 }
 
-const FLAT = ['stonecircle', 'cart'];
+// Luce del Falò cotta a terra: sulla neve gli aloni `lighter` da soli sbiancano invece di scaldare
+function paintWarmth(ctx, { x, y }, { color, alpha, radius }) {
+  const grad = ctx.createRadialGradient(x, y, radius * 0.1, x, y, radius);
+  grad.addColorStop(0, `rgba(${color}, ${alpha})`);
+  grad.addColorStop(0.5, `rgba(${color}, ${alpha * 0.45})`);
+  grad.addColorStop(1, `rgba(${color}, 0)`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+}
+
+const FLAT = ['stonecircle', 'cart', 'ossuary', 'barrows', 'frostring', 'quarry'];
+// Una spaccatura a terra non fa ombra
+const SUNK = ['rift'];
 
 // Alberi, rocce, case, archi e landmark: la loro ombra è parte del terreno
 function paintShadows(ctx, zone, landscape, game, theme, light) {
@@ -230,6 +243,7 @@ function paintShadows(ctx, zone, landscape, game, theme, light) {
     if (raster) castShape(ctx, light, raster, h.x, h.y + h.h - 3, { foot: raster.ay + h.h, reach: 0.62 });
   }
   for (const p of landscape.landmarks) {
+    if (SUNK.includes(p.kind)) continue;
     contact(ctx, light, p.x, p.y + 14, 86, 34, 0.9);
     const raster = getRaster(`landmark/${p.kind}`);
     if (!raster) continue;
@@ -250,6 +264,7 @@ export function paintGround(ctx, game, zone, theme, look) {
   paintBase(ctx, look, zone, soft.fork('base'));
   if (look.ground.dunes) paintDunes(ctx, soft.fork('dunes'), look.ground.dunes);
   if (look.ground.cracks) paintCracks(ctx, soft.fork('cracks'), look.ground.cracks);
+  if (look.ground.layers) paintLayers(ctx, soft.fork('layers'), look.ground.layers);
   paintPlants(ctx, soft.fork('plants'), look.ground);
   if (tinted) paintDifficulty(ctx, difficultyLook(game), soft.fork('difficulty'));
 
@@ -258,11 +273,12 @@ export function paintGround(ctx, game, zone, theme, look) {
   const streams = streamPaths(landscape.streams, scene);
   const colors = roadColors(look, theme, tinted);
   for (const s of streams) drawStream(ctx, s, look, game.nodes, soft.fork(`stream_${s.seed}`));
-  paintVillage(ctx, zone.village, look.village, tinted ? theme.camp : look.village.base, soft.fork('village'));
+  paintVillage(ctx, zone.village, look.village, tinted ? theme.camp : look.village.base, soft.fork('village'), look.ground.dirt);
+  if (look.village.warm) paintWarmth(ctx, zone.camp.fire, look.village.warm);
   for (const p of landscape.pools || []) drawPool(ctx, p, look, soft.fork('pool'));
-  paintRoads(ctx, roads, colors, zone.village, soft.fork('roads'));
+  paintRoads(ctx, roads, colors, zone.village, soft.fork('roads'), look.ground.dirt);
   ctx.globalAlpha = 1;
-  drawCrossings(ctx, crossings(roads, streams), scene.fork('crossings'));
+  drawCrossings(ctx, crossings(roads, streams), scene.fork('crossings'), look.ice?.ford);
   drawLair(ctx, lairOf(zone, landscape), scene.fork('lair'));
   paintPlazas(ctx, zone, roads, look, colors, soft.fork('plazas'));
   paintShadows(ctx, zone, landscape, game, theme, look.light);

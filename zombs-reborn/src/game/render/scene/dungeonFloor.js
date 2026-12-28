@@ -7,7 +7,11 @@ import { gritTile } from './textures.js';
 const TILE = 256;
 const ROWS = 4;
 const AO = 1 / 8;
-const baked = new WeakMap();
+// Un pavimento pesa 15-25 MB: si tengono gli ultimi due, chi torna in una spedizione lo ricuoce
+const KEEP = 2;
+const baked = [];
+// Fili di luce e d'ombra delle lastre e crepe, se il profilo non ne dà di suoi
+const SLAB = ['rgba(214, 224, 255, 0.16)', 'rgba(16, 16, 44, 0.2)', 'rgba(20, 20, 50, 0.45)'];
 
 function canvasOf(w, h) {
   const canvas = document.createElement('canvas');
@@ -17,7 +21,7 @@ function canvasOf(w, h) {
 }
 
 // Lastre sfalsate che si ripetono senza giunte: quelle a cavallo del bordo si disegnano due volte
-function slabs({ stones, joint }) {
+function slabs({ stones, joint, slab: [lit, dim, crack] = SLAB }) {
   const canvas = canvasOf(TILE, TILE);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = joint;
@@ -35,13 +39,13 @@ function slabs({ stones, joint }) {
         ctx.fill();
         // Filo di luce in alto a sinistra, ombra in basso a destra
         ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(214, 224, 255, 0.16)';
+        ctx.strokeStyle = lit;
         ctx.beginPath();
         ctx.moveTo(at + 3.5, (row + 1) * rh - 7);
         ctx.lineTo(at + 3.5, row * rh + 3.5);
         ctx.lineTo(at + w - 7, row * rh + 3.5);
         ctx.stroke();
-        ctx.strokeStyle = 'rgba(16, 16, 44, 0.2)';
+        ctx.strokeStyle = dim;
         ctx.beginPath();
         ctx.moveTo(at + w - 3.5, row * rh + 7);
         ctx.lineTo(at + w - 3.5, (row + 1) * rh - 3.5);
@@ -50,7 +54,7 @@ function slabs({ stones, joint }) {
         // Qualche lastra incrinata
         if (tone > 0.72) {
           ctx.lineWidth = 1.6;
-          ctx.strokeStyle = 'rgba(20, 20, 50, 0.45)';
+          ctx.strokeStyle = crack;
           ctx.beginPath();
           ctx.moveTo(at + w * 0.3, row * rh + 3);
           ctx.lineTo(at + w * 0.42, row * rh + rh * 0.45);
@@ -118,9 +122,10 @@ function paint(ctx, layout, theme, look, box) {
     for (const s of shapes) { trace(ctx, s); ctx.stroke(); }
   }
   ctx.setLineDash([]);
-  for (const tile of [slabs(look.floor), gritTile()]) {
+  const grit = gritTile(look.floor.dirt);
+  for (const tile of [slabs(look.floor), grit]) {
     ctx.fillStyle = ctx.createPattern(tile, 'repeat');
-    ctx.globalAlpha = tile === gritTile() ? 0.5 : 1;
+    ctx.globalAlpha = tile === grit ? 0.5 : 1;
     for (const s of shapes) { trace(ctx, s); ctx.fill(); }
   }
   // Cerchi runici: Sala Boss e sale tonde
@@ -141,15 +146,16 @@ function paint(ctx, layout, theme, look, box) {
 }
 
 export function darkFloor(layout, theme, look) {
-  if (!baked.has(layout)) baked.set(layout, new Map());
-  const byLook = baked.get(layout);
-  if (!byLook.has(look)) {
+  let entry = baked.find((b) => b.layout === layout && b.look === look);
+  if (!entry) {
     const box = layoutBounds(layout);
     const canvas = canvasOf(box.w, box.h);
     const ctx = canvas.getContext('2d');
     ctx.translate(-box.x, -box.y);
     paint(ctx, layout, theme, look, box);
-    byLook.set(look, { canvas, box });
+    entry = { layout, look, canvas, box };
+    baked.push(entry);
+    if (baked.length > KEEP) baked.shift();
   }
-  return byLook.get(look);
+  return entry;
 }

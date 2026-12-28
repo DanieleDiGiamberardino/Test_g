@@ -28,7 +28,9 @@ import { drawDarkness } from './lightmap.js';
 import { groundShadow } from './shadows.js';
 import { flameY } from './torches.js';
 
-function drawTorches(ctx, game, now, reduced, visible) {
+const FLAME = ['#ea580c', '#fde047'];
+
+function drawTorches(ctx, game, [outer, inner] = FLAME, now, reduced, visible) {
   // Richiesti subito tutti e due: pronti prima della sala che li usa
   const art = { torch: getRaster('dprop/torch'), brazier: getRaster('dprop/brazier') };
   for (const t of litTorches(game)) {
@@ -37,8 +39,8 @@ function drawTorches(ctx, game, now, reduced, visible) {
     if (art[t.kind]) drawSprite(ctx, art[t.kind], t.x, t.y);
     const at = reduced ? 0 : now;
     const [y, size] = [flameY(t), t.kind === 'torch' ? 13 : 18];
-    flame(ctx, t.x, y + 4, size, at, t.x, '#ea580c');
-    flame(ctx, t.x, y + 4, size * 0.62, at, t.x + 1, '#fde047');
+    flame(ctx, t.x, y + 4, size, at, t.x, outer);
+    flame(ctx, t.x, y + 4, size * 0.62, at, t.x + 1, inner);
   }
 }
 
@@ -62,7 +64,7 @@ export function drawDarkDungeon(ctx, game, look, env) {
     drawDungeonTelegraphs(ctx, game);
   });
 
-  drawTorches(ctx, game, now, reduced, visible);
+  drawTorches(ctx, game, look.dark.torch.flame, now, reduced, visible);
   drawInteractables(ctx, d, now);
   drawMoveMarker(ctx, game.hero, now);
   drawDrops(ctx, game.drops, now);
@@ -81,7 +83,7 @@ export function drawDarkDungeon(ctx, game, look, env) {
   const hazards = hazardList(game);
   const holes = (m) => withDungeonClip(m, d, () => paintHoles(m, hazards));
   drawDarkness(ctx, look.dark, collectLights(game, look.dark, now, reduced, visible), holes, env);
-  drawGlows(ctx, emissiveGlows(game, now, reduced, visible));
+  drawGlows(ctx, emissiveGlows(game, now, reduced, visible, look.dark.torch.halo));
 
   drawProjectiles(ctx, game, now);
   drawHostileShots(ctx, d.shots || game.shots);
@@ -89,7 +91,7 @@ export function drawDarkDungeon(ctx, game, look, env) {
   drawAirVfx(ctx, game, now, reduced);
 
   // Fascia di leggibilità: nessuna luce e nessun effetto passa più qui sopra
-  withDungeonClip(ctx, d, () => drawHazardOutlines(ctx, hazards));
+  withDungeonClip(ctx, d, () => drawHazardOutlines(ctx, hazards, look.outline));
   for (const m of mobs) drawMobStatus(ctx, m, now);
   for (const m of mobs) if (m.def.elite) drawEliteTag(ctx, m);
   if (game.allies) drawAllies(ctx, game, now, 'signs');

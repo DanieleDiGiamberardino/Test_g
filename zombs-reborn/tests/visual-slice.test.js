@@ -42,12 +42,11 @@ const bake = (game) => {
   return JSON.stringify(calls);
 };
 
-test('profilo solo per Lightshire, Deserto e la Cripta, e si può spegnere', () => {
-  assert.deepEqual(Object.keys(SCENE_LOOKS), ['lightshire', 'deserto']);
+test('ogni regione e ogni spedizione ha il suo profilo, e si può spegnere', () => {
+  assert.deepEqual(Object.keys(SCENE_LOOKS).sort(), Object.keys(ZONES).sort());
   for (const id of Object.keys(ZONES)) assert.equal(sceneLook({ currentZone: id }), SCENE_LOOKS[id] || null, id);
-  // Al buio solo la spedizione pilota: le altre nove restano sul disegno classico
   assert.equal(EXPEDITIONS.length, 10);
-  for (const { id } of EXPEDITIONS) assert.equal(Boolean(sceneLook({ currentZone: 'lightshire', dungeon: { id } })?.dark), id === 'crypt', id);
+  for (const { id } of EXPEDITIONS) assert.ok(sceneLook({ currentZone: 'lightshire', dungeon: { id } })?.dark, id);
   setSceneLooks(false);
   assert.equal(sceneLook({ currentZone: 'lightshire', dungeon: { id: 'crypt' } }), null);
   assert.equal(sceneLook({ currentZone: 'lightshire' }), null);
@@ -69,13 +68,14 @@ test('terreno: stesso seme = stesso disegno, niente Math.random, stato di gioco 
   }
 });
 
-test('le altre regioni non cambiano con i profili accesi o spenti', () => {
-  for (const zone of ['valscura', 'tundra', 'ossidiana']) {
+test('profili spenti: torna il disegno classico, diverso, e riaccesi quello di prima', () => {
+  for (const zone of Object.keys(ZONES)) {
     const game = gameIn(zone);
     const on = bake(game);
     setSceneLooks(false);
-    assert.equal(bake(game), on, zone);
+    assert.notEqual(bake(game), on, zone);
     setSceneLooks(true);
+    assert.equal(bake(game), on, zone);
   }
 });
 
@@ -111,7 +111,7 @@ test('Oasi: lo specchio d’acqua non copre stazioni, case, Portali o abitanti',
 
 test('moduli nuovi: niente Math.random né shadowBlur, sotto le 350 righe', () => {
   const root = new URL('../src/game/render/scene/', import.meta.url);
-  for (const url of [...fs.readdirSync(root).map((f) => new URL(f, root)), new URL('../src/data/sceneLooks.js', import.meta.url)]) {
+  for (const url of [...fs.readdirSync(root).map((f) => new URL(f, root)), new URL('../src/data/sceneLooks.js', import.meta.url), new URL('../src/data/dungeonLooks.js', import.meta.url)]) {
     const code = fs.readFileSync(url, 'utf8').replace(/\/\/.*$/gm, '');
     assert.ok(!code.includes('Math.random') && !code.includes('shadowBlur'), url.pathname);
     assert.ok(code.split('\n').length < 350, url.pathname);

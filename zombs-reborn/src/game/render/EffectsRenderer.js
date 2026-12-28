@@ -50,11 +50,18 @@ export function drawTelegraphs(ctx, mobs, blasts = []) {
 }
 
 // I bordi degli stessi preavvisi, da ripassare sopra gli effetti delle skill
-export function drawTelegraphOutlines(ctx, mobs, blasts = []) {
+// `backing`: filo scuro sotto il rosso, dove il terreno ha la stessa tinta (lava)
+export function drawTelegraphOutlines(ctx, mobs, blasts = [], backing = null) {
   for (const t of [...mobs.filter((m) => !m.dead && m.telegraph).map((m) => m.telegraph), ...blasts]) {
     if (t.shape === 'line' || t.shape === 'donut') drawOutline(ctx, t, '#ef4444');
     else if (t.shape === 'fan') drawAim(ctx, t);
     else {
+      if (backing) {
+        ctx.strokeStyle = backing;
+        ctx.lineWidth = 8;
+        telegraphPath(ctx, t, t.radius);
+        ctx.stroke();
+      }
       ctx.strokeStyle = '#ef4444';
       ctx.lineWidth = 3;
       telegraphPath(ctx, t, t.radius);

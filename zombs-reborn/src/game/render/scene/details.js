@@ -1,6 +1,7 @@
 // Dettagli dipinti del terreno: ciuffi, ciottoli in rilievo, fiumi, letti asciutti e specchi d'acqua
 import { edgeBumps, softShape, softStroke, wavyRing } from './edges.js';
 import { shade } from '../art/bible.js';
+import { iceFloe, lavaFlow } from './streams.js';
 
 const TAU = Math.PI * 2;
 
@@ -36,12 +37,12 @@ export function cobble(ctx, x, y, rx, ry, angle, color) {
   oval(-rx * 0.14, -ry * 0.18, 0.66, 'rgba(255, 246, 224, 0.17)');
 }
 
-function island(ctx, rng, n, colors) {
+export function island(ctx, rng, n, colors) {
   const [x, y] = [n.x, n.y + n.radius * 0.6];
   softShape(ctx, wavyRing(rng, x, y, n.radius * 1.4, n.radius * 0.95, 0.06), [x, y], 14, colors);
 }
 
-const inBed = (p, n, half) => p.points.some(([x, y]) => Math.hypot(n.x - x, n.y - y) < half + n.radius);
+export const inBed = (p, n, half) => p.points.some(([x, y]) => Math.hypot(n.x - x, n.y - y) < half + n.radius);
 
 function river(ctx, p, look, nodes, rng) {
   const c = look.water;
@@ -111,7 +112,9 @@ function wadi(ctx, p, look, nodes, rng) {
   for (const n of nodes) if (inBed(p, n, half)) island(ctx, rng, n, c.bank);
 }
 
-export const drawStream = (ctx, p, look, nodes, rng) => (p.kind === 'wadi' ? wadi : river)(ctx, p, look, nodes, rng);
+// Acqua limpida o torbida: stesso letto, colori dal profilo
+const STREAMS = { water: river, murk: river, wadi, ice: iceFloe, lava: lavaFlow };
+export const drawStream = (ctx, p, look, nodes, rng) => STREAMS[p.kind](ctx, p, look, nodes, rng);
 
 function palm(ctx, x, y, h, lean) {
   const [tx, ty] = [x + lean, y - h];

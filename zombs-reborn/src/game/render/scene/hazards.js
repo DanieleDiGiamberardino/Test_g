@@ -47,12 +47,18 @@ export function paintHoles(ctx, hazards) {
   }
 }
 
-// Bordi nitidi sopra ogni luce ed effetto
-export function drawHazardOutlines(ctx, hazards) {
+// Bordi nitidi sopra ogni luce ed effetto. `backing`: filo scuro sotto, dove la pietra ha la tinta dei bordi
+export function drawHazardOutlines(ctx, hazards, backing = null) {
   for (const { t, fan, open, color } of hazards) {
     if (fan) drawAim(ctx, t);
     else if (!open) drawOutline(ctx, t, color);
     else {
+      if (backing) {
+        ctx.strokeStyle = backing;
+        ctx.lineWidth = 8;
+        telegraphPath(ctx, t, t.radius);
+        ctx.stroke();
+      }
       ctx.strokeStyle = color;
       ctx.lineWidth = 3;
       telegraphPath(ctx, t, t.radius);

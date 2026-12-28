@@ -35,7 +35,7 @@
 .tmap-label.poi.exit { border-color: #fdba74; color: #fed7aa; }
 .tmap-label.poi.npc { border-color: #38bdf8; color: #bae6fd; }
 .tmap-label.quest-primary { border: 2px solid var(--gold); color: var(--gold); box-shadow: 0 0 10px rgba(250, 204, 21, 0.7); }
-.tmap-label.quest-secondary { border-color: var(--gold); }
+.tmap-label.quest-secondary { border: 1px dashed var(--gold); }
 .tmap-marker {
   position: absolute;
   z-index: 1;
@@ -50,10 +50,11 @@
 .tmap-marker.safe { color: var(--accent); }
 .tmap-marker.portal { color: #f0abfc; }
 .tmap-marker.exit { color: #fdba74; }
+.tmap-marker.entrance { color: var(--gold); }
 .tmap-marker.quest-primary { box-shadow: 0 0 0 2px var(--gold); animation: pulse 1.2s infinite; }
 .tmap-legend { margin-top: 5px; text-align: center; }
 .key-hero { color: #fff; }
-.key-quest { color: var(--gold); }
+.key-quest, .key-train { color: var(--gold); }
 .key-bounty { color: #e8c98a; }
 .key-event { color: #f87171; }
 

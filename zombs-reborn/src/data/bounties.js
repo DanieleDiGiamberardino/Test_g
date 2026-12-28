@@ -6,7 +6,7 @@ const hunt = (id, title, desc, enemy, zone) => bounty(id, title, desc, 'kill', 1
 
 export const BOUNTIES = [
   bounty('b_slayer', 'Strage', 'Abbatti 50 nemici', 'kill', 50, 1),
-  bounty('b_reflex', 'Riflessi d’Acciaio', 'Esegui 8 Schivate Perfette', 'perfectDodge', 8, 1),
+  bounty('b_reflex', 'Riflessi d’Acciaio', 'Esegui 5 Schivate Perfette', 'perfectDodge', 5, 1, { level: 4 }),
   bounty('b_boss', 'Taglia sul Capo', 'Elimina 2 Boss di zona', 'boss', 2, 2, { level: 6 }),
   bounty('b_parry', 'Guardia Ferrea', 'Riesci in 6 Parate', 'parry', 6, 1, { parry: true }),
   bounty('b_elite', 'Capibranco', 'Abbatti 5 nemici Élite', 'elite', 5, 2, { difficulty: 'heroic' }),

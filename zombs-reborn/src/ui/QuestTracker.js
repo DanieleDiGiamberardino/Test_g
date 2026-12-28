@@ -6,7 +6,7 @@ import { currentMilestone, milestoneState } from '../game/MilestoneSystem.js';
 import { isComplete, chestsReady, chestProgress } from '../game/BountySystem.js';
 import { pinnedBounty, bountyHint } from '../game/BountyGuide.js';
 import { ZONE_EVENTS } from '../data/zoneEvents.js';
-import { getObjectiveExit } from '../game/ObjectiveGuide.js';
+import { campaignGuide, guideLine, guideNotes } from '../game/CampaignGuide.js';
 import { rewardText } from './rewardText.js';
 import { createTrackerState } from './questTrackerState.js';
 
@@ -20,18 +20,17 @@ const clock = (seconds) => `${Math.floor(Math.ceil(seconds) / 60)}:${String(Math
 
 const claim = (action, id) => `<button class="game-btn btn-green qt-claim" data-action="${action}" data-arg="${id}">Riscatta</button>`;
 
-function campaignRow(game, open) {
+function campaignRow(game, open, guide) {
   const stone = currentMilestone(game);
   if (!stone) return '<div class="qt-row"><span><small>CAMPAGNA</small>Completata</span></div>';
   const ready = milestoneState(game, stone.id) === 'claimable';
-  const travel = !ready && getObjectiveExit(game)?.name;
   return `
     <div class="qt-row ${ready ? 'ready' : ''}">
       <span><small>CAMPAGNA</small>${stone.title}</span>
       ${ready ? claim('claimm', stone.id) : ''}
     </div>
     ${open ? `<p class="qt-desc">${stone.desc}<br><em>${rewardText(game, stone)}</em></p>` : ''}
-    ${travel ? `<span class="qt-travel">➜ ${travel}</span>` : ''}`;
+    ${guide ? `<span class="qt-travel qt-goal">${guideLine(guide)}</span>${guideNotes(guide).map((n) => `<small class="qt-note">${n}</small>`).join('')}` : ''}`;
 }
 
 // Il tempo si aggiorna a parte (`#qt-event-time`), senza ridisegnare la riga ogni secondo
@@ -55,7 +54,7 @@ function bountyRow(game, open, hint) {
   return `
     <div class="qt-row ${ready ? 'ready' : ''}">
       <span><small>TAGLIA</small>${bounty.title}</span>
-      ${ready ? claim('claimb', entry.id) : `<b>${entry.progress}/${bounty.goal}</b>`}
+      ${ready ? claim('claimb', entry.id) : `<b>${Math.min(entry.progress, bounty.goal)}/${bounty.goal}</b>`}
     </div>
     ${hint ? `<span class="qt-travel qt-hint">${hint.label}</span>` : ''}
     ${open ? `<p class="qt-desc">${bounty.desc} • Forziere ${chestProgress(game)}/${BOUNTY_RULES.chestEvery}</p>` : ''}`;
@@ -70,15 +69,16 @@ export function renderQuestTracker(game) {
   const entry = pinnedBounty(game);
   const chest = chestsReady(game);
   const hint = bountyHint(game);
+  const guide = campaignGuide(game);
   const ev = game.zoneEvent;
-  const sig = `${open}|${stone?.id}|${stone && milestoneState(game, stone.id)}|${entry?.id}|${entry?.progress}|${chest}|${chestProgress(game)}|${getObjectiveExit(game)?.id}|${hint?.label}|${ev && [ev.spot.id, ev.state, ev.progress]}`;
+  const sig = `${open}|${stone?.id}|${stone && milestoneState(game, stone.id)}|${entry?.id}|${entry?.progress}|${chest}|${chestProgress(game)}|${guide && [guideLine(guide), guideNotes(guide)]}|${hint?.label}|${ev && [ev.spot.id, ev.state, ev.progress]}`;
   setHtml(el, sig, () => `
     <button class="qt-head" data-action="qtoggle" aria-expanded="${open}" title="${open ? 'Comprimi' : 'Espandi'}">
       <span class="qt-title"><small>OBIETTIVI</small></span>
       <span class="qt-arrow">${UI_SVGS.chevron}</span>
     </button>
     ${ev ? eventRow(ev, open) : ''}
-    ${campaignRow(game, open)}
+    ${campaignRow(game, open, guide)}
     ${bountyRow(game, open, hint)}
     ${chest ? '<button class="game-btn qt-journal" data-action="bounties">Forziere della Gilda pronto!</button>' : ''}
     ${open ? '<button class="game-btn qt-journal" data-action="quest">Apri Diario [J]</button>' : ''}`);

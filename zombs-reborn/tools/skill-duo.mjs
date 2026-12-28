@@ -8,16 +8,16 @@ const { attachSockets } = await import('../server/socket.js');
 const { createMob, scaleToLevel } = await import('../src/game/SpawnSystem.js');
 const { ENEMY_TYPES } = await import('../src/data/config.js');
 
-const PORT = 8797;
 const SPOT = { x: 1760, y: 640 };
 
-export async function duo(stage, save) {
+// Due pagine vere nella stessa stanza, già in partita. `tick(n)` fa avanzare server e fotogrammi insieme
+export async function openDuo(stage, save, classes, play, { port = 8797, options = {} } = {}) {
   const http = createHttp({ dist: 'dist', health: () => ({ ok: true }) });
   const rooms = new Rooms({ log: console.warn });
   attachSockets(http, rooms);
-  await new Promise((done) => http.listen(PORT, done));
+  await new Promise((done) => http.listen(port, done));
   const pages = await Promise.all([stage.page(), stage.page()]);
-  const ws = `ws=${encodeURIComponent(`ws://localhost:${PORT}`)}`;
+  const ws = `ws=${encodeURIComponent(`ws://localhost:${port}`)}`;
   const tick = async (n) => {
     for (let i = 0; i < n; i++) {
       rooms.tick();
@@ -36,22 +36,33 @@ export async function duo(stage, save) {
     throw new Error(`Manca il pulsante ${action}`);
   };
   try {
-    const [mage, warrior] = pages;
-    await mage.load('mage', { query: `?${ws}` });
-    await click(mage, 'coopopen');
-    await click(mage, 'ccreate');
+    const [host, guest] = pages;
+    await host.load(classes[0], { ...options, query: `?${ws}` });
+    await click(host, 'coopopen');
+    await click(host, 'ccreate');
     for (let i = 0; i < 60 && !rooms.rooms.size; i++) { await tick(1); await sleep(50); }
     const code = [...rooms.rooms.keys()].at(-1);
-    await warrior.load('warrior', { query: `?room=${code}&${ws}` });
-    await click(warrior, 'cjoin');
+    await guest.load(classes[1], { ...options, query: `?room=${code}&${ws}` });
+    await click(guest, 'cjoin');
     for (const p of pages) await click(p, 'cready');
     const room = rooms.rooms.get(code);
     for (let i = 0; i < 600 && !room.sim; i++) await tick(1);
     if (!room.sim) throw new Error('la partita in Duo non è partita');
     await tick(30);
-
     const { game } = room.sim;
-    const heroes = ['h1', 'h2'].map((id) => game.party.members.get(id));
+    await play({ pages, tick, game, heroes: ['h1', 'h2'].map((id) => game.party.members.get(id)) });
+  } catch (error) {
+    for (const [i, p] of pages.entries()) save(`duo-errore-${i}`, await p.shot());
+    errors.push(String(error));
+    console.error(error);
+  } finally {
+    http.close();
+    http.closeAllConnections?.();
+  }
+}
+
+export function duo(stage, save) {
+  return openDuo(stage, save, ['mage', 'warrior'], async ({ pages, tick, game, heroes }) => {
     const place = () => heroes.forEach((m, i) => {
       Object.assign(m.hero, { x: SPOT.x + (i ? 40 : -60), y: SPOT.y + (i ? 120 : 0), swingCooldown: 1e9, mana: 1e6 });
       m.hero.guard = 1e9;
@@ -85,12 +96,5 @@ export async function duo(stage, save) {
     await shoot('2-impatto');
     await tick(50);
     await shoot('3-cratere');
-  } catch (error) {
-    for (const [i, p] of pages.entries()) save(`duo-errore-${i}`, await p.shot());
-    errors.push(String(error));
-    console.error(error);
-  } finally {
-    http.close();
-    http.closeAllConnections?.();
-  }
+  });
 }

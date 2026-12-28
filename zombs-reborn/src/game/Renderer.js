@@ -9,7 +9,7 @@ import { drawInteractables, drawInteractableLabels, drawEntrances } from './rend
 import { drawDodgeFx } from './render/DodgeFxRenderer.js';
 import { drawParry } from './render/ParryRenderer.js';
 import { drawCharge } from './render/vfx/windup.js';
-import { drawGroundVfx, drawAirVfx, hasAirVfx, signatureShake } from './render/SkillVfxRenderer.js';
+import { drawGroundVfx, drawAirVfx, signatureShake } from './render/SkillVfxRenderer.js';
 import { drawDungeonTelegraphs, drawDungeonOutlines, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
 import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.js';
@@ -29,6 +29,8 @@ import { renderTacticalMap } from './render/TacticalMapRenderer.js';
 import { sceneTheme, drawDifficultyMotes, drawDifficultyVignette } from './render/DifficultyScenery.js';
 import { drawAllies } from './render/coop/AllyRenderer.js';
 import { drawPings, drawCoopMinimap } from './render/coop/PingRenderer.js';
+import { drawDungeonVeil } from './render/FogRenderer.js';
+import { drawObjectiveArrow } from './render/ObjectiveArrow.js';
 import { drawOffscreenArrows } from './render/coop/OffscreenArrows.js';
 
 // Caso solo visivo: non deve toccare il flusso di Math.random della simulazione
@@ -91,8 +93,10 @@ export class Renderer {
     ctx.fillRect(0, 0, w, h);
     ctx.save();
     ctx.translate(-camX, -camY);
-    if (game.dungeon) drawDungeon(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, game.dungeon, now);
-    else ctx.drawImage(this.terrainCanvas, 0, 0);
+    if (game.dungeon) {
+      drawDungeon(ctx, EXPEDITION_BY_ID[game.dungeon.id].theme, game.dungeon, now);
+      drawDungeonVeil(ctx, game);
+    } else ctx.drawImage(this.terrainCanvas, 0, 0);
 
     drawDecals(ctx, game.decals.filter((d) => visible(d, d.radius + 8)));
     // Skill a terra sotto ogni preavviso nemico
@@ -148,12 +152,11 @@ export class Renderer {
     }
     drawCombatEffects(ctx, game);
     drawAirVfx(ctx, game, now, settings.reducedFx);
-    if (hasAirVfx(game)) {
-      withDungeonClip(ctx, game.dungeon, () => {
-        drawTelegraphOutlines(ctx, game.mobs, game.blasts);
-        if (game.dungeon) drawDungeonOutlines(ctx, game.dungeon);
-      });
-    }
+    // Bordi nemici ripassati sopra landmark, archi, oggetti scenici ed effetti: non dipendono da `reducedFx`
+    withDungeonClip(ctx, game.dungeon, () => {
+      drawTelegraphOutlines(ctx, game.mobs, game.blasts);
+      if (game.dungeon) drawDungeonOutlines(ctx, game.dungeon);
+    });
     drawParticles(ctx, visibleParticles(game.particles, settings));
     drawFx(ctx, game, settings.reducedFx);
     drawDropBadges(ctx, game.drops, now);
@@ -168,6 +171,7 @@ export class Renderer {
     }
     drawDifficultyVignette(ctx, game, w, h);
     drawVignette(ctx, w, h, game.hero.dead ? 1 : 0);
+    drawObjectiveArrow(ctx, game, camX, camY, w, h, now, settings.reducedFx);
     renderMinimap(this, game, camX, camY, w, h);
     if (game.allies) {
       drawCoopMinimap(this.minimapCtx, game, this.minimapCanvas.width, now);

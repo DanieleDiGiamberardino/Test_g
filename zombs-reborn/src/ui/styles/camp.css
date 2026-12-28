@@ -15,6 +15,9 @@
   border-radius: 10px;
 }
 .station-head { border-color: var(--bronze); }
+.station-scope { font-size: 11px; color: var(--muted); }
+.station-scope .scope-tag { font-size: 11px; }
+.station-scope .scope-tag.hero { margin-left: 10px; }
 .station-head div, .forge-row div { flex: 1; display: flex; flex-direction: column; }
 .station-head span, .forge-row span, .forge-row small { font-size: 11px; color: var(--muted); }
 .station-head .game-btn, .forge-row .game-btn { display: flex; flex-direction: column; align-items: center; min-width: 108px; }

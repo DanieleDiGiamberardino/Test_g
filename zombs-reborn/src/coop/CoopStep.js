@@ -8,6 +8,7 @@ import { updateHero } from '../game/HeroSystem.js';
 import { updateBuffs } from '../game/BuffSystem.js';
 import { updateCamp } from '../game/CampSystem.js';
 import { discoverPortals } from '../game/PortalSystem.js';
+import { trackHero } from '../game/HeroTrack.js';
 import { updateMob, isHeroSafe } from '../game/MobAI.js';
 import { updateBlasts } from '../game/MobAttacks.js';
 import { updateProjectiles, updateAreas } from '../game/ProjectileSystem.js';
@@ -64,6 +65,7 @@ function stepHero(game, ctx, dt) {
   updateBuffs(game, dt);
   updateCamp(game, dt);
   discoverPortals(game);
+  trackHero(game, dt);
 }
 
 function stepMobs(game, dt) {

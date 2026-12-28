@@ -21,6 +21,15 @@ const NEXT = {
   altar: (level) => (level === 1 ? 'Sblocca le Benedizioni del Campo' : 'Benedizioni più forti'),
 };
 
+// Cosa vale per tutti gli eroi e cosa solo per quello in gioco: [account, eroe]
+const SHARED = {
+  fire: ['livello, Sigilli e cavalcature', 'Calore'],
+  forge: ['livello e Sigilli', 'Enhance, oggetti e Oro'],
+  board: ['livello e Sigilli', 'Taglie e Forziere'],
+  altar: ['livello e Sigilli', 'Benedizione e Reliquie'],
+};
+const scopeHtml = (id) => `<p class="station-scope">${scopeTag('account')} ${SHARED[id][0]} ${scopeTag('hero')} ${SHARED[id][1]}</p>`;
+
 function upgradeHtml(game, id) {
   const level = stationLevel(game, id);
   const cost = upgradeCost(game, id);
@@ -55,9 +64,9 @@ export function renderCampPanel(game) {
   ]);
   const scroll = el.dataset.tab === id ? el.querySelector('.camp-body')?.scrollTop || 0 : 0;
   const redrawn = setHtml(el, sig, () => `
-    <header><h2>CAMPO BASE</h2>${scopeTag('account')}<span class="camp-wallet">${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆ • ${game.camp.sigils} Sigilli</span><button class="close-btn" data-action="battle">✕</button></header>
+    <header><h2>CAMPO BASE</h2><span class="camp-wallet">${formatNumber(game.gold)} Oro • ${formatNumber(game.fragments)} ◆ • ${game.camp.sigils} Sigilli</span><button class="close-btn" data-action="battle">✕</button></header>
     <nav class="role-tabs">${Object.entries(STATIONS).map(([key, s]) => `<button class="role-tab ${key === id ? 'active' : ''}" data-action="campopen" data-arg="${key}">${s.short}</button>`).join('')}</nav>
-    <div class="camp-body">${upgradeHtml(game, id)}${BODIES[id](game)}</div>`);
+    <div class="camp-body">${upgradeHtml(game, id)}${scopeHtml(id)}${BODIES[id](game)}</div>`);
   el.dataset.tab = id;
   if (redrawn) el.querySelector('.camp-body').scrollTop = scroll;
 }

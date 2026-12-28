@@ -12,7 +12,7 @@ const CLASSES = ['warrior', 'mage', 'archer', 'cleric'];
 const EXPEDITIONS = ['crypt', 'den', 'forge', 'citadel', 'throne'];
 const MODES = { man80: ['manual', 0.8], man100: ['manual', 1], afk100: ['afk', 1], afk115: ['afk', 1.15] };
 const DRAGONS = [['dune_dragon', 18], ['frost_dragon', 25], ['obsidian_dragon', 30]];
-const REGIONS = ['deserto', 'tundra', 'ossidiana'];
+const REGIONS = ['lightshire', 'valscura', 'deserto', 'tundra', 'ossidiana'];
 const STEP = 0.05;
 
 const mean = (list) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : NaN);
@@ -38,7 +38,7 @@ async function worker() {
     game.startFromMenu(false, { classId });
     game.hero.level = 30;
     H.refill(game);
-    travelTo(game, zone);
+    if (zone !== game.currentZone) travelTo(game, zone);
     game.hero.level = level;
     for (const { id } of GEAR_SLOTS) game.equipped[id] = H.createItem(game, { slot: id, rarity: 'rare', level });
     for (const key in game.enhance) game.enhance[key] = 3;
@@ -96,7 +96,7 @@ async function worker() {
     mob({ id, level, count, zone, classId }, seed) {
       const game = field(classId, level, zone, seed, true);
       const pack = { spawn: { id: 'x', respawn: 99 }, alive: count };
-      const def = scaleToLevel(ENEMY_TYPES[id], level);
+      const def = ENEMY_TYPES[id].level === level ? ENEMY_TYPES[id] : scaleToLevel(ENEMY_TYPES[id], level);
       game.mobs = Array.from({ length: count }, (_, i) => Object.assign(createMob(def, pack, 1640 + (i % 2) * 50, 870 + (i >> 1) * 60), { state: 'chase' }));
       toggleAuto(game, true);
       let t = 0;
@@ -141,7 +141,8 @@ async function main() {
     for (const zone of REGIONS) {
       for (const { type, levels, packSize } of ZONES[zone].spawns) {
         if (ENEMY_TYPES[type].isBoss || !wanted(type)) continue;
-        const level = Math.round((levels[0] + levels[1]) / 2);
+        // I mob di Lightshire hanno un livello fisso, con statistiche già scritte per quello
+        const level = levels ? Math.round((levels[0] + levels[1]) / 2) : ENEMY_TYPES[type].level;
         for (const classId of classes) jobs.push({ kind: 'mob', group: 'Mob di bioma', id: type, level, count: packSize, zone, classId });
       }
     }

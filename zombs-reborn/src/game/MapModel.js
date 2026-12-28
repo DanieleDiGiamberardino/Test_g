@@ -1,8 +1,9 @@
-import { ENEMY_TYPES, WORLD_SIZE } from '../data/config.js';
+import { ENEMY_TYPES, WORLD_SIZE, EXPEDITION_BY_ID } from '../data/config.js';
 import { getZone } from './ZoneSystem.js';
 import { landscapeOf } from '../data/landscape.js';
 import { areaLevels, riskOf } from './DifficultySystem.js';
-import { getObjectiveMobType, getObjectiveExit } from './ObjectiveGuide.js';
+import { isKnown } from './ExploreSystem.js';
+import { campaignGuide } from './CampaignGuide.js';
 
 // Fascia di livello di uno o più spawn dello stesso tipo
 export function formatLevels(spawns, def, game = null) {
@@ -12,13 +13,16 @@ export function formatLevels(spawns, def, game = null) {
   return lo === hi ? `${lo}` : `${lo}–${hi}`;
 }
 
-function pointsOfInterest(zone, exitId) {
+function pointsOfInterest(zone, guide) {
   const poi = (id, kind, label, at, quest = null) => ({ id, kind, label, x: at.x, y: at.y, quest });
+  // Gli ingressi delle spedizioni compaiono solo quando sono la meta della Campagna
+  const entrance = zone.entrances.find((e) => e.id === guide?.entranceId);
   return [
     poi('safe', 'safe', zone.safeName, zone.village),
     ...(zone.portal ? [poi(zone.portal.id, 'portal', zone.portal.name, zone.portal)] : []),
     ...zone.waypoints.map((w) => poi(w.id === zone.id ? `portal_${w.id}` : w.id, 'waypoint', w.name, w)),
-    ...zone.exits.map((e) => poi(e.id, 'exit', e.name, e, e.id === exitId ? 'primary' : null)),
+    ...zone.exits.map((e) => poi(e.id, 'exit', e.name, e, e.id === guide?.exit?.id ? 'primary' : null)),
+    ...(entrance ? [poi(entrance.id, 'entrance', EXPEDITION_BY_ID[entrance.id].name, entrance, 'primary')] : []),
     ...zone.npcs.map((n) => poi(n.id, 'npc', n.name, n)),
   ];
 }
@@ -27,7 +31,10 @@ function pointsOfInterest(zone, exitId) {
 export function getTacticalMap(game) {
   if (game.dungeon) return null;
   const zone = getZone(game);
-  const target = getObjectiveMobType(game);
+  // Oro pieno: la meta della Campagna. Tratteggiato: dove allenarsi finché non si è pronti
+  const guide = campaignGuide(game);
+  // `hidden`: sotto la nebbia non hanno nome né icona. La meta della Campagna si vede comunque
+  const veil = (list) => list.map((o) => ({ ...o, hidden: !isKnown(game, o.x, o.y) }));
   const areas = zone.spawns.map((s) => {
     const def = ENEMY_TYPES[s.type];
     return {
@@ -39,7 +46,7 @@ export function getTacticalMap(game) {
       x: s.x,
       y: s.y,
       radius: s.radius,
-      quest: s.type === target ? 'primary' : null,
+      quest: s.id === guide?.spawnId ? 'primary' : s.id === guide?.training?.id ? 'secondary' : null,
       risk: riskOf(game.hero.level, areaLevels(game, s)),
     };
   });
@@ -48,8 +55,8 @@ export function getTacticalMap(game) {
     zoneName: zone.name,
     size: WORLD_SIZE,
     safe: zone.village,
-    areas,
-    pois: pointsOfInterest(zone, getObjectiveExit(game)?.id),
+    areas: veil(areas),
+    pois: veil(pointsOfInterest(zone, guide)),
     // A parte dai punti di interesse: solo icone, senza etichette
     landmarks: landscapeOf(zone.id).landmarks,
     hero: { x: game.hero.x, y: game.hero.y, angle: game.hero.angle },

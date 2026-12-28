@@ -57,14 +57,18 @@ test('Mappa: le etichette non si sovrappongono e restano nel riquadro', () => {
   }
 });
 
-test('Mappa: il Boss della tappa quando l’eroe è pronto, altrimenti la tana più forte affrontabile', () => {
-  assert.deepEqual(marked(getTacticalMap(at('lightshire', 1))), ['wolf_woods']);
+test('Mappa: la meta della Campagna è sempre in oro, la zona di allenamento è a parte finché serve', () => {
+  const training = (model) => marked(model, 'secondary');
+  assert.deepEqual(marked(getTacticalMap(at('lightshire', 1))), ['king_lair']);
+  assert.deepEqual(training(getTacticalMap(at('lightshire', 1))), ['wolf_woods']);
   assert.deepEqual(marked(getTacticalMap(at('lightshire', 8))), ['king_lair']);
+  assert.deepEqual(training(getTacticalMap(at('lightshire', 8))), []);
   const game = at('valscura', 16);
   game.milestones.done.m_king = game.milestones.claimed.m_king = true;
-  assert.deepEqual(marked(getTacticalMap(game)), ['guard_west']);
-  game.hero.level = 24;
   assert.deepEqual(marked(getTacticalMap(game)), ['lord_lair']);
+  assert.deepEqual(training(getTacticalMap(game)), ['guard_west']);
+  game.hero.level = 24;
+  assert.deepEqual([marked(getTacticalMap(game)), training(getTacticalMap(game))], [['lord_lair'], []]);
 });
 
 test('Mappa: se l’obiettivo è altrove si evidenzia il varco; nel Dungeon non c’è mappa', () => {

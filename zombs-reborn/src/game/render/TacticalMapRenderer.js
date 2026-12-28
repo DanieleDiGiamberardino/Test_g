@@ -2,6 +2,7 @@ import { getTacticalMap } from '../MapModel.js';
 import { bountyHint } from '../BountyGuide.js';
 import { drawEventMark, drawBountyMark } from './ZoneEventRenderer.js';
 import { drawMapIcon } from './mapIcons.js';
+import { drawFog } from './FogRenderer.js';
 
 function circle(ctx, x, y, r) {
   ctx.beginPath();
@@ -36,8 +37,8 @@ function drawArea(ctx, area, scale, now) {
     ctx.fillStyle = `rgba(250, 204, 21, ${0.12 + pulse * 0.18})`;
     circle(ctx, x, y, r + 6 + pulse * 8);
     ctx.fill();
-    ctx.setLineDash([]);
-    ctx.lineWidth = primary ? 3.5 : 2;
+    ctx.setLineDash(primary ? [] : [9, 7]);
+    ctx.lineWidth = primary ? 3.5 : 2.5;
     ctx.strokeStyle = '#facc15';
   } else {
     ctx.fillStyle = 'rgba(239, 68, 68, 0.14)';
@@ -91,8 +92,10 @@ export function renderTacticalMap(renderer, game, now) {
   ctx.lineWidth = 2.5;
   circle(ctx, model.safe.x * scale, model.safe.y * scale, model.safe.radius * scale);
   ctx.stroke();
-  for (const area of model.areas) drawArea(ctx, area, scale, now);
+  for (const area of model.areas) if (!area.quest) drawArea(ctx, area, scale, now);
   for (const p of model.landmarks) drawMapIcon(ctx, p.icon, p.x * scale, p.y * scale, 10);
+  drawFog(ctx, game, size);
+  for (const area of model.areas) if (area.quest) drawArea(ctx, area, scale, now);
   // Sopra la targhetta dell'area, che ne coprirebbe il centro
   const hint = bountyHint(game);
   if (hint?.point) drawBountyMark(ctx, hint.point.x * scale, hint.point.y * scale - 26, 9);

@@ -1,5 +1,5 @@
 // Palco per gli scatti delle skill: il gioco vero (Vite in sviluppo, Chrome headless via CDP) con l'orologio
-// fermo, avanza solo quando lo si chiede. Lo usa skill-visual.mjs
+// fermo, avanza solo quando lo si chiede. Lo usano skill-visual.mjs ed explore-ai-visual.mjs
 import { spawn } from 'node:child_process';
 import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,12 +24,19 @@ const CLOCK = `(() => {
   window.__random = () => { seed = 7; }; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 })()`;
 
-export async function openStage() {
-  const vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', server: { port: 5199, strictPort: false, hmr: false, watch: null } });
+// Orologio vero (`live`), per misurare: durata del lavoro e istante di ogni fotogramma
+const PROBE = `(() => {
+  const real = window.requestAnimationFrame.bind(window);
+  window.__frames = [];
+  window.requestAnimationFrame = (cb) => real((t) => { const from = performance.now(); cb(t); window.__frames.push([from, performance.now() - from]); });
+})()`;
+
+export async function openStage({ flags = [] } = {}) {
+  const vite = await createServer({ root: fileURLToPath(new URL('..', import.meta.url)), logLevel: 'error', devtools: false, server: { port: 5199, strictPort: false, hmr: false, watch: null } });
   await vite.listen();
   const url = vite.resolvedUrls.local[0];
   const profile = mkdtempSync(join(tmpdir(), 'skill-chrome-'));
-  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', 'about:blank'], { stdio: 'ignore' });
+  const chrome = spawn(CHROME, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', ...flags, 'about:blank'], { stdio: 'ignore' });
   const portFile = join(profile, 'DevToolsActivePort');
   while (!existsSync(portFile)) await sleep(100);
   await sleep(200);
@@ -82,11 +89,11 @@ async function openPage(send, url) {
     step: (n) => run(`window.__step?.(${n});`),
     shot: async (clip) => (await call('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) })).data,
     // Carica il gioco con un eroe pronto, fermo alla Pre-Home
-    async load(classId, { reduced = false, query = '' } = {}) {
+    async load(classId, { reduced = false, query = '', level = 60, live = false, tweak = (g) => { g.dungeonClears = { crypt: 1, den: 1, forge: 1 }; } } = {}) {
       seedRandom(7);
       const realNow = Date.now;
       Date.now = () => EPOCH;
-      const { save, camp } = makeSave(classId, 60, { gear: 'legendary', tweak: (g) => { g.dungeonClears = { crypt: 1, den: 1, forge: 1 }; } });
+      const { save, camp } = makeSave(classId, level, { gear: 'legendary', tweak });
       Date.now = realNow;
       await call('Page.navigate', { url: `${url}tools/sprite-gallery.html` });
       await page.until("document.readyState === 'complete' && location.pathname.includes('sprite-gallery')");
@@ -94,20 +101,21 @@ async function openPage(send, url) {
         localStorage.setItem('idle_rpg_save_v1', ${JSON.stringify(JSON.stringify(save))});
         localStorage.setItem('idle_rpg_camp_v1', ${JSON.stringify(JSON.stringify(camp))});
         localStorage.setItem('idle_rpg_settings_v1', ${JSON.stringify(JSON.stringify({ reducedFx: reduced }))});`);
-      await call('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK });
+      await call('Page.addScriptToEvaluateOnNewDocument', { source: live ? PROBE : CLOCK });
       await call('Page.navigate', { url: url + query });
-      await page.until('window.__step && document.querySelector(\'[data-action="lplay"]\')');
+      await page.until('(window.__step || window.__frames?.length) && document.querySelector(\'[data-action="lplay"]\')');
     },
     // Partita vera, in Solo; `hud: false` per le tavole
-    async play(classId, { reduced = false, hud = true } = {}) {
-      await page.load(classId, { reduced });
+    async play(classId, { hud = true, ...options } = {}) {
+      await page.load(classId, options);
       await run(`const { Game } = await import('/src/game/Game.js');
         const update = Game.prototype.update;
-        Game.prototype.update = function (dt) { window.__game = this; return update.call(this, dt); };
-        window.__random();
-        window.__step(2);
+        Game.prototype.update = function (dt) { window.__game = this; window.__each?.(this); return update.call(this, dt); };
+        window.__random?.();
+        const go = (n) => (window.__step ? window.__step(n) : new Promise((r) => setTimeout(r, 300)));
+        await go(2);
         document.querySelector('[data-action="lplay"]').click();
-        window.__step(2);
+        await go(2);
         if (!window.__game) throw new Error('partita non agganciata');
         ${hud ? '' : "document.getElementById('hud').style.display = 'none';"}`);
     },

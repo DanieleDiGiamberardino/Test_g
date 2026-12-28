@@ -72,10 +72,12 @@ test('effetti ridotti: niente fumo, braci e sassi; restano ombra, impatto e crat
   assert.ok(paint(drawGroundVfx, landed(0.1), true).length > 50);
 });
 
-test('preavvisi nemici: skill a terra sotto, bordi ripassati sopra finché qualcosa è in aria', () => {
+test('preavvisi nemici: skill a terra sotto, bordi sempre ripassati sopra effetti, landmark e archi', () => {
   assert.ok(hasAirVfx(falling(0.5)) && hasAirVfx(landed(0.1)));
   assert.ok(!hasAirVfx(landed(1.5)) && !hasAirVfx(scene()));
   const code = fs.readFileSync(new URL('../src/game/Renderer.js', import.meta.url), 'utf8');
-  const order = ['drawGroundVfx(ctx', 'drawTelegraphs(ctx', 'drawDungeonTelegraphs(ctx', 'drawAirVfx(ctx', 'drawTelegraphOutlines(ctx', 'drawDungeonOutlines(ctx'].map((s) => code.indexOf(s));
+  const order = ['drawGroundVfx(ctx', 'drawTelegraphs(ctx', 'drawDungeonTelegraphs(ctx', 'drawEntrances(ctx', 'drawAirVfx(ctx', 'drawTelegraphOutlines(ctx', 'drawDungeonOutlines(ctx'].map((s) => code.indexOf(s));
   assert.ok(order.every((v, i) => v > 0 && (i === 0 || v > order[i - 1])), order.join(' '));
+  assert.ok(code.indexOf('drawLandmarks(ctx') < code.indexOf('drawTelegraphOutlines(ctx'));
+  assert.ok(!code.includes('hasAirVfx'));
 });

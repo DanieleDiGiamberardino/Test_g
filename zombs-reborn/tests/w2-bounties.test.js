@@ -5,7 +5,7 @@ import { newGame, resetWorld, restoreRandom, damageMob, enterDungeon } from './h
 import { coopGame, member } from './helpers-coop.js';
 
 const { BOUNTIES, BOUNTY_BY_ID } = await import('../src/data/bounties.js');
-const { isOffered, fillBounties } = await import('../src/game/BountySystem.js');
+const { isOffered, fillBounties, claimBounty } = await import('../src/game/BountySystem.js');
 const { emitCombatEvent } = await import('../src/game/CombatEvents.js');
 const { bountyHint, pinnedBounty } = await import('../src/game/BountyGuide.js');
 const { payZoneEvent } = await import('../src/game/ZoneEventRewards.js');
@@ -22,9 +22,9 @@ afterEach(restoreRandom);
 const only = (game, ...ids) => { game.bounties.active = ids.map((id) => ({ id, progress: 0 })); return game.bounties.active; };
 const kill = (game, id, extra = {}) => emitCombatEvent(game, 'kill', { mob: { def: { ...ENEMY_TYPES[id], ...extra } } });
 
-test('le nove Taglie storiche sono invariate, le nuove hanno id e bersagli veri', () => {
+test('le nove Taglie storiche tengono id ed evento (Riflessi scende a 5), le nuove hanno id e bersagli veri', () => {
   assert.deepEqual(BOUNTIES.slice(0, 9).map((b) => [b.id, b.event, b.goal, b.points]), [
-    ['b_slayer', 'kill', 50, 1], ['b_reflex', 'perfectDodge', 8, 1], ['b_boss', 'boss', 2, 2], ['b_parry', 'parry', 6, 1], ['b_elite', 'elite', 5, 2],
+    ['b_slayer', 'kill', 50, 1], ['b_reflex', 'perfectDodge', 5, 1], ['b_boss', 'boss', 2, 2], ['b_parry', 'parry', 6, 1], ['b_elite', 'elite', 5, 2],
     ['b_expedition', 'expedition', 1, 2], ['b_interrupt', 'interrupt', 3, 2], ['b_obelisk', 'obelisk', 3, 2], ['b_hunter', 'hunter', 1, 2],
   ]);
   assert.ok(BOUNTIES.slice(0, 9).every((b) => !b.where));
@@ -33,6 +33,18 @@ test('le nove Taglie storiche sono invariate, le nuove hanno id e bersagli veri'
     if (b.where?.id) assert.ok(b.needs.zones.every((z) => ZONES[z].spawns.some((s) => s.type === b.where.id)), b.id);
     if (b.where?.event) assert.ok((b.needs.zones || ['lightshire']).every((z) => eventSpots(z).some((s) => s.event === b.where.event)), b.id);
   }
+});
+
+test('Riflessi d’Acciaio: dal Lv. 4, e chi l’aveva già a metà la conclude', () => {
+  const game = newGame(3);
+  assert.ok(!isOffered(game, BOUNTY_BY_ID.b_reflex));
+  game.hero.level = 4;
+  assert.ok(isOffered(game, BOUNTY_BY_ID.b_reflex));
+  game.hero.level = 1;
+  game.bounties.active = [{ id: 'b_reflex', progress: 7 }];
+  fillBounties(game);
+  assert.deepEqual(game.bounties.active[0], { id: 'b_reflex', progress: 7 });
+  assert.ok(claimBounty(game, 'b_reflex'));
 });
 
 test('requisiti: regione raggiungibile e livello', () => {

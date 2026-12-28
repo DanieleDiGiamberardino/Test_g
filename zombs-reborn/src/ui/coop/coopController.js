@@ -17,6 +17,7 @@ import { pickSlot } from './pickSlot.js';
 import { renderCoopLobby } from './CoopLobby.js';
 import { mirror, buildSignature, heroUpdate } from './coopProfile.js';
 import { createCoopStash } from './coopStash.js';
+import { createCoopExplore } from './coopExplore.js';
 import { arrive, INTERACT_RANGE } from '../../game/InteractionSystem.js';
 import { updateCamp } from '../../game/CampSystem.js';
 import { canOpenStash } from '../../game/StashSystem.js';
@@ -35,6 +36,7 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
   };
 
   coop.team = createCoopStash(coop);
+  const explore = createCoopExplore(profile);
 
   const server = () => {
     const found = resolveServer({ search: window.location.search, storage: localStorage, env: import.meta.env || {}, location: window.location });
@@ -295,6 +297,7 @@ export function createCoop({ profile, updateHud, onWorldChange, transport = (url
       return;
     }
     session.view.keys = coop.keys;
+    explore(session.view, dt);
     if (due) {
       campStep(session.view, coop.hudClock);
       coop.hudClock = 0;

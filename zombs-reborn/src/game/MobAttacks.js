@@ -9,6 +9,7 @@ import { addRing, addShake } from './Effects.js';
 import { checkPerfectDodge } from './DodgeSystem.js';
 import { shapeContains } from './telegraphShapes.js';
 import { eachTarget } from './partyHooks.js';
+import { updateKite, swapMove, chaseMove, restMoves } from './MobMoves.js';
 
 // Attacchi speciali con preavviso a terra, definiti sul nemico:
 // `slam` = cerchio attorno al nemico, `cone` = soffio frontale, `cast` = cerchio sull'eroe,
@@ -94,18 +95,18 @@ function updateVenom(game, dt) {
 }
 
 function fireFan(game, m, t) {
-  const { count, spread, speed, radius, range, mult } = m.def.fan;
+  const { count, spread, speed, radius, range, mult, color = m.def.accent, label = 'Scheggia di brina' } = t.shot || m.def.fan;
   const shots = game.dungeon ? game.dungeon.shots : game.shots;
   for (let i = 0; i < count; i++) {
     const a = t.angle + (i - (count - 1) / 2) * spread;
     shots.push({
-      x: m.x, y: m.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, radius, color: m.def.accent,
-      life: range / speed, source: m, damage: m.def.damage * mult, label: 'Scheggia di brina', pdConsumed: false,
+      x: m.x, y: m.y, vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, radius, color,
+      life: range / speed, source: m, damage: t.damage ?? m.def.damage * mult, label, pdConsumed: false,
     });
   }
 }
 
-// Scatto in avanti dopo il colpo dello Scorpione
+// Scatto in avanti dopo un affondo, una carica o un balzo
 function updateLunge(game, m, dt) {
   const step = Math.min(dt, m.lunge.time);
   m.x += m.lunge.vx * step;
@@ -171,10 +172,10 @@ function resolve(game, m) {
     fireFan(game, m, t);
     return;
   }
-  if (m.def.lunge && t.lunge) {
+  if (t.lunge) {
     const reach = t.length * LUNGE_REACH;
     m.lunge = { vx: (t.ux * reach) / LUNGE_TIME, vy: (t.uy * reach) / LUNGE_TIME, time: LUNGE_TIME };
-  }
+  } else if (t.leap) m.lunge = { vx: (t.x - m.x) / LUNGE_TIME, vy: (t.y - m.y) / LUNGE_TIME, time: LUNGE_TIME };
   addRing(game, t.x, t.y, t.radius || t.width, '#ef4444', 0.35);
   addShake(game, m.def.isBoss ? 12 : 6);
   game.sound.playExplosion();
@@ -190,6 +191,7 @@ function resolve(game, m) {
 
 // Ritorna true se il nemico è impegnato nel preavviso e non si muove
 export function updateAttacks(game, m, dist, dt) {
+  updateKite(game, m, dist, dt);
   if (m.lunge) {
     updateLunge(game, m, dt);
     return true;
@@ -207,8 +209,15 @@ export function updateAttacks(game, m, dist, dt) {
     if (m.timers[kind] > 0 || blind) continue;
     const attack = m.def[kind];
     const aim = KINDS[kind](attack, m, dist, game.hero);
-    if (!aim) continue;
+    // Contro chi scappa in tondo il lancio cambia, la ricarica no
+    const move = swapMove(game, m, kind, dist);
+    if (!aim && !move) continue;
     m.timers[kind] = attack.cooldown;
+    restMoves(game, m, attack.windup);
+    if (move) {
+      m.telegraph = move;
+      return true;
+    }
     m.telegraph = {
       ...aim, ux: Math.cos(aim.angle || 0), uy: Math.sin(aim.angle || 0), radius: attack.radius, mult: attack.mult,
       time: attack.windup, windup: attack.windup,
@@ -220,5 +229,6 @@ export function updateAttacks(game, m, dist, dt) {
     if (m.def.isBoss) game.sound.playRoar();
     return true;
   }
-  return false;
+  m.telegraph = chaseMove(game, m, dist, dt, blind);
+  return Boolean(m.telegraph);
 }

@@ -1,3 +1,4 @@
+import { DUNGEON } from '../../data/config.js';
 import { getZone } from '../ZoneSystem.js';
 import { drawTent } from './RuinsRenderer.js';
 import { roundedRectPath } from './renderUtils.js';
@@ -60,8 +61,14 @@ function label(ctx, text, x, y, color) {
   ctx.fillText(text, x, y);
 }
 
+// `note`: riga sotto il nome, per un portale ancora chiuso
+function gateLabel(ctx, p, y, color, note) {
+  if (note) label(ctx, note, p.x, y, color);
+  label(ctx, p.name, p.x, note ? y - 16 : y, note ? '#94a3b8' : color);
+}
+
 // Arco a sprite con il vortice animato nell'apertura
-function drawArch(ctx, p, now, glow, lv, warm) {
+function drawArch(ctx, p, now, glow, lv, warm, note) {
   const sprite = getRaster('camp/portal', { lv, glow, warm });
   if (!sprite) return false;
   ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
@@ -77,12 +84,12 @@ function drawArch(ctx, p, now, glow, lv, warm) {
     ctx.ellipse(p.x, p.y + 6, 5 + i * 5, 7 + i * 7, 0, a, a + 3.6);
     ctx.stroke();
   }
-  label(ctx, p.name, p.x, p.y - (lv >= 5 ? 62 : 50), glow);
+  gateLabel(ctx, p, p.y - (lv >= 5 ? 62 : 50), glow, note);
   return true;
 }
 
-function drawGate(ctx, p, now, fill, glow, { lv = 1, warm = false } = {}) {
-  if (drawArch(ctx, p, now, glow, lv, warm)) return;
+function drawGate(ctx, p, now, fill, glow, { lv = 1, warm = false, note = '' } = {}) {
+  if (drawArch(ctx, p, now, glow, lv, warm, note)) return;
   ctx.fillStyle = fill;
   ctx.strokeStyle = '#1e293b';
   ctx.lineWidth = 5;
@@ -98,13 +105,17 @@ function drawGate(ctx, p, now, fill, glow, { lv = 1, warm = false } = {}) {
     ctx.ellipse(p.x, p.y, 7 + i * 6, 11 + i * 7, 0, a, a + 3.6);
     ctx.stroke();
   }
-  label(ctx, p.name, p.x, p.y - 44, glow);
+  gateLabel(ctx, p, p.y - 44, glow, note);
 }
 
 // Portale Mitico e varchi verso le altre zone
 export function drawPortals(ctx, game, now) {
   const zone = getZone(game);
-  if (zone.portal) drawGate(ctx, zone.portal, now, 'rgba(88, 28, 135, 0.75)', '#f0abfc', { lv: campStage(game.camp) });
+  const lv = campStage(game.camp);
+  // Sotto il livello richiesto è spento e fermo, come gli archi delle spedizioni chiuse
+  if (zone.portal && game.hero.level < DUNGEON.unlockLevel) {
+    drawGate(ctx, zone.portal, 0, 'rgba(30, 41, 59, 0.75)', '#64748b', { lv, note: `dal Lv. ${DUNGEON.unlockLevel}` });
+  } else if (zone.portal) drawGate(ctx, zone.portal, now, 'rgba(88, 28, 135, 0.75)', '#f0abfc', { lv });
   for (const exit of zone.exits) drawGate(ctx, exit, now, 'rgba(124, 45, 18, 0.75)', '#fcd34d', { warm: true });
 }
 

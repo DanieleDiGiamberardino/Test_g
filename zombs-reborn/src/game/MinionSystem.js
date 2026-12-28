@@ -2,7 +2,8 @@
 import { MINION_ARCHETYPES, TELEGRAPHS, HOSTILE_SHOT, ENEMY_TYPES, EXPEDITION_BY_ID } from '../data/config.js';
 import { createMob } from './SpawnSystem.js';
 import { scaleEnemy } from './DungeonSystem.js';
-import { spawnTelegraph, spawnShot, cancelCasts } from './TelegraphSystem.js';
+import { spawnTelegraph, spawnShot, cancelCasts, mechanicDamage } from './TelegraphSystem.js';
+import { dungeonShot } from './MobMoves.js';
 import { updateBoss } from './BossDirector.js';
 import { lineOfSight } from './DungeonLayout.js';
 import { createStagger } from './StaggerSystem.js';
@@ -52,7 +53,10 @@ export function updateDungeonMob(game, m, dist, dt) {
   if (m.def.shot) {
     if (m.moveTimer <= 0 && dist <= m.def.shot.range && sees()) {
       m.moveTimer = m.def.shot.cooldown;
-      spawnShot(game, m, angle);
+      // Chi scappa in tondo riceve un dardo annunciato e anticipato, con lo stesso danno
+      const aimed = m.telegraph ? null : dungeonShot(game, m, mechanicDamage(game, m.def.shot.mult));
+      if (aimed) m.telegraph = aimed;
+      else spawnShot(game, m, angle);
     }
     return false;
   }

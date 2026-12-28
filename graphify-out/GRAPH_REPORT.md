@@ -1,17 +1,17 @@
-# Graph Report - Test_g  (2026-12-27)
+# Graph Report - Test_g  (2026-12-28)
 
 ## Corpus Check
-- 634 files · ~325,483 words
+- 649 files · ~338,046 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 6 file(s) not represented in the graph (top: (none) 6)
 
 ## Summary
-- 4224 nodes · 15480 edges · 137 communities (127 shown, 10 thin omitted)
-- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 358 edges (avg confidence: 0.87)
+- 4361 nodes · 15923 edges · 146 communities (140 shown, 6 thin omitted)
+- Extraction: 98% EXTRACTED · 2% INFERRED · 0% AMBIGUOUS · INFERRED: 380 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `33c61f1d`
+- Built from commit: `36388098`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -22,13 +22,13 @@
 - main.js
 - mobManifest.js
 - render/juice.js
-- LootSystem.js
+- ItemCard.js
 - LegendaryPowers.js
 - ref_node_test
 - sprite-gallery.js
-- Support.js
+- BuffSystem.js
 - Renderer.js
-- ComboSystem.js
+- HeroSystem.js
 - package.json
 - Game.js
 - getSettings
@@ -39,220 +39,229 @@
 - README.md
 - helpers3b.js
 - brush.js
-- CoopLobby.js
+- ZONES
 - polish-visual.mjs
 - ClassLoot.js
-- DungeonInteract.js
-- DifficultySystem.js
+- DungeonSystem.js
+- ThreatSystem.js
 - formatNumber
-- refill
+- helpers3b.js
 - SkillSystem.js
 - landmarksGreen.js
-- CombatSystem.js
+- config.js
 - $
-- saveGame
-- tappa2-balance.test.js
+- CampRenderer.js
+- MobAttacks.js
 - registry.js
-- ProjectileSystem.js
-- Lobby.js
-- InventorySystem.js
-- DungeonSystem.js
-- BountySystem.js
-- CampPanel.js
-- DodgeSystem.js
-- ViewState.js
+- MilestoneSystem.js
+- getRaster
+- RelicSystem.js
+- DungeonRooms.js
+- QuestTracker.js
+- refreshHeroStats
+- TelegraphSystem.js
+- ComboSystem.js
 - TalentSystem.js
 - world-visual.mjs
-- InteractionSystem.js
+- fxRecorder.js
 - ink
-- gearLooks.js
+- BountySystem.js
 - icons/README.md
 - MapPanel.js
 - Snapshot.js
 - ManualAutoCast.js
 - protocol.js
 - skill-visual.mjs
-- fase2-visual.mjs
-- settingsActions.js
+- ref_node_fs
+- ForgeSystem.js
 - HeroRenderer.js
 - Rooms
-- coop
-- AutoEquipSystem.js
+- getClass
+- explore-ai-visual.mjs
 - Effects.js
-- CoopDungeon.js
+- GameState.js
 - Game
-- SoundSkills.js
-- getRaster
+- DodgeSystem.js
+- DungeonInteract.js
 - meteor.js
-- drawSprite
+- skillCards.js
 - EnhanceTab.js
 - bible.js
 - ClientSession
 - TerrainRenderer.js
-- ref_node_assert
+- store
 - BonusSystem.js
 - fase3a-visual.mjs
 - gear-visual.mjs
 - HeroImport.js
-- WardrobeSystem.js
-- telegraphShapes.js
-- DungeonLayout.js
+- Support.js
+- InteractionSystem.js
+- InventorySystem.js
 - shade
-- Room.js
-- BuffSystem.js
-- zones.js
-- AutoPilot.js
+- DungeonLayout.js
+- SoundSkills.js
+- ExploreSystem.js
+- novas.js
 - Room
 - stations.js
 - MountSystem.js
 - heroManifest.js
-- store
+- coop-slots.test.js
 - ZoneEventSystem.js
-- coop-visual.mjs
-- clamp
-- SaveTransfer.js
-- DungeonRewards.js
+- coopMechanics.js
+- SKILL_BY_ID
+- BuffHud.js
+- LootSystem.js
 - Progetto — Idle Action-RPG top-down (ex zombs-reborn)
-- ZoneSystem.js
-- CoopGame
-- palette.js
+- SpawnSystem.js
+- world-events.mjs
+- VillageRenderer.js
 - services
-- novas.js
-- MobRenderer.js
+- Revive.js
+- BiomeMobShapes.js
 - dungeonProps.js
-- BuffAuraRenderer.js
-- gear-render.test.js
-- DungeonRenderer.js
+- defs.js
+- explore-fog.test.js
+- DifficultySystem.js
 - Party
 - folk.js
-- fxRecorder.js
-- w2-events.test.js
-- BuffHud.js
+- Room.js
+- ViewState.js
+- getZone
 - dragons.js
-- fields.js
+- AltarPanel.js
+- BasicAttack.js
+- getSettings
 - vfx/zones.js
-- zone.js
-- BiomeMobShapes.js
 - RoleModal.js
-- DifficultyScenery.js
+- CampaignGuide.js
 - TeamStash
-- Tooltip.js
+- dungeonLayouts.js
 - dungeon.js
-- InputBuffer
-- tactical.js
+- lobbyActions.js
+- WorldMap.js
 - OffscreenArrows.js
-- gallery-gear.js
-- mobEntries
-- desert.js
-- obsidian.js
-- dungeonBosses.js
-- overlays.js
+- skillMastery/index.js
+- DungeonProps.js
+- DungeonRenderer.js
+- kite-bench.mjs
+- signatures/warrior.js
+- tappa1.test.js
 - worldManifest.js
-- landscape.js
+- ComboRules.js
+- zone.js
+- RuinMobShapes.js
+- tactical.js
+- skill-signatures.test.js
 - BatchInventorySystem.js
-- config.js
-- defs.js
+- explore-ai-lib.mjs
+- mobEntries
+- beasts.js
+- frost.js
+- MINION_ARCHETYPES
+- balance.js
+- overlays.js
 - DungeonPanel.js
 
 ## God Nodes (most connected - your core abstractions)
 1. `$` - 101 edges
-2. `saveGame()` - 97 edges
+2. `saveGame()` - 100 edges
 3. `getClass()` - 80 edges
-4. `formatNumber()` - 74 edges
-5. `getZone()` - 72 edges
-6. `refreshHeroStats()` - 67 edges
-7. `newGame()` - 66 edges
+4. `getZone()` - 74 edges
+5. `formatNumber()` - 74 edges
+6. `newGame()` - 71 edges
+7. `refreshHeroStats()` - 67 edges
 8. `addFloatingText()` - 62 edges
-9. `addRing()` - 61 edges
-10. `refill()` - 59 edges
+9. `resetWorld()` - 62 edges
+10. `addRing()` - 61 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Sopravvivenza, Destrieri, Combo` --references--> `Game`  [INFERRED]
   zombs-reborn/CLAUDE.md → zombs-reborn/src/game/Game.js
+- `Mosse anti-kite` --references--> `kitOf()`  [INFERRED]
+  zombs-reborn/CLAUDE.md → zombs-reborn/src/game/MobMoves.js
+- `Sprite (mondo di gioco)` --references--> `doc()`  [INFERRED]
+  zombs-reborn/CLAUDE.md → zombs-reborn/src/game/render/art/bible.js
 - `Combattimento nelle spedizioni` --references--> `damageHero()`  [INFERRED]
   zombs-reborn/CLAUDE.md → zombs-reborn/src/game/HeroSystem.js
-- `Architettura dei moduli (`src/`)` --references--> `Game`  [INFERRED]
-  zombs-reborn/CLAUDE.md → zombs-reborn/src/game/Game.js
-- `Eventi di Zona` --references--> `Game`  [INFERRED]
-  zombs-reborn/CLAUDE.md → zombs-reborn/src/game/Game.js
-- `Co-op: regole` --references--> `WsTransport`  [INFERRED]
-  zombs-reborn/CLAUDE.md → zombs-reborn/src/net/WsTransport.js
+- `Esplorazione e guida di Campagna` --references--> `isKnown()`  [INFERRED]
+  zombs-reborn/CLAUDE.md → zombs-reborn/src/game/ExploreSystem.js
 
 ## Import Cycles
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ParagonSystem.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SkillEffects.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/MilestoneSystem.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ParrySystem.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SetEffects.js -> zombs-reborn/src/game/HeroSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/HeroSystem.js`
 - 2-file cycle: `zombs-reborn/src/game/BuffSystem.js -> zombs-reborn/src/game/HeroStats.js -> zombs-reborn/src/game/BuffSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/StashSystem.js -> zombs-reborn/src/game/SaveSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/TeamEscrow.js -> zombs-reborn/src/game/SaveSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/TalentSystem.js -> zombs-reborn/src/game/SaveSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/WardrobeSystem.js -> zombs-reborn/src/game/SaveSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/SaveSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/WorldSystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/WorldSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/MilestoneSystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/MilestoneSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/CombatEffects.js -> zombs-reborn/src/game/CombatSystem.js -> zombs-reborn/src/game/CombatEffects.js`
+- 2-file cycle: `zombs-reborn/src/game/CombatEffects.js -> zombs-reborn/src/game/TalentDefense.js -> zombs-reborn/src/game/CombatEffects.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/MilestoneSystem.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ParagonSystem.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ParrySystem.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SetEffects.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/SkillEffects.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/HeroSystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/HeroSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/ProjectileSystem.js -> zombs-reborn/src/game/skills/shapes.js -> zombs-reborn/src/game/ProjectileSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/SpawnSystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/SpawnSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/BountySystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/BountySystem.js`
 - 2-file cycle: `zombs-reborn/src/game/DifficultySystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/DifficultySystem.js`
 - 2-file cycle: `zombs-reborn/src/game/DifficultySystem.js -> zombs-reborn/src/game/ZoneSystem.js -> zombs-reborn/src/game/DifficultySystem.js`
-- 2-file cycle: `zombs-reborn/src/game/DungeonInteract.js -> zombs-reborn/src/game/DungeonSystem.js -> zombs-reborn/src/game/DungeonInteract.js`
-- 2-file cycle: `zombs-reborn/src/game/ProjectileSystem.js -> zombs-reborn/src/game/skills/shapes.js -> zombs-reborn/src/game/ProjectileSystem.js`
-- 2-file cycle: `zombs-reborn/src/game/BountySystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/BountySystem.js`
+- 2-file cycle: `zombs-reborn/src/game/MilestoneSystem.js -> zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/MilestoneSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/StashSystem.js -> zombs-reborn/src/game/SaveSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/TalentSystem.js -> zombs-reborn/src/game/SaveSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/TeamEscrow.js -> zombs-reborn/src/game/SaveSystem.js`
+- 2-file cycle: `zombs-reborn/src/game/SaveSystem.js -> zombs-reborn/src/game/WardrobeSystem.js -> zombs-reborn/src/game/SaveSystem.js`
 
-## Communities (137 total, 10 thin omitted)
+## Communities (146 total, 6 thin omitted)
 
 ### Community 0 - "tappa3-dungeon-ui.test.js"
-Cohesion: 0.06
-Nodes (30): wounded(), CLASSES, duel(), FIXTURE, record(), snapshot(), assert(), duel() (+22 more)
+Cohesion: 0.07
+Nodes (31): STATION_IDS, MOVE_KEYS, wounded(), CLASSES, duel(), FIXTURE, record(), snapshot() (+23 more)
 
 ### Community 1 - "coopController.js"
-Cohesion: 0.14
-Nodes (20): legacyHeroUid(), createView(), healthUrl(), normalizeServer(), resolveServer(), saveServer(), wakeServer(), createCoop() (+12 more)
+Cohesion: 0.13
+Nodes (22): sanitizePortals(), amount(), applyRewards(), takeSummary(), healthUrl(), normalizeServer(), resolveServer(), saveServer() (+14 more)
 
 ### Community 2 - "icons.js"
 Cohesion: 0.08
-Nodes (75): Grafica (tema dark fantasy), makeKit(), accent(), art(), disc(), dot(), flat(), glow() (+67 more)
+Nodes (73): Grafica (tema dark fantasy), makeKit(), accent(), art(), disc(), dot(), flat(), glow() (+65 more)
 
 ### Community 3 - "main.js"
 Cohesion: 0.04
-Nodes (34): applyAutoEquip(), repeatFromSummary(), advance(), FIXED_DT, MAX_FRAME_DT, MAX_SUBSTEPS, changed(), equipItem() (+26 more)
+Nodes (35): toggleRepeat(), advance(), FIXED_DT, MAX_FRAME_DT, MAX_SUBSTEPS, ACTIONS, canvas, coop (+27 more)
 
 ### Community 4 - "mobManifest.js"
-Cohesion: 0.14
-Nodes (18): ACCENT, boss, SHAPES, TRAIT_OF, ratkin(), RATKIN_POINTS, wolf(), WOLF_POINTS (+10 more)
+Cohesion: 0.10
+Nodes (24): DUNGEON_BOSSES, MYTHIC_BOSS, OBELISK, TACTICAL, VETERANS, VOID, ACCENT, boss (+16 more)
 
 ### Community 5 - "render/juice.js"
-Cohesion: 0.14
-Nodes (22): parseNumber(), HITSTOP, NUMBERS, PUNCH, SHARDS, SUMMED_KINDS, circle(), drawFloatingTexts() (+14 more)
+Cohesion: 0.12
+Nodes (24): parseNumber(), HITSTOP, NUMBERS, PUNCH, SHARDS, SUMMED_KINDS, circle(), drawFloatingTexts() (+16 more)
 
-### Community 6 - "LootSystem.js"
+### Community 6 - "ItemCard.js"
 Cohesion: 0.06
-Nodes (65): endgameScale(), DUNGEON_SET_LORE, DUNGEON_SETS, AFFIX_TIERS, AFFIXES, BASE_ROLL, DROP_LIFE, ITEM_LEVEL_SCALING (+57 more)
+Nodes (74): INVENTORY_SIZE, STASH_SIZE, DUNGEON_SET_LORE, DUNGEON_SETS, AFFIX_TIERS, AFFIXES, AUTO_SALVAGE_RARITIES, DROP_LIFE (+66 more)
 
 ### Community 7 - "LegendaryPowers.js"
-Cohesion: 0.11
-Nodes (43): fromEffect(), vfxLife(), startCharge(), blockedAt(), volley(), aim(), giveShield(), heal() (+35 more)
+Cohesion: 0.09
+Nodes (59): CRIT_MULT, PULL, applyBuff(), startCharge(), updateCharge(), pullMobs(), areaAttack(), addRing() (+51 more)
 
 ### Community 8 - "ref_node_test"
-Cohesion: 0.07
-Nodes (33): onPartyEvent(), summaryOf(), as(), banner(), cast(), squad(), temp(), downed() (+25 more)
+Cohesion: 0.06
+Nodes (44): onPartyEvent(), summaryOf(), DUO, DUNGEON, lobby(), start(), TRIO, dungeon (+36 more)
 
 ### Community 9 - "sprite-gallery.js"
 Cohesion: 0.09
-Nodes (27): CHAPTERS, CLASSES, isInvulnerable(), drawDodgeFx(), drawHero(), jumpLift(), drawParry(), PARRY_SHAPES (+19 more)
+Nodes (30): CHAPTERS, getChapter(), HERO, DESERTO_LANDSCAPE, LANDSCAPES, LIGHTSHIRE_LANDSCAPE, OSSIDIANA_LANDSCAPE, TUNDRA_LANDSCAPE (+22 more)
 
-### Community 10 - "Support.js"
+### Community 10 - "BuffSystem.js"
 Cohesion: 0.17
-Nodes (14): cleanse(), dist(), isTaunt(), onPartyCast(), share(), shield(), synergyBonus(), alliesOf() (+6 more)
+Nodes (15): receiveAura(), WARMTH, SET_TUNING, scaledStats(), ageSources(), excessOverOwn(), highest(), settle() (+7 more)
 
 ### Community 11 - "Renderer.js"
-Cohesion: 0.07
-Nodes (61): allyAlpha(), drawAmbientWeather(), drawVignette(), drawAllies(), drawDowned(), drawLabel(), proxies, sceneFor() (+53 more)
+Cohesion: 0.06
+Nodes (67): allyAlpha(), drawAmbientWeather(), drawVignette(), drawAllies(), drawDowned(), drawLabel(), proxies, sceneFor() (+59 more)
 
-### Community 12 - "ComboSystem.js"
-Cohesion: 0.09
-Nodes (56): PULL, COMBO_COOLDOWN, COMBO_STATES, COMBOS, JUDGEMENT, updateCharge(), absorbWithShield(), applyBleed() (+48 more)
+### Community 12 - "HeroSystem.js"
+Cohesion: 0.11
+Nodes (51): Classi e combo, absorbWithShield(), applyStun(), bleedTick(), reflectThorns(), updateShield(), arcAttack(), canStrike() (+43 more)
 
 ### Community 13 - "package.json"
 Cohesion: 0.08
@@ -260,473 +269,525 @@ Nodes (25): vite, @vitejs/devtools, @vitejs/devtools-rolldown, @vitejs/devtools-
 
 ### Community 14 - "Game.js"
 Cohesion: 0.09
-Nodes (46): updateFixate(), assignIds(), stepCoop(), stepHero(), stepMobs(), updateSync(), contentLevel(), crawl() (+38 more)
+Nodes (38): updateFixate(), stepCoop(), stepHero(), stepMobs(), updateSync(), statCap(), contentLevel(), referenceStat() (+30 more)
 
 ### Community 15 - "getSettings"
-Cohesion: 0.20
-Nodes (18): clean(), getSettings(), read(), reloadSettings(), ALLY_FADE, CHOICE_SETTINGS, DEFAULT_SETTINGS, SETTINGS_KEY (+10 more)
+Cohesion: 0.09
+Nodes (48): setSetting(), count(), emptyAccount(), isObject(), isValidAccount(), loadAccount(), readAccount(), cleanName() (+40 more)
 
 ### Community 16 - "saveGame"
-Cohesion: 0.14
-Nodes (35): clean(), isValidItem(), normalizeItem(), repairRelic(), sanitizeReforge(), depositItem(), done(), readStash() (+27 more)
+Cohesion: 0.13
+Nodes (36): clean(), TEAM_STASH_SIZE, isValidItem(), normalizeItem(), repairRelic(), sanitizeReforge(), depositItem(), done() (+28 more)
 
 ### Community 17 - "bible.js"
-Cohesion: 0.24
-Nodes (13): SKIN, tint(), BARE_HEADS, archer(), cleric(), halo(), HELMS, HORN (+5 more)
+Cohesion: 0.16
+Nodes (20): SKIN, STROKE, tint(), BARE_HEADS, archer(), cleric(), halo(), HELMS (+12 more)
 
 ### Community 18 - "SaveSystem.js"
-Cohesion: 0.10
-Nodes (40): classOf(), isValidSaveData(), PRE_SUFFIXES, preKeys(), Save, SAVE_KEY, SLOT_COUNT, slotKeys() (+32 more)
+Cohesion: 0.08
+Nodes (53): classOf(), isValidSaveData(), PRE_SUFFIXES, preKeys(), Save, slotKeys(), STALE, LEGACY_QUEST_IDS (+45 more)
 
 ### Community 19 - "dropRules.js"
-Cohesion: 0.06
-Nodes (63): SKILL_SCALING, STASH_SIZE, CHAIN, ARCHER_MILESTONES, CLERIC_MILESTONES, SKILL_MILESTONES, upgrade(), MAGE_MILESTONES (+55 more)
+Cohesion: 0.16
+Nodes (24): LOADOUT_SIZE, bindDragDrop(), cancel(), finish(), hover(), mark(), start(), tick() (+16 more)
 
 ### Community 21 - "helpers3b.js"
-Cohesion: 0.07
-Nodes (29): near(), newGame(), resetWorld(), restoreRandom(), seedRandom(), ready(), IDS, LINKS (+21 more)
+Cohesion: 0.06
+Nodes (31): line(), stone(), newGame(), resetWorld(), restoreRandom(), field(), click(), el() (+23 more)
 
 ### Community 22 - "brush.js"
 Cohesion: 0.17
-Nodes (24): rising(), chunk(), cracks(), debris(), flash(), FLAT, polar(), smoke() (+16 more)
+Nodes (23): rising(), chunk(), cracks(), debris(), flash(), FLAT, polar(), smoke() (+15 more)
 
-### Community 23 - "CoopLobby.js"
-Cohesion: 0.23
-Nodes (17): ROOM_SIZE, formatCode(), heroChoices(), menuHtml(), renderCoopLobby(), statusHtml(), WAKE, chip() (+9 more)
+### Community 23 - "ZONES"
+Cohesion: 0.07
+Nodes (33): DESERTO, LIGHTSHIRE, OSSIDIANA, outpost(), TUNDRA, VALSCURA, WORLD_NAME, ZONE (+25 more)
 
 ### Community 24 - "polish-visual.mjs"
 Cohesion: 0.10
 Nodes (17): Prediction, castAll(), CASTS, chrome, connect(), duo(), errors, http (+9 more)
 
 ### Community 25 - "ClassLoot.js"
+Cohesion: 0.05
+Nodes (54): buff(), BUFF_CATEGORY_RANK, BUFFS, CLASS_IDS, CLASS_IMPLICITS, CLASS_WEIGHTS, classWeights(), IMPLICIT_LABELS (+46 more)
+
+### Community 26 - "DungeonSystem.js"
+Cohesion: 0.11
+Nodes (39): enterCoopDungeon(), failCoopDungeon(), leaveCoopDungeon(), reward(), spot(), summaryMessage(), updateCoopDungeon(), win() (+31 more)
+
+### Community 27 - "ThreatSystem.js"
 Cohesion: 0.16
-Nodes (21): Loot per classe e Poteri, CLASS_IDS, CLASS_IMPLICITS, CLASS_WEIGHTS, classWeights(), IMPLICIT_LABELS, IMPLICIT_SCALE, LEGENDARY_POWERS (+13 more)
-
-### Community 26 - "DungeonInteract.js"
-Cohesion: 0.10
-Nodes (21): CHESTS, GUARDIAN, SACK_NOTICE, SHRINE_DURATION, SHRINE_IDS, shrineBuff(), SHRINES, ELITE (+13 more)
-
-### Community 27 - "DifficultySystem.js"
-Cohesion: 0.08
-Nodes (47): ENEMY_LEVEL_GROWTH, BOSS_FRAGMENT_MULT, DIFFICULTIES, DIFFICULTY_BY_ID, ENEMY_TYPES, REGION_BANDS, RISK, BOSS_EXTRA (+39 more)
+Nodes (15): ENEMY_TYPES, BOSS_EXTRA, HUNTER, HUNTER_SET_CHANCE, HUNTER_SETS, TACTICAL_FROM, THREAT, VETERAN_CHANCE (+7 more)
 
 ### Community 28 - "formatNumber"
-Cohesion: 0.14
-Nodes (27): formatNumber(), formatShort(), UNITS, findOwnedItem(), holdEntry(), mates(), sendButtons(), sendSignature() (+19 more)
+Cohesion: 0.13
+Nodes (28): formatNumber(), formatShort(), UNITS, holdEntry(), balance(), createRow(), label(), renderLootFeed() (+20 more)
 
-### Community 29 - "refill"
-Cohesion: 0.06
-Nodes (27): dummy(), refill(), run(), castAndRun(), powerGame(), targets(), both(), dungeonRun() (+19 more)
+### Community 29 - "helpers3b.js"
+Cohesion: 0.04
+Nodes (52): dummy(), emptyTalents, near(), refill(), run(), seedRandom(), talentState(), castAndRun() (+44 more)
 
 ### Community 30 - "SkillSystem.js"
 Cohesion: 0.15
-Nodes (24): attackReach(), getAttack(), isHoldingFire(), isRanged(), PROJECTILE_COLORS, shoot(), skipsDummy(), updateBasicAttack() (+16 more)
+Nodes (24): AFK_HEAL, AIMED, autoCast(), CAST_ORDER, rationed(), WANTS, warriorCast(), finish() (+16 more)
 
 ### Community 31 - "landmarksGreen.js"
 Cohesion: 0.13
 Nodes (31): BASALT, beam(), BONE, BURNT, DARK, ICE, rubble(), SAND (+23 more)
 
-### Community 32 - "CombatSystem.js"
+### Community 32 - "config.js"
 Cohesion: 0.11
-Nodes (48): Classi e combo, CRIT_MULT, STAGGER, OBELISK, emitCombatEvent(), arcAttack(), canStrike(), damageMob() (+40 more)
+Nodes (18): REFORGE, isDifficultyUnlocked(), difficultyHtml(), drawClassPreview(), drawHeroPreview(), heroes, animateLobby(), deleteRow() (+10 more)
 
 ### Community 33 - "$"
-Cohesion: 0.09
-Nodes (57): DAMAGE_ROLL, readMeter(), getXpProgress(), getCapacity(), findHunter(), getThreat(), updateHud(), ensureBannerEl() (+49 more)
+Cohesion: 0.08
+Nodes (66): STATION_MAX, getDodge(), getCapacity(), updateHud(), ensureBannerEl(), showBanner(), bestiaryHtml(), tintOf() (+58 more)
 
-### Community 34 - "saveGame"
-Cohesion: 0.15
-Nodes (27): Co-op: regole, Skill, barra e Parata, INVENTORY_SIZE, getClass(), ITEM_SLOTS, LOADOUT_SIZE, recordUnlocks(), toggleAutoSalvage() (+19 more)
+### Community 34 - "CampRenderer.js"
+Cohesion: 0.10
+Nodes (29): ANIMATE, drawCamp(), DRAWS, drawStation(), DRAGON_SHAPES, drawDragon(), poly(), drawKing() (+21 more)
 
-### Community 35 - "tappa2-balance.test.js"
-Cohesion: 0.11
-Nodes (21): emptyTalents, talentState(), arena(), average(), BENCH_BAR, benchGame(), damageRun(), measureDps() (+13 more)
+### Community 35 - "MobAttacks.js"
+Cohesion: 0.08
+Nodes (36): DARK, DUNGEON_SHOTS, ELITE_KIT, KITING, LEAD, MOB_MOVES, MOVE_BUDGET, RIME (+28 more)
 
 ### Community 36 - "registry.js"
-Cohesion: 0.11
-Nodes (28): streaks(), crescent(), INK, rim(), TAU, ARCHETYPES, KNIGHT_LANE, deadshot (+20 more)
-
-### Community 37 - "ProjectileSystem.js"
-Cohesion: 0.21
-Nodes (23): applyStun(), pullMobs(), areaAttack(), forEachMobInRadius(), teslaChain(), addImpact(), skillImpact(), powerSpinMult() (+15 more)
-
-### Community 38 - "Lobby.js"
-Cohesion: 0.19
-Nodes (18): drawClassPreview(), drawHeroPreview(), heroes, BARS, classButton(), createHtml(), animateLobby(), deleteRow() (+10 more)
-
-### Community 39 - "InventorySystem.js"
 Cohesion: 0.10
-Nodes (36): NEVER_SALVAGE_RARITIES, PROTECTED_RARITIES, fine(), pc(), RELIC_DROP, RELIC_RARITIES, RELICS, emptySack() (+28 more)
+Nodes (25): streaks(), crescent(), rim(), TAU, banner, circle(), floor(), storm (+17 more)
 
-### Community 40 - "DungeonSystem.js"
+### Community 37 - "MilestoneSystem.js"
+Cohesion: 0.28
+Nodes (14): refuse(), spareRelics(), transmute(), transmuteBlock(), withFragmentBonus(), convertRelics(), CHECKS, claimMilestone() (+6 more)
+
+### Community 38 - "getRaster"
 Cohesion: 0.06
-Nodes (67): rescaleParty(), scaleMobs(), CLEANSABLE, COOP_MAX, coopSize(), CORROSION, PARTY_SCALING, partyDamage() (+59 more)
+Nodes (71): doc(), headKey(), lookSvg(), buildSvg(), MANIFEST, resOf(), sizeOf(), variantKey() (+63 more)
 
-### Community 41 - "BountySystem.js"
-Cohesion: 0.09
-Nodes (45): BOUNTIES, bounty(), BOUNTY_BY_ID, BOUNTY_RULES, CHEST_TUNING, CHESTS, hunt(), bountyHint() (+37 more)
+### Community 39 - "RelicSystem.js"
+Cohesion: 0.19
+Nodes (16): fine(), pc(), RELIC_DROP, RELIC_RARITIES, RELICS, canUpgradeRelic(), dropRelic(), getRelicUpgradeCost() (+8 more)
 
-### Community 42 - "CampPanel.js"
+### Community 40 - "DungeonRooms.js"
+Cohesion: 0.20
+Nodes (20): canFightBoss(), pickGoal(), afkChest(), roomById(), roomCircle(), BOSS_SPAWN, heroes(), nextRoom() (+12 more)
+
+### Community 41 - "QuestTracker.js"
+Cohesion: 0.23
+Nodes (18): pinnedBounty(), chestProgress(), campaignGuide(), guideLine(), guideNotes(), currentMilestone(), milestoneState(), campaignHtml() (+10 more)
+
+### Community 42 - "refreshHeroStats"
+Cohesion: 0.29
+Nodes (18): updateAccount(), chooseBlessing(), applyWarmth(), canUpgradeStation(), canUseCamp, openStation(), stationLevel(), updateCamp() (+10 more)
+
+### Community 43 - "TelegraphSystem.js"
 Cohesion: 0.10
-Nodes (51): GOLD_GROWTH, BLESSING_BY_ID, BLESSING_FROM, BLESSINGS, blessingValue(), FORGE, STATION_COSTS, STATIONS (+43 more)
+Nodes (34): stackMult(), BOSS_ROOM, ARENA_BUDGET, FAIR_MARGIN, HOSTILE_SHOT, LETHAL_GAP, TELEGRAPHS, callAdds() (+26 more)
 
-### Community 43 - "DodgeSystem.js"
+### Community 44 - "ComboSystem.js"
 Cohesion: 0.12
-Nodes (42): updateCoopDungeon(), isWiped(), applyBuff(), flushBuffs(), awardPerfectDodge(), checkPerfectDodge(), PILLAR_BLOCK, enrage() (+34 more)
-
-### Community 44 - "ViewState.js"
-Cohesion: 0.12
-Nodes (30): DUMMY, decodeLook(), createMeter(), isMeasuring(), recordHit(), recordStagger(), touch(), createDummy() (+22 more)
+Nodes (40): COMBO_COOLDOWN, COMBO_STATES, COMBOS, JUDGEMENT, applyBleed(), forEachMobInRadius(), applyState(), burst() (+32 more)
 
 ### Community 45 - "TalentSystem.js"
-Cohesion: 0.06
-Nodes (75): ARCHER_BASE, ARCHER_SPECS, ARROW, BOLT, CLERIC_BASE, CLERIC_SPECS, SPEC_GATES, MAGE_BASE (+67 more)
+Cohesion: 0.12
+Nodes (48): getTalentPointsForLevel(), TIER_GATES, canRefundNode(), createTalentState(), describe(), gateMet(), hasParent(), isTreeStateValid() (+40 more)
 
 ### Community 46 - "world-visual.mjs"
-Cohesion: 0.13
-Nodes (26): bountyScene(), duoEvents(), saveAt(), seedFor(), sleep(), soloEvent(), soloEvents(), spotIn() (+18 more)
+Cohesion: 0.10
+Nodes (20): createHttp(), fileFor(), TYPES, WARP, chrome, clashes, closeSockets, connect() (+12 more)
 
-### Community 47 - "InteractionSystem.js"
-Cohesion: 0.17
-Nodes (20): ACTIVE, applyCommand(), HANDLERS, landing(), onManualCommand(), STRIKES, teleport(), openStation() (+12 more)
+### Community 47 - "fxRecorder.js"
+Cohesion: 0.14
+Nodes (11): drainFx(), fxFor(), owned(), SUPPORT_COLORS, SUPPORT_RINGS, SUPPORT_TEXT, RoomSim, BURST_VFX (+3 more)
 
 ### Community 48 - "ink"
-Cohesion: 0.17
-Nodes (25): AURAS, chevron(), cross(), hexagon(), plates(), disc(), ink(), poly() (+17 more)
+Cohesion: 0.35
+Nodes (15): ink(), poly(), beam(), beatOf(), boltArcane(), boltFire(), boltHoly(), deadshot() (+7 more)
 
-### Community 49 - "gearLooks.js"
-Cohesion: 0.12
-Nodes (26): Sprite (mondo di gioco), AURA_COLORS, AURA_STEPS, BANDS, HIDDEN, KNOWN, LOOK_CATALOG, LOOK_SLOT_NAMES (+18 more)
+### Community 49 - "BountySystem.js"
+Cohesion: 0.15
+Nodes (24): BOUNTIES, bounty(), BOUNTY_BY_ID, BOUNTY_RULES, CHEST_TUNING, CHESTS, hunt(), advanceBounties() (+16 more)
 
 ### Community 51 - "MapPanel.js"
-Cohesion: 0.13
-Nodes (23): canSyncMax(), profileOf(), toggleSyncMax(), difficultyHtml(), scopeTag(), UI_SVGS, boxesOverlap(), candidates() (+15 more)
+Cohesion: 0.28
+Nodes (11): boxesOverlap(), candidates(), clamp(), labelSize(), LAYOUT_SIZE, layoutLabels(), buildMapLabels(), percent() (+3 more)
 
 ### Community 52 - "Snapshot.js"
-Cohesion: 0.25
-Nodes (17): teleportWait(), buildState(), byId(), DEF_KEYS, defKey(), diffObject(), due(), eventState() (+9 more)
+Cohesion: 0.23
+Nodes (18): teleportWait(), buildState(), byId(), DEF_KEYS, defKey(), diffObject(), diffState(), due() (+10 more)
 
 ### Community 53 - "ManualAutoCast.js"
-Cohesion: 0.10
-Nodes (24): AUTO_CAST, AFK_HEAL, AIMED, autoCast(), CAST_ORDER, rationed(), WANTS, warriorCast() (+16 more)
+Cohesion: 0.16
+Nodes (15): AUTO_CAST, anyWithin(), area(), buff(), BY_AI, CAST_ORDER, centerDistance(), edgeDistance() (+7 more)
 
 ### Community 54 - "protocol.js"
 Cohesion: 0.11
-Nodes (10): attachSockets(), MemoryNetwork, MemoryTransport, NetTransport, decode(), decodeSafe(), encode(), ERRORS (+2 more)
+Nodes (9): attachSockets(), MemoryNetwork, MemoryTransport, NetTransport, decode(), decodeSafe(), encode(), scrub() (+1 more)
 
 ### Community 55 - "skill-visual.mjs"
-Cohesion: 0.14
-Nodes (21): duo(), SPOT, ARENA, errors, openPage(), openStage(), sleep(), AHEAD (+13 more)
+Cohesion: 0.13
+Nodes (22): duo(), openDuo(), SPOT, ARENA, errors, openPage(), openStage(), sleep() (+14 more)
 
-### Community 56 - "fase2-visual.mjs"
-Cohesion: 0.07
-Nodes (24): CLASSES, DRAGONS, EXPEDITIONS, mean(), MODES, REGIONS, server, chrome (+16 more)
+### Community 56 - "ref_node_fs"
+Cohesion: 0.04
+Nodes (50): sound, store, CLASSES, DRAGONS, EXPEDITIONS, mean(), MODES, REGIONS (+42 more)
 
-### Community 57 - "settingsActions.js"
-Cohesion: 0.21
-Nodes (13): setSetting(), noise, SoundFx, applyVolumes(), musicLevel(), SFX_BASE_GAIN, sfxLevel(), applyGraphics() (+5 more)
+### Community 57 - "ForgeSystem.js"
+Cohesion: 0.32
+Nodes (13): FORGE, forgeBlock(), forgeCost(), forgeItem(), forgeOdds(), forgeSets(), forgeHtml(), mirataHtml() (+5 more)
 
 ### Community 58 - "HeroRenderer.js"
-Cohesion: 0.47
-Nodes (14): drawArcher(), drawCleric(), drawMage(), cape(), circle(), ellipse(), eyes(), glow() (+6 more)
+Cohesion: 0.06
+Nodes (74): AURA_COLORS, AURA_STEPS, auraStage(), bandOf(), BANDS, HIDDEN, isLook(), KNOWN (+66 more)
 
-### Community 59 - "Rooms"
-Cohesion: 0.19
-Nodes (4): newCode(), Rooms, CODE_ALPHABET, CODE_LENGTH
+### Community 60 - "getClass"
+Cohesion: 0.20
+Nodes (22): Skill, barra e Parata, getClass(), SPEC_GATES, branchPoints(), carryAutoCast(), createLoadout(), isSkillUnlocked(), sanitizeCombos() (+14 more)
 
-### Community 61 - "AutoEquipSystem.js"
-Cohesion: 0.14
-Nodes (24): AUTO_SALVAGE_RARITIES, GEAR_PRESETS, ARMOR_SLOTS, bestArmor(), bestFor(), EXTRA_SLOTS, pairableSets(), planAutoEquip() (+16 more)
+### Community 61 - "explore-ai-visual.mjs"
+Cohesion: 0.18
+Nodes (24): stage(), at(), born, calm(), caster(), clashes, clock(), dash() (+16 more)
 
 ### Community 62 - "Effects.js"
-Cohesion: 0.10
-Nodes (22): DAMAGE_TEXT_KINDS, FX, HEAL_TEXT_INTERVAL, IMPACT, MAX_FX, REDUCED_PARTICLE_SIZE, TEXT_STYLES, SKILL_BY_ID (+14 more)
+Cohesion: 0.12
+Nodes (28): DAMAGE_TEXT_KINDS, FX, HEAL_TEXT_INTERVAL, IMPACT, MAX_FX, REDUCED_PARTICLE_SIZE, TEXT_STYLES, vfxLife() (+20 more)
 
-### Community 63 - "CoopDungeon.js"
-Cohesion: 0.19
-Nodes (19): BUILD_FIELDS, DUNGEON_LOCKED_FIELDS, enterCoopDungeon(), failCoopDungeon(), leaveCoopDungeon(), reward(), spot(), summaryMessage() (+11 more)
+### Community 63 - "GameState.js"
+Cohesion: 0.22
+Nodes (14): STARTER_ITEM, createAutoState(), createBuffState(), createEnhanceState(), initState(), newHeroUid(), createLootFeed(), createPresets() (+6 more)
 
 ### Community 64 - "Game"
-Cohesion: 0.12
-Nodes (14): clearSlotData(), Game, ensureIndex(), INDEX_KEY, PRE_7A_KEY, readIndex(), readTrash(), removeSlot() (+6 more)
+Cohesion: 0.10
+Nodes (19): SAVE_KEY, SLOT_COUNT, OFFLINE, clearSlotData(), recordUnlocks(), Game, applyOfflineRewards(), computeOfflineRewards() (+11 more)
 
-### Community 65 - "SoundSkills.js"
+### Community 65 - "DodgeSystem.js"
 Cohesion: 0.15
-Nodes (10): PARRY_SOUNDS, SKILL_SOUNDS, THEME_SOUNDS, VOICE_CAP, VOICES, pickVictim(), playVoice(), skillVoice() (+2 more)
+Nodes (21): FIXED_STEP_MS, DODGE, flushBuffs(), awardPerfectDodge(), checkPerfectDodge(), ease(), isInvulnerable(), updateDodge() (+13 more)
 
-### Community 66 - "getRaster"
-Cohesion: 0.07
-Nodes (50): Spedizioni: piante, Bauli, ingressi, campStage(), stamp(), chord(), drawChest(), drawEntrances(), drawInteractableLabels(), drawInteractables() (+42 more)
+### Community 66 - "DungeonInteract.js"
+Cohesion: 0.14
+Nodes (13): CHESTS, GUARDIAN, SACK_NOTICE, SHRINE_DURATION, SHRINE_IDS, shrineBuff(), SHRINES, hasBuff() (+5 more)
 
 ### Community 67 - "meteor.js"
 Cohesion: 0.15
 Nodes (16): blend(), seedOf(), feathers(), motes(), along(), BACK, DIST, flame() (+8 more)
 
-### Community 68 - "drawSprite"
-Cohesion: 0.06
-Nodes (56): HUNTER, headKey(), HERO_ENTRIES, buildSvg(), MANIFEST, resOf(), sizeOf(), variantKey() (+48 more)
+### Community 68 - "skillCards.js"
+Cohesion: 0.21
+Nodes (19): SKILL_SCALING, SKILL_MILESTONES, CLASS_SKILLS, getActiveSkillMilestones(), getAutoRank(), getGearSkillBonus(), getSkillEffectiveness(), patch() (+11 more)
 
 ### Community 69 - "EnhanceTab.js"
-Cohesion: 0.12
-Nodes (28): AWAKENINGS, ENHANCE, getEnhanceCost(), isAwakeningStep(), getEnhanceMultiplier(), canEnhance(), createEnhanceState(), enhanceSlot() (+20 more)
+Cohesion: 0.25
+Nodes (16): ENHANCE_COST, AWAKENINGS, ENHANCE, getEnhanceCost(), isAwakeningStep(), GEAR_SLOTS, getEnhanceMultiplier(), canEnhance() (+8 more)
 
 ### Community 70 - "bible.js"
 Cohesion: 0.18
-Nodes (24): CLASS_COLORS, body(), cape(), quiver(), bandCape(), LEATHER, pauldrons(), STEEL (+16 more)
+Nodes (25): CLASS_COLORS, body(), cape(), quiver(), bandCape(), LEATHER, pauldrons(), STEEL (+17 more)
 
 ### Community 71 - "ClientSession"
-Cohesion: 0.09
-Nodes (6): ClientSession, Interpolation, normalizeCode(), PROTOCOL, applyDelta(), updateTimers()
+Cohesion: 0.08
+Nodes (9): ClientSession, Interpolation, SECTIONS, PROTOCOL, applyDelta(), decay(), place(), updateViewFrame() (+1 more)
 
 ### Community 72 - "TerrainRenderer.js"
-Cohesion: 0.06
-Nodes (55): RNG, bountyRng(), setupInteractables(), drawDifficultyGround(), drawDifficultyProps(), drawRuinNode(), NATURAL, rebuildTerrainCache() (+47 more)
+Cohesion: 0.05
+Nodes (64): RNG, WORLD_SIZE, setupInteractables(), LEASH, drawDifficultyGround(), drawDifficultyProps(), BIOMES, drawVillagePaving() (+56 more)
 
-### Community 73 - "ref_node_assert"
+### Community 73 - "store"
 Cohesion: 0.06
-Nodes (13): quiet, sound, click(), el(), elements, roleGame(), hero(), SLOTS (+5 more)
+Nodes (17): results(), rewards(), quiet, sound, store, begin(), eventGame(), fight() (+9 more)
 
 ### Community 74 - "BonusSystem.js"
-Cohesion: 0.22
-Nodes (12): BESTIARY, BESTIARY_MASTERY, BOSS_TIERS, COMMON_TIERS, registerKill(), BONUS_KEYS, collectBonuses(), getAwakeningCount() (+4 more)
+Cohesion: 0.24
+Nodes (11): BESTIARY, BESTIARY_MASTERY, BOSS_TIERS, COMMON_TIERS, blessingValue(), registerKill(), BONUS_KEYS, collectBonuses() (+3 more)
 
 ### Community 75 - "fase3a-visual.mjs"
-Cohesion: 0.10
-Nodes (20): createHttp(), fileFor(), TYPES, closeSockets, http, last, loop, rooms (+12 more)
+Cohesion: 0.29
+Nodes (6): closeSockets, http, last, loop, rooms, shutdown()
 
 ### Community 76 - "gear-visual.mjs"
 Cohesion: 0.18
 Nodes (16): check(), chrome, connect(), dressed(), duo(), errors, http, last (+8 more)
 
 ### Community 77 - "HeroImport.js"
-Cohesion: 0.25
-Nodes (13): pluck(), clamp(), clampItem(), cleanSave(), finite(), importHero(), isObject(), NAME_MAX (+5 more)
-
-### Community 78 - "WardrobeSystem.js"
-Cohesion: 0.13
-Nodes (28): auraStage(), bandOf(), isLook(), LEGACY_QUEST_IDS, MILESTONE_BY_ID, MILESTONES, accentOf(), emptyTransmog() (+20 more)
-
-### Community 79 - "telegraphShapes.js"
-Cohesion: 0.24
-Nodes (10): ARENA_BUDGET, FAIR_MARGIN, HOSTILE_SHOT, LETHAL_GAP, arenaCoverage(), arenaPoints(), coversSafeCenter(), fitsArena() (+2 more)
-
-### Community 80 - "DungeonLayout.js"
 Cohesion: 0.11
-Nodes (31): boss, corners(), CORRIDOR_WIDTH, DUNGEON_LAYOUTS, flat(), PILLAR_RADIUS, pillars(), span() (+23 more)
+Nodes (21): BUILD_FIELDS, DUNGEON_LOCKED_FIELDS, applyCommand(), CoopGame, assignIds(), createContext(), emptyOutbox(), HERO_FIELDS (+13 more)
+
+### Community 78 - "Support.js"
+Cohesion: 0.16
+Nodes (17): cleanse(), dist(), isTaunt(), onPartyCast(), share(), shield(), synergyBonus(), alliesOf() (+9 more)
+
+### Community 79 - "InteractionSystem.js"
+Cohesion: 0.19
+Nodes (18): ACTIVE, HANDLERS, resetMeter(), togglePractice(), interactables(), openChest(), present(), useShrine() (+10 more)
+
+### Community 80 - "InventorySystem.js"
+Cohesion: 0.09
+Nodes (45): applyAutoEquip(), ARMOR_SLOTS, bestArmor(), bestFor(), EXTRA_SLOTS, pairableSets(), planAutoEquip(), poolFor() (+37 more)
 
 ### Community 81 - "shade"
 Cohesion: 0.16
 Nodes (16): INK, shade(), body(), leg(), MOUNT_PARTS, mountEntries(), basalt(), cactus() (+8 more)
 
-### Community 82 - "Room.js"
-Cohesion: 0.23
-Nodes (10): cardOf(), lookOfHero(), newToken(), applySettings(), defaultSettings(), gameView(), settingsValid(), unlockedFor() (+2 more)
+### Community 82 - "DungeonLayout.js"
+Cohesion: 0.10
+Nodes (44): allPillars(), around(), blockedAt(), blocker(), cache, ends(), hops(), inShape() (+36 more)
 
-### Community 83 - "BuffSystem.js"
-Cohesion: 0.18
-Nodes (13): buff(), BUFF_CATEGORY_RANK, BUFFS, SET_TUNING, HERO, ageSources(), excessOverOwn(), highest() (+5 more)
-
-### Community 84 - "zones.js"
-Cohesion: 0.25
-Nodes (7): DESERTO, LIGHTSHIRE, OSSIDIANA, outpost(), TUNDRA, VALSCURA, ZONE
-
-### Community 85 - "AutoPilot.js"
+### Community 83 - "SoundSkills.js"
 Cohesion: 0.16
-Nodes (22): LEVEL_DELTA, WORLD_NAME, canFightBoss(), MOVE_KEYS, pickGoal(), areaLevels(), afkChest(), nextRoom() (+14 more)
+Nodes (10): PARRY_SOUNDS, SKILL_SOUNDS, THEME_SOUNDS, VOICE_CAP, VOICES, pickVictim(), playVoice(), skillVoice() (+2 more)
+
+### Community 84 - "ExploreSystem.js"
+Cohesion: 0.18
+Nodes (14): Esplorazione e guida di Campagna, BYTES, CELL, cellOf(), encodeExplored(), exploreDungeon(), exploreRegion(), GRID (+6 more)
+
+### Community 85 - "novas.js"
+Cohesion: 0.18
+Nodes (10): brand, force, novaBlood, novaFire, novaHeal, novaHoly, NOVAS, novaShout (+2 more)
+
+### Community 86 - "Room"
+Cohesion: 0.17
+Nodes (7): Room, applySettings(), defaultSettings(), gameView(), settingsValid(), unlockedFor(), collectRewards()
 
 ### Community 87 - "stations.js"
 Cohesion: 0.20
 Nodes (10): altar(), banner(), brazier(), fire(), gem(), pillar(), portal(), rock() (+2 more)
 
 ### Community 88 - "MountSystem.js"
-Cohesion: 0.26
-Nodes (13): MOUNT, MOUNT_BY_ID, MOUNTS, dismount(), heroMounts(), nearSegment(), onRoad(), ownedMounts() (+5 more)
+Cohesion: 0.16
+Nodes (22): MOUNT, MOUNT_BY_ID, MOUNTS, attackReach(), getAttack(), isHoldingFire(), isRanged(), PROJECTILE_COLORS (+14 more)
 
 ### Community 89 - "heroManifest.js"
-Cohesion: 0.09
-Nodes (28): RARITY_ORDER, lifted(), metal(), ornaments(), centered(), GUARDS, HEADS, mace() (+20 more)
+Cohesion: 0.08
+Nodes (30): setColors(), setLight(), CAPES, HELMS, PAULDRONS, setHelm(), gemOf(), metal() (+22 more)
 
-### Community 90 - "store"
-Cohesion: 0.07
-Nodes (23): DUO, DUNGEON, lobby(), start(), TRIO, dungeon, squad(), body (+15 more)
+### Community 90 - "coop-slots.test.js"
+Cohesion: 0.14
+Nodes (9): body, content(), elements, location, saved(), tab, twoHeroes(), world() (+1 more)
 
 ### Community 91 - "ZoneEventSystem.js"
+Cohesion: 0.17
+Nodes (20): EVENT_FOES, EVENT_REWARDS, EVENT_RULES, ZONE_EVENTS, bountyHint(), eventHint(), spawnHint(), towards() (+12 more)
+
+### Community 92 - "coopMechanics.js"
+Cohesion: 0.19
+Nodes (15): rescaleParty(), scaleMobs(), CLEANSABLE, COOP_MAX, coopSize(), CORROSION, PARTY_SCALING, partyDamage() (+7 more)
+
+### Community 93 - "SKILL_BY_ID"
 Cohesion: 0.13
-Nodes (29): EVENT_FOES, EVENT_REWARDS, EVENT_RULES, ZONE_EVENTS, bountyGold(), claimDragon(), dragonClock, dragonWait() (+21 more)
+Nodes (27): SKILL_BY_ID, aura(), AURAS, chevron(), cross(), hexagon(), plates(), clamp() (+19 more)
 
-### Community 92 - "coop-visual.mjs"
-Cohesion: 0.16
-Nodes (13): chrome, closeSockets, connect(), errors, http, last, loop, openPage() (+5 more)
+### Community 94 - "BuffHud.js"
+Cohesion: 0.25
+Nodes (10): compare(), listActiveBuffs(), active, bonusLines(), buffTooltip(), LABELS, longest, renderBuffHud() (+2 more)
 
-### Community 93 - "clamp"
-Cohesion: 0.27
-Nodes (14): aura(), clamp(), easeOut(), ringRim(), nova(), novaFrost, arrow(), arrowField() (+6 more)
-
-### Community 94 - "SaveTransfer.js"
-Cohesion: 0.13
-Nodes (34): CAMP_KEY, count(), emptyAccount(), isObject(), isValidAccount(), loadAccount(), readAccount(), sanitizeAccount() (+26 more)
-
-### Community 95 - "DungeonRewards.js"
+### Community 95 - "LootSystem.js"
 Cohesion: 0.09
-Nodes (46): Eventi di Zona, CP_BANDS, MASTERY, SURVIVAL, cashSack(), defeatSummary(), freeze(), grantRewards() (+38 more)
+Nodes (53): Eventi di Zona, Gear visibile e Guardaroba, Loot per classe e Poteri, CP_BANDS, MASTERY, stampClass(), emptySack(), fillSack() (+45 more)
 
 ### Community 96 - "Progetto — Idle Action-RPG top-down (ex zombs-reborn)"
+Cohesion: 0.10
+Nodes (22): Architettura dei moduli (`src/`), Buff, zaino e Auto-Cast, Co-op: avvio e pubblicazione, Combattimento nelle spedizioni, Convenzioni rigorose, graphify, Il gioco, Mondo, Portali e Draghi (+14 more)
+
+### Community 97 - "SpawnSystem.js"
 Cohesion: 0.13
-Nodes (14): Architettura dei moduli (`src/`), Buff, zaino e Auto-Cast, Co-op: avvio e pubblicazione, Combattimento nelle spedizioni, Convenzioni rigorose, Gear visibile e Guardaroba, graphify, Il gioco (+6 more)
+Nodes (30): ENEMY_LEVEL_GROWTH, ELITE, ELITE_AFFIXES, ZONE_FRAGMENTS, getDifficulty(), rollAreaLevel(), scaleMob(), variantRng() (+22 more)
 
-### Community 97 - "ZoneSystem.js"
-Cohesion: 0.12
-Nodes (35): moveParty(), getChapter(), ZONES, createAutoState(), clearBuffs, createBuffState(), regenerate(), initState() (+27 more)
+### Community 98 - "world-events.mjs"
+Cohesion: 0.53
+Nodes (9): bountyScene(), duoEvents(), saveAt(), seedFor(), sleep(), soloEvent(), soloEvents(), spotIn() (+1 more)
 
-### Community 99 - "palette.js"
-Cohesion: 0.23
-Nodes (9): HEADROOM, RUNE, setColors(), setLight(), CAPES, HELMS, PAULDRONS, setHelm() (+1 more)
+### Community 99 - "VillageRenderer.js"
+Cohesion: 0.22
+Nodes (12): campStage(), DEFAULT_MAP_THEME, roundedRectPath(), drawRuinNode(), drawTent(), drawArch(), drawGate(), drawHouses() (+4 more)
 
 ### Community 100 - "services"
 Cohesion: 0.15
 Nodes (12): key, value, services, buildCommand, envVars, healthCheckPath, name, plan (+4 more)
 
-### Community 101 - "novas.js"
+### Community 101 - "Revive.js"
 Cohesion: 0.18
-Nodes (10): brand, force, novaBlood, novaFire, novaHeal, novaHoly, NOVAS, novaShout (+2 more)
+Nodes (18): campWipe(), channelTime(), helpersOf(), isWiped(), respawnAtCamp(), revive(), standUp(), updateRevive() (+10 more)
 
-### Community 102 - "MobRenderer.js"
-Cohesion: 0.08
-Nodes (36): ANIMATE, drawCamp(), DRAWS, drawStation(), DRAGON_SHAPES, drawDragon(), poly(), drawKing() (+28 more)
+### Community 102 - "BiomeMobShapes.js"
+Cohesion: 0.51
+Nodes (10): BIOME_SHAPES, drawBrute(), drawFury(), drawGolem(), drawPriest(), drawRime(), drawScorpion(), orb() (+2 more)
 
 ### Community 103 - "dungeonProps.js"
 Cohesion: 0.20
 Nodes (9): box(), chest(), DARK_WOOD, GOLD, IRON, RUNES, STONE, treasure() (+1 more)
 
-### Community 104 - "BuffAuraRenderer.js"
-Cohesion: 0.25
-Nodes (13): add(), drawBuffGround(), drawBuffOver(), drawTrail(), makeSprite(), readVisuals(), ring(), sprite() (+5 more)
+### Community 104 - "defs.js"
+Cohesion: 0.28
+Nodes (7): BACKGROUNDS, HALOS, ICON_DEFS, linear(), MATERIALS, radial(), stops()
 
-### Community 105 - "gear-render.test.js"
-Cohesion: 0.24
-Nodes (5): count(), gear(), isHalo(), recorder(), scene()
+### Community 105 - "explore-fog.test.js"
+Cohesion: 0.40
+Nodes (3): foggy(), lit(), total()
 
-### Community 106 - "DungeonRenderer.js"
-Cohesion: 0.07
-Nodes (20): bounds(), clipDungeon(), drawBarrier(), drawDungeon(), floorFor(), floors, layoutBounds(), paint() (+12 more)
+### Community 106 - "DifficultySystem.js"
+Cohesion: 0.18
+Nodes (12): ENEMY_XP_GROWTH, BOSS_FRAGMENT_MULT, DIFFICULTIES, DIFFICULTY_BY_ID, REGION_BANDS, RISK, canSyncMax(), HARD_DRAGONS (+4 more)
 
 ### Community 107 - "Party"
-Cohesion: 0.09
-Nodes (5): roleFactor(), onReward(), LagComp, Party, setApplier()
+Cohesion: 0.06
+Nodes (28): Co-op: regole, addThreat(), dist(), healThreat(), pickTarget(), roleFactor(), taunt(), onReward() (+20 more)
 
 ### Community 108 - "folk.js"
 Cohesion: 0.60
 Nodes (9): boots(), elder(), eyes(), face(), guard(), nomad(), scout(), smith() (+1 more)
 
-### Community 109 - "fxRecorder.js"
-Cohesion: 0.19
-Nodes (11): drainFx(), fxFor(), owned(), SUPPORT_COLORS, SUPPORT_RINGS, SUPPORT_TEXT, createRecorder(), soundsFor() (+3 more)
+### Community 109 - "Room.js"
+Cohesion: 0.12
+Nodes (17): InputBuffer, cardOf(), lookOfHero(), newCode(), newToken(), createRecorder(), soundsFor(), CLASS_ROLE (+9 more)
 
-### Community 110 - "w2-events.test.js"
-Cohesion: 0.23
-Nodes (8): begin(), eventGame(), fight(), slay(), spotOf(), CART, RITUAL, STONE
+### Community 110 - "ViewState.js"
+Cohesion: 0.29
+Nodes (14): layoutFor(), setWorld(), applyState(), chargeOf(), newAlly(), newMob(), parryOf(), sync() (+6 more)
 
-### Community 111 - "BuffHud.js"
-Cohesion: 0.27
-Nodes (9): compare(), listActiveBuffs(), active, bonusLines(), buffTooltip(), LABELS, longest, renderBuffHud() (+1 more)
+### Community 111 - "getZone"
+Cohesion: 0.08
+Nodes (42): DIFFICULTY_THEMES, landscapeOf(), isKnown(), isPartSeen(), nextUnseenRoom(), dot(), drawCoopMinimap(), difficultyLook() (+34 more)
 
 ### Community 112 - "dragons.js"
 Cohesion: 0.57
 Nodes (7): body(), DRAGON_POINTS, duneDragon(), frostDragon(), head(), obsidianDragon(), wing()
 
-### Community 113 - "fields.js"
-Cohesion: 0.29
-Nodes (5): banner, circle(), floor(), storm, vortex
+### Community 113 - "AltarPanel.js"
+Cohesion: 0.24
+Nodes (11): BLESSING_BY_ID, BLESSING_FROM, BLESSINGS, STATION_COSTS, STATIONS, TRANSMUTE, activeBlessing(), ownedRelics() (+3 more)
 
-### Community 114 - "vfx/zones.js"
+### Community 114 - "BasicAttack.js"
+Cohesion: 0.21
+Nodes (19): DUMMY, createMeter(), isMeasuring(), readMeter(), recordHit(), recordStagger(), touch(), createDummy() (+11 more)
+
+### Community 115 - "getSettings"
+Cohesion: 0.09
+Nodes (17): clean(), getSettings(), read(), reloadSettings(), ALLY_FADE, CHOICE_SETTINGS, DEFAULT_SETTINGS, SETTINGS_KEY (+9 more)
+
+### Community 116 - "vfx/zones.js"
 Cohesion: 0.25
 Nodes (6): blizzard, mine, opening(), ward, well, ZONES_ART
 
-### Community 115 - "zone.js"
+### Community 117 - "RoleModal.js"
+Cohesion: 0.14
+Nodes (29): PARAGON_UNLOCK_LEVEL, getXpForLevel(), getParagonResetCost(), getParagonXp(), PARAGON_NODES, PARAGON_XP, pct(), star() (+21 more)
+
+### Community 118 - "CampaignGuide.js"
+Cohesion: 0.18
+Nodes (20): bossGuide(), guideFor(), GUIDES, isBoss(), nightBossGuide(), SEEN, toward(), unlockGuide() (+12 more)
+
+### Community 120 - "dungeonLayouts.js"
+Cohesion: 0.19
+Nodes (9): boss, corners(), CORRIDOR_WIDTH, DUNGEON_LAYOUTS, flat(), PILLAR_RADIUS, pillars(), span() (+1 more)
+
+### Community 122 - "lobbyActions.js"
+Cohesion: 0.27
+Nodes (10): setDifficulty(), readTrash(), restoreTrash(), buildUi, resetSignatures(), resetDungeonUi(), lobbyActions(), resetHeroUi() (+2 more)
+
+### Community 123 - "WorldMap.js"
+Cohesion: 0.28
+Nodes (11): zoneLevels(), bossLine(), follower(), links(), portalButton(), regionCard(), regionState(), RISK_NAMES (+3 more)
+
+### Community 124 - "OffscreenArrows.js"
+Cohesion: 0.31
+Nodes (8): angles, drawOffscreenArrows(), edgePoint(), ICON, INSET, PIXELS_PER_METER, smooth(), drawObjectiveArrow()
+
+### Community 125 - "skillMastery/index.js"
+Cohesion: 0.38
+Nodes (5): ARCHER_MILESTONES, CLERIC_MILESTONES, upgrade(), MAGE_MILESTONES, WARRIOR_MILESTONES
+
+### Community 126 - "DungeonProps.js"
+Cohesion: 0.32
+Nodes (11): Spedizioni: piante, Bauli, ingressi, chord(), drawChest(), drawEntrances(), drawInteractableLabels(), drawInteractables(), drawLabel(), drawShrine() (+3 more)
+
+### Community 127 - "DungeonRenderer.js"
+Cohesion: 0.30
+Nodes (11): bounds(), clipDungeon(), drawBarrier(), drawDungeon(), floorFor(), floors, layoutBounds(), paint() (+3 more)
+
+### Community 128 - "kite-bench.mjs"
+Cohesion: 0.24
+Nodes (9): arena(), args, done, only, play(), recenter(), rows, SEEDS (+1 more)
+
+### Community 129 - "signatures/warrior.js"
+Cohesion: 0.25
+Nodes (7): KNIGHT_LANE, bastion, carnage, cavalry, CUTS, merlon(), walls()
+
+### Community 130 - "tappa1.test.js"
+Cohesion: 0.25
+Nodes (4): bare(), make(), setPiece(), wear()
+
+### Community 131 - "worldManifest.js"
+Cohesion: 0.19
+Nodes (10): dummy(), house(), tent(), waypoint(), framed(), landmarks, make(), nodes (+2 more)
+
+### Community 132 - "ComboRules.js"
+Cohesion: 0.50
+Nodes (6): CHAIN, activeData(), comboPreview(), leaves(), synergies(), getVariant()
+
+### Community 133 - "zone.js"
 Cohesion: 0.25
 Nodes (7): ashLord(), hunter(), HUNTER_POINTS, king(), KING_POINTS, LORD_POINTS, obelisk()
 
-### Community 116 - "BiomeMobShapes.js"
-Cohesion: 0.51
-Nodes (10): BIOME_SHAPES, drawBrute(), drawFury(), drawGolem(), drawPriest(), drawRime(), drawScorpion(), orb() (+2 more)
+### Community 134 - "RuinMobShapes.js"
+Cohesion: 0.54
+Nodes (7): blob(), drawCultist(), drawGuardian(), drawLord(), drawRaider(), poly(), RUIN_SHAPES
 
-### Community 117 - "RoleModal.js"
-Cohesion: 0.08
-Nodes (41): ASH_MARK, AUTOSAVE_SECONDS, BLEED, CHARGE_IMPACT, DEFENSE, ENDGAME, ENHANCE_COST, MAX_HERO_LEVEL (+33 more)
-
-### Community 118 - "DifficultyScenery.js"
-Cohesion: 0.10
-Nodes (31): WORLD_SIZE, DIFFICULTY_THEMES, landscapeOf(), riskOf(), formatLevels(), getTacticalMap(), pointsOfInterest(), dot() (+23 more)
-
-### Community 120 - "Tooltip.js"
-Cohesion: 0.46
-Nodes (7): bindTooltips(), hide(), place(), providers, refreshTooltip(), registerTooltip(), show()
-
-### Community 123 - "tactical.js"
+### Community 135 - "tactical.js"
 Cohesion: 0.48
 Nodes (6): artillery(), boots(), detonator(), shielder(), sniper(), TACTICAL_POINTS
 
-### Community 124 - "OffscreenArrows.js"
-Cohesion: 0.38
-Nodes (6): angles, drawOffscreenArrows(), edgePoint(), ICON, INSET, smooth()
+### Community 136 - "skill-signatures.test.js"
+Cohesion: 0.43
+Nodes (6): at, fakeCtx(), falling(), landed(), paint(), scene()
 
-### Community 125 - "gallery-gear.js"
-Cohesion: 0.52
-Nodes (6): cell(), gear(), plus(), rows, sets, SLOTS
+### Community 137 - "BatchInventorySystem.js"
+Cohesion: 0.21
+Nodes (20): toggleAuto(), cancelSelection(), dodgeDirection(), closeSummary(), bindInputs(), handleKey(), handleWorldClick(), MOVE_KEYS (+12 more)
 
-### Community 126 - "mobEntries"
+### Community 138 - "explore-ai-lib.mjs"
+Cohesion: 0.47
+Nodes (5): FIELD, frameTimes(), ms(), OVERLAPS, rank()
+
+### Community 139 - "mobEntries"
 Cohesion: 0.70
 Nodes (5): creature(), framed(), mobEntries(), pair(), spec()
 
-### Community 127 - "desert.js"
+### Community 140 - "beasts.js"
 Cohesion: 0.40
-Nodes (4): priest(), PRIEST_POINTS, scorpion(), SCORPION_POINTS
+Nodes (4): ratkin(), RATKIN_POINTS, wolf(), WOLF_POINTS
 
-### Community 128 - "obsidian.js"
+### Community 141 - "frost.js"
 Cohesion: 0.40
-Nodes (4): fury(), FURY_POINTS, golem(), GOLEM_POINTS
+Nodes (4): brute(), BRUTE_POINTS, rime(), RIME_POINTS
 
-### Community 131 - "worldManifest.js"
-Cohesion: 0.18
-Nodes (11): STROKE, dummy(), house(), tent(), waypoint(), framed(), landmarks, make() (+3 more)
+### Community 142 - "MINION_ARCHETYPES"
+Cohesion: 0.50
+Nodes (3): BOSS_ADDS, MINION_ARCHETYPES, WAVE_ARCHETYPES
 
-### Community 134 - "landscape.js"
-Cohesion: 0.24
-Nodes (6): DESERTO_LANDSCAPE, LANDSCAPES, LIGHTSHIRE_LANDSCAPE, OSSIDIANA_LANDSCAPE, TUNDRA_LANDSCAPE, VALSCURA_LANDSCAPE
-
-### Community 137 - "BatchInventorySystem.js"
+### Community 143 - "balance.js"
 Cohesion: 0.10
-Nodes (41): OFFLINE, toggleAuto(), autoSelection(), cancelSelection(), executeBatchRecycle(), findAll(), findInferiorItems(), getSelection() (+33 more)
-
-### Community 143 - "config.js"
-Cohesion: 0.07
-Nodes (40): addThreat(), dist(), healThreat(), pickTarget(), taunt(), rewindTicks(), applySync(), referenceStat() (+32 more)
-
-### Community 145 - "defs.js"
-Cohesion: 0.28
-Nodes (7): BACKGROUNDS, HALOS, ICON_DEFS, linear(), MATERIALS, radial(), stops()
+Nodes (17): ASH_MARK, AUTOSAVE_SECONDS, BLEED, CHARGE_IMPACT, DAMAGE_ROLL, DEFENSE, ENDGAME, GOLD_GROWTH (+9 more)
 
 ### Community 147 - "DungeonPanel.js"
-Cohesion: 0.21
-Nodes (17): setDifficulty(), canEnterDungeon(), isCleared(), isUnlocked(), resetSignatures(), drawBossPreview(), defaultSelection(), expeditionState() (+9 more)
+Cohesion: 0.18
+Nodes (21): BASE_ROLL, entranceZone(), expeditionGuide(), canEnterDungeon(), isCleared(), isUnlocked(), canRaster(), bestOwned() (+13 more)
 
 ## Knowledge Gaps
-- **10 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **6 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `saveGame()` connect `saveGame` to `coopController.js`, `main.js`, `LootSystem.js`, `ComboSystem.js`, `Game.js`, `saveGame`, `SaveSystem.js`, `DifficultySystem.js`, `SkillSystem.js`, `CombatSystem.js`, `InventorySystem.js`, `DungeonSystem.js`, `BountySystem.js`, `CampPanel.js`, `TalentSystem.js`, `MapPanel.js`, `ManualAutoCast.js`, `coop`, `AutoEquipSystem.js`, `CoopDungeon.js`, `Game`, `EnhanceTab.js`, `WardrobeSystem.js`, `MountSystem.js`, `ZoneEventSystem.js`, `SaveTransfer.js`, `DungeonRewards.js`, `Progetto — Idle Action-RPG top-down (ex zombs-reborn)`, `ZoneSystem.js`, `RoleModal.js`, `BatchInventorySystem.js`, `DungeonPanel.js`?**
-  _High betweenness centrality (0.024) - this node is a cross-community bridge._
+- **Why does `saveGame()` connect `Game` to `tappa3-dungeon-ui.test.js`, `coopController.js`, `main.js`, `ItemCard.js`, `HeroSystem.js`, `Game.js`, `getSettings`, `saveGame`, `SaveSystem.js`, `ZONES`, `DungeonSystem.js`, `SkillSystem.js`, `MilestoneSystem.js`, `RelicSystem.js`, `refreshHeroStats`, `TalentSystem.js`, `BountySystem.js`, `ManualAutoCast.js`, `ForgeSystem.js`, `HeroRenderer.js`, `getClass`, `GameState.js`, `EnhanceTab.js`, `InventorySystem.js`, `ExploreSystem.js`, `MountSystem.js`, `LootSystem.js`, `Progetto — Idle Action-RPG top-down (ex zombs-reborn)`, `DifficultySystem.js`, `Party`, `RoleModal.js`, `lobbyActions.js`, `BatchInventorySystem.js`?**
+  _High betweenness centrality (0.023) - this node is a cross-community bridge._
 - **Should `tappa3-dungeon-ui.test.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.06253652834599649 - nodes in this community are weakly interconnected._
-- **Why does `getClass()` connect `saveGame` to `LootSystem.js`, `Support.js`, `Renderer.js`, `ComboSystem.js`, `SaveSystem.js`, `dropRules.js`, `CoopLobby.js`, `ClassLoot.js`, `SkillSystem.js`, `CombatSystem.js`, `$`, `Lobby.js`, `InventorySystem.js`, `BountySystem.js`, `TalentSystem.js`, `AutoEquipSystem.js`, `Game`, `BonusSystem.js`, `DungeonLayout.js`, `BuffSystem.js`, `SaveTransfer.js`, `DungeonRewards.js`, `ZoneSystem.js`, `Party`, `DifficultyScenery.js`, `OffscreenArrows.js`, `config.js`?**
-  _High betweenness centrality (0.020) - this node is a cross-community bridge._
+  _Cohesion score 0.06604324956165984 - nodes in this community are weakly interconnected._
+- **Why does `Party` connect `Party` to `ref_node_test`, `BuffSystem.js`, `HeroImport.js`, `Support.js`?**
+  _High betweenness centrality (0.018) - this node is a cross-community bridge._
 - **Should `coopController.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `Party` connect `Party` to `ref_node_test`, `Support.js`, `CoopDungeon.js`, `HeroImport.js`, `config.js`?**
-  _High betweenness centrality (0.016) - this node is a cross-community bridge._
+  _Cohesion score 0.1330049261083744 - nodes in this community are weakly interconnected._
+- **Why does `formatNumber()` connect `formatNumber` to `render/juice.js`, `ItemCard.js`, `HeroSystem.js`, `ZONES`, `DungeonSystem.js`, `config.js`, `$`, `refreshHeroStats`, `BountySystem.js`, `ForgeSystem.js`, `Effects.js`, `EnhanceTab.js`, `InventorySystem.js`, `BuffHud.js`, `LootSystem.js`, `BasicAttack.js`, `RoleModal.js`, `DungeonPanel.js`?**
+  _High betweenness centrality (0.017) - this node is a cross-community bridge._
 - **Should `icons.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.0796039603960396 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.08225108225108226 - nodes in this community are weakly interconnected._
 - **Should `main.js` be split into smaller, more focused modules?**
-  _Cohesion score 0.0438715513342379 - nodes in this community are weakly interconnected._
+  _Cohesion score 0.041264266900790166 - nodes in this community are weakly interconnected._

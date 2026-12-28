@@ -1,7 +1,7 @@
 // Frecce ai bordi verso i compagni fuori schermo: direzione ammorbidita, classe e distanza
 import { getClass } from '../../../data/config.js';
 
-const PIXELS_PER_METER = 32;
+export const PIXELS_PER_METER = 32;
 // Margini liberi dall'HUD: colonne ai lati, barra del Boss sopra, barra azioni sotto
 const INSET = { left: 290, right: 270, top: 80, bottom: 160 };
 const SMOOTH = 0.1;

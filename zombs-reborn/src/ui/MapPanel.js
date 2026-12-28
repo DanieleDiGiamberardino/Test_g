@@ -7,7 +7,7 @@ import { layoutLabels, labelSize, LAYOUT_SIZE } from './mapLayout.js';
 import { UI_SVGS } from './icons.js';
 
 const TABS = [{ id: 'zone', label: 'Zona [M]' }, { id: 'travel', label: 'Mondo [N]' }];
-const POI_ICONS = { safe: 'camp', portal: 'dungeon', exit: 'gate', npc: 'role', waypoint: 'gate' };
+const POI_ICONS = { safe: 'camp', portal: 'dungeon', exit: 'gate', npc: 'role', waypoint: 'gate', entrance: 'dungeon' };
 const MARKER = 18;
 
 
@@ -26,19 +26,20 @@ export function buildMapLabels(model) {
 const percent = (v, size) => `${((v / size) * 100).toFixed(2)}%`;
 
 function zoneView(model) {
-  const labels = buildMapLabels(model).map((l) => {
+  const known = (list) => list.filter((o) => !o.hidden);
+  const labels = buildMapLabels({ ...model, areas: known(model.areas), pois: known(model.pois) }).map((l) => {
     const classes = ['tmap-label', l.area ? `area risk-${l.risk}` : `poi ${l.kind}`, l.boss && 'boss', l.quest && `quest-${l.quest}`];
     return `<span class="${classes.filter(Boolean).join(' ')}" style="left:${percent(l.x, LAYOUT_SIZE)};top:${percent(l.y, LAYOUT_SIZE)}" title="${l.name || l.label}">${l.label}</span>`;
   }).join('');
-  const markers = model.pois.map((p) => `
-    <i class="tmap-marker ${p.kind} ${p.quest ? 'quest-primary' : ''}" style="left:${percent(p.x, model.size)};top:${percent(p.y, model.size)}" title="${p.label}">${UI_SVGS[POI_ICONS[p.kind]]}</i>`).join('');
+  const markers = model.pois.filter((p) => !p.hidden || p.quest === 'primary').map((p) => `
+    <i class="tmap-marker ${p.kind} ${p.quest ? 'quest-primary' : ''}" style="left:${percent(p.x, model.size)};top:${percent(p.y, model.size)}" title="${p.hidden ? 'Meta della Campagna' : p.label}">${UI_SVGS[POI_ICONS[p.kind]]}</i>`).join('');
   return `
     <div class="tmap">
       <canvas id="tactical-base" width="640" height="640"></canvas>
       ${markers}${labels}
       <canvas id="tactical-hero" width="640" height="640"></canvas>
     </div>
-    <p class="hint tmap-legend"><b class="key-hero">●</b> Tu • <b class="key-quest">◎</b> Obiettivo della Campagna • <b class="key-bounty">◇</b> Taglia • <b class="key-event">!</b> Evento</p>`;
+    <p class="hint tmap-legend"><b class="key-hero">●</b> Tu • <b class="key-quest">◎</b> Campagna • <b class="key-train">◌</b> Allenamento • <b class="key-bounty">◇</b> Taglia • <b class="key-event">!</b> Evento</p>`;
 }
 
 export function renderMapPanel(game) {
@@ -50,7 +51,7 @@ export function renderMapPanel(game) {
   el.classList.toggle('zone-tab', tab === 'zone');
   el.classList.toggle('world-tab', tab === 'travel');
   const model = tab === 'zone' ? getTacticalMap(game) : null;
-  const marks = model && [...model.areas, ...model.pois].map((a) => a.quest);
+  const marks = model && [...model.areas, ...model.pois].map((a) => `${a.quest || ''}${a.hidden ? '?' : ''}`);
   const sig = `${tab}|${game.currentZone}|${marks}|${tab === 'travel' ? worldSignature(game) : ''}|${Boolean(game.dungeon)}|${game.hero.dead}|${game.difficulty}|${game.hero.level}|${Object.keys(game.dungeonClears)}|${game.bestiary.ash_lord > 0}|${game.syncMax}`;
   setHtml(el, sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === tab ? 'active' : ''}" data-action="mtab" data-arg="${t.id}">${t.label}</button>`).join('');

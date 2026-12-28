@@ -26,6 +26,9 @@ const DT = 1 / 60;
 function duel(type, gap = 90) {
   const game = newGame(18);
   assert.ok(travelTo(game, 'deserto'));
+  // Il seme del mondo cambia a ogni giro: un ostacolo sulla linea fermerebbe lo scatto
+  game.nodes = [];
+  game.nodeGrid.rebuild(game.nodes);
   const def = scaleToLevel(ENEMY_TYPES[type], 15);
   const m = createMob(def, { alive: 1, spawn: {} }, 1600, 2600);
   game.mobs = [m];

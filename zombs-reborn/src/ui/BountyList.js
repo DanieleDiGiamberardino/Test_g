@@ -15,7 +15,7 @@ function row(game, entry) {
     <li class="quest-row ${done ? 'active' : ''}">
       <div><strong>${bounty.title}</strong><span>${bounty.desc}</span></div>
       ${done ? `<button class="game-btn btn-green" data-action="claimb" data-arg="${entry.id}">RISCATTA</button>`
-    : `<span class="quest-count">${entry.progress}/${bounty.goal}</span>`}
+    : `<span class="quest-count">${Math.min(entry.progress, bounty.goal)}/${bounty.goal}</span>`}
       <small>+${points} Punti Taglia • ${formatNumber(gold)} Oro • ${sigils} Sigilli</small>
     </li>`;
 }

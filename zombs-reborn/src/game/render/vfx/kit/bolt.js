@@ -33,5 +33,6 @@ export function bolt(ctx, x1, y1, x2, y2, seed, { color = '#818cf8', width = 9, 
     ctx.fillStyle = tint;
     for (const [points, w] of all) ribbon(ctx, points, w * scale);
   }
-  glow(ctx, x2, y2, width * 5, color, alpha * 0.7, { own, core: 0.8 });
+  // Il punto colpito si accende: un lampo, quindi non con gli effetti ridotti
+  if (!reduced) glow(ctx, x2, y2, width * 5, color, alpha * 0.7, { own, core: 0.8 });
 }

@@ -1,6 +1,6 @@
 // Frecce che piovono e si piantano. Le caselle sono fisse nel mondo: la zona può seguire l'eroe, le frecce no.
 // Tre piogge, tre disegni: di fuoco, che rallenta, e il Diluvio (signatures/archer.js)
-import { INK, clamp, easeOut, disc, ringRim, noise, hash } from './brush.js';
+import { TAU, polar, INK, clamp, easeOut, noise, hash } from './brush.js';
 import { blot, reach } from './kit/ground.js';
 import { glow } from './kit/light.js';
 import { streak, tongue } from './kit/trail.js';
@@ -88,22 +88,6 @@ export function arrowField(ctx, o, passed, look, { a, reduced, layer, age = 0, o
 
 const passedOf = (o) => (o.duration || 3) - (o.time ?? 1.5);
 
-function rain(color, look, floor) {
-  return {
-    field: true,
-    ground(ctx, o, t, view) {
-      const open = easeOut(passedOf(o) / 0.25);
-      ctx.fillStyle = floor;
-      ctx.globalAlpha = view.a * 0.2 * open;
-      disc(ctx, o.x, o.y, o.radius * open);
-      ctx.fill();
-      ringRim(ctx, o.x, o.y, o.radius * open, 2.5, color, view.a * 0.9);
-      arrowField(ctx, o, passedOf(o), look, { ...view, layer: 'ground' });
-    },
-    air: (ctx, o, t, view) => arrowField(ctx, o, passedOf(o), look, { ...view, layer: 'air' }),
-  };
-}
-
 // Pioggia di Frecce: punte accese con la loro traccia, una fiammata e un'ombra di bruciato dove cadono.
 // Zona lunga con tanti colpi piccoli: bagliore basso, nessun lampo
 const EMBER = '#fb923c';
@@ -153,16 +137,54 @@ export const rainFire = {
   air: (ctx, o, t, view) => arrowField(ctx, o, passedOf(o), fireLook, { ...view, layer: 'air' }),
 };
 
-// Pioggia Incessante: verticale e fitta, ogni punta apre un cerchio nel fango che rallenta
-export const rainMire = rain('#5eead4', {
-  cell: 38, cycle: 1.5, slant: 0.06, height: 190, shaft: 19, wood: '#334155', tip: '#99f6e4', fletch: '#5eead4', size: 0.95,
-  splash(ctx, x, y, old, a) {
-    if (old > 0.5) return;
-    const k = old * 2;
-    ctx.globalAlpha = a * (1 - k) * 0.9;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#99f6e4';
-    disc(ctx, x, y, 4 + k * 15, 0.6);
-    ctx.stroke();
+// Pioggia Incessante: verticale e fitta, ogni punta rompe il pantano che rallenta
+const MIRE = '#5eead4';
+const mireLook = {
+  cell: 38, cycle: 1.5, slant: 0.06, height: 190, shaft: 19, wood: '#334155', tip: '#99f6e4', fletch: MIRE, size: 0.95,
+  trace(ctx, x, y, s, { a, own }) {
+    ctx.fillStyle = MIRE;
+    ctx.globalAlpha = a * (own ? 0.55 : 0.4);
+    streak(ctx, x, y - 16 * s, x - 0.06 * 92 * s, y - 92 * s, 4 * s);
   },
-}, '#134e4a');
+  splash(ctx, x, y, old, a, reduced, own) {
+    if (old > 0.45) return;
+    const k = old / 0.45;
+    // Increspatura aperta: due archi, mai un cerchio intero
+    const turn = hash(x, y) % 6;
+    const r = 4 + easeOut(k) * 15;
+    ctx.globalAlpha = a * (1 - k) * 0.75;
+    ctx.lineWidth = 2.2 * (1 - k) + 0.6;
+    ctx.strokeStyle = MIRE;
+    ctx.beginPath();
+    for (const side of [0, Math.PI]) {
+      ctx.moveTo(x + Math.cos(turn + side) * r, y + Math.sin(turn + side) * r * 0.6);
+      ctx.ellipse(x, y, r, r * 0.6, 0, turn + side, turn + side + 2.1);
+    }
+    ctx.stroke();
+    if (reduced || !own || old > 0.2) return;
+    const up = old / 0.2;
+    ctx.fillStyle = '#99f6e4';
+    ctx.globalAlpha = a * (1 - up);
+    for (const side of [-1, 0.2, 1]) streak(ctx, x + side * (4 + up * 9), y - 4 - Math.sin(up * Math.PI) * 15, x + side * 3, y, 3.4);
+  },
+};
+export const rainMire = {
+  field: true,
+  ground(ctx, o, t, { own = true, ...view }) {
+    const { a } = view;
+    const passed = passedOf(o);
+    const open = easeOut(passed / 0.25);
+    const fade = a * clamp((o.time ?? 1.5) * 4);
+    const seed = hash(o.radius, 22);
+    blot(ctx, o, o.radius * 0.95 * open, '#0b2f2e', fade * (own ? 0.3 : 0.14), seed, { wild: 0.14, squash: 1 });
+    // Pozze d'acqua ferma nel fango
+    for (let i = 0; i < (own ? 6 : 3); i++) {
+      const at = polar(o, noise(seed, i) * TAU, o.radius * (0.25 + noise(seed, i + 9) * 0.5) * open);
+      blot(ctx, { x: at[0], y: at[1] }, 17 + noise(seed, i + 18) * 14, '#2f8f88', fade * 0.32, seed + i, { squash: 0.55 });
+    }
+    glow(ctx, o.x, o.y, o.radius * 1.1 * open, '#14b8a6', fade * 0.14, { own });
+    reach(ctx, o, o.radius * open, MIRE, fade * 0.9, seed, { width: own ? 3 : 2, pieces: 13 });
+    arrowField(ctx, o, passed, mireLook, { ...view, own, layer: 'ground' });
+  },
+  air: (ctx, o, t, view) => arrowField(ctx, o, passedOf(o), mireLook, { ...view, layer: 'air' }),
+};

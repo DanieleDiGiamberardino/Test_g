@@ -2,14 +2,14 @@ import { RARITIES } from '../../data/config.js';
 import { parseLook, HIDDEN } from '../../data/gearLooks.js';
 import { MATERIALS } from '../../ui/icons/defs.js';
 import { lookFor } from './HeroLayers.js';
-import { INK, circle } from './heroes/shared.js';
+import { INK } from './heroes/shared.js';
 import { drawWarrior } from './heroes/warrior.js';
 import { drawMage } from './heroes/mage.js';
 import { drawArcher } from './heroes/archer.js';
 import { drawCleric } from './heroes/cleric.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawHeroSprite, FEET } from './HeroSprite.js';
-import { drawBuffGround, drawBuffOver } from './BuffAuraRenderer.js';
+import { drawBuffGround, drawBuffOver, drawShieldShell } from './BuffAuraRenderer.js';
 import { drawMounted } from './MountRenderer.js';
 import { groundShadow } from './scene/shadows.js';
 import { getSettings } from '../../core/Settings.js';
@@ -41,12 +41,7 @@ export function drawHero(ctx, game, now) {
   const reduced = getSettings().reducedFx;
   drawBuffGround(ctx, game, now, reduced);
 
-  if (p.shield > 0) {
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.18)';
-    ctx.strokeStyle = 'rgba(125, 211, 252, 0.9)';
-    ctx.lineWidth = 2.5;
-    circle(ctx, p.x, p.y, p.radius + 13);
-  }
+  if (p.shield > 0) drawShieldShell(ctx, p, now, reduced);
 
   const rider = () => { if (!drawHeroSprite(ctx, game, now)) drawVectorHero(ctx, game, now); };
   if (p.mount) drawMounted(ctx, p, now, FEET, rider);

@@ -186,3 +186,81 @@ test('file toccati: sotto le 350 righe, niente Math.random né shadowBlur', () =
     assert.ok(!code.includes('Math.random') && !code.includes('shadowBlur') && code.split('\n').length < 350, f);
   }
 });
+
+// --- Blocco Visivo C2: le stesse regole su tutto il catalogo ---
+const { ARCHETYPES, fieldArt } = await import('../src/game/render/vfx/registry.js');
+const { CLASS_IDS, CLASS_SKILLS } = await import('../src/data/config.js');
+const { PROTOCOL } = await import('../src/net/protocol.js');
+
+// Il contesto finto sopra non dà gradienti, che qualche firma usa: qui se ne aggiunge uno vuoto
+const FLAT_GRADIENT = { addColorStop() {} };
+function paint(game, { reduced = false } = {}) {
+  const r = recorder();
+  const ctx = new Proxy(r.ctx, { get: (t, key) => (key === 'createLinearGradient' || key === 'createRadialGradient' ? () => FLAT_GRADIENT : t[key]) });
+  setSetting('reducedFx', reduced);
+  drawGroundVfx(ctx, game, 1.3, reduced);
+  drawProjectiles(ctx, game, 1.3);
+  drawAirVfx(ctx, game, 1.3, reduced);
+  assert.equal(r.saved.length, 0);
+  return r;
+}
+
+// Ogni archetipo, da anello (con `t`) o da zona persistente
+const everything = (extra) => Object.entries(ARCHETYPES).flatMap(([vfx, art]) => {
+  const life = VFX_LIFE[vfx];
+  const base = { ...at, radius: 120, angle: 0.4, arc: 1.6, color: '#f87171', vfx, ...extra };
+  const rings = [0.04, 0.3, 0.7].map((k) => [`${vfx} ${k}`, scene({ rings: [{ ...base, life: life * (1 - k), maxLife: life }] })]);
+  return art.field ? [...rings, [`${vfx} zona`, scene({ areas: [{ ...base, duration: 6, time: 3, style: 'banner' }] })]] : rings;
+});
+
+test('C2: ogni archetipo è ripetibile, in sola lettura, senza Math.random, NaN né il rosso dei preavvisi', () => {
+  withCanvas();
+  const roll = Math.random;
+  Math.random = () => assert.fail('Math.random nel disegno');
+  try {
+    for (const extra of [{}, { ally: true }]) {
+      for (const [name, game] of everything(extra)) {
+        const before = JSON.stringify(game);
+        for (const reduced of [false, true]) {
+          const first = paint(game, { reduced });
+          assert.deepEqual(paint(game, { reduced }).log, first.log, name);
+          assert.ok(first.log.every((call) => call.every((v) => typeof v !== 'number' || Number.isFinite(v))), `${name}: numeri validi`);
+          assert.ok(first.marks.every((m) => m.style !== '#ef4444'), name);
+        }
+        assert.equal(JSON.stringify(game), before, name);
+      }
+    }
+  } finally { Math.random = roll; }
+});
+
+test('C2: aiuti e zone di squadra non hanno mai il nucleo bianco, nemmeno i propri', () => {
+  withCanvas();
+  const helpers = new Set(['miracle', 'blessed', 'novaHeal', 'auraWar', 'auraHoly', 'well', 'ward', 'banner']);
+  // Le firme approvate in C1 restano com'erano
+  for (const name of ['miracle', 'blessed']) helpers.delete(name);
+  let seen = 0;
+  for (const [name, game] of everything({})) {
+    if (!helpers.has(name.split(' ')[0])) continue;
+    seen += 1;
+    assert.ok(paint(game).marks.every((m) => m.style !== HOT && m.style !== '#ffffff'), name);
+  }
+  assert.ok(seen > 15, `${seen}`);
+});
+
+test('C2: la cura della Preghiera si riconosce dallo stile solo se l’area non ha un nome suo', () => {
+  assert.ok(fieldArt({ style: 'banner' }));
+  assert.equal(fieldArt({ style: 'banner' }), fieldArt({ style: 'banner', vfx: undefined }));
+  assert.notEqual(fieldArt({ style: 'banner' }), fieldArt({ style: 'banner', vfx: 'banner' }));
+  assert.equal(fieldArt({ style: 'toString' }), null);
+});
+
+test('C2: ogni skill del catalogo ha un disegno o un tipo classico, PROTOCOL 9 e file sotto le 350 righe', () => {
+  assert.equal(PROTOCOL, 9);
+  assert.equal(CLASS_IDS.flatMap((c) => CLASS_SKILLS[c]).length, 76);
+  const root = new URL('../src/game/render/', import.meta.url);
+  const files = ['BuffAuraRenderer.js', 'HeroRenderer.js', 'ParryRenderer.js', 'EffectsRenderer.js', 'ProjectileRenderer.js', ...fs.readdirSync(new URL('vfx/', root), { recursive: true }).map((f) => `vfx/${String(f).replaceAll('\\', '/')}`).filter((f) => f.endsWith('.js'))];
+  for (const f of files) {
+    const code = fs.readFileSync(new URL(f, root), 'utf8').replace(/\/\/.*$/gm, '');
+    assert.ok(!code.includes('Math.random') && !code.includes('shadowBlur') && code.split('\n').length < 350, f);
+  }
+});

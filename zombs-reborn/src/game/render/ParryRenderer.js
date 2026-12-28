@@ -1,96 +1,88 @@
 // Guardia della Parata: una silhouette per classe, con dettagli e ampiezza della skill. Solo lettura
 import { SKILL_BY_ID, CLASS_SKILLS } from '../../data/config.js';
+import { INK, ink, poly } from './vfx/brush.js';
+import { blade } from './vfx/kit/blade.js';
+import { streak } from './vfx/kit/trail.js';
 
 const TAU = Math.PI * 2;
+const at = (angle, r) => [Math.cos(angle) * r, Math.sin(angle) * r];
 
 function shield(ctx, r, half, detail) {
-  // Scudo d'acciaio davanti all'eroe
-  ctx.beginPath();
-  ctx.arc(0, 0, r + 8, -half, half);
-  ctx.arc(0, 0, r - 4, half, -half, true);
-  ctx.closePath();
-  ctx.fillStyle = '#64748b';
-  ctx.fill();
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 3;
-  ctx.stroke();
-  ctx.fillStyle = '#f8fafc';
-  const rivets = 3 + detail * 2;
-  for (let i = 0; i < rivets; i++) {
-    const a = -half * 0.8 + (half * 1.6 * i) / (rivets - 1);
-    ctx.fillRect(Math.cos(a) * (r + 2) - 2.5, Math.sin(a) * (r + 2) - 2.5, 5, 5);
+  // Muro di lastre d'acciaio: quella al centro è più alta e porta una punta
+  const plates = 3 + detail * 2;
+  const cell = (half * 2) / plates;
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < plates; i++) {
+    const mid = -half + cell * (i + 0.5);
+    const main = i === (plates - 1) / 2;
+    const w = cell * 0.46;
+    const [low, high] = [r - 5, r + (main ? 12 : 8)];
+    const face = (inner, outer, from, to) => poly(ctx, [at(mid + from, inner), at(mid + from, outer - 2), at(mid + (from + to) / 2, outer + 1), at(mid + to, outer - 2), at(mid + to, inner)]);
+    face(low, high, -w, w);
+    ink(ctx, '#475569', 3);
+    // Metà in luce, metà in ombra: la costa sta nel mezzo
+    face(low + 2, high - 1, -w * 0.85, 0);
+    ink(ctx, '#94a3b8', 0);
+    ctx.fillStyle = '#cbd5e1';
+    streak(ctx, ...at(mid - w * 0.7, high - 3), ...at(mid + w * 0.6, high - 2), 3);
+    if (!main) continue;
+    poly(ctx, [at(mid - 0.09, high), at(mid, high + 9), at(mid + 0.09, high)]);
+    ink(ctx, '#d6b25e', 2);
   }
 }
 
 function crystal(ctx, r, half, detail) {
-  // Esagono di ghiaccio tutto intorno, più spesso davanti
-  const corner = (i, k = 1) => [Math.cos((i * TAU) / 6) * (r + 4) * k, Math.sin((i * TAU) / 6) * (r + 4) * k];
-  const hexagon = (k) => {
-    ctx.beginPath();
-    ctx.moveTo(...corner(0, k));
-    for (let i = 1; i < 6; i++) ctx.lineTo(...corner(i, k));
-    ctx.closePath();
-  };
-  ctx.fillStyle = 'rgba(125, 211, 252, 0.22)';
-  hexagon(1);
-  ctx.fill();
-  ctx.strokeStyle = '#7dd3fc';
-  ctx.lineWidth = 3.5;
-  ctx.stroke();
-  ctx.lineWidth = 1.5;
-  hexagon(0.72 - detail * 0.08);
-  ctx.stroke();
-  for (let i = 0; i < 6; i++) {
-    ctx.beginPath();
-    ctx.moveTo(...corner(i, 0.72));
-    ctx.lineTo(...corner(i));
-    ctx.stroke();
-  }
-  ctx.fillStyle = '#e0f2fe';
-  for (const i of [-1, 0, 1]) {
-    const [x, y] = corner(i, 1.04);
-    ctx.fillRect(x - 3, y - 3, 6, 6);
+  // Corona di prismi di ghiaccio: grandi sul lato esposto, piccoli alle spalle
+  const count = 11 + detail;
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < count; i++) {
+    const angle = ((i + 0.5) / count) * TAU - Math.PI;
+    const facing = Math.max(0.25, 1 - Math.abs(angle) / (half + 0.9));
+    const len = 9 + facing * 19;
+    const w = 0.13 + facing * 0.08;
+    const base = r - 6;
+    poly(ctx, [at(angle, base - 3), at(angle - w, base + 4), at(angle - w * 0.6, base + len * 0.72), at(angle + 0.03, base + len), at(angle + w * 0.6, base + len * 0.6), at(angle + w, base + 4)]);
+    ink(ctx, '#2f86b8', 2.2);
+    poly(ctx, [at(angle, base - 1), at(angle - w * 0.75, base + 4), at(angle - w * 0.45, base + len * 0.7), at(angle + 0.02, base + len - 1)]);
+    ink(ctx, '#bae6fd', 0);
   }
 }
 
 function blades(ctx, r, half, detail) {
-  // Lame di vento a mezzaluna, sfalsate
+  // Lame di vento sfalsate, che si rincorrono davanti all'arciere
   const count = 2 + detail;
+  const alpha = ctx.globalAlpha;
   for (let i = 0; i < count; i++) {
-    const reach = r + i * 9;
-    const sweep = half * (1 - i * 0.14);
-    const turn = (i % 2 ? 1 : -1) * i * 0.18;
-    ctx.beginPath();
-    ctx.arc(0, 0, reach + 6, turn - sweep, turn + sweep);
-    ctx.quadraticCurveTo(reach * 0.72, 0, Math.cos(turn - sweep) * (reach + 6), Math.sin(turn - sweep) * (reach + 6));
-    ctx.fillStyle = i % 2 ? '#bbf7d0' : '#4ade80';
-    ctx.fill();
+    const side = i % 2 ? -1 : 1;
+    const reach = r + 4 + i * 9;
+    const sweep = half * (1.15 - i * 0.14);
+    const turn = side * i * 0.16;
+    const [from, to] = [turn - side * sweep, turn + side * sweep];
+    blade(ctx, reach + 1.5, from, to, 15, i + 11, INK, alpha * 0.45);
+    blade(ctx, reach, from, to, 12, i + 11, i % 2 ? '#86efac' : '#22c55e', alpha);
+    blade(ctx, reach + 1, from + (to - from) * 0.35, to, 5, i + 12, '#bbf7d0', alpha);
   }
 }
 
 function halo(ctx, r, half, detail, angle) {
-  // Aureola attorno all'eroe e croce di luce sul lato esposto
-  ctx.strokeStyle = '#fde68a';
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  ctx.arc(0, 0, r, 0, TAU);
-  ctx.stroke();
-  for (let i = 0; i < 8 + detail * 4; i++) {
-    const a = (i * TAU) / (8 + detail * 4);
-    ctx.beginPath();
-    ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    ctx.lineTo(Math.cos(a) * (r + 8), Math.sin(a) * (r + 8));
-    ctx.stroke();
+  // Raggiera spezzata attorno all'eroe e croce di luce sul lato esposto
+  const rays = 10 + detail * 4;
+  ctx.fillStyle = '#fbbf24';
+  for (let i = 0; i < rays; i++) {
+    const a = (i / rays) * TAU + 0.15;
+    const long = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < half + 0.3;
+    streak(ctx, ...at(a, r - 2), ...at(a, r + (long ? 16 : 8)), long ? 6 : 4);
   }
-  ctx.fillStyle = '#fef9c3';
-  ctx.strokeStyle = '#a16207';
-  ctx.lineWidth = 1.5;
-  ctx.translate(r + 4, 0);
+  const alpha = ctx.globalAlpha;
+  for (let i = 0; i < 3; i++) blade(ctx, r, (i / 3) * TAU + 0.5, (i / 3) * TAU + 2.3, 4.5, i + 3, '#fde68a', alpha);
+  // Arco pieno solo dove la guardia copre davvero
+  blade(ctx, r + 5, -half, half, 8, 9, INK, alpha * 0.4);
+  blade(ctx, r + 4, -half, half, 6, 9, '#fcd34d', alpha);
+  ctx.globalAlpha = alpha;
+  ctx.translate(r + 9, 0);
   ctx.rotate(-angle);
-  for (const [w, h, y] of [[6, 26, -12], [18, 6, -5]]) {
-    ctx.fillRect(-w / 2, y, w, h);
-    ctx.strokeRect(-w / 2, y, w, h);
-  }
+  poly(ctx, [[0, -17], [3.4, -5], [11, -3], [3.4, 0], [0, 17], [-3.4, 0], [-11, -3], [-3.4, -5]]);
+  ink(ctx, '#fde68a', 2);
 }
 
 export const PARRY_SHAPES = { warrior: shield, mage: crystal, archer: blades, cleric: halo };

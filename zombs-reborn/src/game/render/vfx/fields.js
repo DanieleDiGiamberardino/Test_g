@@ -1,160 +1,111 @@
-// Stendardo, turbine e fulmine globulare. Servono sia alle zone a terra (`area`, senza fine visiva: `t` = null)
-// sia agli anelli di un colpo (`t` 0..1). Il seme non usa mai la posizione delle zone: possono seguire l'eroe
-import { hash, noise, jagged } from './seed.js';
+// Zone di squadra che si reggono su un segno solo: Stendardo di Guerra e Preghiera. Mai bianche, sola lettura.
+// Lo Stendardo serve sia alle zone a terra (`t` = null) sia agli anelli (`t` 0..1)
+import { TAU, INK, clamp, hash, ink, noise, polar, poly } from './brush.js';
+import { blot, front, reach } from './kit/ground.js';
+import { glow } from './kit/light.js';
+import { streak } from './kit/trail.js';
+import { lightCross } from './rites.js';
+import { fading, frac, opening } from './zones.js';
 
-const TAU = Math.PI * 2;
-const life = (t) => (t === null ? 1 : Math.min(1, (1 - t) * 2.5));
-const growth = (t) => (t === null ? 1 : Math.min(1, t * 4));
+const life = (o, t) => (t === null ? fading(o) : clamp((1 - t) * 2.5));
+const BRONZE = '#c08a3e';
+const GOLD = '#f2c766';
+// L'asta sta di fianco: nel punto esatto c'è chi l'ha piantata
+const pole = (o) => [o.x - 34, o.y + 6];
 
-function circle(ctx, x, y, r) {
-  ctx.beginPath();
-  ctx.arc(x, y, Math.max(0, r), 0, TAU);
-}
-
-function floor(ctx, o, alpha, edge = 0.8) {
-  ctx.fillStyle = o.color;
-  ctx.strokeStyle = o.color;
-  ctx.globalAlpha = alpha * 0.12;
-  circle(ctx, o.x, o.y, o.radius);
-  ctx.fill();
-  ctx.globalAlpha = alpha * edge;
-  ctx.lineWidth = 2.5;
-  ctx.stroke();
-}
-
+// Bordo di bronzo e oro, con punte di lancia rivolte al centro: il rosso resta ai preavvisi nemici
 export const banner = {
   ground(ctx, o, t, { a, now, reduced }) {
-    floor(ctx, o, a * life(t), 0.6);
-    ctx.setLineDash([14, 10]);
-    ctx.lineDashOffset = reduced ? 0 : -now * 24;
-    circle(ctx, o.x, o.y, o.radius * 0.86);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    const alpha = a * life(o, t);
+    const r = o.radius * (t === null ? opening(o) : 1);
+    const seed = hash(o.radius, 71);
+    blot(ctx, o, r * 0.95, '#a16207', alpha * 0.08, seed, { wild: 0.08, squash: 1 });
+    glow(ctx, o.x, o.y, r * 1.05, '#d99a3c', alpha * 0.2);
+    reach(ctx, o, r, BRONZE, alpha * 0.95, seed, { width: 4, pieces: 12 });
+    reach(ctx, o, r * 0.93, GOLD, alpha * 0.6, seed + 1, { width: 1.8, pieces: 9 });
+    ctx.lineJoin = 'round';
+    ctx.globalAlpha = alpha * 0.95;
+    for (let i = 0; i < 8; i++) {
+      const angle = (i / 8) * TAU + 0.2;
+      const at = (turn, k) => polar(o, angle + turn, r * k);
+      poly(ctx, [at(0, 0.79), at(0.035, 0.87), at(0.012, 0.9), at(0.012, 0.96), at(-0.012, 0.96), at(-0.012, 0.9), at(-0.035, 0.87)]);
+      ink(ctx, i % 2 ? BRONZE : GOLD, 2);
+    }
+    // Rullo di tamburo: un'onda bassa ogni due secondi
+    const beat = frac(now * 0.5);
+    if (!reduced) front(ctx, o, r * (0.2 + beat * 0.78), 14, GOLD, alpha * 0.26 * (1 - beat), seed);
+    const [x, y] = pole(o);
+    ctx.fillStyle = INK;
+    ctx.globalAlpha = alpha * 0.4;
+    ctx.beginPath();
+    ctx.ellipse(x + 4, y + 1, 15, 6, 0, 0, TAU);
+    ctx.fill();
   },
+  // Gonfalone appeso a una traversa: drappo rosso cupo, bordo d'oro e due code
   air(ctx, o, t, { a, now, reduced }) {
-    const alpha = a * life(t);
-    const top = o.y - 96;
+    const alpha = a * life(o, t);
+    const [x, base] = pole(o);
+    const drop = t === null ? (1 - opening(o)) * 60 : 0;
+    const y = base - drop;
+    const top = y - 104;
     ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#14141c';
-    ctx.fillRect(o.x - 4, top, 8, 100);
-    ctx.fillStyle = '#a8763e';
-    ctx.fillRect(o.x - 2, top, 4, 98);
-    // Drappo che sventola: il bordo libero ondeggia più dell'attacco all'asta
-    const wave = (k) => (reduced ? 0 : Math.sin(now * 5 - k * 3) * 6 * k);
+    ctx.lineJoin = 'round';
+    poly(ctx, [[x - 3, top + 8], [x + 3, top + 8], [x + 2.4, y - 3], [x, y + 3], [x - 2.4, y - 3]]);
+    ink(ctx, '#6b4423', 2.5);
+    poly(ctx, [[x, top - 13], [x + 5.5, top + 2], [x, top + 9], [x - 5.5, top + 2]]);
+    ink(ctx, GOLD, 2.5);
+    poly(ctx, [[x - 27, top + 12], [x + 27, top + 12], [x + 30, top + 14.5], [x + 27, top + 17], [x - 27, top + 17], [x - 30, top + 14.5]]);
+    ink(ctx, BRONZE, 2.2);
+    const sway = (k) => (reduced ? 0 : Math.sin(now * 3.2 - k * 2.4) * 5 * k);
+    const cloth = (inset) => {
+      const w = 22 - inset;
+      const at = (dx, k) => [x + dx + sway(k), top + 17 + inset * 0.4 + k * (56 - inset)];
+      poly(ctx, [at(-w, 0), at(w, 0), at(w, 0.5), at(w * 0.96, 1), at(w * 0.45, 0.86), at(0, 0.7), at(-w * 0.45, 0.86), at(-w * 0.96, 1), at(-w, 0.5)]);
+    };
+    cloth(0);
+    ink(ctx, GOLD, 2.5);
+    cloth(3.5);
+    ink(ctx, '#8f2430', 0);
+    // Pieghe in luce, nel colore della skill
     ctx.fillStyle = o.color;
-    ctx.strokeStyle = '#14141c';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(o.x + 2, top + 4);
-    for (let k = 0.25; k <= 1; k += 0.25) ctx.lineTo(o.x + 2 + 48 * k, top + 4 + wave(k));
-    ctx.lineTo(o.x + 38, top + 20 + wave(0.75));
-    for (let k = 1; k > 0; k -= 0.25) ctx.lineTo(o.x + 2 + 48 * k, top + 36 + wave(k));
-    ctx.lineTo(o.x + 2, top + 36);
-    ctx.closePath();
+    ctx.globalAlpha = alpha * 0.6;
+    poly(ctx, [[x - 17, top + 19], [x - 8, top + 19], [x - 9 + sway(0.6), top + 52], [x - 16 + sway(0.8), top + 62]]);
     ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fef9c3';
-    const cx = o.x + 19;
-    const cy = top + 20 + wave(0.4);
-    ctx.beginPath();
-    ctx.moveTo(cx, cy - 8);
-    ctx.lineTo(cx + 6, cy);
-    ctx.lineTo(cx, cy + 8);
-    ctx.lineTo(cx - 6, cy);
-    ctx.closePath();
-    ctx.fill();
-    circle(ctx, o.x, top - 3, 4);
-    ctx.fill();
+    // Insegna: spada d'oro tra due ali
+    const cy = top + 36;
+    const cx = x + sway(0.35);
+    ctx.globalAlpha = alpha;
+    poly(ctx, [[cx, cy - 13], [cx + 3, cy - 9], [cx + 2, cy + 3], [cx + 8, cy + 4], [cx + 8, cy + 7], [cx + 2, cy + 7], [cx + 1.5, cy + 13], [cx - 1.5, cy + 13], [cx - 2, cy + 7], [cx - 8, cy + 7], [cx - 8, cy + 4], [cx - 2, cy + 3], [cx - 3, cy - 9]]);
+    ink(ctx, GOLD, 1.6);
   },
 };
 
-export const vortex = {
+// Preghiera di Guarigione, dopo il lancio: prato di luce che segue chi prega. L'area non ha `vfx`, si riconosce dallo stile
+export const prayer = {
+  field: true,
   ground(ctx, o, t, { a }) {
-    floor(ctx, o, a * life(t), 0.7);
+    const r = o.radius * opening(o);
+    const alpha = a * fading(o);
+    const seed = hash(o.radius, 81);
+    blot(ctx, o, r * 0.95, '#22c55e', alpha * 0.06, seed, { wild: 0.1, squash: 1 });
+    glow(ctx, o.x, o.y, r, '#3fae68', alpha * 0.18);
+    reach(ctx, o, r, o.color, alpha * 0.8, seed, { width: 2.5, pieces: 10 });
+    reach(ctx, o, r * 0.9, '#fde68a', alpha * 0.4, seed + 1, { width: 1.6, pieces: 6 });
   },
   air(ctx, o, t, { a, now, reduced }) {
-    const alpha = a * life(t);
-    const arms = reduced ? 2 : 4;
-    const spin = now * 5;
-    ctx.strokeStyle = o.color;
-    for (let arm = 0; arm < arms; arm++) {
-      // Spirale: il raggio cresce lungo il braccio
-      ctx.beginPath();
-      for (let k = 0; k <= 10; k++) {
-        const angle = spin + (arm * TAU) / arms + k * 0.24;
-        const r = o.radius * growth(t) * (0.2 + k * 0.078);
-        ctx[k ? 'lineTo' : 'moveTo'](o.x + Math.cos(angle) * r, o.y + Math.sin(angle) * r);
+    const alpha = a * fading(o) * opening(o);
+    ctx.lineJoin = 'round';
+    for (let i = 0; i < (reduced ? 5 : 13); i++) {
+      const turn = now * 0.55 + noise(i, 91);
+      const k = frac(turn);
+      const [x, y] = polar(o, noise(hash(i, Math.floor(turn)), 92) * TAU, o.radius * (0.2 + noise(i, 93) * 0.7));
+      ctx.globalAlpha = alpha * 0.85 * Math.sin(k * Math.PI);
+      if (i % 4 === 0) {
+        lightCross(ctx, x, y - k * 40, 7.5, '#86efac');
+        continue;
       }
-      ctx.globalAlpha = alpha * 0.75;
-      ctx.lineWidth = 5;
-      ctx.stroke();
-      ctx.globalAlpha = alpha * 0.9;
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#f8fafc';
-      ctx.stroke();
-      ctx.strokeStyle = o.color;
-    }
-    if (reduced) return;
-    const seed = hash(o.radius);
-    ctx.fillStyle = '#f8fafc';
-    ctx.globalAlpha = alpha * 0.85;
-    for (let i = 0; i < 16; i++) {
-      const angle = spin * (0.6 + noise(seed, i) * 0.6) + i;
-      const r = o.radius * (0.25 + noise(seed, i + 40) * 0.75);
-      ctx.fillRect(o.x + Math.cos(angle) * r - 2, o.y + Math.sin(angle) * r - 2, 4, 4);
-    }
-  },
-};
-
-export const storm = {
-  ground(ctx, o, t, { a, now, reduced }) {
-    floor(ctx, o, a * life(t), 0.55);
-    const seed = hash(o.radius, Math.floor(now * (reduced ? 2 : 5)));
-    ctx.globalAlpha = a * life(t) * 0.8;
-    ctx.lineWidth = 2;
-    for (let i = 0; i < (reduced ? 2 : 4); i++) {
-      const angle = noise(seed, i) * TAU;
-      const r = o.radius * (0.3 + noise(seed, i + 7) * 0.6);
-      jagged(ctx, o.x, o.y, o.x + Math.cos(angle) * r, o.y + Math.sin(angle) * r, hash(seed, i), 12);
-    }
-  },
-  air(ctx, o, t, { a, now, reduced }) {
-    const alpha = a * life(t);
-    const step = Math.floor(now * (reduced ? 3 : 7));
-    const bolts = reduced ? 2 : t === null ? 4 : 3;
-    for (let i = 0; i < bolts; i++) {
-      const seed = hash(o.radius, step, i);
-      const angle = noise(seed, 1) * TAU;
-      const r = o.radius * Math.sqrt(noise(seed, 2)) * growth(t);
-      const x = o.x + Math.cos(angle) * r;
-      const y = o.y + Math.sin(angle) * r * 0.8;
-      for (const [width, color, k] of [[7, o.color, 0.5], [2.2, '#f8fafc', 1]]) {
-        ctx.globalAlpha = alpha * k;
-        ctx.lineWidth = width;
-        ctx.strokeStyle = color;
-        jagged(ctx, x + (noise(seed, 3) - 0.5) * 70, y - 210, x, y, seed, 20, 7);
-      }
-      ctx.fillStyle = '#f8fafc';
-      circle(ctx, x, y, 5);
-      ctx.fill();
-    }
-    // Il Fulmine Globulare è una sfera, non solo una pioggia di saette
-    if (o.style !== 'orb') return;
-    const y = o.y - 30;
-    ctx.globalAlpha = alpha * 0.45;
-    ctx.fillStyle = o.color;
-    circle(ctx, o.x, y, 26);
-    ctx.fill();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = '#eef2ff';
-    circle(ctx, o.x, y, 13);
-    ctx.fill();
-    ctx.strokeStyle = o.color;
-    ctx.lineWidth = 2.5;
-    for (let i = 0; i < 6; i++) {
-      const seed = hash(step, i, 31);
-      const angle = (i * TAU) / 6 + noise(seed, 1);
-      jagged(ctx, o.x, y, o.x + Math.cos(angle) * 42, y + Math.sin(angle) * 42, seed, 7, 4);
+      ctx.fillStyle = i % 2 ? '#86efac' : '#fde68a';
+      streak(ctx, x, y - k * 40 - 8, x, y - k * 40 + 8, 3.2);
     }
   },
 };

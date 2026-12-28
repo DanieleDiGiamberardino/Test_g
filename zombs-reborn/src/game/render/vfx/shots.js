@@ -1,76 +1,64 @@
 // Proiettili con un disegno proprio (`vfx`): il contesto è già nel punto della punta e ruotato. Sola lettura
 import { SKILL_BY_ID } from '../../../data/config.js';
 import { HOT } from '../../../data/vfx.js';
-import { TAU, INK, disc, ink, poly, chunk, noise, hash } from './brush.js';
-import { glow } from './kit/light.js';
-import { flameTail } from './kit/trail.js';
-
-// Scia che sfuma all'indietro
-function tail(ctx, p, length, width, alpha = 0.75) {
-  const gradient = ctx.createLinearGradient(-length, 0, 0, 0);
-  gradient.addColorStop(0, `${p.color}00`);
-  gradient.addColorStop(1, p.color);
-  const { globalAlpha } = ctx;
-  ctx.globalAlpha = (globalAlpha ?? 1) * alpha;
-  ctx.fillStyle = gradient;
-  poly(ctx, [[-length, 0], [0, -width], [0, width]]);
-  ctx.fill();
-  ctx.globalAlpha = globalAlpha;
-}
+import { heavyarrow } from './arrows.js';
+import { INK, disc, ink, poly, chunk, noise, hash } from './brush.js';
+import { glow, hot } from './kit/light.js';
+import { fadeTail, flameTail, layeredTail, streak } from './kit/trail.js';
 
 const scaleOf = (p) => Math.max(1, (p.size || 10) / 11);
 // Battito per il tremolio: cambia con la strada fatta, non col caso
 const beatOf = (p) => Math.floor((p.x + p.y) / 14);
 
-// Dardo d'assedio: asta, cuspide d'acciaio larga e impennaggio
-function heavyarrow(ctx, p, now, reduced) {
-  const s = scaleOf(p) * 1.15;
-  if (!reduced) tail(ctx, p, 92 * s, 7 * s);
-  ctx.scale(s, s);
-  ctx.fillStyle = INK;
-  ctx.fillRect(-32, -3.4, 42, 6.8);
-  ctx.fillStyle = '#92400e';
-  ctx.fillRect(-31, -1.6, 40, 3.2);
-  poly(ctx, [[25, 0], [8, -9], [12, 0], [8, 9]]);
-  ink(ctx, '#e2e8f0');
-  for (const side of [-1, 1]) {
-    poly(ctx, [[-32, side * 2], [-20, side * 2], [-25, side * 9], [-37, side * 9]]);
-    ink(ctx, p.color, 2);
-  }
-}
-
-// Scheggia sfaccettata, senza asta
-function icelance(ctx, p, now, reduced) {
-  const s = scaleOf(p);
+// Scheggia di gelo sfaccettata: brina che si stacca e due schegge minori al seguito
+function icelance(ctx, p, now, reduced, { a = 1, own = true } = {}) {
+  const s = scaleOf(p) * 1.1;
   if (!reduced) {
-    tail(ctx, p, 64 * s, 6 * s, 0.6);
-    ctx.fillStyle = '#f0f9ff';
-    for (let i = 0; i < 4; i++) ctx.fillRect(-24 - i * 13, (noise(beatOf(p), i) - 0.5) * 16, 3.5, 3.5);
+    glow(ctx, 2, 0, 50 * s, '#7dd3fc', a * 0.65, { own });
+    layeredTail(ctx, own ? [[9 * s, 74 * s, '#38bdf8', 0.5], [5 * s, 50 * s, '#e0f2fe', 0.7]] : [[8 * s, 60 * s, '#38bdf8', 0.5]], now * 14, 12, a, 0.35);
+    const beat = beatOf(p);
+    for (let i = 0; i < (own ? 6 : 3); i++) {
+      ctx.globalAlpha = a * (0.95 - i * 0.12);
+      chunk(ctx, -26 - i * 11 - noise(beat, i) * 7, (noise(beat, i + 9) - 0.5) * (16 + i * 3), 4.2 - i * 0.4, beat + i, i, 4, 0.4);
+      ink(ctx, i % 2 ? '#7dd3fc' : '#f0f9ff', 0);
+    }
   }
+  ctx.globalAlpha = a;
   ctx.scale(s, s);
-  poly(ctx, [[27, 0], [4, -8], [-22, -3], [-15, 0], [-22, 3], [4, 8]]);
+  for (const side of [-1, 1]) {
+    poly(ctx, [[-2, side * 5], [-15, side * 13], [-25, side * 8], [-14, side * 4]]);
+    ink(ctx, '#38bdf8', 1.8);
+  }
+  poly(ctx, [[31, 0], [6, -8.5], [-20, -4], [-14, 0], [-20, 4], [6, 8.5]]);
   ink(ctx, '#7dd3fc');
-  poly(ctx, [[25, 0], [4, -6], [-17, -2], [2, 0]]);
-  ink(ctx, '#f8fafc', 0);
+  poly(ctx, [[28, 0], [6, -6], [-13, -2.4], [3, 0]]);
+  ink(ctx, own ? '#f0f9ff' : '#bae6fd', 0);
 }
 
-// Raggio di luce pieno: nessuna asta, bordi morbidi e nucleo bianco
-function beam(ctx, p, now, reduced) {
-  const pulse = reduced ? 1 : 1 + Math.sin(now * 40) * 0.12;
-  const { globalAlpha } = ctx;
-  for (const [length, w, color, k] of [[150, 11, '#fbbf24', 0.45], [118, 6.5, '#fde68a', 0.85], [86, 3, '#ffffff', 1]]) {
-    ctx.globalAlpha = (globalAlpha ?? 1) * k;
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.moveTo(-length, 0);
-    ctx.quadraticCurveTo(-length * 0.3, -w * 1.5 * pulse, 14, -w * 0.5);
-    ctx.quadraticCurveTo(24, 0, 14, w * 0.5);
-    ctx.quadraticCurveTo(-length * 0.3, w * 1.5 * pulse, -length, 0);
-    ctx.fill();
+// Lancia Radiosa: luce che scorre, larga in testa e sfilacciata in coda. Il bianco sta solo in punta
+function beam(ctx, p, now, reduced, { a = 1, own = true } = {}) {
+  const s = scaleOf(p);
+  if (!reduced) glow(ctx, -14, 0, 74, '#ffc45c', a * 0.75, { own });
+  const layers = [[12 * s, 172, '#f0a92e', 0.6], [7.5 * s, 136, '#fde68a', 0.9]];
+  if (own) layers.push([3.4 * s, 84, '#fffbeb', 0.95]);
+  layeredTail(ctx, reduced ? layers.slice(0, 2) : layers, reduced ? 0 : now * 30, 17, a, reduced ? 0 : 0.45);
+  if (!reduced && own) {
+    // Filamenti che si staccano dal corpo della lancia
+    const beat = Math.floor(beatOf(p) / 2);
+    ctx.fillStyle = '#fde68a';
+    for (let i = 0; i < 4; i++) {
+      const x = -30 - i * 26 - noise(beat, i) * 12;
+      const y = (i % 2 ? 1 : -1) * (9 + noise(beat, i + 6) * 7);
+      ctx.globalAlpha = a * (0.75 - i * 0.13);
+      streak(ctx, x, y, x - 34, y * 1.35, 3);
+    }
   }
-  ctx.globalAlpha = globalAlpha;
-  poly(ctx, [[30, 0], [9, -3.5], [6, -15], [2, -3.5], [-8, 0], [2, 3.5], [6, 15], [9, 3.5]]);
-  ink(ctx, '#ffffff', 2);
+  ctx.globalAlpha = a;
+  poly(ctx, [[34, 0], [12, -4], [6, -17], [2, -4.5], [-12, 0], [2, 4.5], [6, 17], [12, 4]]);
+  ink(ctx, '#fde68a', 2);
+  poly(ctx, [[30, 0], [8, -3], [-4, 0], [8, 3]]);
+  ink(ctx, hot(own, '#fde68a'), 0);
+  if (!reduced && own) glow(ctx, 12, 0, 30, '#ffd98a', a * 0.9, { own, core: 0.8 });
 }
 
 function deadshot(ctx, p) {
@@ -83,21 +71,25 @@ function deadshot(ctx, p) {
   ink(ctx, '#ffffff', 3);
 }
 
-// Dardo Arcano: rombo che gira dentro un anello inclinato
-function boltArcane(ctx, p, now, reduced) {
-  if (!reduced) tail(ctx, p, 50, 8);
-  ctx.save();
-  ctx.rotate(now * 9);
-  poly(ctx, [[12, 0], [0, -8], [-12, 0], [0, 8]]);
-  ink(ctx, '#a78bfa');
-  poly(ctx, [[6, 0], [0, -4], [-6, 0], [0, 4]]);
-  ink(ctx, '#ffffff', 0);
-  ctx.restore();
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#ddd6fe';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 17, 6, now * 5, 0, TAU);
-  ctx.stroke();
+// Dardo Arcano: fiamma viola attorno a un cristallo, due schegge gli girano intorno
+function boltArcane(ctx, p, now, reduced, { a = 1, own = true } = {}) {
+  if (!reduced) glow(ctx, -6, 0, 58, '#8b5cf6', a * 0.8, { own });
+  layeredTail(ctx, own ? [[13, 68, '#5b21b6', 0.8], [9, 48, '#8b5cf6', 0.95], [5, 28, '#ddd6fe', 1]] : [[11, 54, '#5b21b6', 0.8], [7, 38, '#8b5cf6', 0.95]], reduced ? 0 : now * 22, 31, a, reduced ? 0 : 0.9);
+  poly(ctx, [[17, 0], [4, -8], [-9, 0], [4, 8]]);
+  ink(ctx, '#a78bfa', 2.2);
+  poly(ctx, [[13, 0], [4, -4.5], [-3, 0], [4, 4.5]]);
+  ink(ctx, hot(own, '#c4b5fd'), 0);
+  if (reduced) return;
+  for (let i = 0; i < (own ? 3 : 1); i++) {
+    const turn = now * 11 + i * 2.1;
+    ctx.save();
+    ctx.translate(2 + Math.cos(turn) * 9, Math.sin(turn) * 16);
+    ctx.rotate(turn);
+    poly(ctx, [[5.5, 0], [0, -2.6], [-5.5, 0], [0, 2.6]]);
+    ink(ctx, '#c4b5fd', 1.4);
+    ctx.restore();
+  }
+  if (own) glow(ctx, 5, 0, 24, '#c4b5fd', a * 0.9, { own, core: 0.8 });
 }
 
 // Palla di Fuoco: testa incandescente, coda di fiamma che ondeggia, faville che restano indietro
@@ -123,16 +115,26 @@ function boltFire(ctx, p, now, reduced, { a = 1, own = true } = {}) {
   }
 }
 
-// Dardo di Luce e Castigo: stella a quattro punte con aureola
-function boltHoly(ctx, p, now, reduced) {
-  if (!reduced) tail(ctx, p, 58, 5);
-  const s = p.explode ? 1.35 : 1;
-  ctx.lineWidth = 2.5;
-  ctx.strokeStyle = '#fde68a';
-  disc(ctx, 0, 0, 11 * s);
-  ctx.stroke();
-  poly(ctx, [[19, 0], [4, -4], [0, -13], [-4, -4], [-14, 0], [-4, 4], [0, 13], [4, 4]].map(([x, y]) => [x * s, y * s]));
-  ink(ctx, '#fffbeb', 2.5);
+// Dardo di Luce e Castigo: cometa d'oro con una stella affilata in testa. Chi esplode è più grosso
+function boltHoly(ctx, p, now, reduced, { a = 1, own = true } = {}) {
+  const s = p.explode ? 1.35 : 1.05;
+  if (!reduced) glow(ctx, -4, 0, 52 * s, '#ffc45c', a * 0.8, { own });
+  layeredTail(ctx, own ? [[9 * s, 66 * s, '#f0a92e', 0.75], [5 * s, 42 * s, '#fde68a', 1]] : [[8 * s, 52 * s, '#f0a92e', 0.75]], reduced ? 0 : now * 24, 41, a, reduced ? 0 : 0.7);
+  if (!reduced && own) {
+    const beat = beatOf(p);
+    ctx.fillStyle = '#fde68a';
+    for (let i = 0; i < 4; i++) {
+      ctx.globalAlpha = a * (0.85 - i * 0.17);
+      chunk(ctx, -34 * s - i * 12, (noise(beat, i) - 0.5) * 20, 2.8, i, i, 4, 0.3);
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = a;
+  poly(ctx, [[22, 0], [5, -4], [1, -14], [-3, -4], [-12, 0], [-3, 4], [1, 14], [5, 4]].map(([x, y]) => [x * s, y * s]));
+  ink(ctx, '#fcd34d', 2.2);
+  poly(ctx, [[17, 0], [3, -2.6], [1, -8], [-1, -2.6], [-7, 0], [-1, 2.6], [1, 8], [3, 2.6]].map(([x, y]) => [x * s, y * s]));
+  ink(ctx, hot(own, '#fde68a'), 0);
+  if (!reduced && own) glow(ctx, 2, 0, 26 * s, '#ffd98a', a * 0.85, { own, core: 0.8 });
 }
 
 export const SHOTS = { heavyarrow, icelance, beam, deadshot, boltArcane, boltFire, boltHoly };
@@ -149,7 +151,7 @@ export function drawKnight(ctx, p, now, reduced, lane = 0) {
   if (back) ctx.scale(1, -1);
   const alpha = ctx.globalAlpha ?? 1;
   const gallop = reduced ? 0 : now * 24;
-  if (!reduced) tail(ctx, p, 110, 17, 0.5);
+  if (!reduced) fadeTail(ctx, p, 110, 17, 0.5);
   ctx.globalAlpha = alpha * 0.9;
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';

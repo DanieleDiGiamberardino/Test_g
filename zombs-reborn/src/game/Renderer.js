@@ -9,6 +9,7 @@ import { drawInteractables, drawInteractableLabels, drawEntrances } from './rend
 import { drawDodgeFx } from './render/DodgeFxRenderer.js';
 import { drawParry } from './render/ParryRenderer.js';
 import { drawCharge } from './render/vfx/windup.js';
+import { drawDashTrails } from './render/vfx/dash.js';
 import { drawGroundVfx, drawAirVfx, signatureShake } from './render/SkillVfxRenderer.js';
 import { drawDungeonTelegraphs, drawDungeonOutlines, drawHostileShots, drawDungeonMarks, drawPools } from './render/TelegraphRenderer.js';
 import { drawCamp } from './render/CampRenderer.js';
@@ -186,6 +187,7 @@ export class Renderer {
     // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)
     const inView = game.mobs.filter((m) => !m.dead && visible(m, m.radius + 110)).sort((a, b) => a.y - b.y);
     for (const m of inView) drawMob(ctx, m, now, game.hero, { ...scene, deferStatus: true });
+    drawDashTrails(ctx, game, now, env.reduced);
     if (!game.hero.dead) {
       drawDodgeFx(ctx, game, now);
       drawHero(ctx, game, now);

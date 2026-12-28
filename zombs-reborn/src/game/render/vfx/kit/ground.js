@@ -24,14 +24,16 @@ export function reach(ctx, o, r, color, alpha, seed, { width = 2.5, pieces = 9, 
   }
 }
 
-// Fronte d'urto: una fascia che si gonfia e si strappa. Il bordo esterno non supera mai `r`
-export function front(ctx, o, r, width, color, alpha, seed) {
+// Fronte d'urto: una fascia che si gonfia e si strappa. Il bordo esterno non supera mai `r`.
+// Con `spread` è solo un arco, che si assottiglia ai due capi
+export function front(ctx, o, r, width, color, alpha, seed, { from = 0, spread = TAU } = {}) {
   if (alpha <= 0 || r <= 0) return;
   const n = 44;
   const edge = (i) => r * (1 - noise(seed, i % n) * 0.045);
-  const outer = Array.from({ length: n + 1 }, (_, i) => [(i / n) * TAU, edge(i)]);
+  const outer = Array.from({ length: n + 1 }, (_, i) => [from + (i / n) * spread, edge(i)]);
   const inner = outer.map(([angle, d], i) => {
     const swell = 0.5 + 0.5 * Math.sin(angle * 3 + (seed % 7));
+    if (spread < TAU) return [angle, d - width * Math.sin((i / n) * Math.PI) ** 0.7 * (0.55 + swell * 0.25 + noise(seed, i + 60) * 0.45)];
     return [angle, d - width * clamp(swell * 1.3 - 0.12) * (0.55 + noise(seed, (i % n) + 60) * 0.9)];
   }).reverse();
   ctx.globalAlpha = alpha;
@@ -59,10 +61,10 @@ export function blot(ctx, o, r, color, alpha, seed, { squash = 0.94, wild = 0.34
 }
 
 // Crepe che si biforcano, tutte in un solo tracciato: `from`/`to` in quote di `r`
-export function fissures(ctx, o, r, seed, { count = 7, from = 0.12, to = 0.8 } = {}) {
+export function fissures(ctx, o, r, seed, { count = 7, from = 0.12, to = 0.8, start = 0, spread = TAU } = {}) {
   ctx.beginPath();
   for (let i = 0; i < count; i++) {
-    let angle = (i / count) * TAU + noise(seed, i) * 0.6;
+    let angle = start + (i / count) * spread + noise(seed, i) * (spread < TAU ? spread / count : 0.6);
     const end = r * to * (0.6 + noise(seed, i + 20) * 0.4);
     let d = r * from;
     ctx.moveTo(o.x + Math.cos(angle) * d, o.y + Math.sin(angle) * d);

@@ -4,6 +4,7 @@ import { drawSprite } from './sprites/drawSprite.js';
 import { allyAlpha } from './allyAlpha.js';
 import { isFieldVfx } from './SkillVfxRenderer.js';
 import { SHOTS, drawKnight } from './vfx/shots.js';
+import { arrow, hammer } from './vfx/arrows.js';
 import { getSettings } from '../../core/Settings.js';
 
 // Alone pre-cotto al posto di `shadowBlur`
@@ -49,31 +50,8 @@ const SHAPES = {
     ctx.fill();
     ctx.stroke();
   },
-  arrow(ctx, p) {
-    const s = p.size > 8 ? 1.4 : 1;
-    ctx.scale(s, s);
-    ctx.fillStyle = '#78350f';
-    ctx.fillRect(-16, -1.3, 24, 2.6);
-    ctx.fillStyle = p.color;
-    ctx.beginPath();
-    ctx.moveTo(15, 0);
-    ctx.lineTo(6, -4.5);
-    ctx.lineTo(6, 4.5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillRect(-18, -4, 6, 2.5);
-    ctx.fillRect(-18, 1.5, 6, 2.5);
-  },
-  hammer(ctx, p, now) {
-    ctx.rotate(now * 18);
-    glow(ctx, p.color, 22);
-    ctx.fillStyle = '#92400e';
-    ctx.fillRect(-14, -2.5, 20, 5);
-    ctx.fillStyle = p.color;
-    ctx.fillRect(4, -10, 11, 20);
-    ctx.strokeRect(4, -10, 11, 20);
-  },
+  arrow,
+  hammer,
 };
 
 export function drawProjectiles(ctx, game, now) {
@@ -92,7 +70,7 @@ export function drawProjectiles(ctx, game, now) {
     const { reducedFx } = getSettings();
     if (Object.hasOwn(SHOTS, p.vfx)) SHOTS[p.vfx](ctx, p, now, reducedFx, { a: fade, own: fade >= 1 });
     else if (p.style === 'knight') drawKnight(ctx, p, now, reducedFx, lane);
-    else (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now);
+    else (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now, reducedFx, { a: fade, own: fade >= 1 });
     ctx.restore();
   }
 }

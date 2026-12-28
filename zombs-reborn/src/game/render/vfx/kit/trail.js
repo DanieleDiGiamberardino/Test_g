@@ -26,6 +26,29 @@ export function tongue(ctx, x, y, w, h, lean) {
   ctx.fill();
 }
 
+// Fiamma a strati, dal corpo al cuore: `layers` = [[larghezza, lunghezza, colore, quota di opacità], …]
+export function layeredTail(ctx, layers, phase, seed, alpha, sway = 1) {
+  layers.forEach(([width, length, color, k], i) => {
+    ctx.globalAlpha = alpha * k;
+    ctx.fillStyle = color;
+    flameTail(ctx, length, width, phase, seed + i, sway);
+  });
+  ctx.globalAlpha = alpha;
+}
+
+// Scia che sfuma all'indietro
+export function fadeTail(ctx, p, length, width, alpha = 0.75) {
+  const gradient = ctx.createLinearGradient(-length, 0, 0, 0);
+  gradient.addColorStop(0, `${p.color}00`);
+  gradient.addColorStop(1, p.color);
+  const { globalAlpha } = ctx;
+  ctx.globalAlpha = (globalAlpha ?? 1) * alpha;
+  ctx.fillStyle = gradient;
+  poly(ctx, [[-length, 0], [0, -width], [0, width]]);
+  ctx.fill();
+  ctx.globalAlpha = globalAlpha;
+}
+
 // Traccia che si assottiglia da (x1, y1), il capo vivo, a (x2, y2)
 export function streak(ctx, x1, y1, x2, y2, width) {
   const len = Math.hypot(x2 - x1, y2 - y1) || 1;

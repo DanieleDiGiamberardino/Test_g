@@ -7,6 +7,7 @@ import { drawInteractables, drawInteractableLabels } from '../DungeonProps.js';
 import { drawDodgeFx } from '../DodgeFxRenderer.js';
 import { drawParry } from '../ParryRenderer.js';
 import { drawCharge } from '../vfx/windup.js';
+import { drawDashTrails } from '../vfx/dash.js';
 import { drawGroundVfx, drawAirVfx } from '../SkillVfxRenderer.js';
 import { drawDungeonMarks, drawDungeonTelegraphs, drawHostileShots, drawPools } from '../TelegraphRenderer.js';
 import { drawMob, drawEliteTag } from '../MobRenderer.js';
@@ -70,6 +71,7 @@ export function drawDarkDungeon(ctx, game, look, env) {
   drawDrops(ctx, game.drops, now);
   const mobs = game.mobs.filter((m) => !m.dead && visible(m, m.radius + 110)).sort((a, b) => a.y - b.y);
   for (const m of mobs) drawMob(ctx, m, now, game.hero, { ...env.scene, deferStatus: true });
+  drawDashTrails(ctx, game, now, reduced);
   if (!game.hero.dead) {
     drawDodgeFx(ctx, game, now);
     drawHero(ctx, game, now);

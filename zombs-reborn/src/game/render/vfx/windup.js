@@ -1,6 +1,7 @@
 // Attesa dei colpi annunciati (`windup` delle aree) e caricati (`hero.charge`): quanto manca all'impatto.
 // Solo lettura, nessuna casualità
 import { SKILL_BY_ID } from '../../../data/config.js';
+import { hot } from './kit/light.js';
 
 const TAU = Math.PI * 2;
 // La roccia cade solo negli ultimi istanti: tocca terra nel tick del danno
@@ -88,7 +89,9 @@ export function drawCharge(ctx, hero, alpha = 1) {
   }
   // Arco che brilla: bagliore a mezzaluna e punta incandescente
   const size = deadly ? 1 : 0.7;
-  for (const [w, c, a] of [[15, color, 0.3], [7, color, 0.8], [2.5, '#ffffff', 1]]) {
+  // Colpo Caricato: il bianco arriva solo a corda tirata, e mai sull'arco di un compagno
+  const core = deadly ? '#ffffff' : hot(alpha >= 1 && k > 0.7, color);
+  for (const [w, c, a] of [[15, color, 0.3], [7, color, 0.8], [2.5, core, 1]]) {
     ctx.globalAlpha = alpha * a * k;
     ctx.lineWidth = w * size;
     ctx.strokeStyle = c;
@@ -97,7 +100,7 @@ export function drawCharge(ctx, hero, alpha = 1) {
     ctx.stroke();
   }
   ctx.globalAlpha = alpha * k;
-  for (const [r, c] of [[11, color], [5.5, '#ffffff']]) {
+  for (const [r, c] of [[11, color], [5.5, core]]) {
     ctx.fillStyle = c;
     ctx.beginPath();
     ctx.arc(from + 6, 0, r * k * size, 0, TAU);

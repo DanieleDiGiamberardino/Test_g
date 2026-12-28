@@ -1,11 +1,13 @@
 // Nome dell'archetipo → disegni. Ogni voce può avere: `ground` e `air` (anelli, fendenti e zone, sotto e
 // sopra i nemici), `wait` e `fall` (colpo annunciato), `mark` (residuo dell'impatto), `field` (zona persistente)
 import { crack } from './impacts.js';
-import { banner, vortex, storm } from './fields.js';
+import { banner, prayer } from './fields.js';
+import { storm, vortex } from './whirl.js';
 import { cone } from './flows.js';
 import { NOVAS } from './novas.js';
 import { AURAS } from './auras.js';
-import { slash, slam, PARRIES } from './strikes.js';
+import { slash, slam } from './strikes.js';
+import { PARRIES } from './parries.js';
 import { ZONES_ART } from './zones.js';
 import { consecrate } from './consecrate.js';
 import { rainFire, rainMire } from './rains.js';
@@ -22,8 +24,8 @@ export const ARCHETYPES = {
   ...NOVAS, ...AURAS, ...ZONES_ART, ...PARRIES,
 };
 
-// Zone storiche senza `vfx`: si riconoscono dallo stile
-const STYLE_FIELDS = { consecrate };
+// Zone senza `vfx`: si riconoscono dallo stile (`banner` senza nome = cura della Preghiera)
+const STYLE_FIELDS = { consecrate, banner: prayer };
 
 // Il nome può arrivare dalla rete: solo le voci vere
 export const archetype = (vfx) => (Object.hasOwn(ARCHETYPES, vfx) ? ARCHETYPES[vfx] : null);

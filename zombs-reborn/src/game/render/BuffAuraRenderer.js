@@ -1,4 +1,5 @@
 import { BUFFS } from '../../data/config.js';
+import { INK } from './vfx/brush.js';
 
 // Segni dei buff sull'eroe: sola lettura, nessuna casualità, nessuna allocazione a ogni frame.
 // Al massimo 2 livelli, per priorità: aura a terra, orbitali, scia, contorno del debuff
@@ -75,13 +76,87 @@ export function readVisuals(game) {
   return view;
 }
 
+// Tratti disuguali: il giro sembra inciso, non tracciato a compasso
+const CARVED = [34, 5, 15, 4, 26, 6];
+const WHOLE = [];
+const SQUASH = 0.55;
+const RUNES = 6;
+
 function ring(ctx, color, x, y, radius, width, alpha) {
+  ctx.setLineDash(CARVED);
   ctx.globalAlpha = alpha;
   ctx.strokeStyle = color;
   ctx.lineWidth = width;
   ctx.beginPath();
   ctx.arc(x, y, radius, 0, Math.PI * 2);
   ctx.stroke();
+  ctx.setLineDash(WHOLE);
+}
+
+// Rombi attorno ai piedi, grandi e piccoli, in un tracciato solo
+function runes(ctx, radius, turn) {
+  ctx.beginPath();
+  for (let i = 0; i < RUNES; i++) {
+    const a = turn + (i * Math.PI * 2) / RUNES;
+    const c = Math.cos(a);
+    const s = Math.sin(a);
+    const size = i % 2 ? 4 : 6.5;
+    ctx.moveTo(c * (radius + size), s * (radius + size));
+    ctx.lineTo(c * radius - s * size, s * radius + c * size);
+    ctx.lineTo(c * (radius - size), s * (radius - size));
+    ctx.lineTo(c * radius + s * size, s * radius - c * size);
+    ctx.closePath();
+  }
+}
+
+// Scudo assorbente: guscio di lastre a spigoli attorno all'eroe, con un filo di luce in alto a sinistra
+const FACETS = 8;
+export function drawShieldShell(ctx, hero, now, reduced) {
+  const r = hero.radius + 14;
+  const turn = Math.PI / FACETS;
+  ctx.save();
+  ctx.translate(hero.x, hero.y - 2);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < FACETS; i++) {
+    const a = turn + (i * Math.PI * 2) / FACETS;
+    ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  ctx.globalAlpha = 0.15;
+  ctx.fillStyle = '#38bdf8';
+  ctx.fill();
+  // Spigoli interrotti: ogni lastra è staccata dalla vicina
+  ctx.beginPath();
+  for (let i = 0; i < FACETS; i++) {
+    const a = turn + (i * Math.PI * 2) / FACETS;
+    const b = a + (Math.PI * 2) / FACETS;
+    const x = Math.cos(a) * r;
+    const y = Math.sin(a) * r;
+    const dx = Math.cos(b) * r - x;
+    const dy = Math.sin(b) * r - y;
+    ctx.moveTo(x + dx * 0.1, y + dy * 0.1);
+    ctx.lineTo(x + dx * 0.9, y + dy * 0.9);
+  }
+  ctx.globalAlpha = 0.4;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  ctx.globalAlpha = 0.9;
+  ctx.strokeStyle = '#7dd3fc';
+  ctx.lineWidth = 2.3;
+  ctx.stroke();
+  // Venature verso il centro
+  ctx.beginPath();
+  for (let i = 0; i < FACETS; i += 2) {
+    const a = turn + (i * Math.PI * 2) / FACETS;
+    ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    ctx.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74);
+  }
+  ctx.globalAlpha = reduced ? 0.4 : 0.42 + Math.sin(now * 3) * 0.16;
+  ctx.lineWidth = 1.6;
+  ctx.stroke();
+  ctx.restore();
 }
 
 function drawTrail(ctx, hero, color, now) {
@@ -112,16 +187,22 @@ export function drawBuffGround(ctx, game, now, reduced) {
   if (v.aura) {
     const pulse = reduced ? 0 : Math.sin(now * 5) * 0.5 + 0.5;
     if (!reduced) stamp(ctx, v.aura, hero.x, hero.y, hero.radius * 4.4, 0.34 + pulse * 0.16);
-    ring(ctx, v.aura, hero.x, hero.y, hero.radius + 10, 2.5, 0.85);
+    // Ai piedi, in prospettiva; le rune girano piano
+    ctx.save();
+    ctx.translate(hero.x, hero.y + 10);
+    ctx.scale(1, SQUASH);
     if (!reduced) {
-      // Quattro tacche runiche che ruotano
-      for (let i = 0; i < 4; i++) {
-        const a = now * 0.9 + (i * Math.PI) / 2;
-        ctx.beginPath();
-        ctx.arc(hero.x, hero.y, hero.radius + 15, a, a + 0.45);
-        ctx.stroke();
-      }
+      runes(ctx, hero.radius + 19, now * 0.6);
+      ctx.globalAlpha = 0.75 + pulse * 0.2;
+      ctx.fillStyle = v.aura;
+      ctx.fill();
+      ctx.globalAlpha = 0.6;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
+    ring(ctx, v.aura, 0, 0, hero.radius + 9, 3.5, 0.85);
+    ctx.restore();
   }
   ctx.restore();
 }

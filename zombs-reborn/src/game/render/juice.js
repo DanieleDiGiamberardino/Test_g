@@ -70,6 +70,8 @@ const ELEMENT = {};
 for (const def of CLASS_IDS.flatMap((c) => CLASS_SKILLS[c])) {
   for (const vfx of [def.vfx, BURST_VFX[def.vfx]]) if (vfx && def.color) ELEMENT[vfx] ||= def.color;
 }
+// La Meteora ha nei dati il rosso dei preavvisi nemici: lampi e frammenti del giocatore sono arancio
+ELEMENT.sky = '#ff8a2e';
 export const elementColor = (theme) => (Object.hasOwn(ELEMENT, theme) ? ELEMENT[theme] : null);
 
 // Che colpo ha abbattuto il nemico: l'impatto appena precedente che copriva quel punto

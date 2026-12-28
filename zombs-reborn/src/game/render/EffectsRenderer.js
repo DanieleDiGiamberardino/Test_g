@@ -1,7 +1,11 @@
 import { allyAlpha } from './allyAlpha.js';
 import { drawShape, drawOutline } from './TelegraphRenderer.js';
-import { hash, jagged } from './vfx/seed.js';
+import { hash } from './vfx/seed.js';
+import { bolt } from './vfx/kit/bolt.js';
+import { getSettings } from '../../core/Settings.js';
 import { isConsecrateRing } from './vfx/consecrate.js';
+import { isParryRing } from './vfx/parries.js';
+
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 export function telegraphPath(ctx, t, radius) {
   ctx.beginPath();
@@ -191,7 +195,7 @@ export function drawCombatEffects(ctx, game) {
     ctx.stroke();
   }
   for (const r of game.rings) {
-    if (r.vfx || isConsecrateRing(r, game.areas)) continue;
+    if (r.vfx || isConsecrateRing(r, game.areas) || isParryRing(r, game.rings)) continue;
     const p = 1 - r.life / r.maxLife;
     ctx.globalAlpha = (1 - p) * allyAlpha(r);
     ctx.strokeStyle = r.color;
@@ -200,15 +204,15 @@ export function drawCombatEffects(ctx, game) {
     ctx.arc(r.x, r.y, r.radius * (0.25 + p * 0.8), 0, Math.PI * 2);
     ctx.stroke();
   }
-  // Saette spezzate: alone e nucleo chiaro
+  // Catena, Scarica e fulmini dei talenti: una saetta ramificata per salto, bianca solo al contatto
+  const { reducedFx } = getSettings();
   for (const l of game.lightnings) {
-    const seed = hash(l.x1, l.y1, l.x2, l.y2);
-    for (const [width, color, k] of [[8, '#818cf8', 0.45], [2.5, '#f8fafc', 1]]) {
-      ctx.globalAlpha = Math.max(0, l.life / l.maxLife) * allyAlpha(l) * k;
-      ctx.lineWidth = width;
-      ctx.strokeStyle = color;
-      jagged(ctx, l.x1, l.y1, l.x2, l.y2, seed, 14, 6);
-    }
+    const a = allyAlpha(l);
+    if (!a) continue;
+    const k = Math.max(0, l.life / l.maxLife);
+    bolt(ctx, l.x1, l.y1, l.x2, l.y2, hash(l.x1, l.y1, l.x2, l.y2), {
+      color: '#818cf8', width: 5 + 6 * k, branches: a >= 1 ? 3 : 1, alpha: a * Math.min(1, k * 1.6), own: a >= 1 && l.maxLife - l.life < 0.13, reduced: reducedFx,
+    });
   }
   ctx.restore();
 }

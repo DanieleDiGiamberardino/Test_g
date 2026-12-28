@@ -1,7 +1,7 @@
 // Colpi ad arco (`slash`: x, y, angle, radius, arc): lama a mezzaluna e colpo di scudo. Sola lettura
-import { TAU, INK, clamp, easeOut, ink, rim, poly, cracks, seedOf, noise } from './brush.js';
+import { INK, clamp, easeOut, ink, poly, seedOf, noise } from './brush.js';
 import { blade } from './kit/blade.js';
-import { reach } from './kit/ground.js';
+import { fissures, front, reach } from './kit/ground.js';
 import { glow, hot } from './kit/light.js';
 import { streak } from './kit/trail.js';
 
@@ -69,133 +69,55 @@ export const slash = {
   },
 };
 
-// Schianto: uno scudo di luce spinto in avanti, con la terra che si crepa solo davanti
+// Schianto: uno scudo di luce spinto in avanti e l'aria compressa che gli corre davanti. Tutto dentro l'arco
 export const slam = {
-  ground(ctx, o, t, { a }) {
-    cracks(ctx, o, { count: 6, from: 0.25, to: easeOut(t / 0.25), color: '#cbd5e1', width: 3, alpha: a * clamp((1 - t) * 1.8), start: o.angle - o.arc / 2, spread: o.arc });
-  },
-  air(ctx, o, t, { a }) {
-    const push = easeOut(t / 0.3);
-    ctx.translate(o.x + Math.cos(o.angle) * o.radius * (0.25 + push * 0.5), o.y + Math.sin(o.angle) * o.radius * (0.25 + push * 0.5));
-    ctx.rotate(o.angle);
-    const s = 0.75 + push * 0.45;
-    const fade = a * clamp((1 - t) * 2);
-    for (let i = 0; i < 3; i++) {
-      rim(ctx, () => { ctx.beginPath(); ctx.arc(-14, 0, 42 + i * 13 + push * 16, -0.75, 0.75); }, 5 - i, '#e2e8f0', fade * (0.8 - i * 0.22));
+  ground(ctx, o, t, { a, reduced, own = true }) {
+    const s = agedOf(o, t);
+    const seed = seedOf(o);
+    const grow = easeOut(s / 0.16);
+    const cone = { from: o.angle - o.arc / 2, spread: o.arc };
+    const fade = a * clamp((1 - t) * 1.8);
+    if (!reduced) glow(ctx, o.x + Math.cos(o.angle) * o.radius * 0.5, o.y + Math.sin(o.angle) * o.radius * 0.5, o.radius, '#cbd5e1', a * 0.4 * clamp(1 - s / 0.25), { own });
+    ctx.lineCap = 'round';
+    fissures(ctx, o, o.radius * grow, seed, { count: own && !reduced ? 6 : 4, from: 0.3, to: 0.95, start: cone.from + o.arc * 0.14, spread: o.arc * 0.72 });
+    for (const [w, color, k] of [[7, INK, 0.6], [2.4, '#cbd5e1', clamp(1.1 - t * 1.3)]]) {
+      ctx.globalAlpha = fade * k;
+      ctx.lineWidth = w;
+      ctx.strokeStyle = color;
+      ctx.stroke();
     }
-    ctx.globalAlpha = fade * 0.95;
+    reach(ctx, o, o.radius, '#e2e8f0', a * 0.7 * clamp(1.5 - t * 1.8), seed, { width: 2, pieces: Math.max(3, Math.round(o.arc * 2)), ...cone });
+  },
+  air(ctx, o, t, { a, reduced, own = true }) {
+    const s = agedOf(o, t);
+    const seed = seedOf(o);
+    const push = easeOut(s / 0.18);
+    const wave = clamp(1 - s / 0.36);
+    const cone = { from: o.angle - o.arc / 2, spread: o.arc };
+    const edge = o.radius * (0.45 + push * 0.55);
+    // Aria compressa: tre creste una dietro l'altra, la prima sulla portata vera
+    front(ctx, o, edge, o.radius * 0.5 * wave + 4, '#7c8ba1', a * wave * 0.7, seed, cone);
+    if (own) front(ctx, o, edge * 0.99, o.radius * 0.24 * wave + 3, '#e2e8f0', a * wave * 0.95, seed + 1, cone);
+    if (!reduced && own) front(ctx, o, edge * 0.62, o.radius * 0.2 * wave + 2, '#cbd5e1', a * wave * 0.6, seed + 2, { from: cone.from + o.arc * 0.12, spread: o.arc * 0.76 });
+    // Lo scudo, visto di fronte: resta quanto basta a riconoscerlo
+    const k = clamp(1 - (s - 0.16) / 0.16);
+    if (!k) return;
+    const size = 0.7 + push * 0.35;
+    const d = o.radius * (0.36 + push * 0.36);
+    ctx.translate(o.x + Math.cos(o.angle) * d, o.y + Math.sin(o.angle) * d - 4);
+    if (!reduced) glow(ctx, 0, 0, o.radius * 0.62, '#dbe6f5', a * k * 0.75, { own, core: clamp(1 - s / 0.1) });
+    // Si inclina verso il colpo senza mai capovolgersi
+    ctx.rotate(Math.sin(o.angle) * 0.25 * (Math.cos(o.angle) < 0 ? -1 : 1));
+    ctx.scale(size, size);
     ctx.lineJoin = 'round';
-    poly(ctx, [[-10 * s, -31 * s], [13 * s, -27 * s], [24 * s, 0], [13 * s, 27 * s], [-10 * s, 31 * s], [-2 * s, 0]]);
-    ink(ctx, '#94a3b8', 4);
-    poly(ctx, [[-3 * s, -25 * s], [10 * s, -21 * s], [18 * s, 0], [4 * s, 0]]);
-    ink(ctx, '#f1f5f9', 0);
-  },
-};
-
-// Rintocco della parata riuscita e segno proprio di ogni skill, sul lato da cui è arrivato il colpo
-const CLANG = {
-  riposte: ['#fb7185', '#ffe4e6', 'blades'], steelguard: ['#94a3b8', '#f8fafc', 'tower'], tacticalparry: ['#60a5fa', '#dbeafe', 'clock'],
-  crystalbarrier: ['#38bdf8', '#e0f2fe', 'shards'], shadowstep: ['#7c3aed', '#ddd6fe', 'shade'], reactivedodge: ['#22c55e', '#dcfce7', 'leaf'],
-  avengingshield: ['#f59e0b', '#fef3c7', 'rays'], divineaegis: ['#fde68a', '#ffffff', 'wings'],
-};
-
-const MARKS = {
-  // Due lame incrociate
-  blades(ctx, k, c) {
-    for (const turn of [-0.7, 0.7]) {
-      ctx.save();
-      ctx.rotate(turn);
-      poly(ctx, [[-44 * k, -4], [44 * k, -4], [54 * k, 0], [44 * k, 4], [-44 * k, 4]]);
-      ink(ctx, c[1], 3);
-      ctx.restore();
-    }
-  },
-  tower(ctx, k, c) {
-    poly(ctx, [[-24, -34], [24, -34], [24, 12], [0, 36], [-24, 12]].map(([x, y]) => [x * k, y * k]));
-    ink(ctx, c[0], 4);
-    poly(ctx, [[-17, -27], [-3, -27], [-3, 22], [-17, 9]].map(([x, y]) => [x * k, y * k]));
-    ink(ctx, c[1], 0);
-  },
-  // Le lancette tornano indietro: ricariche ridotte
-  clock(ctx, k, c) {
-    const alpha = ctx.globalAlpha ?? 1;
-    rim(ctx, () => { ctx.beginPath(); ctx.arc(0, 0, 32 * k, 0, TAU); }, 5, c[1], alpha);
-    rim(ctx, () => { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(-k * 6) * 24, Math.sin(-k * 6) * 24); ctx.moveTo(0, 0); ctx.lineTo(0, -15); }, 5, c[0], alpha);
-  },
-  shards(ctx, k, c) {
-    for (let i = 0; i < 8; i++) {
-      ctx.save();
-      ctx.rotate((i / 8) * TAU);
-      poly(ctx, [[16 * k, 0], [30 * k, -7], [56 * k, 0], [30 * k, 7]]);
-      ink(ctx, c[i % 2], 2.5);
-      ctx.restore();
-    }
-  },
-  // Copie d'ombra che si aprono ai lati
-  shade(ctx, k, c) {
-    for (const side of [-1, 1]) {
-      ctx.beginPath();
-      ctx.ellipse(side * 36 * k, -10, 11, 27, side * 0.25, 0, TAU);
-      ink(ctx, c[0], 3);
-      ctx.fillStyle = c[1];
-      ctx.fillRect(side * 36 * k - 6, -22, 4, 4);
-      ctx.fillRect(side * 36 * k + 2, -22, 4, 4);
-    }
-  },
-  leaf(ctx, k, c) {
-    for (let i = 0; i < 6; i++) {
-      ctx.save();
-      ctx.rotate((i / 6) * TAU + k * 2.2);
-      ctx.beginPath();
-      ctx.moveTo(18 * k, 0);
-      ctx.quadraticCurveTo(34 * k, -17, 52 * k, 0);
-      ctx.quadraticCurveTo(34 * k, 7, 18 * k, 0);
-      ink(ctx, c[i % 2], 2.5);
-      ctx.restore();
-    }
-  },
-  rays(ctx, k, c) {
-    for (let i = 0; i < 12; i++) {
-      ctx.save();
-      ctx.rotate((i / 12) * TAU);
-      poly(ctx, [[20, -4], [(i % 2 ? 48 : 72) * k + 6, 0], [20, 4]]);
-      ink(ctx, c[i % 2], 2);
-      ctx.restore();
-    }
-  },
-  wings(ctx, k, c) {
-    for (const side of [-1, 1]) {
-      for (let i = 0; i < 4; i++) {
-        ctx.beginPath();
-        ctx.ellipse(side * (24 + i * 5) * k, -8 - i * 9 * k, 22, 7, side * (-0.5 - i * 0.16), 0, TAU);
-        ink(ctx, c[i % 2], 2.5);
-      }
-    }
-  },
-};
-
-const clang = (colors, mark) => ({
-  air(ctx, o, t, { a, reduced }) {
-    ctx.translate(o.x, o.y - 6);
-    const k = easeOut(t / 0.3);
-    ctx.globalAlpha = a * clamp(1 - t * 5);
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(0, 0, 40 * (1 - t), 0, TAU);
+    ctx.globalAlpha = a * k * 0.92;
+    const heater = (w) => poly(ctx, [[-w, -w * 1.05], [0, -w * 1.25], [w, -w * 1.05], [w * 0.92, w * 0.25], [0, w * 1.4], [-w * 0.92, w * 0.25]]);
+    heater(23);
+    ink(ctx, '#64748b', 3.5);
+    heater(17);
+    ink(ctx, '#b6c4d6', 0);
+    ctx.fillStyle = own && s < 0.13 ? hot(true) : '#e2e8f0';
+    poly(ctx, [[-3.4, -18], [3.4, -18], [3.4, -4], [12, -4], [12, 3], [3.4, 3], [3.4, 17], [-3.4, 17], [-3.4, 3], [-12, 3], [-12, -4], [-3.4, -4]]);
     ctx.fill();
-    rim(ctx, () => { ctx.beginPath(); ctx.arc(0, 0, o.radius * (0.5 + k * 0.75), 0, TAU); }, 6 * (1 - t) + 1.5, colors[1], a * clamp((1 - t) * 1.6));
-    ctx.globalAlpha = a * clamp((1 - t) * 2);
-    ctx.lineJoin = 'round';
-    MARKS[mark](ctx, 0.5 + k * 0.5, colors);
-    if (reduced) return;
-    ctx.fillStyle = colors[1];
-    for (let i = 0; i < 10; i++) {
-      const angle = (i / 10) * TAU + noise(i, 2);
-      const r = 26 + k * (34 + noise(i, 7) * 26);
-      ctx.globalAlpha = a * clamp((1 - t) * 1.5);
-      ctx.fillRect(Math.cos(angle) * r - 2, Math.sin(angle) * r - 2, 4, 4);
-    }
   },
-});
-
-export const PARRIES = Object.fromEntries(Object.entries(CLANG).map(([id, [main, light, mark]]) => [id, clang([main, light], mark)]));
+};

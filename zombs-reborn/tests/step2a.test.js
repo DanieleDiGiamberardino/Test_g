@@ -123,13 +123,13 @@ test('il Re lascia i pezzi mancanti del set', () => {
 
 test('Enhance: costi, bonus sulle stat base, Risvegli e cambio oggetto', () => {
   const game = newGame();
-  game.gold = 1e7;
+  game.gold = 1e8;
   game.fragments = 1e5;
   const before = computeHeroStats(game);
   const weaponAtk = game.equipped.weapon.stats.attack;
   const cost = config.getEnhanceCost(0);
   assert.ok(enhanceSlot(game, 'weapon'));
-  assert.equal(game.gold, 1e7 - cost.gold);
+  assert.equal(game.gold, 1e8 - cost.gold);
   assert.equal(game.fragments, 1e5 - cost.fragments);
   for (let i = 1; i < 5; i++) enhanceSlot(game, 'weapon');
   assert.equal(game.enhance.weapon, 5);
@@ -138,8 +138,21 @@ test('Enhance: costi, bonus sulle stat base, Risvegli e cambio oggetto', () => {
   game.inventory.push(bare(game, 'weapon'));
   equipItem(game, game.inventory.at(-1).uid);
   assert.equal(game.enhance.weapon, 5);
-  for (let i = 0; i < 40; i++) enhanceSlot(game, 'weapon');
-  assert.equal(game.enhance.weapon, config.ENHANCE.maxLevel);
+  // Il tetto segue il livello dell'eroe
+  for (const [level, cap] of [[9, 5], [10, 8], [20, 10], [30, 13], [45, 15], [60, 18], [75, 20]]) {
+    game.hero.level = level;
+    for (let i = 0; i < 40; i++) enhanceSlot(game, 'weapon');
+    assert.equal(game.enhance.weapon, cap, `Lv. ${level}`);
+  }
+  assert.equal(config.ENHANCE.maxLevel, 20);
+  // Chi era già oltre tiene livello e bonus, ma non sale
+  game.hero.level = 12;
+  game.enhance.weapon = 15;
+  const { attack } = computeHeroStats(game);
+  assert.equal(enhanceSlot(game, 'weapon'), false);
+  assert.equal(game.enhance.weapon, 15);
+  game.enhance.weapon = 8;
+  assert.ok(computeHeroStats(game).attack < attack);
 });
 
 test('Talenti: punti per livello, prerequisiti e reset gratuito', () => {

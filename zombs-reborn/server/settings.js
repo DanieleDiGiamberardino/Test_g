@@ -6,7 +6,7 @@ import { canTravel } from '../src/game/ZoneSystem.js';
 
 export const defaultSettings = () => ({ activity: 'campaign', difficulty: 'normal', expedition: EXPEDITIONS[0].id, zone: 'lightshire' });
 
-const gameView = (profile) => ({ hero: { level: profile.level }, bestiary: profile.bestiary || {}, dungeonClears: profile.dungeonClears });
+const gameView = (profile) => ({ hero: { level: profile.level }, bestiary: profile.bestiary || {}, dungeonClears: profile.dungeonClears, discoveredPortals: profile.discoveredPortals });
 
 export const unlockedFor = (profile) => ({
   expeditions: EXPEDITIONS.filter((e) => isUnlocked(gameView(profile), e.id)).map((e) => e.id),

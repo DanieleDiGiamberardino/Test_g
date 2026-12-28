@@ -60,7 +60,8 @@ function spawnPack(game, pack) {
     if (rand) def = packMember(game, spawn, difficulty, plan, i, rand);
     else if (spawn.levels) {
       const [lo, hi] = spawn.levels;
-      def = scaleToLevel(def, lo + Math.floor(Math.random() * (hi - lo + 1)));
+      // `hpMult` ritocca un'area solo in Normale: Boss troppo fragile o ingresso di regione troppo duro
+      def = scaleToLevel({ ...def, hp: def.hp * (spawn.hpMult || 1) }, lo + Math.floor(Math.random() * (hi - lo + 1)));
     }
     // Il primo del branco è il candidato capobranco
     if (i === 0 && rand) def = rollElite(def, difficulty, rand, eliteMult(game.survival));

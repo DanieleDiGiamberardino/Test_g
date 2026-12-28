@@ -31,12 +31,13 @@ export function updateKite(game, m, dist, dt) {
 // Posto per una mossa nuova: pochi preavvisi attorno all'eroe e mai due di fila
 function hasRoom(game) {
   const { hero } = game;
-  const { active, radius, gap } = MOVE_BUDGET;
+  const { active, crowd, radius, gap } = MOVE_BUDGET;
   if (game.time - (hero.track?.lastMove ?? -Infinity) < gap) return false;
   const near = (t) => Math.hypot(t.x - hero.x, t.y - hero.y) < radius;
   const busy = game.mobs.filter((m) => m.telegraph && !m.dead && near(m.telegraph)).length
     + (game.dungeon ? game.dungeon.telegraphs.filter((t) => t.shape !== 'none' && near(t)).length : 0);
-  return busy < active;
+  const limit = game.mobs.filter((m) => m.state === 'chase' && !m.dead).length >= crowd ? active + 1 : active;
+  return busy < limit;
 }
 
 const AIMS = {
@@ -112,7 +113,8 @@ export function chaseMove(game, m, dist, dt, blind) {
   m.moveWait = Math.max(0, (m.moveWait ?? (master ? ELITE_KIT.gap : 0)) - dt);
   if (m.moveWait > 0 || blind || !game.hero.track) return null;
   if (!master && !(m.kite >= KITING.chasers)) return null;
-  if (!hasRoom(game) || (!master && game.time - game.hero.track.lastChase < MOVE_BUDGET.chaseGap)) return null;
+  const pause = game.hero.track.flee >= MOVE_BUDGET.fleeAfter ? MOVE_BUDGET.fleeGap : MOVE_BUDGET.chaseGap;
+  if (!hasRoom(game) || (!master && game.time - game.hero.track.lastChase < pause)) return null;
   const s = nextMove(m, master ? masterKit(m.def, kit) : kit.chase, dist);
   if (!s) return null;
   m.moveWait = master ? ELITE_KIT.cooldown : kit.cooldown;

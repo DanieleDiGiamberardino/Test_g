@@ -27,7 +27,7 @@ const DRAGONS = Object.keys(LAIRS);
 const dragonOf = (game, type) => game.mobs.find((m) => m.def.id === type);
 
 test('Draghi: uno per tana al livello previsto, con Bestiario e Pietra Miliare', () => {
-  for (const [type, level] of [['dune_dragon', 18], ['frost_dragon', 25], ['obsidian_dragon', 30]]) {
+  for (const [type, level] of [['dune_dragon', 19], ['frost_dragon', 25], ['obsidian_dragon', 30]]) {
     const { game } = lair(type);
     assert.equal(game.mobs.filter((m) => m.def.id === type).length, 1);
     assert.equal(dragonOf(game, type).def.level, level);
@@ -37,7 +37,7 @@ test('Draghi: uno per tana al livello previsto, con Bestiario e Pietra Miliare',
 });
 
 test('Draghi: si battono al proprio livello, non sei livelli sotto', () => {
-  for (const [type, level] of [['dune_dragon', 18], ['frost_dragon', 25], ['obsidian_dragon', 30]]) {
+  for (const [type, level] of [['dune_dragon', 19], ['frost_dragon', 25], ['obsidian_dragon', 30]]) {
     const at = duel(type, level, level);
     assert.ok(at.win && at.t > 25 && at.t < 120, `${type}: ${at.win} ${at.t.toFixed(0)}s`);
     assert.equal(duel(type, level - 6, level).win, false, type);

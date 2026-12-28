@@ -2,7 +2,7 @@
 // sostituisce il disegno. Solo disegno, nessuna casualità
 import { registerSprite, getSprite } from './SpriteRegistry.js';
 import { getZone } from '../ZoneSystem.js';
-import { STATIONS } from '../../data/camp.js';
+import { STATIONS, FACILITIES, campSpots } from '../../data/camp.js';
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 
@@ -34,7 +34,7 @@ function flame(ctx, x, y, size, now, phase, color) {
 
 // Stazione a sprite con le sue animazioni; origine ai piedi. `false` se non è pronta
 function drawStation(ctx, id, level, now) {
-  const sprite = getRaster(`camp/${id}`, { lv: level });
+  const sprite = getRaster(`camp/${id}`, level ? { lv: level } : {});
   if (!sprite) return false;
   drawSprite(ctx, sprite, 0, 0);
   ANIMATE[id]?.(ctx, level, now);
@@ -110,6 +110,11 @@ const DRAWS = {
       disc(ctx, x + 4.5, -20 + (i % 2) * 5, 1.8, '#dc2626');
     }
   },
+  stable(ctx) {
+    box(ctx, -34, -20, 68, 34, '#a9713f');
+    box(ctx, -18, -8, 36, 22, '#1c1210');
+    box(ctx, -40, -34, 80, 16, '#8f3b2a');
+  },
   altar(ctx, level, now) {
     box(ctx, -24, 6, 48, 10, '#4c1d95');
     box(ctx, -16, -10, 32, 16, '#64748b');
@@ -142,9 +147,11 @@ registerSprite('mob/training_dummy', (ctx, r, m, color, accent) => {
 
 export function drawCamp(ctx, game, now) {
   const spots = getZone(game).camp;
-  for (const [id, { short, color }] of Object.entries(STATIONS)) {
+  for (const id of campSpots(spots)) {
+    const { short, color } = STATIONS[id] || FACILITIES[id];
     const p = spots[id];
-    const level = game.camp?.stations[id] || 1;
+    // La Stalla non ha livelli
+    const level = STATIONS[id] ? game.camp?.stations[id] || 1 : 0;
     ctx.save();
     ctx.translate(p.x, p.y);
     ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
@@ -163,7 +170,7 @@ export function drawCamp(ctx, game, now) {
     ctx.textAlign = 'center';
     ctx.lineWidth = 3;
     ctx.strokeStyle = '#0f172a';
-    const text = `${short} ${'I II III IV V'.split(' ')[level - 1]}`;
+    const text = level ? `${short} ${'I II III IV V'.split(' ')[level - 1]}` : short;
     ctx.strokeText(text, p.x, p.y - 58);
     ctx.fillStyle = color;
     ctx.fillText(text, p.x, p.y - 58);

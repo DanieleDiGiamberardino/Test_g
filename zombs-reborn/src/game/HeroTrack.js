@@ -1,6 +1,8 @@
 // Come si sta muovendo l'eroe: velocità e curvatura recenti, e dove sarà tra poco. Nessun tiro casuale
 import { WORLD_SIZE } from '../data/config.js';
-import { LEAD } from '../data/mobMoves.js';
+import { LEAD, BRAKE } from '../data/mobMoves.js';
+import { getClass } from '../data/classes.js';
+import { keyAxis } from './HeroMovement.js';
 import { moveSpeed } from './MountSystem.js';
 import { roomAt, inShape, lineOfSight } from './DungeonLayout.js';
 import { isInVillage } from './WorldSystem.js';
@@ -15,7 +17,23 @@ const JUMP = 60;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = (v, max) => Math.max(-max, Math.min(max, v));
 
-const createTrack = (hero) => ({ x: hero.x, y: hero.y, vx: 0, vy: 0, now: 0, turn: 0, heading: null, still: 0, lastMove: -Infinity, lastChase: -Infinity });
+const createTrack = (hero) => ({ x: hero.x, y: hero.y, vx: 0, vy: 0, now: 0, turn: 0, heading: null, still: 0, lastMove: -Infinity, lastChase: -Infinity, flee: 0 });
+
+// Il passo a mano porta via dal nemico in caccia più vicino? Conta solo per chi tira da lontano
+function runsAway(game) {
+  const { hero } = game;
+  if (!getClass(hero.classId).brake || hero.mount) return false;
+  const { x, y } = keyAxis(game.keys);
+  if (!x && !y) return false;
+  let near = null;
+  let best = BRAKE.radius;
+  for (const m of game.mobs) {
+    if (m.dead || m.def.dummy || m.state !== 'chase') continue;
+    const d = Math.hypot(m.x - hero.x, m.y - hero.y);
+    if (d < best) { best = d; near = m; }
+  }
+  return Boolean(near) && Math.abs(wrap(Math.atan2(y, x) - Math.atan2(hero.y - near.y, hero.x - near.x))) <= BRAKE.angle;
+}
 
 // Una volta per passo e per eroe, prima dei nemici
 export function trackHero(game, dt) {
@@ -31,6 +49,7 @@ export function trackHero(game, dt) {
   Object.assign(t, { x: hero.x, y: hero.y });
   // Lo scatto della Schivata non dice dove si sta andando
   if (hero.dodging) return;
+  t.flee = runsAway(game) ? t.flee + dt : 0;
   const k = 1 - Math.exp(-dt / SMOOTH);
   t.vx += (dx / dt - t.vx) * k;
   t.vy += (dy / dt - t.vy) * k;

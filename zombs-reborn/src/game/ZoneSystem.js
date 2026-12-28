@@ -1,4 +1,5 @@
 import { ZONES, getChapter } from '../data/config.js';
+import { PORTALS } from './Portals.js';
 import { generateWorld } from './WorldSystem.js';
 import { initSpawns } from './SpawnSystem.js';
 import { freshCombatState, refreshHeroStats } from './HeroSystem.js';
@@ -14,8 +15,9 @@ export function canTravel(game, id) {
   const zone = ZONES[id];
   if (!zone) return false;
   const { unlock } = zone;
-  // Basta un requisito: il livello, o uno qualsiasi dei Boss indicati
-  return !unlock || game.hero.level >= unlock.level || [unlock.bestiary].flat().some((b) => (game.bestiary[b] || 0) > 0);
+  // Basta un requisito: il livello, uno qualsiasi dei Boss indicati, o un Portale già scoperto laggiù
+  return !unlock || game.hero.level >= unlock.level || [unlock.bestiary].flat().some((b) => (game.bestiary[b] || 0) > 0)
+    || PORTALS.some((p) => p.zone === id && game.discoveredPortals?.includes(p.id));
 }
 
 // Carica la zona corrente: quella già visitata si riprende com'era, altrimenti si genera

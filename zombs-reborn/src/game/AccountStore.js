@@ -9,6 +9,7 @@ export const STATION_MAX = 5;
 
 export const emptyAccount = () => ({
   sigils: 0, stations: Object.fromEntries(STATION_IDS.map((id) => [id, 1])), blessings: {}, unlocked: [],
+  // `seeded` (facoltativo): cavalcature delle vecchie regole già registrate, vedi MountSystem
   mounts: { owned: [], selected: {} },
   // Ritorno dei Draghi in ms reali: vale per tutti gli eroi, come i loro Sigilli
   dragons: {},
@@ -40,6 +41,7 @@ export function sanitizeAccount(d) {
   for (const [slot, id] of Object.entries(d.blessings || {})) if (typeof id === 'string') account.blessings[slot] = id;
   if (Array.isArray(d.unlocked)) account.unlocked = [...new Set(d.unlocked.filter((id) => typeof id === 'string'))];
   if (Array.isArray(d.mounts?.owned)) account.mounts.owned = [...new Set(d.mounts.owned.filter((id) => typeof id === 'string'))];
+  if (d.mounts?.seeded === true) account.mounts.seeded = true;
   for (const [slot, id] of Object.entries(d.mounts?.selected || {})) if (typeof id === 'string') account.mounts.selected[slot] = id;
   for (const [id, at] of Object.entries(isObject(d.dragons) ? d.dragons : {})) if (Number.isFinite(at) && at > 0) account.dragons[id] = at;
   for (const [id, at] of Object.entries(isObject(d.events) ? d.events : {})) if (Number.isFinite(at) && at > 0) account.events[id] = at;

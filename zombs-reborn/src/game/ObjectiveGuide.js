@@ -1,9 +1,12 @@
 // Dove andare: il Boss della Pietra Miliare corrente quando l'eroe è pronto, altrimenti
 // la tana più forte che può affrontare. Usata da AFK, minimappa, mappa e tracker
-import { ENEMY_TYPES, ZONES, LEVEL_DELTA } from '../data/config.js';
+import { ENEMY_TYPES, ZONES } from '../data/config.js';
 import { currentMilestone, milestoneState } from './MilestoneSystem.js';
 import { areaLevels } from './DifficultySystem.js';
 import { getZone, canTravel } from './ZoneSystem.js';
+
+// Livelli sopra l'eroe accettati per un'area: di più, il branco costringe a ripiegare senza fine
+const REACH = 0;
 
 const zoneOf = (type) => Object.values(ZONES).find((z) => z.spawns.some((s) => s.type === type));
 
@@ -20,7 +23,7 @@ export function getObjectiveMobType(game) {
   const boss = bossTarget(game);
   if (boss) return boss;
   const fields = getZone(game).spawns.filter((s) => !ENEMY_TYPES[s.type].isBoss
-    && areaLevels(game, s)[0] <= game.hero.level + LEVEL_DELTA.grace);
+    && areaLevels(game, s)[0] <= game.hero.level + REACH);
   return fields.sort((a, b) => areaLevels(game, b)[0] - areaLevels(game, a)[0])[0]?.type || null;
 }
 

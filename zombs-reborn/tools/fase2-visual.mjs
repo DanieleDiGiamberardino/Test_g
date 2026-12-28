@@ -159,13 +159,11 @@ try {
   await sleep(300);
   await a.shot('03-solo-scheda-combo', false);
 
-  // Scuderia nella scheda del Falò
-  const { fire } = ZONES.lightshire.camp;
-  await a.solo('warrior', 30, { at: { x: fire.x + 45, y: fire.y + 35 } });
-  await a.mouse(640 - 45, 360 - 35);
-  await a.run("document.querySelector('.stable-title')?.scrollIntoView()");
-  await sleep(300);
-  await a.shot('09-scuderia', false);
+  // La Stalla nel villaggio
+  const { stable } = ZONES.lightshire.camp;
+  await a.solo('warrior', 30, { at: { x: stable.x + 90, y: stable.y + 50 } });
+  await a.mouse(640 - 90, 360 - 50);
+  await a.shot('09-stalla', false);
 
   // Etichette del villaggio
   for (const id of ['valscura', 'deserto']) {

@@ -1,6 +1,7 @@
 // Fotografia compatta della stanza vista da un giocatore, e differenza rispetto all'ultima spedita
 import { NET } from '../data/config.js';
 import { getSkills } from '../game/SkillSystem.js';
+import { brakePace } from '../game/HeroMovement.js';
 import { teleportWait } from '../coop/Teleport.js';
 
 const r = Math.round;
@@ -54,7 +55,8 @@ function ownState(game, ctx) {
   const s = h.stats;
   const state = game.dodgeState;
   return {
-    st: { ...s },
+    // Con il freno di chi ha appena tirato: la predizione del client non conosce i tiri
+    st: { ...s, speed: s.speed * brakePace(h) },
     mr: meterState(game.meter), dp: game.dummyPractice ? 1 : 0,
     cd: getSkills(game).map((k) => (k ? r(game.skillCd[k.id] * 10) / 10 : 0)),
     // Ricariche delle skill in catena che non stanno sulla barra

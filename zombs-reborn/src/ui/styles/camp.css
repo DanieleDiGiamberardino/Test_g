@@ -57,4 +57,4 @@
 .stable-row span { display: flex; flex: 1; flex-direction: column; font-size: 12px; }
 .stable-row small { font-size: 10px; color: var(--muted); }
 .stable-row.locked strong { color: var(--muted); }
-.stable-row .game-btn { min-width: 84px; padding: 3px 8px; font-size: 11px; }
+.stable-row .game-btn { display: flex; flex-direction: column; align-items: center; min-width: 120px; padding: 3px 8px; font-size: 11px; }

@@ -38,7 +38,7 @@ export { computeHeroStats, refreshHeroStats } from './HeroStats.js';
 export const freshCombatState = () => ({
   dash: null, dodge: null, spin: null, parry: null, charge: null, absorbed: 0, empoweredCrit: false, shield: 0, shieldTime: 0,
   empowered: 0, sweep: false, counters: {}, procCd: {}, buffTimer: 0, buffPower: 0, buffVariant: null, buffExtended: 0,
-  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, combo: null, venom: null,
+  hunterStacks: 0, hunterTime: 0, eclipseTime: 0, voidHits: 0, kite: null, mount: null, mountLock: 0, brake: 0, combo: null, venom: null,
 });
 
 // `show: false` per la rigenerazione, che non produce numeri
@@ -172,6 +172,7 @@ function updateTimers(game, dt) {
   if (hero.swingCooldown > 0) hero.swingCooldown -= dt;
   if (hero.combatTimer > 0) hero.combatTimer -= dt;
   if (hero.mountLock > 0) hero.mountLock -= dt;
+  if (hero.brake > 0) hero.brake -= dt;
   for (const id of Object.keys(game.skillCd)) {
     if (game.skillCd[id] > 0) game.skillCd[id] = Math.max(0, game.skillCd[id] - dt);
   }

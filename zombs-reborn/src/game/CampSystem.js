@@ -1,5 +1,5 @@
 // Campo Base: apertura delle stazioni, potenziamenti condivisi e Calore del Falò. Nessuna casualità
-import { STATIONS, STATION_COSTS, WARMTH } from '../data/camp.js';
+import { STATIONS, FACILITIES, STATION_COSTS, WARMTH } from '../data/camp.js';
 import { STATION_MAX, updateAccount } from './AccountStore.js';
 import { getZone } from './ZoneSystem.js';
 import { canOpenStash } from './StashSystem.js';
@@ -49,7 +49,7 @@ export function updateCamp(game, dt) {
 }
 
 export function openStation(game, id) {
-  if (!STATIONS[id] || !canUseCamp(game)) return false;
+  if (!(STATIONS[id] || FACILITIES[id]) || !canUseCamp(game)) return false;
   if (id === 'fire') applyWarmth(game);
   game.panel = 'camp';
   game.campTab = id;

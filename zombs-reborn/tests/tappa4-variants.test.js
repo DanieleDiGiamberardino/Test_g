@@ -2,7 +2,7 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { resetWorld, restoreRandom, seedRandom, newGame, refill, damageMob, damageHero, run, config } from './helpers3b.js';
 
-const { setDifficulty } = await import('../src/game/DifficultySystem.js');
+const { setDifficulty, areaLevels } = await import('../src/game/DifficultySystem.js');
 const { isInTelegraph, updateAttacks, createAttackTimers } = await import('../src/game/MobAttacks.js');
 const { getThreat, findHunter, updateThreat } = await import('../src/game/ThreatSystem.js');
 const { obeliskNear } = await import('../src/game/ObeliskSystem.js');
@@ -83,7 +83,7 @@ test('Minaccia: in Tormento si riempie, chiama il Cacciatore e si azzera quando 
   game.threat[game.currentZone] = THREAT.max;
   updateThreat(game);
   const hunter = findHunter(game);
-  assert.ok(hunter && hunter.stagger && hunter.def.level === 70);
+  assert.ok(hunter && hunter.stagger && hunter.def.level === areaLevels(game, config.ZONES[game.currentZone].spawns.find((s) => config.ENEMY_TYPES[s.type].isBoss))[1]);
   updateThreat(game);
   assert.equal(game.mobs.filter((m) => m.def.hunter).length, 1);
   const fragments = game.fragments;

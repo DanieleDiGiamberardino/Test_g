@@ -1,6 +1,7 @@
 // Sprite del mondo: Campo Base, Manichino, abitanti, case, ostacoli e oggetti scenici
 import { STROKE } from './bible.js';
 import * as stations from './camp/stations.js';
+import { stable } from './camp/stable.js';
 import { dummy } from './camp/dummy.js';
 import * as folk from './camp/folk.js';
 import { house, tent } from './camp/houses.js';
@@ -28,6 +29,7 @@ const framed = (draw) => (k, o) => `<g transform="translate(8 10)">${draw(k, o)}
 export function worldEntries() {
   const out = {};
   for (const id of ['fire', 'forge', 'board', 'altar', 'stash']) out[`camp/${id}`] = station(stations[id]);
+  out['camp/stable'] = station(stable, []);
   out['camp/portal'] = station(stations.portal, ['lv', 'glow', 'warm']);
   out['camp/crystal'] = make(stations.crystal, 32, 40, 16, 20, { tints: ['lv'] });
   const target = { r: 22, res: 2 };

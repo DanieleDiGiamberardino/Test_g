@@ -2,8 +2,9 @@ import { test, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { store, resetWorld, restoreRandom, newGame, refill, damageMob, damageHero, saveGame, loadGame, config } from './helpers3b.js';
 
+const { getXpForLevel } = config;
 const { MILESTONES } = await import('../src/data/milestones.js');
-const { refreshMilestones, claimMilestone, milestoneState } = await import('../src/game/MilestoneSystem.js');
+const { refreshMilestones, claimMilestone, milestoneState, milestoneXp } = await import('../src/game/MilestoneSystem.js');
 const { fillBounties, claimBounty, openChest, chestsReady, chestProgress, isOffered } = await import('../src/game/BountySystem.js');
 const { BOUNTIES, BOUNTY_BY_ID } = await import('../src/data/bounties.js');
 const { startDodge, checkPerfectDodge } = await import('../src/game/DodgeSystem.js');
@@ -13,9 +14,18 @@ const { readAccount } = await import('../src/game/AccountStore.js');
 beforeEach(resetWorld);
 afterEach(restoreRandom);
 
-test('le Pietre Miliari sono undici, con XP pari alla vecchia catena', () => {
+test('le Pietre Miliari: prima i Boss nell’ordine delle regioni, XP mai oltre un livello', () => {
   assert.equal(MILESTONES.length, 14);
-  assert.equal(MILESTONES.reduce((s, m) => s + (m.rewards.xp || 0), 0), 14430);
+  assert.deepEqual(MILESTONES.slice(0, 6).map((m) => m.id), ['m_king', 'm_lord', 'm_dune', 'm_frost', 'm_obsidian', 'm_heroic']);
+  // Col Falò al massimo (+20%), a qualunque livello e in qualunque ordine si riscatti
+  for (const m of MILESTONES) {
+    assert.equal(m.rewards.xp, undefined, m.id);
+    for (let level = 1; level < 80; level++) {
+      const game = { hero: { level }, milestones: { seen: {} } };
+      assert.ok(milestoneXp(game, m) * 1.2 < getXpForLevel(level), `${m.id} al Lv. ${level}`);
+      assert.equal(milestoneXp({ ...game, milestones: { seen: { [`noxp_${m.id}`]: true } } }, m), 0);
+    }
+  }
 });
 
 test('si completano dai fatti di gioco e si riscattano una volta sola', () => {

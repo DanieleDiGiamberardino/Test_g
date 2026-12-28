@@ -97,7 +97,7 @@ export class Rooms {
     }
     const { classId, level } = fields.hero;
     const profile = {
-      classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, account: sanitizeAccount(message.camp),
+      classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, discoveredPortals: fields.discoveredPortals, account: sanitizeAccount(message.camp),
       bag: message.save.inventory?.length || 0,
     };
     conn.room = room;

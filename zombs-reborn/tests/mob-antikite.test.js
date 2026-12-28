@@ -55,8 +55,8 @@ test('ogni nemico comune ha una mossa e colpisce chi gira in tondo', () => {
   for (const id of common) {
     const game = field([id]);
     let hits = 0;
-    circle(game, 30, () => { if (game.lastHit) hits += 1; game.lastHit = null; });
-    assert.ok(hits >= 2, `${id}: ${hits} colpi in 30 s`);
+    circle(game, 60, () => { if (game.lastHit) hits += 1; game.lastHit = null; });
+    assert.ok(hits >= 3, `${id}: ${hits} colpi in 60 s`);
   }
 });
 

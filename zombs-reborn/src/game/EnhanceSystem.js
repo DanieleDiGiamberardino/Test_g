@@ -1,4 +1,4 @@
-import { ENHANCE, AWAKENINGS, GEAR_SLOTS, getEnhanceCost } from '../data/config.js';
+import { ENHANCE, AWAKENINGS, GEAR_SLOTS, enhanceCap, getEnhanceCost } from '../data/config.js';
 import { refreshHeroStats, computeHeroStats } from './HeroSystem.js';
 import { saveGame } from './SaveSystem.js';
 import { addFloatingText } from './Effects.js';
@@ -24,7 +24,7 @@ export function previewEnhance(game, slot) {
 
 export function canEnhance(game, slot) {
   const level = game.enhance[slot];
-  if (level === undefined || level >= ENHANCE.maxLevel) return false;
+  if (level === undefined || level >= enhanceCap(game.hero.level)) return false;
   const cost = getEnhanceCost(level);
   return game.gold >= cost.gold && game.fragments >= cost.fragments;
 }

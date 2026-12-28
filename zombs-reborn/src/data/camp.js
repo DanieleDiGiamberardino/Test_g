@@ -8,6 +8,14 @@ export const STATIONS = {
   altar: { name: 'Altare delle Reliquie', short: 'Altare', color: '#c084fc' },
 };
 
+// Edifici senza livelli, solo dove la zona ne dà la posizione. La loro scheda si apre da ogni Campo Base
+export const FACILITIES = {
+  stable: { name: 'Stalla di Lightshire', short: 'Stalla', color: '#e2b866' },
+};
+
+// Tutto ciò con cui si interagisce nel Campo Base di una zona
+export const campSpots = (camp) => [...Object.keys(STATIONS), ...Object.keys(FACILITIES)].filter((id) => camp[id]);
+
 // Costo per passare al livello 2, 3, 4 e 5
 export const STATION_COSTS = [
   { gold: 2000, sigils: 10 },

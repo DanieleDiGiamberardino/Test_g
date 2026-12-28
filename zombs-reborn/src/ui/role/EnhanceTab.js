@@ -1,4 +1,4 @@
-import { GEAR_SLOTS, ENHANCE, AWAKENINGS, RELIC_GRADES, getEnhanceCost, isAwakeningStep } from '../../data/config.js';
+import { GEAR_SLOTS, ENHANCE, AWAKENINGS, RELIC_GRADES, getEnhanceCost, isAwakeningStep, enhanceCap, nextEnhanceCap } from '../../data/config.js';
 import { canEnhance, previewEnhance } from '../../game/EnhanceSystem.js';
 import { getEnhanceMultiplier } from '../../game/BonusSystem.js';
 import { getRelicUpgradeCost, canUpgradeRelic, relicDescription } from '../../game/RelicSystem.js';
@@ -41,6 +41,10 @@ const bonusPct = (level) => `+${Math.round((getEnhanceMultiplier(level) - 1) * 1
 
 function button(game, slot, level) {
   if (level >= ENHANCE.maxLevel) return '<button class="game-btn" disabled>MAX</button>';
+  if (level >= enhanceCap(game.hero.level)) {
+    const from = ENHANCE.caps.find(([, cap]) => cap > level)[0];
+    return `<button class="game-btn" disabled><strong>TETTO</strong><small>dal Lv. ${from}</small></button>`;
+  }
   const cost = getEnhanceCost(level);
   const awaken = isAwakeningStep(level);
   return `
@@ -94,8 +98,14 @@ function relicRow(game) {
     </ul>`;
 }
 
+function capLine({ hero }) {
+  const next = nextEnhanceCap(hero.level);
+  return `<b>Tetto +${enhanceCap(hero.level)}</b>${next ? ` · dal Lv. ${next.level}: +${next.cap}` : ''}`;
+}
+
 export function enhanceTabHtml(game) {
   return `
+    <p class="hint enhance-cap">${capLine(game)}</p>
     <p class="hint">Potenziare costa solo Oro; i Risvegli (+5, +10, +15, +20) anche ◆. Il livello resta allo slot.</p>
     <ul class="enhance-list">${GEAR_SLOTS.map((slot) => slotRow(game, slot)).join('')}</ul>
     <h3 class="enhance-title">RELIQUIA</h3>

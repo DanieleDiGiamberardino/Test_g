@@ -38,7 +38,7 @@ test('Mappa: aree e luoghi di Lightshire vengono da zones.js ed enemies.js', () 
 test('Mappa: Valscura con le fasce di livello, l’accampamento e il portale del Campo', () => {
   const model = getTacticalMap(at('valscura'));
   assert.deepEqual(model.areas.map((a) => a.label), [
-    'Predoni Lv. 10–13', 'Predoni Lv. 10–13', 'Guardiani Lv. 15–18', 'Cultisti Lv. 20–23', 'Signore delle Ceneri Lv. 24',
+    'Predoni Lv. 7–8', 'Predoni Lv. 8–9', 'Guardiani Lv. 9–10', 'Cultisti Lv. 11–12', 'Signore delle Ceneri Lv. 13',
   ]);
   assert.deepEqual(model.pois.map((p) => p.kind), ['safe', 'portal', 'waypoint', 'exit', 'exit', 'npc']);
   assert.equal(model.pois[0].label, 'Accampamento');
@@ -60,14 +60,15 @@ test('Mappa: le etichette non si sovrappongono e restano nel riquadro', () => {
 test('Mappa: la meta della Campagna è sempre in oro, la zona di allenamento è a parte finché serve', () => {
   const training = (model) => marked(model, 'secondary');
   assert.deepEqual(marked(getTacticalMap(at('lightshire', 1))), ['king_lair']);
-  assert.deepEqual(training(getTacticalMap(at('lightshire', 1))), ['wolf_woods']);
+  assert.deepEqual(training(getTacticalMap(at('lightshire', 1))), ['ratkin_warren']);
+  assert.deepEqual(training(getTacticalMap(at('lightshire', 4))), ['wolf_woods']);
   assert.deepEqual(marked(getTacticalMap(at('lightshire', 8))), ['king_lair']);
   assert.deepEqual(training(getTacticalMap(at('lightshire', 8))), []);
-  const game = at('valscura', 16);
+  const game = at('valscura', 10);
   game.milestones.done.m_king = game.milestones.claimed.m_king = true;
   assert.deepEqual(marked(getTacticalMap(game)), ['lord_lair']);
   assert.deepEqual(training(getTacticalMap(game)), ['guard_west']);
-  game.hero.level = 24;
+  game.hero.level = 13;
   assert.deepEqual([marked(getTacticalMap(game)), training(getTacticalMap(game))], [['lord_lair'], []]);
 });
 

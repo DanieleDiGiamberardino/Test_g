@@ -50,8 +50,10 @@ test('bucket del danno: i bonus percentuali si sommano, Reliquia compresa', () =
   assert.equal(rollHit(stats, { mult: 2, bonus: 0.3 }).dmg, Math.round(base.baseAttack * 2.5 * 2));
 });
 
-test('economia: Enhance ×1,25 e oro ×1,10 per livello del nemico', () => {
-  assert.equal(config.getEnhanceCost(10).gold, Math.round(60 * 1.25 ** 10));
+test('economia: il costo dell’Enhance dipende solo dallo slot, oro ×1,10 per livello del nemico', () => {
+  assert.equal(config.ENHANCE.gold.length, config.ENHANCE.maxLevel);
+  assert.deepEqual([0, 7, 9, 14, 19].map((level) => config.getEnhanceCost(level).gold), [60, 1110, 10500, 320000, 2000000]);
+  assert.equal(config.getEnhanceCost.length, 1);
   const game = newGame();
   Math.random = () => 0.5;
   const king = game.mobs.find((m) => m.def.isBoss);

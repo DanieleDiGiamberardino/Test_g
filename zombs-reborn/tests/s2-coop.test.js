@@ -79,6 +79,7 @@ test('i comandi di combattimento contano come input manuale per la Sopravvivenza
 
 test('TOGGLE_MOUNT: la sella arriva negli snapshot di tutti e la schivata la toglie', () => {
   const game = team();
+  member(game, 'h1').camp.mounts.owned = ['lightshire'];
   game.command('h1', 'TOGGLE_MOUNT');
   step(game, 0.1);
   assert.equal(hero(game, 'h1').mount, 'lightshire');

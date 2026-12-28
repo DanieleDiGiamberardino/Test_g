@@ -41,8 +41,9 @@ function hero(level, difficulty = 'normal', rarity = 'epic') {
 test('sblocco: basta uno dei requisiti di ogni difficoltà', () => {
   const open = (profile) => DIFFICULTIES.filter((d) => isDifficultyUnlocked({ level: 1, ...profile }, d.id)).map((d) => d.id);
   assert.deepEqual(open({}), ['normal']);
-  assert.deepEqual(open({ level: 25 }), ['normal', 'heroic']);
-  assert.deepEqual(open({ bestiary: { ash_lord: 1 } }), ['normal', 'heroic']);
+  assert.deepEqual(open({ level: 29, bestiary: { ash_lord: 1 } }), ['normal']);
+  assert.deepEqual(open({ level: 30 }), ['normal', 'heroic']);
+  assert.deepEqual(open({ bestiary: { obsidian_dragon: 1 } }), ['normal', 'heroic']);
   assert.deepEqual(open({ dungeonClears: { crypt: 3 } }), ['normal']);
   assert.deepEqual(open({ dungeonClears: { forge: 1 } }), ['normal', 'nightmare']);
   assert.deepEqual(open({ dungeonClears: { citadel: 1 } }), ['normal', 'nightmare', 'torment']);
@@ -53,7 +54,7 @@ test('sblocco: basta uno dei requisiti di ogni difficoltà', () => {
 });
 
 test('i nemici stanno nella fascia della loro sotto-area, con Difesa lineare', () => {
-  for (const [id, level] of [['heroic', 25], ['heroic', 60], ['nightmare', 45], ['torment', 70], ['torment', 80]]) {
+  for (const [id, level] of [['heroic', 30], ['heroic', 60], ['nightmare', 45], ['torment', 70], ['torment', 80]]) {
     const game = newGame(level);
     game.bestiary.ash_lord = 1;
     game.dungeonClears.citadel = 1;
@@ -66,14 +67,15 @@ test('i nemici stanno nella fascia della loro sotto-area, con Difesa lineare', (
     }
   }
   const def = scaleMob(ENEMY_TYPES.wolf, 30, DIFFICULTY_BY_ID.heroic);
-  assert.equal(def.hp, Math.round(300 * 1.12 ** 26 * (0.65 + 0.15 / 3)), 'crescita relativa al livello base');
+  assert.equal(def.hp, Math.round(300 * 1.12 ** 26 * 0.7), 'crescita relativa al livello base');
 });
 
 test('Normale non cambia: stessi nemici a parità di seed, nessun Élite', () => {
   const game = hero(20);
   for (const m of game.mobs) {
     assert.equal(m.def.elite, undefined);
-    assert.equal(m.def.hp, scaleToLevel(ENEMY_TYPES[m.def.id], m.def.level).hp);
+    const base = ENEMY_TYPES[m.def.id];
+    assert.equal(m.def.hp, scaleToLevel({ ...base, hp: base.hp * (m.pack.spawn.hpMult || 1) }, m.def.level).hp);
   }
   let calls = 0;
   const random = Math.random;
@@ -283,7 +285,7 @@ function duel(game, type, elite) {
 }
 
 test('TTK: a ogni difficoltà i nemici reggono pochi secondi, gli Élite di più, i Boss si battono', () => {
-  for (const [difficulty, level] of [['heroic', 25], ['heroic', 40], ['nightmare', 41], ['nightmare', 60], ['torment', 61], ['torment', 80]]) {
+  for (const [difficulty, level] of [['heroic', 30], ['heroic', 40], ['nightmare', 41], ['nightmare', 60], ['torment', 61], ['torment', 80]]) {
     for (const [type, elite, max] of [['ruin_raider', false, 6], ['bone_guardian', false, 8], ['ruin_raider', true, 20], ['ash_lord', false, 60]]) {
       const result = duel(hero(level, difficulty), type, elite);
       const label = `${difficulty} Lv.${level} ${type}${elite ? ' élite' : ''}: ${result.t.toFixed(1)}s`;

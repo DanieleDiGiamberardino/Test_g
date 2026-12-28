@@ -42,14 +42,15 @@ export function canEnterDungeon(game, id) {
 export function scaleEnemy(base, expedition, partySize = 1) {
   const { level } = expedition;
   const power = ENEMY_LEVEL_GROWTH ** (level - 1);
-  const { hp, damage, defense = base.defense || 0 } = DUNGEON_ENEMIES[base.id];
+  const { hp, damage, defense = base.defense || 0, xp = base.xp, speed = base.speed } = DUNGEON_ENEMIES[base.id];
   return {
     ...base,
     level,
+    speed,
     hp: Math.round(hp * power * expedition.hpMult * (base.isBoss ? expedition.bossHpMult : expedition.mobHpMult) * partyHp(partySize, PARTY.hpPerMember)),
     damage: Math.round(damage * power * expedition.dmgMult * partyDamage(partySize, PARTY.dmgPerMember)),
     defense: Math.round(defense * (1 + DUNGEON_DEFENSE_PER_LEVEL * (level - 1))),
-    xp: Math.round(base.xp * ENEMY_XP_GROWTH ** (level - 1) * DUNGEON.killXpFactor),
+    xp: Math.round(xp * ENEMY_XP_GROWTH ** (level - 1) * DUNGEON.killXpFactor),
     gold: [0, 0],
     dropChance: 0,
   };

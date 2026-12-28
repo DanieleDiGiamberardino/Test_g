@@ -1,4 +1,4 @@
-import { STATIONS } from '../data/camp.js';
+import { campSpots } from '../data/camp.js';
 import { ZONES } from '../data/config.js';
 import { getZone, canTravel, travelTo } from './ZoneSystem.js';
 import { holdAuto } from './AutoPilot.js';
@@ -30,7 +30,7 @@ export function findTarget(game, x, y) {
   const zone = getZone(game);
   const ev = game.zoneEvent;
   if (ev?.state === 'offer' && near({ x: ev.spot.x, y: ev.spot.y - 24 }, EVENT_PICK_RADIUS)) return { kind: 'event', target: ev.spot };
-  const station = Object.keys(STATIONS).find((id) => near(zone.camp[id], STATION_PICK_RADIUS));
+  const station = campSpots(zone.camp).find((id) => near(zone.camp[id], STATION_PICK_RADIUS));
   if (station) return { kind: 'station', target: { id: station, ...zone.camp[station] } };
   if (near(zone.stash, PORTAL_PICK_RADIUS)) return { kind: 'stash', target: zone.stash };
   if (zone.portal && near(zone.portal, PORTAL_PICK_RADIUS)) return { kind: 'portal', target: zone.portal };
@@ -88,7 +88,7 @@ export function interactNearby(game) {
   }
   const zone = game.dungeon ? null : getZone(game);
   const spots = game.dungeon ? interactables(game) : [
-    ...Object.keys(STATIONS).map((id) => ({ kind: 'station', target: { id, ...zone.camp[id] } })),
+    ...campSpots(zone.camp).map((id) => ({ kind: 'station', target: { id, ...zone.camp[id] } })),
     { kind: 'stash', target: zone.stash },
     ...(zone.portal ? [{ kind: 'portal', target: zone.portal }] : []),
     ...zone.npcs.map((npc) => ({ kind: 'npc', target: npc })),

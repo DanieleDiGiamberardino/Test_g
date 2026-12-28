@@ -5,7 +5,7 @@ import { initState } from './GameState.js';
 import { saveGame, loadGame } from './SaveSystem.js';
 import { ensureIndex, setActiveSlot, writeSummary, removeSlot, listSlots } from './SlotStore.js';
 import { recordUnlocks } from './DifficultySystem.js';
-import { recordMounts } from './MountSystem.js';
+import { seedMounts } from './MountSystem.js';
 import { seedWardrobe } from './WardrobeSeed.js';
 import { cleanName } from './heroName.js';
 import { updateHero } from './HeroSystem.js';
@@ -55,11 +55,9 @@ export class Game {
     // Lo slot è di questa istanza: nessun'altra partita o scheda può spostarlo
     this.saveSlot = ensureIndex().active;
     // Gli sblocchi degli eroi già creati valgono per tutto l'account
-    for (const { profile } of listSlots()) {
-      if (!profile) continue;
-      recordUnlocks(profile);
-      recordMounts(profile);
-    }
+    const profiles = listSlots().map((s) => s.profile).filter(Boolean);
+    for (const profile of profiles) recordUnlocks(profile);
+    seedMounts(profiles);
     seedWardrobe();
     this.loadedSlot = null;
     this.hasSave = false;

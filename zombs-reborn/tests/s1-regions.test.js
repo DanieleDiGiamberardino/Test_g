@@ -60,17 +60,25 @@ test('regioni: il giro completo passa da tutti i varchi', () => {
 test('regioni: sblocco per livello oppure per Boss', () => {
   const game = newGame(9);
   for (const id of ['deserto', 'tundra', 'ossidiana']) assert.equal(canTravel(game, id), false, id);
-  game.bestiary.ratkin_king = 1;
-  assert.ok(canTravel(game, 'deserto'));
-  game.bestiary.ash_lord = 1;
-  assert.ok(canTravel(game, 'tundra'));
-  assert.equal(canTravel(game, 'ossidiana'), false);
-  game.bestiary.dune_dragon = 1;
-  assert.ok(canTravel(game, 'ossidiana'));
+  // Ogni Boss apre solo la regione dopo la sua
+  const chain = [['ratkin_king', 'valscura'], ['ash_lord', 'deserto'], ['dune_dragon', 'tundra'], ['frost_dragon', 'ossidiana']];
+  chain.forEach(([boss, zone], i) => {
+    game.bestiary[boss] = 1;
+    assert.ok(canTravel(game, zone), zone);
+    for (const [, next] of chain.slice(i + 1)) assert.equal(canTravel(game, next), false, next);
+  });
+  for (const [level, zone] of [[7, 'valscura'], [13, 'deserto'], [19, 'tundra'], [25, 'ossidiana']]) {
+    assert.equal(canTravel(newGame(level - 1), zone), false, zone);
+    assert.ok(canTravel(newGame(level), zone), zone);
+  }
+  // Chi c'era già arrivato con le regole di prima non resta chiuso fuori
+  const old = newGame(9);
+  old.discoveredPortals = ['lightshire', 'deserto_ridge'];
+  assert.ok(canTravel(old, 'deserto'));
 });
 
 test('regioni: fasce valide per ogni area e difficoltà, crescenti allontanandosi', () => {
-  const floors = { normal: [1, 30], heroic: [25, 40], nightmare: [41, 60], torment: [61, 80] };
+  const floors = { normal: [1, 30], heroic: [30, 40], nightmare: [41, 60], torment: [61, 80] };
   for (const [id, [lo, hi]] of Object.entries(floors)) {
     resetWorld();
     const game = newGame(80);
@@ -110,7 +118,7 @@ test('regioni: i sentieri nuovi non tolgono ostacoli al seme del golden', () => 
 });
 
 test('obiettivo lontano: si indica il primo varco del percorso', () => {
-  const game = newGame(24);
+  const game = newGame(25);
   game.milestones.done.m_king = game.milestones.claimed.m_king = true;
   assert.ok(travelTo(game, 'ossidiana'));
   // Il Signore delle Ceneri è a Valscura: da Ossidiana si passa dalla Tundra o dal Deserto

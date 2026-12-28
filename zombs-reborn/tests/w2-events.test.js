@@ -134,7 +134,7 @@ test('Imboscata: tre ondate una dopo l’altra; Rituale: Élite con 2 affissi e 
   assert.equal(ritual.inventory.length, bag + 1);
   const item = ritual.inventory.at(-1);
   assert.ok(['rare', 'epic', 'legendary'].includes(item.rarity));
-  assert.equal(item.level, 18);
+  assert.equal(item.level, 13, 'il livello della regione');
 });
 
 test('fallisce a tempo scaduto o se resta deserta 10 s, senza premi', () => {

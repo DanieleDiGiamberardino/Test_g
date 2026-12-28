@@ -166,7 +166,7 @@ export class Room {
     }
     const { classId, level } = fields.hero;
     member.profile = {
-      classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, account: sanitizeAccount(message.camp),
+      classId, level, bestiary: fields.bestiary, dungeonClears: fields.dungeonClears, discoveredPortals: fields.discoveredPortals, account: sanitizeAccount(message.camp),
       bag: message.save.inventory?.length || 0,
     };
     const ctx = this.sim?.game.party.members.get(member.id);

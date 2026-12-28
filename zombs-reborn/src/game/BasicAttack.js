@@ -7,6 +7,7 @@ import { sees } from './DungeonLayout.js';
 import { MOUNT } from '../data/mounts.js';
 import { DUMMY } from '../data/dummy.js';
 import { isInVillage } from './WorldSystem.js';
+import { applyBrake, isFleeing } from './HeroMovement.js';
 
 const PROJECTILE_COLORS = { bolt: '#a78bfa', arrow: '#e2e8f0', holy: '#fde68a' };
 
@@ -52,7 +53,7 @@ function shoot(game, attack) {
 export function updateBasicAttack(game, moving) {
   const hero = game.hero;
   const attack = getAttack(game);
-  if (isHoldingFire(game)) return;
+  if (isHoldingFire(game) || isFleeing(hero)) return;
   let best = null;
   let bestD = Infinity;
   for (const m of game.mobs) {
@@ -79,6 +80,7 @@ export function updateBasicAttack(game, moving) {
   hero.combatTimer = 4;
   game.sound.playSwordSlash();
   if (attack.kind === 'projectile') {
+    applyBrake(hero);
     shoot(game, attack);
     return;
   }

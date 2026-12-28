@@ -21,12 +21,25 @@ function isFree(game, x, y) {
   return !game.nodes.some((n) => Math.hypot(x - n.x, y - n.y) < pad + n.radius * 0.75);
 }
 
+// Oltre il guinzaglio il bersaglio rientra e si cura, viene colpito e riparte, senza fine: ci si riavvicina alla sua tana
+function homeward(game) {
+  const { hero } = game;
+  const target = hero.attackTarget;
+  if (game.dungeon || !target || target.def.leash || !['chase', 'return'].includes(target.state)) return null;
+  const dx = target.homeX - hero.x;
+  const dy = target.homeY - hero.y;
+  const far = Math.hypot(dx, dy);
+  return far > HOME_LIMIT ? { x: hero.x + (dx / far) * STEP, y: hero.y + (dy / far) * STEP } : null;
+}
+
 // Dove arretrare, o null se nessun nemico in mischia è troppo vicino
 export function findKitePoint(game) {
   const hero = game.hero;
   const cls = getClass(hero.classId);
   const kite = (game.dungeon ? cls.dungeonKite : null) ?? cls.kite;
   if (!kite) return null;
+  const back = homeward(game);
+  if (back) return back;
   let threat = null;
   let best = kite;
   for (const m of game.mobs) {

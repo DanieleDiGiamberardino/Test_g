@@ -7,14 +7,25 @@ import { scopeTag } from './dom.js';
 
 const RISK_NAMES = { easy: 'Facile', ideal: 'Ideale', danger: 'Pericoloso' };
 const range = ([lo, hi]) => (lo === hi ? `${lo}` : `${lo}–${hi}`);
-const STATUS = { locked: 'Bloccata', walk: 'Raggiungibile a piedi', portal: 'Portale scoperto' };
+const STATUS = { locked: 'Bloccata', walk: 'Raggiungibile a piedi' };
 
 // In squadra teletrasporta solo il Leader
 const follower = (game) => Boolean(game.squad) && game.squad.leader !== game.youId;
 
+const portalsOf = (zone) => PORTALS.filter((p) => p.zone === zone.id);
+const found = (game, zone) => portalsOf(zone).filter((p) => game.discoveredPortals.includes(p.id)).length;
+
 export function regionState(game, zone) {
-  if (PORTALS.some((p) => p.zone === zone.id && game.discoveredPortals.includes(p.id))) return 'portal';
+  if (found(game, zone)) return 'portal';
   return canTravel(game, zone.id) ? 'walk' : 'locked';
+}
+
+// Più Portali nella stessa regione: si dice quanti ne mancano
+export function statusText(game, zone) {
+  const state = regionState(game, zone);
+  if (state !== 'portal') return STATUS[state];
+  const all = portalsOf(zone).length;
+  return all === 1 ? 'Portale scoperto' : `Portali ${found(game, zone)}/${all}`;
 }
 
 export const worldSignature = (game) => [
@@ -41,7 +52,7 @@ function bossLine(game, zone) {
 }
 
 function portalButton(game, p) {
-  if (!game.discoveredPortals.includes(p.id)) return `<span class="world-unknown" title="${p.name}">Portale da scoprire</span>`;
+  if (!game.discoveredPortals.includes(p.id)) return `<span class="world-unknown" title="${p.name}">${p.short} · da scoprire</span>`;
   const off = game.dungeon || game.hero.dead || follower(game) ? 'disabled' : '';
   return `<button class="game-btn btn-green" data-action="travel" data-arg="${p.id}" title="Teletrasporto: ${p.name}" ${off}>${p.short}</button>`;
 }
@@ -54,11 +65,11 @@ function regionCard(game, zone) {
   return `
     <div class="world-node ${state} ${here ? 'here' : ''}" style="left:${zone.map.x}%;top:${zone.map.y}%">
       <strong>${zone.name}</strong>
-      <span class="world-state">${here ? 'SEI QUI · ' : ''}${STATUS[state]}</span>
+      <span class="world-state">${here ? 'SEI QUI · ' : ''}${statusText(game, zone)}</span>
       <b class="risk risk-${risk}">Lv. ${range(levels)} · ${RISK_NAMES[risk]}</b>
       ${bossLine(game, zone)}
       ${state === 'locked' ? `<small>${zone.unlock.hint}</small>`
-    : `<div class="world-portals">${PORTALS.filter((p) => p.zone === zone.id).map((p) => portalButton(game, p)).join('')}</div>`}
+    : `<div class="world-portals">${portalsOf(zone).map((p) => portalButton(game, p)).join('')}</div>`}
     </div>`;
 }
 

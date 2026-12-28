@@ -2,7 +2,7 @@
 import { test, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { resetWorld, restoreRandom, newGame, damageHero, castSkill, enterDungeon, refill, dummy } from './helpers3b.js';
+import { store, sound, Game, saveGame, resetWorld, restoreRandom, newGame, damageHero, castSkill, enterDungeon, refill, dummy } from './helpers3b.js';
 
 const M = await import('../src/game/MountSystem.js');
 const { MOUNTS } = await import('../src/data/mounts.js');
@@ -13,13 +13,17 @@ const { orderAt } = await import('../src/game/InteractionSystem.js');
 const { updateMob } = await import('../src/game/MobAI.js');
 const { updateBasicAttack } = await import('../src/game/BasicAttack.js');
 const { updateManualAutoCast } = await import('../src/game/ManualAutoCast.js');
-const { travelTo } = await import('../src/game/ZoneSystem.js');
-const { emptyAccount } = await import('../src/game/AccountStore.js');
+const { travelTo, getZone } = await import('../src/game/ZoneSystem.js');
+const { readAccount, updateAccount, CAMP_KEY } = await import('../src/game/AccountStore.js');
+const { exportSave, importSave } = await import('../src/game/SaveTransfer.js');
 afterEach(restoreRandom);
+
+const own = (game, ...ids) => { game.camp = updateAccount((a) => { a.mounts.owned = ids; }); };
 
 function rider(level = 10) {
   resetWorld();
   const game = newGame(level);
+  own(game, 'lightshire');
   assert.ok(M.toggleMount(game));
   return game;
 }
@@ -31,26 +35,81 @@ const foe = (game, dx) => {
   return mob;
 };
 
-test('quattro sblocchi: livello, Drago o difficoltà', () => {
-  const account = emptyAccount();
-  assert.deepEqual(M.ownedMounts({ level: 3, account }), []);
-  assert.deepEqual(M.ownedMounts({ level: 4, account }), ['lightshire']);
-  assert.deepEqual(M.ownedMounts({ level: 1, bestiary: { dune_dragon: 1, frost_dragon: 1, obsidian_dragon: 1 }, account }), ['dune', 'frost', 'obsidian']);
-  account.unlocked = ['heroic', 'nightmare', 'torment'];
-  assert.deepEqual(M.ownedMounts({ level: 1, account }), ['dune', 'frost', 'obsidian']);
+test('salvataggi di prima: al primo avvio l’account tiene i destrieri che gli eroi montavano, una volta sola', () => {
+  const cases = [
+    [{ level: 3 }, []], [{ level: 4 }, ['lightshire']], [{ level: 25 }, ['lightshire', 'dune']], [{ level: 13, kill: 'ash_lord' }, ['lightshire', 'dune']],
+    [{ level: 18, kill: 'frost_dragon' }, ['lightshire', 'frost']], [{ level: 5, unlocked: ['nightmare', 'torment'] }, ['lightshire', 'frost', 'obsidian']],
+    [{ level: 2, owned: ['lightshire'] }, ['lightshire']],
+  ];
+  for (const [{ level, kill, unlocked = [], owned = [] }, expected] of cases) {
+    resetWorld();
+    const game = newGame(level);
+    if (kill) game.bestiary[kill] = 1;
+    saveGame(game);
+    // Account scritto prima della Stalla: niente `seeded`
+    updateAccount((a) => { delete a.mounts.seeded; a.mounts.owned = owned; a.unlocked = unlocked; });
+    new Game({ sound });
+    assert.deepEqual(MOUNTS.map((m) => m.id).filter((id) => readAccount().mounts.owned.includes(id)), expected, JSON.stringify({ level, kill, unlocked }));
+  }
+  // Un account nuovo non regala nulla salendo di livello
+  resetWorld();
+  const fresh = newGame(1);
+  fresh.hero.level = 30;
+  saveGame(fresh);
+  new Game({ sound });
+  assert.deepEqual(readAccount().mounts.owned, []);
 });
 
-test('Lightshire si compra per 500 Oro al Lv. 1 e vale per ogni eroe', () => {
+test('salvataggi di prima: anche importando solo gli eroi, o da un account illeggibile, nulla si perde', () => {
+  resetWorld();
+  saveGame(newGame(10));
+  const file = JSON.parse(exportSave().json);
+  delete file.camp;
+  store.clear();
+  new Game({ sound });
+  assert.ok(readAccount().mounts.seeded);
+  assert.ok(importSave(JSON.stringify(file)).ok);
+  new Game({ sound });
+  assert.deepEqual(readAccount().mounts.owned, ['lightshire']);
+  store.set(CAMP_KEY, '{rotto');
+  new Game({ sound });
+  assert.equal(store.get(CAMP_KEY), '{rotto', 'un account illeggibile non si sovrascrive');
+});
+
+test('Stalla: requisito dell’eroe, Oro e Sigilli; una volta sola, al Campo, e vale per ogni eroe', () => {
   resetWorld();
   const game = newGame(1);
   assert.equal(M.toggleMount(game), false);
-  game.gold = 499;
+  game.gold = 1e7;
+  assert.equal(M.buyMount(game, 'lightshire'), false, 'né Lv. 8 né Re');
+  game.bestiary.ratkin_king = 1;
+  game.gold = 3999;
   assert.equal(M.buyMount(game, 'lightshire'), false);
-  game.gold = 700;
+  game.gold = 4700;
+  assert.equal(M.buyMount(game, 'lightshire'), false, 'lontano dal Campo');
+  const { village } = getZone(game);
+  Object.assign(game.hero, { x: village.x, y: village.y });
   assert.ok(M.buyMount(game, 'lightshire'));
-  assert.equal(game.gold, 200);
+  assert.equal(game.gold, 700);
+  game.gold = 1e7;
+  assert.equal(M.buyMount(game, 'lightshire'), false, 'già tuo');
+  // Gli altri: livello e Drago insieme, più i Sigilli dell’account
+  game.hero.level = 18;
+  updateAccount((a) => { a.sigils = 25; });
+  game.camp = readAccount();
+  assert.equal(M.buyMount(game, 'dune'), false, 'manca il Drago');
+  game.bestiary.dune_dragon = 1;
+  game.hero.level = 17;
+  assert.equal(M.buyMount(game, 'dune'), false, 'manca il livello');
+  game.hero.level = 18;
+  assert.ok(M.buyMount(game, 'dune'));
+  assert.equal(readAccount().sigils, 5);
+  assert.equal(game.gold, 1e7 - 40000);
+  assert.equal(M.selectedMount(game), 'dune');
   assert.ok(game.createHero(2, { classId: 'archer' }));
-  assert.deepEqual(M.heroMounts(game), ['lightshire']);
+  assert.equal(game.hero.level, 1);
+  assert.deepEqual(M.heroMounts(game), ['lightshire', 'dune']);
+  assert.ok(M.toggleMount(game), 'gli altri eroi montano dal Lv. 1');
 });
 
 test('velocità moltiplicativa: ×1,55 fuori strada, ×1,65 sulle strade, stivali compresi', () => {
@@ -60,6 +119,12 @@ test('velocità moltiplicativa: ×1,55 fuori strada, ×1,65 sulle strade, stival
   assert.ok(Math.abs(M.moveSpeed(game) - 465) < 1e-9);
   Object.assign(game.hero, { x: 1440, y: 900 });
   assert.ok(Math.abs(M.moveSpeed(game) - 495) < 1e-9);
+  for (const { id, road } of MOUNTS) {
+    game.hero.mount = id;
+    assert.ok(Math.abs(M.moveSpeed(game) - 300 * road) < 1e-9, id);
+  }
+  // Ogni destriero è più veloce del precedente
+  MOUNTS.reduce((a, b) => { assert.ok(b.offRoad > a.offRoad && b.road > a.road && b.gold > a.gold); return b; });
   M.dismount(game);
   assert.equal(M.moveSpeed(game), 300);
 });
@@ -157,6 +222,7 @@ test('sprite: 4 destrieri completi, disegno senza casualità, eroe sopra la sell
 test('dopo un proprio attacco si aspetta prima di risalire', () => {
   resetWorld();
   const game = newGame(30);
+  own(game, 'lightshire');
   dummy(game, 45);
   game.update(1 / 60);
   assert.ok(game.hero.mountLock > 2.4, 'attacco base');

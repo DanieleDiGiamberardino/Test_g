@@ -40,7 +40,10 @@ const inCamp = (level = 20) => {
 test('le stazioni stanno in un anello stretto attorno al Falò, in entrambe le aree sicure', () => {
   const game = inCamp();
   for (const zone of Object.values(config.ZONES)) {
-    const { fire, dummy, ...ring } = zone.camp;
+    // La Stalla è un edificio a parte, sul bordo del villaggio
+    const { fire, dummy, stable, ...ring } = zone.camp;
+    assert.equal(Boolean(stable), zone.id === 'lightshire');
+    if (stable) assert.ok(Math.hypot(stable.x - fire.x, stable.y - fire.y) < zone.village.radius - 60);
     for (const p of [...Object.values(ring), zone.stash, zone.portal]) {
       assert.ok(Math.hypot(p.x - fire.x, p.y - fire.y) <= 140, zone.id);
     }

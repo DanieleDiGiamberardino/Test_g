@@ -1,29 +1,26 @@
 // Fasce di livello fisse per sotto-area fuori da Normale: crescono allontanandosi dal villaggio,
-// il Boss sta al tetto della zona. In Normale valgono i `levels` di zones.js
+// il Boss sta al tetto della zona e le regioni seguono l’ordine di Normale. In Normale valgono i `levels` di zones.js
 export const REGION_BANDS = {
   heroic: {
-    ratkin_fields: [25, 26], ratkin_warren: [27, 28], wolf_woods: [29, 30], king_lair: [32, 32],
-    raider_east: [33, 34], raider_west: [34, 35], guard_west: [35, 36], cult_east: [37, 38], lord_lair: [40, 40],
-    dune_camp: [29, 30], dune_bones: [30, 31], dune_shrine: [31, 32], dune_ridge: [32, 33],
-    frost_pack: [33, 34], frost_barrow: [34, 35], frost_circle: [35, 35], frost_gorge: [36, 36],
-    ash_quarry: [36, 37], ash_field: [37, 38], ash_rift: [38, 39], ash_wall: [39, 39],
-    dune_lair: [34, 34], frost_lair: [37, 37], obsidian_lair: [40, 40],
+    ratkin_fields: [30, 30], ratkin_warren: [30, 31], wolf_woods: [31, 32], king_lair: [32, 32],
+    raider_east: [32, 32], raider_west: [32, 33], guard_west: [33, 33], cult_east: [33, 34], lord_lair: [34, 34],
+    dune_camp: [34, 34], dune_bones: [34, 35], dune_shrine: [35, 35], dune_ridge: [35, 36], dune_lair: [36, 36],
+    frost_pack: [36, 36], frost_barrow: [36, 37], frost_circle: [37, 37], frost_gorge: [37, 38], frost_lair: [38, 38],
+    ash_quarry: [38, 38], ash_field: [38, 39], ash_rift: [39, 39], ash_wall: [39, 40], obsidian_lair: [40, 40],
   },
   nightmare: {
-    ratkin_fields: [41, 43], ratkin_warren: [43, 45], wolf_woods: [46, 48], king_lair: [50, 50],
-    raider_east: [51, 52], raider_west: [52, 53], guard_west: [54, 55], cult_east: [57, 58], lord_lair: [60, 60],
-    dune_camp: [45, 46], dune_bones: [46, 47], dune_shrine: [48, 49], dune_ridge: [49, 51],
-    frost_pack: [50, 51], frost_barrow: [51, 52], frost_circle: [53, 54], frost_gorge: [54, 55],
-    ash_quarry: [54, 55], ash_field: [55, 56], ash_rift: [57, 58], ash_wall: [58, 59],
-    dune_lair: [52, 52], frost_lair: [56, 56], obsidian_lair: [60, 60],
+    ratkin_fields: [41, 42], ratkin_warren: [42, 43], wolf_woods: [43, 44], king_lair: [44, 44],
+    raider_east: [45, 45], raider_west: [45, 46], guard_west: [46, 47], cult_east: [47, 48], lord_lair: [48, 48],
+    dune_camp: [49, 49], dune_bones: [49, 50], dune_shrine: [50, 51], dune_ridge: [51, 52], dune_lair: [52, 52],
+    frost_pack: [53, 53], frost_barrow: [53, 54], frost_circle: [54, 55], frost_gorge: [55, 56], frost_lair: [56, 56],
+    ash_quarry: [57, 57], ash_field: [57, 58], ash_rift: [58, 59], ash_wall: [59, 60], obsidian_lair: [60, 60],
   },
   torment: {
-    ratkin_fields: [61, 63], ratkin_warren: [63, 65], wolf_woods: [66, 68], king_lair: [70, 70],
-    raider_east: [71, 72], raider_west: [72, 73], guard_west: [74, 75], cult_east: [77, 78], lord_lair: [80, 80],
-    dune_camp: [65, 66], dune_bones: [66, 67], dune_shrine: [68, 69], dune_ridge: [69, 71],
-    frost_pack: [70, 71], frost_barrow: [71, 72], frost_circle: [73, 74], frost_gorge: [74, 75],
-    ash_quarry: [74, 75], ash_field: [75, 76], ash_rift: [77, 78], ash_wall: [78, 79],
-    dune_lair: [72, 72], frost_lair: [76, 76], obsidian_lair: [80, 80],
+    ratkin_fields: [61, 62], ratkin_warren: [62, 63], wolf_woods: [63, 64], king_lair: [64, 64],
+    raider_east: [65, 65], raider_west: [65, 66], guard_west: [66, 67], cult_east: [67, 68], lord_lair: [68, 68],
+    dune_camp: [69, 69], dune_bones: [69, 70], dune_shrine: [70, 71], dune_ridge: [71, 72], dune_lair: [72, 72],
+    frost_pack: [73, 73], frost_barrow: [73, 74], frost_circle: [74, 75], frost_gorge: [75, 76], frost_lair: [76, 76],
+    ash_quarry: [77, 77], ash_field: [77, 78], ash_rift: [78, 79], ash_wall: [79, 80], obsidian_lair: [80, 80],
   },
 };
 

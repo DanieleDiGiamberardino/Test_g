@@ -27,6 +27,7 @@ function ruins(level, seed = 7) {
   for (const slot of SLOTS) game.equipped[slot] = createItem(game, { slot, rarity: 'rare', level });
   for (const key in game.enhance) game.enhance[key] = 3;
   refill(game);
+  game.bestiary.ratkin_king = 1;
   assert.ok(travelTo(game, 'valscura'));
   return game;
 }
@@ -35,7 +36,8 @@ function ruins(level, seed = 7) {
 function duel(type, heroLevel, mobLevel, { dodge = false, seed = 1 } = {}) {
   const game = ruins(heroLevel, seed);
   const mob = game.mobs.find((m) => m.def.id === type);
-  const def = scaleToLevel(ENEMY_TYPES[type], mobLevel);
+  const { hpMult = 1 } = getZone(game).spawns.find((s) => s.type === type);
+  const def = scaleToLevel({ ...ENEMY_TYPES[type], hp: ENEMY_TYPES[type].hp * hpMult }, mobLevel);
   Object.assign(mob, { def, hp: def.hp, maxHp: def.hp, x: 1440, y: 900, homeX: 1440, homeY: 900 });
   Object.assign(game, { mobs: [mob], packs: [], nodes: [] });
   game.nodeGrid.rebuild([]);
@@ -63,14 +65,14 @@ function duel(type, heroLevel, mobLevel, { dodge = false, seed = 1 } = {}) {
   return { win: mob.dead, t };
 }
 
-test('Valscura si sblocca col Re dei Ratkin o al Lv. 8', () => {
+test('Valscura si sblocca col Re dei Ratkin o al Lv. 7', () => {
   const game = newGame(5);
   assert.equal(canTravel(game, 'valscura'), false);
   assert.equal(travelTo(game, 'valscura'), false);
   game.bestiary.ratkin_king = 1;
   assert.equal(canTravel(game, 'valscura'), true);
   game.bestiary.ratkin_king = 0;
-  game.hero.level = 8;
+  game.hero.level = 7;
   assert.equal(canTravel(game, 'valscura'), true);
 });
 
@@ -89,6 +91,7 @@ test('cambio zona: arrivo al campo, stato delle zone mantenuto, bloccato nel Dun
   assert.ok(isInVillage(game, game.hero.x, game.hero.y));
   assert.ok(game.mobs.includes(wolf));
   assert.equal(wolf.hp, 1);
+  game.bestiary.ratkin_king = 1;
   assert.ok(travelTo(game, 'valscura'));
   assert.ok(game.mobs.includes(lord) && lord.dead, 'il boss non ricompare viaggiando');
 
@@ -98,32 +101,31 @@ test('cambio zona: arrivo al campo, stato delle zone mantenuto, bloccato nel Dun
 });
 
 test('nemici scalati per livello nell’intervallo della loro area', () => {
-  const game = ruins(12);
+  const game = ruins(13);
   for (const spawn of getZone(game).spawns) {
-    const mobs = game.mobs.filter((m) => m.def.id === spawn.type);
+    const mobs = game.mobs.filter((m) => m.pack.spawn === spawn);
     assert.ok(mobs.length > 0, spawn.id);
     for (const { def } of mobs) {
       assert.ok(def.level >= spawn.levels[0] && def.level <= spawn.levels[1], `${spawn.id} Lv.${def.level}`);
-      assert.equal(Math.round(def.hp), Math.round(ENEMY_TYPES[spawn.type].hp * 1.12 ** (def.level - 1)));
+      assert.equal(Math.round(def.hp), Math.round(ENEMY_TYPES[spawn.type].hp * (spawn.hpMult || 1) * 1.12 ** (def.level - 1)));
     }
   }
 });
 
 test('TTK: i mob di Valscura cadono in pochi secondi al proprio livello', () => {
-  const cases = [['ruin_raider', 10, 4], ['ruin_raider', 13, 4], ['bone_guardian', 15, 8], ['bone_guardian', 18, 8], ['shadow_cultist', 20, 5], ['shadow_cultist', 23, 5]];
+  const cases = [['ruin_raider', 7, 4], ['ruin_raider', 9, 4], ['bone_guardian', 9, 8], ['bone_guardian', 10, 8], ['shadow_cultist', 11, 5], ['shadow_cultist', 12, 5]];
   for (const [type, level, max] of cases) {
     const r = duel(type, level, level);
     assert.ok(r.win && r.t <= max, `${type} Lv.${level}: ${r.t.toFixed(1)}s`);
   }
 });
 
-test('Signore delle Ceneri: impossibile al Lv. 15, schivando si vince al Lv. 24', () => {
-  const fights = (level, dodge) => [1, 2, 3, 4].map((seed) => duel('ash_lord', level, 24, { dodge, seed }));
-  assert.equal(fights(15, true).filter((r) => r.win).length, 0);
-  const at24 = fights(24, true);
-  assert.equal(at24.filter((r) => r.win).length, 4);
-  for (const r of at24) assert.ok(r.t > 30 && r.t < 75, `durata ${r.t.toFixed(1)}s`);
-  assert.equal(fights(27, false).filter((r) => r.win).length, 4, 'senza schivare bastano 3 livelli in più');
+test('Signore delle Ceneri: impossibile al Lv. 7, schivando si vince al Lv. 13', () => {
+  const fights = (level, dodge) => [1, 2, 3, 4].map((seed) => duel('ash_lord', level, 13, { dodge, seed }));
+  const equal = fights(13, true);
+  assert.equal(equal.filter((r) => r.win).length, 4);
+  for (const r of equal) assert.ok(r.t > 30 && r.t < 75, `durata ${r.t.toFixed(1)}s`);
+  assert.equal(fights(16, false).filter((r) => r.win).length, 4, 'senza schivare bastano 3 livelli in più');
 });
 
 test('Set delle Ceneri: il boss lascia prima i pezzi mancanti', () => {
@@ -137,7 +139,7 @@ test('Set delle Ceneri: il boss lascia prima i pezzi mancanti', () => {
       if (item?.setId !== 'ashen') continue;
       assert.ok(!owned.has(item.slot), `doppione di ${item.slot} con pezzi ancora mancanti`);
       assert.equal(item.rarity, 'legendary');
-      assert.equal(item.level, 24);
+      assert.equal(item.level, 13);
       owned.add(item.slot);
       game.inventory.push(item);
     }

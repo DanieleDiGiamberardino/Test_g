@@ -22,7 +22,7 @@ function at(level, difficulty) {
 
 test('le fasce sono fisse per zona: non seguono il livello dell’eroe', () => {
   const expected = {
-    normal: [[1, 7], [10, 24]], heroic: [[25, 32], [33, 40]], nightmare: [[41, 50], [51, 60]], torment: [[61, 70], [71, 80]],
+    normal: [[1, 7], [7, 13]], heroic: [[30, 32], [32, 34]], nightmare: [[41, 44], [45, 48]], torment: [[61, 64], [65, 68]],
   };
   for (const [id, [light, vals]] of Object.entries(expected)) {
     for (const level of [61, 80]) {
@@ -46,14 +46,14 @@ test('Sincronizza Lv. 80: solo in Tormento al cap, scala Lightshire e sopravvive
   const game = at(80, 'torment');
   assert.ok(toggleSyncMax(game));
   assert.deepEqual(zoneLevels(game, ZONES.lightshire), [80, 80]);
-  assert.deepEqual(zoneLevels(game, ZONES.valscura), [71, 80]);
+  assert.deepEqual(zoneLevels(game, ZONES.valscura), [65, 68]);
   assert.ok(game.mobs.every((m) => m.def.level === 80));
   saveGame(game);
   assert.ok(loadGame(game));
   assert.ok(game.syncMax && game.mobs.every((m) => m.def.level === 80));
 });
 
-test('sblocco account: un alt accede dal livello minimo della fascia', () => {
+test('sblocco account: un alt accede dal livello minimo della fascia (Eroica dal 25)', () => {
   const game = newGame(60);
   saveGame(game);
   assert.deepEqual(readAccount().unlocked, ['heroic', 'nightmare', 'torment']);
@@ -72,5 +72,5 @@ test('indicatore di rischio e viaggio con la fascia vera', () => {
   assert.equal(riskOf(39, [33, 34]), 'easy');
   const game = at(61, 'torment');
   assert.ok(travelTo(game, 'valscura'));
-  assert.equal(game.lastBanner.eyebrow, 'LIVELLO CONSIGLIATO 71–80');
+  assert.equal(game.lastBanner.eyebrow, 'LIVELLO CONSIGLIATO 65–68');
 });

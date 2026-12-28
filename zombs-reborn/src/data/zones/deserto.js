@@ -1,12 +1,12 @@
 import { outpost } from './outpost.js';
 
-// Lv. 12–18: si entra da ovest, l'oasi è l'avamposto; il caldo peggiora andando verso est
+// Lv. 13–19: si entra da ovest, l'oasi è l'avamposto; il caldo peggiora andando verso est
 export const DESERTO = {
   id: 'deserto',
   name: 'Deserto Cremisi',
   chapterId: 2,
-  recommended: '12–18',
-  unlock: { level: 10, bestiary: 'ratkin_king', hint: 'Sconfiggi il Re dei Ratkin o raggiungi il Lv. 10' },
+  recommended: '13–19',
+  unlock: { level: 13, bestiary: 'ash_lord', hint: 'Sconfiggi il Signore delle Ceneri o raggiungi il Lv. 13' },
   rngKey: 'world_deserto',
   nodeTypes: ['cactus', 'redrock'],
   details: 'dunes',
@@ -42,10 +42,10 @@ export const DESERTO = {
       lines: ['Acqua? Certo. Dieci monete il sorso, venti se hai sete.', 'Il miraggio è gratis. L’oasi vera ha il coperto.', 'Il Drago russa: segui il rumore, se proprio ci tieni.'] },
   ],
   spawns: [
-    { id: 'dune_camp', tier: 0, name: 'Carovana Assaltata', type: 'dune_scorpion', x: 1150, y: 2100, radius: 250, packs: 3, packSize: 3, respawn: 10, levels: [12, 13] },
-    { id: 'dune_bones', tier: 1, name: 'Sabbie delle Ossa', type: 'dune_scorpion', x: 1350, y: 800, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [13, 14] },
-    { id: 'dune_shrine', tier: 1, name: 'Obelischi Sepolti', type: 'sun_priest', x: 2000, y: 1900, radius: 260, packs: 3, packSize: 2, respawn: 12, levels: [15, 16] },
-    { id: 'dune_ridge', tier: 2, name: 'Cresta Rovente', type: 'sun_priest', x: 2150, y: 1050, radius: 260, packs: 3, packSize: 4, respawn: 11, levels: [16, 17] },
-    { id: 'dune_lair', tier: 2, name: 'Nido delle Dune', type: 'dune_dragon', x: 2350, y: 2450, radius: 210, packs: 1, packSize: 1, respawn: 240, levels: [18, 18] },
+    { id: 'dune_camp', tier: 0, name: 'Carovana Assaltata', type: 'dune_scorpion', x: 1150, y: 2100, radius: 250, packs: 3, packSize: 3, respawn: 10, levels: [13, 14] },
+    { id: 'dune_bones', tier: 1, name: 'Sabbie delle Ossa', type: 'dune_scorpion', x: 1350, y: 800, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [14, 15] },
+    { id: 'dune_shrine', tier: 1, name: 'Obelischi Sepolti', type: 'sun_priest', x: 2000, y: 1900, radius: 260, packs: 3, packSize: 2, respawn: 12, levels: [16, 16] },
+    { id: 'dune_ridge', tier: 2, name: 'Cresta Rovente', type: 'sun_priest', x: 2150, y: 1050, radius: 260, packs: 3, packSize: 4, respawn: 11, levels: [17, 18] },
+    { id: 'dune_lair', tier: 2, name: 'Nido delle Dune', type: 'dune_dragon', x: 2350, y: 2450, radius: 210, packs: 1, packSize: 1, respawn: 240, levels: [19, 19] },
   ],
 };

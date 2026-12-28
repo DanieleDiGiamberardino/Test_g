@@ -1,12 +1,12 @@
 import { outpost } from './outpost.js';
 
-// Lv. 24–30: la cittadella a sud-ovest, il Drago nell'angolo opposto
+// Lv. 25–30: la cittadella a sud-ovest, il Drago nell'angolo opposto
 export const OSSIDIANA = {
   id: 'ossidiana',
   name: 'Terre Ossidiana',
   chapterId: 4,
-  recommended: '24–30',
-  unlock: { level: 22, bestiary: ['dune_dragon', 'frost_dragon', 'obsidian_dragon'], hint: 'Raggiungi il Lv. 22 o abbatti un Drago' },
+  recommended: '25–30',
+  unlock: { level: 25, bestiary: 'frost_dragon', hint: 'Sconfiggi il Drago del Gelo o raggiungi il Lv. 25' },
   rngKey: 'world_ossidiana',
   nodeTypes: ['spire', 'basalt'],
   details: 'magma',
@@ -41,10 +41,10 @@ export const OSSIDIANA = {
       lines: ['La lava è gratis. Le scottature pure.', 'Ho forgiato un’ammazzadraghi. Il cliente non è tornato a pagarla.', 'Le crepe luminose non sono decorative.'] },
   ],
   spawns: [
-    { id: 'ash_quarry', tier: 0, name: 'Cava Incandescente', type: 'obsidian_fury', x: 1250, y: 2350, radius: 240, packs: 3, packSize: 4, respawn: 10, levels: [24, 25] },
-    { id: 'ash_field', tier: 1, name: 'Campo dei Caduti', type: 'basalt_golem', x: 900, y: 800, radius: 260, packs: 4, packSize: 2, respawn: 12, levels: [25, 26] },
+    { id: 'ash_quarry', tier: 0, name: 'Cava Incandescente', type: 'obsidian_fury', x: 1250, y: 2350, radius: 240, packs: 3, packSize: 3, respawn: 10, levels: [25, 26] },
+    { id: 'ash_field', tier: 1, name: 'Campo dei Caduti', type: 'basalt_golem', x: 900, y: 800, radius: 260, packs: 4, packSize: 2, respawn: 12, levels: [26, 27] },
     { id: 'ash_rift', tier: 1, name: 'Fenditura Viola', type: 'obsidian_fury', x: 1850, y: 1700, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [27, 28] },
-    { id: 'ash_wall', tier: 2, name: 'Mura Spezzate', type: 'basalt_golem', x: 1750, y: 880, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [28, 29] },
+    { id: 'ash_wall', tier: 2, name: 'Mura Spezzate', type: 'basalt_golem', x: 1750, y: 880, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [29, 29] },
     { id: 'obsidian_lair', tier: 2, name: 'Cuore d’Ossidiana', type: 'obsidian_dragon', x: 2380, y: 450, radius: 220, packs: 1, packSize: 1, respawn: 240, levels: [30, 30] },
   ],
 };

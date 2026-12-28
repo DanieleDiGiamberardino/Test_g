@@ -7,20 +7,21 @@ export const DUNGEON = {
   summaryDelay: 10,
 };
 
-// HP e danno al livello 1 dei nemici del dungeon (tarati con le simulazioni)
+// HP e danno al livello 1 dei nemici del dungeon (tarati con le simulazioni). `speed` e `xp` sono propri delle
+// spedizioni: all'aperto (enemies.js) si corre di più e si impara di più
 export const DUNGEON_ENEMIES = {
-  ratkin: { hp: 60, damage: 0.95 },
-  wolf: { hp: 112, damage: 1.7 },
-  ruin_raider: { hp: 70, damage: 1.1 },
-  bone_guardian: { hp: 130, damage: 1.5 },
-  shadow_cultist: { hp: 60, damage: 0.9 },
-  dune_scorpion: { hp: 62, damage: 0.9 },
-  sun_priest: { hp: 60, damage: 0.9 },
-  frost_brute: { hp: 135, damage: 1.55 },
-  rime_elemental: { hp: 55, damage: 0.9 },
+  ratkin: { hp: 60, damage: 0.95, speed: 108 },
+  wolf: { hp: 112, damage: 1.7, speed: 150 },
+  ruin_raider: { hp: 70, damage: 1.1, xp: 10, speed: 165 },
+  bone_guardian: { hp: 130, damage: 1.5, xp: 16, speed: 88 },
+  shadow_cultist: { hp: 60, damage: 0.9, xp: 14, speed: 112 },
+  dune_scorpion: { hp: 62, damage: 0.9, xp: 11, speed: 172 },
+  sun_priest: { hp: 60, damage: 0.9, xp: 14, speed: 105 },
+  frost_brute: { hp: 135, damage: 1.55, speed: 74 },
+  rime_elemental: { hp: 55, damage: 0.9, xp: 15, speed: 100 },
   // Nelle spedizioni resta corazzato: nella zona ha meno Difesa
-  basalt_golem: { hp: 145, damage: 1.6, defense: 32 },
-  obsidian_fury: { hp: 68, damage: 1.05 },
+  basalt_golem: { hp: 145, damage: 1.6, defense: 32, speed: 68 },
+  obsidian_fury: { hp: 68, damage: 1.05, xp: 16, speed: 158 },
   mythic_boss: { hp: 1050, damage: 3.6 },
 };
 // La Difesa nei dungeon cresce in modo lineare: con la curva esponenziale diventerebbe quasi totale

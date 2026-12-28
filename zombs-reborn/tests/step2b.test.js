@@ -261,7 +261,7 @@ test('Dungeon: ogni modificatore ha effetto', () => {
   assert.ok(game.dungeon.poison);
   run(game, 0.1);
   assert.ok(second.frenzied);
-  assert.ok(second.def.speed > config.ENEMY_TYPES.ratkin.speed);
+  assert.ok(second.def.speed > config.DUNGEON_ENEMIES.ratkin.speed);
   assert.equal(second.def.level, config.EXPEDITION_BY_ID.crypt.level);
   const hp = game.hero.hp;
   Object.assign(game.hero, { x: first.x, y: first.y });

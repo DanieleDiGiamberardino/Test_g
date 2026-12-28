@@ -8,6 +8,7 @@ import { MAGE_EFFECTS } from './kits/MageSkills.js';
 import { ARCHER_EFFECTS } from './kits/ArcherSkills.js';
 import { CLERIC_EFFECTS } from './kits/ClericSkills.js';
 import { isHoldingFire } from './BasicAttack.js';
+import { applyBrake } from './HeroMovement.js';
 import { onSkillCast } from './TalentEffects.js';
 import { onSetSkill } from './SetEffects.js';
 import { onPowerCast } from './LegendaryPowers.js';
@@ -104,6 +105,7 @@ export function castSkill(game, id, { manual = false, combo = false, boost = 1 }
     game.hero.venom = null;
   }
   if (def.proc) applyBuff(game, def.proc.id, def.proc);
+  if (!def.buff) applyBrake(game.hero);
   onSkillCast(game, id);
   onSetSkill(game);
   Object.assign(game.hero, { mount: null, mountLock: Math.max(game.hero.mountLock, MOUNT.lock) });

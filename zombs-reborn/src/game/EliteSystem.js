@@ -25,7 +25,7 @@ export function makeElite(def, affixes, difficulty) {
   };
   for (const id of affixes) {
     const a = ELITE_AFFIXES[id];
-    if (a.speedMult) elite.speed = Math.round(elite.speed * a.speedMult);
+    if (a.speedMult) elite.speed = Math.max(elite.speed, Math.min(a.speedMax, Math.round(elite.speed * a.speedMult)));
     if (a.hpMult) elite.hp = Math.round(elite.hp * a.hpMult);
     if (a.defenseBase) elite.defense += Math.round(a.defenseBase + a.defensePerLevel * def.level);
     if (a.attackRateMult) elite.attackRate *= a.attackRateMult;

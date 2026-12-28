@@ -1,6 +1,7 @@
 // Quanto costa girare in tondo? Per ogni mob: colpi subiti in 60 s da un eroe che
 //   `tondo`   corre in cerchio senza mai fermarsi
 //   `inverte` corre in cerchio e gira i tacchi quando un preavviso lo copre
+//   `fuga`    corre sempre dritto, via dal branco
 //   `passo`   alterna 0,8 s di corsa e 0,45 s fermo a tirare (stutter-step)
 //   `mischia` sta addosso al branco come un Guerriero
 // Uso: node tools/kite-bench.mjs [--only sun_priest,wolf] [--json file]. Semi fissi, nemici immortali
@@ -91,7 +92,8 @@ function play(type, zone, level, count, mode, [seed, RING, start]) {
       const out = Math.atan2(hero.y - cy, hero.x - cx);
       const gap = Math.hypot(hero.x - cx, hero.y - cy);
       const a = out + dir * (Math.PI / 2 + Math.max(-0.9, Math.min(0.9, (gap - RING) / 90)));
-      if (mode === 'passo' && game.time % 1.25 > 0.8) game.keys = {};
+      if (mode === 'fuga') steer(game, hero.x - cx, hero.y - cy);
+      else if (mode === 'passo' && game.time % 1.25 > 0.8) game.keys = {};
       else steer(game, Math.cos(a), Math.sin(a));
     }
     const was = { x: hero.x, y: hero.y };
@@ -116,7 +118,7 @@ for (const zone of Object.values(ZONES)) {
     done.add(type);
     const level = levels ? levels[0] : def.level;
     const row = { branco: packSize };
-    for (const mode of ['tondo', 'inverte', 'passo', 'mischia']) {
+    for (const mode of ['tondo', 'inverte', 'fuga', 'passo', 'mischia']) {
       const list = SEEDS.map((seed) => play(type, zone.id, level, packSize, mode, seed));
       row[mode] = Math.round(list.reduce((s, r) => s + r.hits, 0) / list.length * 10) / 10;
       if (mode === 'tondo') row.preavvisi = Math.round(list.reduce((s, r) => s + r.casts, 0) / list.length);

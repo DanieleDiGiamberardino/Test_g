@@ -71,7 +71,8 @@ test('l’eroe è libero di muoversi subito dopo il lancio, e la Meteora cade su
     game.keys = { a: true };
     const from = hero.x;
     run(game, 0.3);
-    assert.ok(from - hero.x > hero.stats.speed * 0.3 * 0.9, `${id}: ${from - hero.x}`);
+    // Tranne il freno di chi colpisce da lontano (Mago e Arciere 20%)
+    assert.ok(from - hero.x > hero.stats.speed * 0.3 * (1 - (config.CLASSES[classId].brake || 0)) * 0.9, `${id}: ${from - hero.x}`);
     if (id === 'meteor') assert.deepEqual({ x: game.areas[0].x, y: game.areas[0].y }, spot);
   }
 });

@@ -1,4 +1,4 @@
-// Difficoltà della campagna. Fuori da Normale ogni sotto-area ha una fascia fissa (regionBands.js)
+// Difficoltà della campagna. `altLevel`: livello minimo per chi l'ha già sbloccata sull'account (senza, il floor). Fuori da Normale ogni sotto-area ha una fascia fissa (regionBands.js)
 // compresa tra `floor` e `cap`. `hpMult` e `dmgMult` sono [al floor, al cap]: sotto il Lv. 30 l'eroe cresce
 // meno dei nemici e in alto l'equipaggiamento li supera. Tarati con le simulazioni di tests/step7b.test.js
 const diff = (data) => ({
@@ -9,11 +9,11 @@ const diff = (data) => ({
 export const DIFFICULTIES = [
   diff({ id: 'normal', name: 'Normale', color: '#cbd5e1', bonus: 'Livelli base delle zone', hint: 'Sempre disponibile' }),
   diff({
-    id: 'heroic', name: 'Eroica', color: '#38bdf8', floor: 25, cap: 40, hpMult: [0.65, 0.8], dmgMult: [0.4, 0.6], xpMult: 1.4, goldMult: 1.4,
+    id: 'heroic', name: 'Eroica', color: '#38bdf8', floor: 30, cap: 40, altLevel: 25, hpMult: [0.7, 0.8], dmgMult: [0.47, 0.6], xpMult: 1.4, goldMult: 1.4,
     rarity: { rare: 1.5, epic: 2, legendary: 2 }, eliteChance: 0.2, eliteAffixes: [1, 1],
-    unlock: { level: 25, bestiary: 'ash_lord' },
-    bonus: 'Nemici Lv. 25–40 • +40% XP e Oro • rarità migliore • nemici Élite',
-    hint: 'Sconfiggi il Signore delle Ceneri o raggiungi il Lv. 25',
+    unlock: { level: 30, bestiary: 'obsidian_dragon' },
+    bonus: 'Nemici Lv. 30–40 • +40% XP e Oro • rarità migliore • nemici Élite',
+    hint: 'Sconfiggi il Drago d’Ossidiana o raggiungi il Lv. 30',
   }),
   diff({
     id: 'nightmare', name: 'Incubo', color: '#c084fc', obelisks: true, floor: 41, cap: 60, hpMult: [0.8, 1.5], dmgMult: [0.6, 1.5], xpMult: 1.9, goldMult: 1.8,

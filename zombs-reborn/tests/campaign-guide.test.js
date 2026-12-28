@@ -35,9 +35,9 @@ test('Boss: regione e tana, varco se è altrove, livello se si è deboli', () =>
   const game = newGame(1);
   assert.equal(line(game, 'm_king'), 'Lightshire → Tana del Re');
   const low = guideFor(game, stone('m_king'));
-  assert.deepEqual([low.low, low.training.id, low.target], [true, 'wolf_woods', low.training]);
+  assert.deepEqual([low.low, low.training.id, low.target], [true, 'ratkin_warren', low.training]);
   assert.ok(guideNotes(low).some((n) => n.startsWith('Preparati: Lv. ')));
-  game.hero.level = 24;
+  game.hero.level = 13;
   assert.equal(line(game, 'm_lord'), 'Rovine di Valscura → Trono di Cenere');
   const far = guideFor(game, stone('m_lord'));
   assert.equal(far.exit.id, 'gate_valscura');

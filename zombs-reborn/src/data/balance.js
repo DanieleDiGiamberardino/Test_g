@@ -23,9 +23,8 @@ export const LEVEL_DELTA = { grace: 3, dealtPerLevel: 0.12, dealtMin: 0.15, take
 export const ENEMY_LEVEL_GROWTH = 1.12;
 export const ENEMY_XP_GROWTH = 1.1;
 
-// Economia: l’oro cresce col livello del nemico, l’Enhance col livello dello slot
+// Economia: l’oro cresce col livello del nemico; i costi dell’Enhance sono in enhance.js
 export const GOLD_GROWTH = 1.1;
-export const ENHANCE_COST = { gold: 60, growth: 1.25 };
 
 // Tetti ai bonus da gear e talenti
 export const STAT_CAPS = { crit: 0.75, cdr: 0.4, lifesteal: 0.1 };

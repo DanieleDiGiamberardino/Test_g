@@ -1,32 +1,35 @@
 // Cavalcature: proprietà, sella, velocità. Nessuna casualità
 import { ZONES } from '../data/config.js';
-import { MOUNT, MOUNTS, MOUNT_BY_ID } from '../data/mounts.js';
-import { updateAccount } from './AccountStore.js';
+import { MOUNT, MOUNTS, MOUNT_BY_ID, LEGACY_UNLOCKS, LEGACY_HEROIC } from '../data/mounts.js';
+import { readAccount, updateAccount } from './AccountStore.js';
+import { canUseCamp } from './CampSystem.js';
 import { addFloatingText } from './Effects.js';
 import { saveGame } from './SaveSystem.js';
 
-// Quelli registrati sull'account più quelli che questo profilo sblocca da sé
-export function ownedMounts({ level = 1, bestiary = {}, account = null }) {
-  const saved = account?.mounts?.owned || [];
-  return MOUNTS.filter((m) => saved.includes(m.id) || (m.level && level >= m.level)
-    || (m.bestiary && bestiary[m.bestiary] > 0) || (m.difficulty && account?.unlocked?.includes(m.difficulty))).map((m) => m.id);
+export const heroMounts = (game) => MOUNTS.filter((m) => game.camp?.mounts?.owned.includes(m.id)).map((m) => m.id);
+
+// Ciò che un eroe aveva con le regole di prima della Stalla
+export function legacyMounts({ level = 1, bestiary = {} }, unlocked = []) {
+  const slain = (id) => bestiary[id] > 0;
+  const heroic = level >= LEGACY_HEROIC.level || slain(LEGACY_HEROIC.bestiary);
+  return Object.entries(LEGACY_UNLOCKS).filter(([, u]) => level >= u.level || slain(u.bestiary)
+    || unlocked.includes(u.difficulty) || (u.difficulty === 'heroic' && heroic)).map(([id]) => id);
 }
 
-export const heroMounts = (game) => ownedMounts({ level: game.hero.level, bestiary: game.bestiary, account: game.camp });
-
-// Scrive sull'account le cavalcature nuove, così valgono per ogni eroe
-export function recordMounts(profile) {
-  const known = profile.account?.mounts?.owned || [];
-  const fresh = ownedMounts(profile).filter((id) => !known.includes(id));
-  if (!fresh.length) return null;
-  return updateAccount((a) => { a.mounts.owned = [...new Set([...a.mounts.owned, ...fresh])]; });
+// Una volta per account, all'avvio: nessuno perde un destriero che montava. Un account vecchio importato la ripete
+export function seedMounts(profiles) {
+  if (readAccount()?.mounts.seeded) return;
+  updateAccount((a) => {
+    a.mounts.owned = [...new Set([...a.mounts.owned, ...profiles.flatMap((p) => legacyMounts(p, a.unlocked))])];
+    a.mounts.seeded = true;
+  });
 }
 
-// La scelta è per eroe (slot); senza scelta vale la prima posseduta
+// La scelta è per eroe (slot); senza scelta vale il più veloce
 export function selectedMount(game) {
   const owned = heroMounts(game);
   const chosen = game.camp?.mounts?.selected?.[game.saveSlot];
-  return owned.includes(chosen) ? chosen : owned[0] || null;
+  return owned.includes(chosen) ? chosen : owned.at(-1) || null;
 }
 
 export function selectMount(game, id) {
@@ -40,16 +43,28 @@ export function selectMount(game, id) {
   return true;
 }
 
+// Il requisito lo soddisfa l'eroe che compra
+export function mountReady(game, { need }) {
+  const tests = [game.hero.level >= need.level, game.bestiary[need.bestiary] > 0];
+  return need.any ? tests.some(Boolean) : tests.every(Boolean);
+}
+
+export const canBuyMount = (game, mount) => mountReady(game, mount) && game.gold >= mount.gold && game.camp.sigils >= mount.sigils;
+
 export function buyMount(game, id) {
   const mount = MOUNT_BY_ID[id];
-  if (!mount?.price || heroMounts(game).includes(id) || game.gold < mount.price) return false;
+  if (!mount || !canUseCamp(game) || heroMounts(game).includes(id) || !canBuyMount(game, mount)) return false;
+  // Si ricontrolla sulla copia appena letta: un'altra scheda può averlo comprato o aver speso i Sigilli
   const account = updateAccount((a) => {
-    a.mounts.owned = [...new Set([...a.mounts.owned, id])];
+    if (a.mounts.owned.includes(id) || a.sigils < mount.sigils) return false;
+    a.sigils -= mount.sigils;
+    a.mounts.owned.push(id);
     a.mounts.selected[game.saveSlot] = id;
+    return true;
   });
   if (!account) return false;
   game.camp = account;
-  game.gold -= mount.price;
+  game.gold -= mount.gold;
   game.pushToast(mount.name, 'È tuo: premi H per montare');
   game.sound.playUpgrade();
   saveGame(game);
@@ -74,7 +89,7 @@ export function toggleMount(game) {
     dismount(game);
   } else {
     const id = selectedMount(game);
-    const reason = refusal(game) || (id ? null : 'Nessun destriero: passa dal Falò');
+    const reason = refusal(game) || (id ? null : 'Nessun destriero: passa dalla Stalla');
     if (reason) {
       addFloatingText(game, hero.x, hero.y - 46, reason, '#fca5a5', 1.2);
       return false;
@@ -105,5 +120,6 @@ export function onRoad(zoneId, x, y) {
 export function moveSpeed(game, hero = game.hero) {
   const base = hero.stats.speed;
   if (!hero.mount || game.dungeon) return base;
-  return base * (onRoad(game.currentZone, hero.x, hero.y) ? MOUNT.road : MOUNT.offRoad);
+  const { road, offRoad } = MOUNT_BY_ID[hero.mount] || MOUNTS[0];
+  return base * (onRoad(game.currentZone, hero.x, hero.y) ? road : offRoad);
 }

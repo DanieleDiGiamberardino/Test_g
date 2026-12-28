@@ -1,11 +1,11 @@
-// Progressione Lv. 10–24: si risale da sud (accampamento) a nord (il Signore delle Ceneri)
+// Progressione Lv. 7–13: si risale da sud (accampamento) a nord (il Signore delle Ceneri)
 export const VALSCURA = {
   id: 'valscura',
   name: 'Rovine di Valscura',
   chapterId: 5,
-  recommended: '10–24',
+  recommended: '7–13',
   // Accesso morbido: basta uno dei due requisiti
-  unlock: { level: 8, bestiary: 'ratkin_king', hint: 'Sconfiggi il Re dei Ratkin o raggiungi il Lv. 8' },
+  unlock: { level: 7, bestiary: 'ratkin_king', hint: 'Sconfiggi il Re dei Ratkin o raggiungi il Lv. 7' },
   rngKey: 'world_valscura',
   nodeTypes: ['column', 'rubble'],
   treeCount: 120,
@@ -51,10 +51,10 @@ export const VALSCURA = {
       lines: ['Più sali, più sono cattivi.', 'Il fuoco dell’accampamento cura in fretta.', 'Dicono che il Signore delle Ceneri non dorma mai.'] },
   ],
   spawns: [
-    { id: 'raider_east', tier: 0, name: 'Bivacco dei Predoni', type: 'ruin_raider', x: 2000, y: 1990, radius: 260, packs: 3, packSize: 4, respawn: 10, levels: [10, 13] },
-    { id: 'raider_west', tier: 0, name: 'Cortile Crollato', type: 'ruin_raider', x: 740, y: 1850, radius: 240, packs: 2, packSize: 4, respawn: 10, levels: [10, 13] },
-    { id: 'guard_west', tier: 1, name: 'Ossario', type: 'bone_guardian', x: 800, y: 1330, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [15, 18] },
-    { id: 'cult_east', tier: 2, name: 'Santuario d’Ombra', type: 'shadow_cultist', x: 2150, y: 1030, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [20, 23] },
-    { id: 'lord_lair', tier: 2, name: 'Trono di Cenere', type: 'ash_lord', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 60, levels: [24, 24] },
+    { id: 'raider_east', tier: 0, name: 'Bivacco dei Predoni', type: 'ruin_raider', x: 2000, y: 1990, radius: 260, packs: 3, packSize: 4, respawn: 10, levels: [7, 8] },
+    { id: 'raider_west', tier: 0, name: 'Cortile Crollato', type: 'ruin_raider', x: 740, y: 1850, radius: 240, packs: 2, packSize: 4, respawn: 10, levels: [8, 9] },
+    { id: 'guard_west', tier: 1, name: 'Ossario', type: 'bone_guardian', x: 800, y: 1330, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [9, 10] },
+    { id: 'cult_east', tier: 2, name: 'Santuario d’Ombra', type: 'shadow_cultist', x: 2150, y: 1030, radius: 290, packs: 4, packSize: 2, respawn: 12, levels: [11, 12] },
+    { id: 'lord_lair', tier: 2, name: 'Trono di Cenere', type: 'ash_lord', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 60, levels: [13, 13], hpMult: 2 },
   ],
 };

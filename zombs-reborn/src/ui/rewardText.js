@@ -1,11 +1,14 @@
 import { ITEM_SLOTS, RARITIES } from '../data/config.js';
+import { milestoneXp } from '../game/MilestoneSystem.js';
+import { formatNumber } from '../core/format.js';
 
 // Ricompense di una Pietra Miliare in una riga
 export function rewardText(game, milestone) {
-  const { xp, gold, fragments, sigils, item } = milestone.rewards;
+  const { gold, fragments, sigils, item } = milestone.rewards;
+  const xp = milestoneXp(game, milestone);
   const slot = item && ITEM_SLOTS.find((s) => s.id === item.slot)?.name;
   return [
-    xp && !game.milestones.seen[`noxp_${milestone.id}`] && `${xp} XP`,
+    xp && `${formatNumber(xp)} XP`,
     gold && `${gold} Oro`,
     fragments && `${fragments}◆`,
     sigils && `${sigils} Sigilli`,

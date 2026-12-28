@@ -12,7 +12,7 @@ export const LIGHTSHIRE = {
   // Anello del Campo Base attorno al Falò
   camp: {
     fire: { x: 1440, y: 2320 }, forge: { x: 1325, y: 2320 }, board: { x: 1440, y: 2205 }, altar: { x: 1555, y: 2320 },
-    dummy: { x: 1665, y: 2330 },
+    dummy: { x: 1665, y: 2330 }, stable: { x: 1335, y: 2545 },
   },
   portal: { id: 'portal', name: 'Portale Mitico', x: 1440, y: 2435 },
   stash: { id: 'stash', name: 'Baule Condiviso', x: 1552, y: 2400 },

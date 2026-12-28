@@ -6,7 +6,7 @@ import { ESCROW_KEY, readEscrow, writeEscrow } from './TeamEscrow.js';
 import { isValidItem } from './ItemData.js';
 import { saveGame } from './SaveSystem.js';
 import { SCHEMA_T3B } from './MigrationTappa3b.js';
-import { CAMP_KEY, readAccount, isValidAccount, sanitizeAccount } from './AccountStore.js';
+import { CAMP_KEY, readAccount, updateAccount, isValidAccount, sanitizeAccount } from './AccountStore.js';
 import { sanitizeLoadout } from './LoadoutRules.js';
 import { LOADOUT_SIZE, getClass } from '../data/config.js';
 import { cleanName } from './heroName.js';
@@ -207,6 +207,8 @@ export function importSave(text) {
     localStorage.setItem(INDEX_KEY, JSON.stringify({ active: index.active, heroes: isObject(index.heroes) ? index.heroes : {} }));
     if (stash) localStorage.setItem(STASH_KEY, JSON.stringify(stash));
     if (camp) localStorage.setItem(CAMP_KEY, JSON.stringify(sanitizeAccount(camp)));
+    // Eroi arrivati senza il loro account: al riavvio si registrano di nuovo le cavalcature che avevano
+    else updateAccount((a) => { delete a.mounts.seeded; });
     // Campo facoltativo: oggetti che erano in prestito a una stanza
     if (Array.isArray(escrow) && escrow.length && !writeEscrow(escrow.filter((e) => isValidItem(e?.item)))) throw new Error('registro');
   } catch {

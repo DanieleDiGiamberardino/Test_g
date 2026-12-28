@@ -11,7 +11,7 @@ export const ELITE = {
 };
 
 export const ELITE_AFFIXES = {
-  swift: { id: 'swift', name: 'Veloce', color: '#4ade80', speedMult: 1.35 },
+  swift: { id: 'swift', name: 'Veloce', color: '#4ade80', speedMult: 1.35, speedMax: 290 },
   armored: { id: 'armored', name: 'Corazzato', color: '#94a3b8', hpMult: 1.25, defenseBase: 10, defensePerLevel: 4 },
   frenzied: { id: 'frenzied', name: 'Frenetico', color: '#fb923c', attackRateMult: 0.65 },
   vampiric: { id: 'vampiric', name: 'Vampirico', color: '#f43f5e', healPct: 0.06 },

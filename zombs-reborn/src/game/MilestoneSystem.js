@@ -1,5 +1,5 @@
 // Pietre Miliari: una volta raggiunte restano tali; la ricompensa si riscatta una volta sola
-import { ENHANCE, CLASS_SKILLS, getClass } from '../data/config.js';
+import { ENHANCE, CLASS_SKILLS, getClass, getXpForLevel } from '../data/config.js';
 import { MILESTONES, MILESTONE_BY_ID } from '../data/milestones.js';
 import { isDifficultyUnlocked } from './DifficultySystem.js';
 import { isSkillUnlocked } from './LoadoutRules.js';
@@ -42,6 +42,12 @@ export function refreshMilestones(game, { silent = false } = {}) {
 export const currentMilestone = (game) => MILESTONES.find((m) => milestoneState(game, m.id) === 'claimable')
   || MILESTONES.find((m) => milestoneState(game, m.id) === 'open') || null;
 
+// XP della tappa per questo eroe; niente a chi l'aveva già incassata con la vecchia quest
+export function milestoneXp(game, { id, rewards: { xpShare = 0, xpLevel } }) {
+  if (!xpShare || game.milestones.seen[`noxp_${id}`]) return 0;
+  return Math.round(xpShare * getXpForLevel(Math.min(game.hero.level, xpLevel)));
+}
+
 export function grantItem(game, data) {
   const item = stampClass(game, createItem(game, { ...data, level: game.hero.level }), { own: true });
   // Zaino pieno di oggetti protetti: resta ai piedi dell'eroe
@@ -52,7 +58,7 @@ export function grantItem(game, data) {
 export function claimMilestone(game, id) {
   const milestone = MILESTONE_BY_ID[id];
   if (!milestone || milestoneState(game, id) !== 'claimable') return false;
-  const { xp = 0, gold = 0, fragments = 0, sigils = 0, item, relic } = milestone.rewards;
+  const { gold = 0, fragments = 0, sigils = 0, item, relic } = milestone.rewards;
   const account = updateAccount((a) => { a.sigils += sigils; });
   if (!account) {
     game.pushToast('Campo Base illeggibile', 'Ricompensa non riscattata');
@@ -75,12 +81,11 @@ export function claimMilestone(game, id) {
       parts.push(found.name);
     }
   }
-  // Chi aveva già incassato l'XP della vecchia quest riceve solo il resto
-  const bonusXp = game.milestones.seen[`noxp_${id}`] ? 0 : xp;
-  if (bonusXp) parts.unshift(`+${bonusXp} XP`);
+  const xp = milestoneXp(game, milestone);
+  if (xp) parts.unshift(`+${xp} XP`);
   game.sound.playUpgrade();
   game.pushToast(milestone.title, parts.filter(Boolean).join(' • '));
-  if (bonusXp) gainXp(game, bonusXp);
+  if (xp) gainXp(game, xp);
   saveGame(game);
   game.emitHud();
   return true;

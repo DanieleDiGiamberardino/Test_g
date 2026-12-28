@@ -1,12 +1,12 @@
 import { outpost } from './outpost.js';
 
-// Lv. 18–25: il forte sta a sud, il gelo cresce salendo verso la tana a nord
+// Lv. 19–25: il forte sta a sud, il gelo cresce salendo verso la tana a nord
 export const TUNDRA = {
   id: 'tundra',
   name: 'Tundra Glaciale',
   chapterId: 3,
-  recommended: '18–25',
-  unlock: { level: 16, bestiary: ['ash_lord', 'dune_dragon'], hint: 'Raggiungi il Lv. 16 o sconfiggi il Signore delle Ceneri o il Drago delle Dune' },
+  recommended: '19–25',
+  unlock: { level: 19, bestiary: 'dune_dragon', hint: 'Sconfiggi il Drago delle Dune o raggiungi il Lv. 19' },
   rngKey: 'world_tundra',
   nodeTypes: ['snowpine', 'glacier'],
   details: 'ice',
@@ -43,9 +43,9 @@ export const TUNDRA = {
       lines: ['Non fa freddo. Fa freddissimo: qui siamo precisi.', 'Turno di guardia: dodici ore. Sensibilità ai piedi: zero.', 'Se il vento ha le scaglie, non era vento.'] },
   ],
   spawns: [
-    { id: 'frost_pack', tier: 0, name: 'Pista dei Razziatori', type: 'frost_brute', x: 2150, y: 2050, radius: 250, packs: 3, packSize: 3, respawn: 10, levels: [18, 19] },
-    { id: 'frost_barrow', tier: 1, name: 'Tumuli Gelati', type: 'frost_brute', x: 700, y: 2000, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [19, 20] },
-    { id: 'frost_circle', tier: 1, name: 'Cerchio di Brina', type: 'rime_elemental', x: 800, y: 900, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [21, 22] },
+    { id: 'frost_pack', tier: 0, name: 'Pista dei Razziatori', type: 'frost_brute', x: 2150, y: 2050, radius: 250, packs: 3, packSize: 2, respawn: 10, levels: [19, 20], hpMult: 0.7 },
+    { id: 'frost_barrow', tier: 1, name: 'Tumuli Gelati', type: 'frost_brute', x: 700, y: 2000, radius: 250, packs: 3, packSize: 2, respawn: 12, levels: [20, 21] },
+    { id: 'frost_circle', tier: 1, name: 'Cerchio di Brina', type: 'rime_elemental', x: 800, y: 900, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [22, 23] },
     { id: 'frost_gorge', tier: 2, name: 'Gola dei Ghiacci', type: 'rime_elemental', x: 2100, y: 850, radius: 270, packs: 4, packSize: 2, respawn: 12, levels: [23, 24] },
     { id: 'frost_lair', tier: 2, name: 'Trono di Brina', type: 'frost_dragon', x: 1440, y: 420, radius: 210, packs: 1, packSize: 1, respawn: 240, levels: [25, 25] },
   ],

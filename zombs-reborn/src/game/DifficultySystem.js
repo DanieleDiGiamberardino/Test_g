@@ -27,7 +27,7 @@ export function isDifficultyUnlocked({ level, bestiary = {}, dungeonClears = {},
   if (!difficulty) return false;
   const { unlock } = difficulty;
   if (!unlock || level >= unlock.level) return true;
-  if (level >= difficulty.floor && account?.unlocked.includes(id)) return true;
+  if (level >= (difficulty.altLevel ?? difficulty.floor) && account?.unlocked.includes(id)) return true;
   if (unlock.bestiary && bestiary[unlock.bestiary] > 0) return true;
   if (unlock.clear && dungeonClears[unlock.clear] > 0) return true;
   return Boolean(unlock.clearLevel) && Object.entries(dungeonClears)

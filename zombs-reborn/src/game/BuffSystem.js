@@ -166,12 +166,17 @@ const ADAPTERS = {
     ? { time: game.hero.eclipseTime, duration: SET_TUNING.eclipse.duration, mods: { damagePct: SET_TUNING.eclipse.attack } } : null),
   // Veleno delle spedizioni (modificatore) o morso di un nemico (`hero.venom`)
   poison(game) {
-    const poison = game.dungeon?.poison || game.hero.venom;
+    // In co-op il veleno di spedizione arriva senza durata (`{}`): se c'è anche un morso, valgono i suoi secondi
+    const sources = [game.dungeon?.poison, game.hero.venom].filter(Boolean);
+    const poison = sources.find((p) => Number.isFinite(p.time)) || sources[0];
     return poison ? { time: poison.time, duration: poison.duration || DUNGEON_MODIFIERS.poison.duration } : null;
   },
 };
 
 const compare = (a, b) => BUFF_CATEGORY_RANK[a.category] - BUFF_CATEGORY_RANK[b.category] || a.order - b.order || a.id.localeCompare(b.id);
+
+// Mai `undefined` o `NaN` a chi disegna: 0 = durata sconosciuta
+const seconds = (value) => (Number.isFinite(value) ? value : 0);
 
 // Tutto ciò che si vede sull'eroe, in ordine fisso: la durata residua non sposta le icone
 export function listActiveBuffs(game) {
@@ -186,5 +191,6 @@ export function listActiveBuffs(game) {
     const total = Object.fromEntries(Object.entries(mods).map(([k, v]) => [k, v * stacks]));
     list.push({ ...BUFFS[id], stacks, time, duration, mods: total });
   }
+  for (const b of list) Object.assign(b, { time: seconds(b.time), duration: seconds(b.duration) });
   return list.sort(compare);
 }

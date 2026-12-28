@@ -16,12 +16,18 @@ const LABELS = {
 const longest = new Map();
 let active = [];
 
+// Durata mancante o non numerica (dato di rete incompleto): la casella resta vuota, mai `NaN`
+const timed = (seconds) => Number.isFinite(seconds) && seconds > 0;
+export const secondsLabel = (time) => (timed(time) && time <= 99 ? Math.ceil(time) : '');
+export const secondsLeft = (time) => (timed(time) ? `Restano ${time.toFixed(1)}s` : '');
+export const sweepShare = (time, full) => (timed(time) && timed(full) ? (time / full).toFixed(3) : 1);
+
 function updateSlot(el, buff) {
-  const full = Math.max(buff.duration || 0, buff.time, longest.get(buff.id) || 0);
+  const full = Math.max(buff.duration, buff.time, longest.get(buff.id) || 0);
   longest.set(buff.id, full);
-  el.style.setProperty('--pct', full ? (buff.time / full).toFixed(3) : 1);
-  el.classList.toggle('expiring', buff.category === 'major' && buff.time < EXPIRING);
-  setText(el.querySelector('.buff-time'), buff.time > 99 ? '' : Math.ceil(buff.time));
+  el.style.setProperty('--pct', sweepShare(buff.time, full));
+  el.classList.toggle('expiring', buff.category === 'major' && timed(buff.time) && buff.time < EXPIRING);
+  setText(el.querySelector('.buff-time'), secondsLabel(buff.time));
 }
 
 export function renderBuffHud(game) {
@@ -53,6 +59,6 @@ export function buffTooltip(game, id) {
     <strong>${b.name}${b.maxStacks > 1 ? ` ×${b.stacks}` : ''}</strong>
     <small>${b.desc || ''}</small>
     ${bonusLines(b)}
-    <small>Restano ${b.time.toFixed(1)}s</small>
+    <small>${secondsLeft(b.time)}</small>
   </div>`;
 }

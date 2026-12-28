@@ -162,8 +162,9 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
     (p, raw) => Object.assign(p, { vx: raw.vx, vy: raw.vy, angle: Math.atan2(raw.vy, raw.vx), style: raw.s, color: raw.c, size: raw.z, vfx: raw.v || undefined, ally: Boolean(raw.al) }));
   const shots = sync(maps.sh, state.sh || {}, (raw, id) => ({ id, x: raw.x, y: raw.y }),
     (s, raw) => Object.assign(s, { vx: raw.vx, vy: raw.vy, radius: raw.r, color: raw.c }));
+  // `time` subito: l'HUD può ridisegnarsi tra lo snapshot e il prossimo `updateTimers`
   const spots = (section, extra) => Object.values(state[section] || {}).map((o) => ({
-    x: o.x, y: o.y, radius: o.r, due: o.due, duration: o.dur, windup: o.dur, delay: o.dur, ...extra?.(o),
+    x: o.x, y: o.y, radius: o.r, due: o.due, time: secondsUntil(o.due, tick), duration: o.dur, windup: o.dur, delay: o.dur, ...extra?.(o),
   }));
   view.areas = spots('ar', (o) => ({ style: o.s || undefined, color: o.c || undefined, ring: o.c || undefined, trap: Boolean(o.tr), windup: o.w || 0, vfx: o.v || undefined, ally: Boolean(o.al) }));
   const pools = spots('pl');
@@ -184,9 +185,11 @@ export function applyState(view, state, { seed, cards, tick = 0 }) {
   view.pings = Object.entries(state.pg || {}).map(([id, p]) => ({ id, by: p.by, kind: p.k, x: p.x, y: p.y }));
 }
 
+const secondsUntil = (due, tick) => Math.max(0, (due - tick) / NET.tickRate);
+
 // Conti alla rovescia tra uno snapshot e l'altro, sul tick stimato del server
 export function updateTimers(view, tick) {
-  const left = (o) => { o.time = Math.max(0, (o.due - tick) / NET.tickRate); };
+  const left = (o) => { o.time = secondsUntil(o.due, tick); };
   for (const list of [view.areas, view.pools, view.blasts]) list.forEach(left);
   if (view.zoneEvent) left(view.zoneEvent);
   for (const m of view.mobs) if (m.telegraph) left(m.telegraph);

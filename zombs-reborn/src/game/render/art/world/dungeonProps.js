@@ -56,3 +56,16 @@ export function entrance(k, { color = '#94a3b8' } = {}) {
     k.disc(78, 30, 3.6, color, 2),
   ].join('');
 }
+
+// Torcia da muro e braciere, senza fiamma: quella è animata dal renderer
+export const torch = (k) => [
+  k.cel('M7 22H21V30L17 36H11L7 30Z', IRON, { w: 2.2, drop: 2 }),
+  k.cel('M11.5 14H16.5L16 32H12Z', WOOD, { w: 2, drop: 1.6 }),
+  k.cel('M8 9H20L18 17H10Z', IRON, { w: 2.2, drop: 2 }),
+].join('');
+export const brazier = (k) => [
+  k.cel('M14 20L9 36H14L20 22Z', IRON, { w: 2.2, drop: 2 }),
+  k.cel('M30 20L35 36H30L24 22Z', IRON, { w: 2.2, drop: 2 }),
+  k.cel('M7 10H37Q36 24 22 25Q8 24 7 10Z', IRON, { w: 2.4, drop: 3 }),
+  k.cel('M5 6H39V12H5Z', GOLD, { w: 2.2, drop: 2 }),
+].join('');

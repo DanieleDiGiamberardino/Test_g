@@ -14,12 +14,31 @@ import { roadPaths, drawRoads } from './world/roads.js';
 import { streamPaths, drawStreams, crossings, drawCrossings } from './world/streams.js';
 import { drawPlazas } from './world/plazas.js';
 import { drawLair, lairOf } from './world/lairs.js';
+import { sceneLook } from './scene/index.js';
+import { paintGround } from './scene/ground.js';
+import { isLit } from './scene/shadows.js';
 
 export function rebuildTerrainCache(renderer, game) {
   const started = performance.now();
   const ctx = renderer.terrainCanvas.getContext('2d');
   const theme = sceneTheme(game);
   const zone = getZone(game);
+  const look = sceneLook(game);
+  if (look) paintGround(ctx, game, zone, theme, look);
+  else paintClassic(ctx, game, zone, theme);
+
+  ctx.strokeStyle = theme.border;
+  ctx.lineWidth = 14;
+  ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
+  renderer.terrainDirty = false;
+  // La Mappa Tattica ne tiene una copia
+  renderer.mapBg = null;
+  // Leggibile dagli strumenti di verifica
+  performance.measure('terrain', { start: started });
+}
+
+// Regioni senza profilo visivo (`data/sceneLooks.js`)
+function paintClassic(ctx, game, zone, theme) {
   const rng = new RNG(game.worldSeed).fork('terrain');
 
   ctx.fillStyle = theme.ground;
@@ -89,13 +108,6 @@ export function rebuildTerrainCache(renderer, game) {
   drawPlazas(ctx, zone, roads, scene.fork('plazas'));
   drawHouses(ctx, zone);
   drawDifficultyProps(ctx, game);
-
-  ctx.strokeStyle = theme.border;
-  ctx.lineWidth = 14;
-  ctx.strokeRect(0, 0, WORLD_SIZE, WORLD_SIZE);
-  renderer.terrainDirty = false;
-  // Leggibile dagli strumenti di verifica
-  performance.measure('terrain', { start: started });
 }
 
 export function drawDecals(ctx, decals) {
@@ -144,30 +156,43 @@ function drawNatural(ctx, n, theme) {
 
 registerSprites('node', { ...Object.fromEntries(NATURAL.map((t) => [t, drawNatural])), column: drawRuinNode, rubble: drawRuinNode });
 
-// Ostacolo a sprite, nei colori del tema. `false` se non è pronto
-function drawNodeSprite(ctx, n, theme) {
+// Sprite di un ostacolo nei colori del tema; `null` se non è pronto
+export function nodeRaster(n, theme) {
   const ruin = n.type === 'column' || n.type === 'rubble';
   const colors = TALL.includes(n.type)
     ? { c1: theme.treeOuter, c2: theme.treeInner }
     : { c1: theme.stoneOuter, c2: theme.stoneInner, c3: ruin ? theme.moss : undefined };
-  const sprite = getRaster(`node/${n.type}`, colors);
+  return getRaster(`node/${n.type}`, colors);
+}
+
+function drawNodeSprite(ctx, n, theme, sway) {
+  const sprite = nodeRaster(n, theme);
   if (!sprite) return false;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-  ctx.beginPath();
-  ctx.ellipse(n.x + 6, n.y + n.radius * 0.75, n.radius, n.radius * 0.45, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Con un profilo visivo l'ombra è già cotta nel terreno
+  if (!isLit()) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+    ctx.beginPath();
+    ctx.ellipse(n.x + 6, n.y + n.radius * 0.75, n.radius, n.radius * 0.45, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   const scale = n.radius / 32;
   ctx.save();
   ctx.translate(n.x, n.y);
   // Il seme specchia metà degli ostacoli, per non vederli tutti uguali
   ctx.scale(n.seed > Math.PI ? -scale : scale, scale);
+  // La chioma piega col vento, il piede (quota 32 dello sprite) resta fermo
+  if (sway && n.type === 'tree') {
+    const k = sway / (72 * scale);
+    ctx.transform(1, 0, k, 1, -k * 32, 0);
+  }
   drawSprite(ctx, sprite, 0, 0);
   ctx.restore();
   return true;
 }
 
-export function drawNode(ctx, n, theme) {
-  if (drawNodeSprite(ctx, n, theme)) return;
+// `sway`: spostamento della cima in px, 0 = fermo
+export function drawNode(ctx, n, theme, sway = 0) {
+  if (drawNodeSprite(ctx, n, theme, sway)) return;
   ctx.save();
   ctx.translate(n.x, n.y);
 

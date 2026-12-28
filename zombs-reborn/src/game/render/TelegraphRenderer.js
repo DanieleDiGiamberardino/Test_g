@@ -23,7 +23,7 @@ function stripePattern(ctx) {
 }
 
 // Traccia la forma; `k` (0..1) è la parte già riempita
-function trace(ctx, t, k = 1) {
+export function traceShape(ctx, t, k = 1) {
   ctx.beginPath();
   if (t.shape === 'circle') ctx.arc(t.x, t.y, t.radius * k, 0, Math.PI * 2);
   else if (t.shape === 'donut') {
@@ -48,15 +48,15 @@ function trace(ctx, t, k = 1) {
 export function drawShape(ctx, t, progress) {
   ctx.fillStyle = t.color;
   ctx.globalAlpha = 0.14;
-  trace(ctx, t);
+  traceShape(ctx, t);
   ctx.fill();
   ctx.globalAlpha = 0.3;
-  trace(ctx, t, progress);
+  traceShape(ctx, t, progress);
   ctx.fill();
   ctx.globalAlpha = 1;
   ctx.strokeStyle = t.color;
   ctx.lineWidth = 2.5;
-  trace(ctx, t);
+  traceShape(ctx, t);
   ctx.stroke();
 }
 
@@ -66,7 +66,7 @@ export function drawOutline(ctx, t, color = t.color) {
   for (const [width, style] of [[5, 'rgba(20, 20, 28, 0.55)'], [2.5, color]]) {
     ctx.lineWidth = width;
     ctx.strokeStyle = style;
-    trace(ctx, t);
+    traceShape(ctx, t);
     ctx.stroke();
   }
 }

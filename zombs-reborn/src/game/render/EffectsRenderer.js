@@ -2,7 +2,7 @@ import { allyAlpha } from './allyAlpha.js';
 import { drawShape, drawOutline } from './TelegraphRenderer.js';
 import { hash, jagged } from './vfx/seed.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
-function telegraphPath(ctx, t, radius) {
+export function telegraphPath(ctx, t, radius) {
   ctx.beginPath();
   if (t.shape === 'cone') {
     ctx.moveTo(t.x, t.y);
@@ -12,7 +12,7 @@ function telegraphPath(ctx, t, radius) {
 }
 
 // `blasts` = esplosioni degli Élite, che restano dopo la morte
-function drawAim(ctx, t) {
+export function drawAim(ctx, t) {
   const grow = 1 - t.time / t.windup;
   ctx.strokeStyle = `rgba(125, 211, 252, ${0.35 + 0.5 * grow})`;
   ctx.lineWidth = 2 + 3 * grow;

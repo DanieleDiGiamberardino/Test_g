@@ -6,6 +6,7 @@ import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 import { breath } from './sprites/anim.js';
 import { campStage } from './campStage.js';
+import { groundShadow } from './scene/shadows.js';
 
 export function drawVillageGround(ctx, zone, theme) {
   const v = zone.village;
@@ -20,14 +21,12 @@ export function drawVillageGround(ctx, zone, theme) {
   ctx.setLineDash([]);
 }
 
-export function drawHouses(ctx, zone) {
+// `shaded`: ellisse d'ombra propria, inutile se l'ombra è già cotta nel terreno
+export function drawHouses(ctx, zone, shaded = true) {
   for (const h of zone.houses) {
     const sprite = getRaster(h.tent ? 'world/tent' : 'world/house', { sw: h.w, sh: h.h, roof: h.roof });
     if (sprite) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
-      ctx.beginPath();
-      ctx.ellipse(h.x + h.w / 2 + 8, h.y + h.h, h.w * 0.6, h.h * 0.2, 0, 0, Math.PI * 2);
-      ctx.fill();
+      if (shaded) groundShadow(ctx, h.x + h.w / 2 + 8, h.y + h.h, h.w * 0.6, h.h * 0.2, 0.25);
       drawSprite(ctx, sprite, h.x, h.y);
       continue;
     }
@@ -71,10 +70,7 @@ function gateLabel(ctx, p, y, color, note) {
 function drawArch(ctx, p, now, glow, lv, warm, note) {
   const sprite = getRaster('camp/portal', { lv, glow, warm });
   if (!sprite) return false;
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.beginPath();
-  ctx.ellipse(p.x + 3, p.y + 30, 38, 10, 0, 0, Math.PI * 2);
-  ctx.fill();
+  groundShadow(ctx, p.x + 3, p.y + 30, 38, 10);
   drawSprite(ctx, sprite, p.x, p.y + 30);
   ctx.lineWidth = 2.5;
   ctx.strokeStyle = glow;
@@ -122,10 +118,7 @@ export function drawPortals(ctx, game, now) {
 function drawStash(ctx, p, lv) {
   const sprite = getRaster('camp/stash', { lv });
   if (sprite) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(p.x + 3, p.y + 12, 28, 8, 0, 0, Math.PI * 2);
-    ctx.fill();
+    groundShadow(ctx, p.x + 3, p.y + 12, 28, 8);
     drawSprite(ctx, sprite, p.x, p.y + 14);
     label(ctx, p.name, p.x, p.y - 30, '#fde68a');
     return;
@@ -151,10 +144,7 @@ export function drawNpcs(ctx, game, now) {
   for (const npc of zone.npcs) {
     const sprite = getRaster(`npc/${npc.id}`);
     if (sprite) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-      ctx.beginPath();
-      ctx.ellipse(npc.x + 2, npc.y + 14, 18, 7, 0, 0, Math.PI * 2);
-      ctx.fill();
+      groundShadow(ctx, npc.x + 2, npc.y + 14, 18, 7);
       const { sx, sy } = breath(now + npc.x);
       ctx.save();
       ctx.translate(npc.x, npc.y + 14);

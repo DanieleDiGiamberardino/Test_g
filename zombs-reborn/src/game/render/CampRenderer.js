@@ -5,6 +5,7 @@ import { getZone } from '../ZoneSystem.js';
 import { STATIONS, FACILITIES, campSpots } from '../../data/camp.js';
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
+import { groundShadow } from './scene/shadows.js';
 
 const OUTLINE = '#1e293b';
 
@@ -21,7 +22,7 @@ function disc(ctx, x, y, r, fill) {
   ctx.fill();
 }
 
-function flame(ctx, x, y, size, now, phase, color) {
+export function flame(ctx, x, y, size, now, phase, color) {
   const sway = Math.sin(now * 7 + phase) * size * 0.18;
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -154,10 +155,7 @@ export function drawCamp(ctx, game, now) {
     const level = STATIONS[id] ? game.camp?.stations[id] || 1 : 0;
     ctx.save();
     ctx.translate(p.x, p.y);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(3, 14, 36, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
+    groundShadow(ctx, 3, 14, 36, 11);
     ctx.translate(0, 14);
     if (!drawStation(ctx, id, level, now)) {
       ctx.translate(0, -14);

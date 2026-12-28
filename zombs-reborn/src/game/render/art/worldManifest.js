@@ -42,6 +42,8 @@ export function worldEntries() {
   out['dprop/treasure'] = make(dungeonProps.treasure, 64, 64, 32, 58, { tints: ['open'] });
   out['dprop/shrine'] = make(dungeonProps.shrine, 64, 66, 32, 60, { tints: ['rune', 'color', 'used'] });
   out['dprop/entrance'] = make(dungeonProps.entrance, 96, 102, 48, 92, { tints: ['color'], top: 6 });
+  out['dprop/torch'] = make(dungeonProps.torch, 28, 44, 14, 36);
+  out['dprop/brazier'] = make(dungeonProps.brazier, 44, 40, 22, 34);
   out['world/house'] = { draw: house, ...sized };
   out['world/tent'] = { draw: tent, ...sized };
   for (const id of Object.keys(nodes)) out[`node/${id}`] = make(nodes[id], 80, 80, 40, 40, { r: 32, tints: ['c1', 'c2', 'c3'] });

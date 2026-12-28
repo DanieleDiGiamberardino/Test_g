@@ -26,6 +26,8 @@ const CLOCK = `(() => {
 
 // Orologio vero (`live`), per misurare: durata del lavoro e istante di ogni fotogramma
 const PROBE = `(() => {
+  // Ogni caricamento aggiunge una copia dello script: una sola sonda, o i fotogrammi si contano doppi
+  if (window.__frames) return;
   const real = window.requestAnimationFrame.bind(window);
   window.__frames = [];
   window.requestAnimationFrame = (cb) => real((t) => { const from = performance.now(); cb(t); window.__frames.push([from, performance.now() - from]); });
@@ -116,6 +118,8 @@ async function openPage(send, url) {
         await go(2);
         document.querySelector('[data-action="lplay"]').click();
         await go(2);
+        // A orologio vero e col limite dello schermo la partita può partire più tardi
+        for (let i = 0; i < 30 && !window.__step && !window.__game; i++) await go(1);
         if (!window.__game) throw new Error('partita non agganciata');
         ${hud ? '' : "document.getElementById('hud').style.display = 'none';"}`);
     },

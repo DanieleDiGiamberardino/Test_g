@@ -2,6 +2,7 @@
 import { getZone } from '../ZoneSystem.js';
 import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
+import { groundShadow } from './scene/shadows.js';
 
 function drawFallback(ctx, p, lit) {
   ctx.lineWidth = 9;
@@ -31,10 +32,7 @@ export function drawWaypoints(ctx, game, now) {
   const found = game.discoveredPortals || [];
   for (const p of getZone(game).waypoints) {
     const lit = found.includes(p.id);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(p.x + 3, p.y + 32, 44, 11, 0, 0, Math.PI * 2);
-    ctx.fill();
+    groundShadow(ctx, p.x + 3, p.y + 32, 44, 11);
     const sprite = getRaster('world/waypoint', lit ? { lit: 'on' } : {});
     if (sprite) drawSprite(ctx, sprite, p.x, p.y + 32);
     else drawFallback(ctx, p, lit);

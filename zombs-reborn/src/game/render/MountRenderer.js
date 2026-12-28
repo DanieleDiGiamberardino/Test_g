@@ -5,6 +5,7 @@ import { getRaster } from './sprites/SpriteCache.js';
 import { drawSprite } from './sprites/drawSprite.js';
 import { facing } from './sprites/anim.js';
 import { INK } from './art/bible.js';
+import { groundShadow } from './scene/shadows.js';
 
 // Anche rispetto al punto a terra e sfasamento del passo
 const FAR = [{ x: -11, y: -20, shift: Math.PI }, { x: 17, y: -20, shift: 0.7 }];
@@ -81,10 +82,7 @@ export function drawMounted(ctx, hero, now, feet, drawRider) {
   const ground = hero.y + feet;
   const parts = rasters(mount.id);
 
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-  ctx.beginPath();
-  ctx.ellipse(hero.x + 4, ground, 39, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
+  groundShadow(ctx, hero.x + 4, ground, 39, 11);
 
   layer(ctx, hero, m.side, ground, () => {
     for (const l of FAR) place(ctx, parts, 'legfar', l.x, l.y + step.bob, step.angle(l.shift), mount);

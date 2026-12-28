@@ -11,6 +11,7 @@ import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawHeroSprite, FEET } from './HeroSprite.js';
 import { drawBuffGround, drawBuffOver } from './BuffAuraRenderer.js';
 import { drawMounted } from './MountRenderer.js';
+import { groundShadow } from './scene/shadows.js';
 import { getSettings } from '../../core/Settings.js';
 
 // Un modello per classe: nel registro se ne può sostituire uno senza toccare gli altri
@@ -35,12 +36,7 @@ export function drawHero(ctx, game, now) {
   const p = game.hero;
 
   // Ombretta sotto i piedi, spostata a destra: la luce viene da sinistra. In sella la fa il destriero
-  if (!p.mount) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
-    ctx.beginPath();
-    ctx.ellipse(p.x + 2, p.y + FEET, p.radius * 0.95, p.radius * 0.42, 0, 0, Math.PI * 2);
-    ctx.fill();
-  }
+  if (!p.mount) groundShadow(ctx, p.x + 2, p.y + FEET, p.radius * 0.95, p.radius * 0.42);
 
   const reduced = getSettings().reducedFx;
   drawBuffGround(ctx, game, now, reduced);

@@ -47,13 +47,19 @@ function drawDowned(ctx, hero, down, name, color, now) {
   ctx.restore();
 }
 
-function drawLabel(ctx, ally, color) {
+function drawLabel(ctx, ally, color, outlined) {
   const { hero } = ally;
   const w = 46;
   const x = hero.x - w / 2;
   const y = hero.y - hero.radius - 30 - (hero.mount ? MOUNT.ride : 0);
   ctx.textAlign = 'center';
   ctx.font = '700 11px Rubik, sans-serif';
+  if (outlined) {
+    ctx.lineWidth = 3;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#e8ecff';
+    ctx.strokeText(ally.name, hero.x, y - 4);
+  }
   ctx.fillStyle = color;
   ctx.fillText(ally.name, hero.x, y - 4);
   ctx.fillStyle = 'rgba(0, 0, 0, 0.65)';
@@ -62,21 +68,24 @@ function drawLabel(ctx, ally, color) {
   ctx.fillRect(x, y, w * Math.max(0, Math.min(1, hero.hp / hero.stats.maxHp)), 5);
 }
 
-export function drawAllies(ctx, game, now) {
+// `only`: 'bodies' o 'signs' per disegnare i corpi sotto il buio e nomi, barre e chi è a terra sopra
+export function drawAllies(ctx, game, now, only = null) {
   for (const ally of game.allies.values()) {
     const { color } = getClass(ally.classId);
     if (ally.down) {
-      drawDowned(ctx, ally.hero, ally.down, ally.name, color, now);
+      if (only !== 'bodies') drawDowned(ctx, ally.hero, ally.down, ally.name, color, now);
       continue;
     }
     if (ally.hero.dead || !ally.hero.stats) continue;
     ctx.save();
     if (!ally.connected) ctx.globalAlpha = 0.4;
-    drawHero(ctx, sceneFor(game, ally), now);
-    drawParry(ctx, ally.hero, allyAlpha({ ally: true }));
-    drawCharge(ctx, ally.hero, allyAlpha({ ally: true }));
-    drawLabel(ctx, ally, color);
+    if (only !== 'signs') {
+      drawHero(ctx, sceneFor(game, ally), now);
+      drawParry(ctx, ally.hero, allyAlpha({ ally: true }));
+      drawCharge(ctx, ally.hero, allyAlpha({ ally: true }));
+    }
+    if (only !== 'bodies') drawLabel(ctx, ally, color, only === 'signs');
     ctx.restore();
   }
-  if (game.down) drawDowned(ctx, game.hero, game.down, game.heroName, getClass(game.hero.classId).color, now);
+  if (game.down && only !== 'bodies') drawDowned(ctx, game.hero, game.down, game.heroName, getClass(game.hero.classId).color, now);
 }

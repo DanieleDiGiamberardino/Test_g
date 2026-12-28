@@ -37,7 +37,7 @@ function paving(ctx, rng, x, y, radius, [base, top]) {
 }
 
 // Il punto della strada più vicino, per unirlo al piazzale
-function nearestOnRoads(roads, at) {
+export function nearestOnRoads(roads, at) {
   let best = null;
   for (const road of roads) {
     for (const [x, y] of road.points) {

@@ -88,7 +88,8 @@ export function drawMob(ctx, m, now, hero, scene = {}) {
   const punch = impactPunch(m, scene.impacts, scene.reduced);
   if (punch) Object.assign(hit, { x: hit.x + punch.x, y: hit.y + punch.y, flash: punch.flash });
   if (!drawMobSprite(ctx, m, now, { hit, ...scene })) drawVectorMob(ctx, m, now, hit);
-  drawMobStatus(ctx, m, now);
+  // Al buio barre e nomi si disegnano dopo la lightmap
+  if (!scene.deferStatus) drawMobStatus(ctx, m, now);
 }
 
 // Riserva vettoriale: durante il caricamento degli sprite e senza DOM

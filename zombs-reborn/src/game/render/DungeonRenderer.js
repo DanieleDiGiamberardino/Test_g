@@ -8,7 +8,7 @@ import { openShapes } from '../DungeonLayout.js';
 const MARGIN = 24;
 const floors = new Map();
 
-function trace(ctx, s) {
+export function trace(ctx, s) {
   ctx.beginPath();
   if (s.radius !== undefined) ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
   else ctx.roundRect(s.x, s.y, s.w, s.h, 18);
@@ -113,7 +113,7 @@ function floorFor(layout, theme) {
 }
 
 // Cortina di rune sul corridoio che porta al Boss
-function drawBarrier(ctx, layout, theme, now) {
+export function drawBarrier(ctx, layout, theme, now) {
   for (const { shape, barrier } of layout.corridors) {
     if (!barrier) continue;
     ctx.fillStyle = theme.accent;

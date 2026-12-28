@@ -69,6 +69,17 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Un nuovo Set, slot, skill, Reliquia o spedizione richiede la sua icona: lo verifica `tests/step8.test.js`.
 - Le opzioni grafiche agiscono solo sul disegno: non cambiare la creazione di particelle o numeri (sposterebbe `Math.random`).
 
+## Profili visivi: terreno, luce e atmosfera
+- Dati in `data/sceneLooks.js`: `SCENE_LOOKS` per regione (oggi Lightshire e Deserto), `DUNGEON_LOOKS` per spedizione (oggi solo `crypt`). `sceneLook(game)` (`render/scene/index.js`) restituisce il profilo o `null`; **`null` = disegno classico, invariato**. Una regione nuova = una voce di dati (più una trama in `scene/textures.js` se non è erba o sabbia).
+- `render/scene/ground.js` cuoce tutto nel canvas del terreno: trame, bordi sfumati, acqua, piazze e ombre. Gli sprite che arrivano dopo fanno rifare la cottura una volta sola (`rebakeAt`). Casualità solo da `RNG.fork`.
+- Luce sempre da in alto a sinistra, come negli sprite. Ciò che si muove usa `groundShadow` (`scene/shadows.js`), mai un'ellisse a mano; `setLight` vale per un fotogramma, così le anteprime restano classiche.
+- `scene/glow.js` (aloni `lighter` pre-generati) e `scene/ambience.js` (nuvole, chiome, polline, velatura, refoli) passano **prima** dei bordi dei preavvisi.
+- Spedizione al buio (`scene/darkDungeon.js`): scena → lightmap in `multiply` a 1/4 dello schermo (`lightmap.js`) → aloni → colpi ed effetti → bordi dei pericoli → barre, nomi, targhette. Il fondo `ambient` non è mai nero.
+- Un pericolo a terra nuovo va in `hazardList` (`scene/hazards.js`): da lì nascono sia il foro nel buio sia il bordo ripassato. Senza, al buio non si legge.
+- Luci in `dungeonLights.js`, torce ricavate dalla pianta in `torches.js` (4 bracieri nelle sale tonde, Sala Boss compresa). Niente luci dalle sale ignote.
+- `reducedFx` spegne nuvole, refoli, polline, ondeggiamento, tremolio e lampi; restano trame, ombre, luci fisse, buio, fori e bordi.
+- Controllo a vista: `node tools/visual-slice-shots.mjs <cartella> [gruppo|scena,…]`, `--look=off` per il disegno classico, `--diff <A> <B>` per i pixel; `tempi [--size=1920x1080]` per i fotogrammi (col limite dello schermo: senza, la coda della GPU crea scatti finti). Test: `tests/visual-slice.test.js`, `tests/visual-dark.test.js`.
+
 ## Sprite (mondo di gioco)
 - I sorgenti sono stringhe SVG pure in `render/art/` (si importano in Node): `bible.js` (contorno `#14141c`, `cel()` a 2 toni, tinte di rarità, `doc()` con `width`/`height` espliciti), `manifest.js` + `mobManifest.js` + `worldManifest.js` (chiave → disegno, misura, punto d'appoggio, opzioni), poi `heroes/`, `mobs/`, `bosses/`, `camp/`, `world/`.
 - `sprites/SpriteCache.js`: un raster per chiave e variante (più la maschera bianca del flash), solo alla prima richiesta. Senza DOM restituisce `null` e si usa il disegno vettoriale: ogni renderer deve tenere la riserva.
@@ -152,7 +163,7 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 
 ## Combattimento nelle spedizioni
 - La simulazione non dipende dal frame: a 60/120 Hz lo stato è identico. Disegno, audio e sistemi nuovi non chiamano `Math.random` (usano `new RNG(seme)` o `game.dungeon.rng`). Il fermo immagine è solo nel disegno (`render/juice.js`).
-- I bordi dei preavvisi nemici si ripassano sempre, anche con `reducedFx`, sopra landmark, archi, oggetti scenici ed effetti (`drawTelegraphOutlines`, `drawDungeonOutlines` in `Renderer.js`).
+- I bordi dei preavvisi nemici si ripassano sempre, anche con `reducedFx`, sopra landmark, archi, oggetti scenici ed effetti (`drawTelegraphOutlines`, `drawDungeonOutlines` in `Renderer.js`; `drawHazardOutlines` nelle spedizioni al buio).
 - Ogni preavviso nuovo sta in `data/telegraphs.js` (`mult` sul danno del Boss); la hitbox è 5 px più stretta del bordo. I nemici di zona restano su `MobAttacks.js`.
 - Ogni danno all'eroe passa da `damageHero`: `dodgeable: false` per i danni nel tempo, `heavy: true` per le meccaniche.
 - Interrompe e conta per lo Stagger "pieno" solo `castSkill(..., { manual: true })`, cioè tasti e barra: AFK e Auto-Cast no. Niente malus sul CP: il divario viene dalle meccaniche.

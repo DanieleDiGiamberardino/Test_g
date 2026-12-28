@@ -1,6 +1,7 @@
 import { allyAlpha } from './allyAlpha.js';
 import { drawShape, drawOutline } from './TelegraphRenderer.js';
 import { hash, jagged } from './vfx/seed.js';
+import { isConsecrateRing } from './vfx/consecrate.js';
 // Area dell'attacco in arrivo: il riempimento cresce fino al colpo
 export function telegraphPath(ctx, t, radius) {
   ctx.beginPath();
@@ -190,7 +191,7 @@ export function drawCombatEffects(ctx, game) {
     ctx.stroke();
   }
   for (const r of game.rings) {
-    if (r.vfx) continue;
+    if (r.vfx || isConsecrateRing(r, game.areas)) continue;
     const p = 1 - r.life / r.maxLife;
     ctx.globalAlpha = (1 - p) * allyAlpha(r);
     ctx.strokeStyle = r.color;

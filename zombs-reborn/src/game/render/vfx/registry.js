@@ -7,6 +7,7 @@ import { NOVAS } from './novas.js';
 import { AURAS } from './auras.js';
 import { slash, slam, PARRIES } from './strikes.js';
 import { ZONES_ART } from './zones.js';
+import { consecrate } from './consecrate.js';
 import { rainFire, rainMire } from './rains.js';
 import { meteor } from './signatures/meteor.js';
 import { glacial, ionstorm } from './signatures/mage.js';
@@ -21,5 +22,15 @@ export const ARCHETYPES = {
   ...NOVAS, ...AURAS, ...ZONES_ART, ...PARRIES,
 };
 
+// Zone storiche senza `vfx`: si riconoscono dallo stile
+const STYLE_FIELDS = { consecrate };
+
 // Il nome può arrivare dalla rete: solo le voci vere
 export const archetype = (vfx) => (Object.hasOwn(ARCHETYPES, vfx) ? ARCHETYPES[vfx] : null);
+
+// Disegno di una zona persistente, o null se non ne ha uno suo
+export function fieldArt(area) {
+  const art = archetype(area.vfx);
+  if (art) return art.field ? art : null;
+  return Object.hasOwn(STYLE_FIELDS, area.style) ? STYLE_FIELDS[area.style] : null;
+}

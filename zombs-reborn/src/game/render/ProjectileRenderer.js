@@ -90,7 +90,7 @@ export function drawProjectiles(ctx, game, now) {
     ctx.strokeStyle = '#1e293b';
     ctx.lineWidth = 2;
     const { reducedFx } = getSettings();
-    if (Object.hasOwn(SHOTS, p.vfx)) SHOTS[p.vfx](ctx, p, now, reducedFx);
+    if (Object.hasOwn(SHOTS, p.vfx)) SHOTS[p.vfx](ctx, p, now, reducedFx, { a: fade, own: fade >= 1 });
     else if (p.style === 'knight') drawKnight(ctx, p, now, reducedFx, lane);
     else (SHAPES[p.style] || SHAPES.bolt)(ctx, p, now);
     ctx.restore();
@@ -150,21 +150,6 @@ const AREAS = {
       ctx.moveTo(x + fall * 0.2, y - fall - 14);
       ctx.lineTo(x, y - fall);
       ctx.stroke();
-    }
-  },
-  consecrate(ctx, a, now) {
-    zone(ctx, a, 'rgba(253, 224, 71, 0.18)', '#fde68a', 1);
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(a.x, a.y, a.radius * 0.68, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.fillStyle = '#fef9c3';
-    for (let i = 0; i < 8; i++) {
-      const angle = now * 0.7 + (i * Math.PI) / 4;
-      const x = a.x + Math.cos(angle) * a.radius * 0.84;
-      const y = a.y + Math.sin(angle) * a.radius * 0.84;
-      ctx.fillRect(x - 1.5, y - 6, 3, 12);
-      ctx.fillRect(x - 5, y - 1.5, 10, 3);
     }
   },
   // Zone delle skill Evolute: tinte dal colore della skill

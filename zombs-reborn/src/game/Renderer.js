@@ -17,6 +17,7 @@ import { drawWaypoints } from './render/WaypointRenderer.js';
 import { drawLandmarks } from './render/LandmarkRenderer.js';
 import { drawZoneEvent, drawEventLabel } from './render/ZoneEventRenderer.js';
 import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
+import { drawMobStatus } from './render/MobStatus.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { onRasterReady } from './render/sprites/SpriteCache.js';
 import { drawAreas, drawProjectiles } from './render/ProjectileRenderer.js';
@@ -37,6 +38,7 @@ import { drawAir, drawClouds, drawMotes, swayOf } from './render/scene/ambience.
 import { drawDrift, drawMist } from './render/scene/drift.js';
 import { drawGlows, outdoorGlows } from './render/scene/glow.js';
 import { drawDarkDungeon } from './render/scene/darkDungeon.js';
+import { drawHazardOutlines, hazardList } from './render/scene/hazards.js';
 import { setLight } from './render/scene/shadows.js';
 
 // Caso solo visivo: non deve toccare il flusso di Math.random della simulazione
@@ -183,10 +185,7 @@ export class Renderer {
     }
     // Sprite in piedi: chi sta più in basso copre chi sta dietro (ordine su una copia)
     const inView = game.mobs.filter((m) => !m.dead && visible(m, m.radius + 110)).sort((a, b) => a.y - b.y);
-    for (const m of inView) drawMob(ctx, m, now, game.hero, scene);
-    for (const m of game.mobs) {
-      if (m.def.elite && !m.dead && visible(m, m.radius + 60)) drawEliteTag(ctx, m);
-    }
+    for (const m of inView) drawMob(ctx, m, now, game.hero, { ...scene, deferStatus: true });
     if (!game.hero.dead) {
       drawDodgeFx(ctx, game, now);
       drawHero(ctx, game, now);
@@ -194,7 +193,7 @@ export class Renderer {
       drawCharge(ctx, game.hero);
     }
     // Co-op: `allies` esiste solo nella vista di squadra
-    if (game.allies) drawAllies(ctx, game, now);
+    if (game.allies) drawAllies(ctx, game, now, 'bodies');
     const theme = sceneTheme(game);
     for (const n of game.nodes) {
       if (!visible(n, n.radius + 90)) continue;
@@ -226,6 +225,11 @@ export class Renderer {
     withDungeonClip(ctx, game.dungeon, () => {
       drawTelegraphOutlines(ctx, game.mobs, game.blasts, look?.outline);
       if (game.dungeon) drawDungeonOutlines(ctx, game.dungeon);
+      drawHazardOutlines(ctx, hazardList({ mobs: [], pools: game.pools, dungeon: { pools: game.dungeon?.pools, hazards: game.dungeon?.hazards } }));
     });
+    // Fascia di leggibilità, come al buio: barre, nomi e targhette sopra ogni effetto
+    for (const m of inView) drawMobStatus(ctx, m, now);
+    for (const m of inView) if (m.def.elite) drawEliteTag(ctx, m);
+    if (game.allies) drawAllies(ctx, game, now, 'signs');
   }
 }

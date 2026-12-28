@@ -10,13 +10,13 @@ const { ENEMY_TYPES } = await import('../src/data/config.js');
 
 const SPOT = { x: 1760, y: 640 };
 
-// Due pagine vere nella stessa stanza, già in partita. `tick(n)` fa avanzare server e fotogrammi insieme
+// Pagine vere nella stessa stanza, una per classe (2 o 3), già in partita. `tick(n)` fa avanzare server e fotogrammi insieme
 export async function openDuo(stage, save, classes, play, { port = 8797, options = {} } = {}) {
   const http = createHttp({ dist: 'dist', health: () => ({ ok: true }) });
   const rooms = new Rooms({ log: console.warn });
   attachSockets(http, rooms);
   await new Promise((done) => http.listen(port, done));
-  const pages = await Promise.all([stage.page(), stage.page()]);
+  const pages = await Promise.all(classes.map(() => stage.page()));
   const ws = `ws=${encodeURIComponent(`ws://localhost:${port}`)}`;
   const tick = async (n) => {
     for (let i = 0; i < n; i++) {
@@ -36,21 +36,23 @@ export async function openDuo(stage, save, classes, play, { port = 8797, options
     throw new Error(`Manca il pulsante ${action}`);
   };
   try {
-    const [host, guest] = pages;
+    const [host, ...guests] = pages;
     await host.load(classes[0], { ...options, query: `?${ws}` });
     await click(host, 'coopopen');
     await click(host, 'ccreate');
     for (let i = 0; i < 60 && !rooms.rooms.size; i++) { await tick(1); await sleep(50); }
     const code = [...rooms.rooms.keys()].at(-1);
-    await guest.load(classes[1], { ...options, query: `?room=${code}&${ws}` });
-    await click(guest, 'cjoin');
+    for (const [i, guest] of guests.entries()) {
+      await guest.load(classes[i + 1], { ...options, query: `?room=${code}&${ws}` });
+      await click(guest, 'cjoin');
+    }
     for (const p of pages) await click(p, 'cready');
     const room = rooms.rooms.get(code);
     for (let i = 0; i < 600 && !room.sim; i++) await tick(1);
     if (!room.sim) throw new Error('la partita in Duo non è partita');
     await tick(30);
     const { game } = room.sim;
-    await play({ pages, tick, game, heroes: ['h1', 'h2'].map((id) => game.party.members.get(id)) });
+    await play({ pages, tick, game, heroes: classes.map((_, i) => `h${i + 1}`).map((id) => game.party.members.get(id)) });
   } catch (error) {
     for (const [i, p] of pages.entries()) save(`duo-errore-${i}`, await p.shot());
     errors.push(String(error));

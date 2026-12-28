@@ -1,7 +1,10 @@
 // Esplosioni attorno a un punto (anelli): stessa ossatura, un tema per elemento. Sola lettura
 import {
-  TAU, INK, FLAT, clamp, easeOut, seedOf, disc, ink, rim, ringRim, poly, star, cracks, debris, polar, hash, noise, jagged,
+  TAU, INK, FLAT, clamp, easeOut, seedOf, disc, ink, rim, ringRim, poly, star, cracks, debris, smoke, polar, hash, noise, jagged,
 } from './brush.js';
+import { blot, fissures, front, reach } from './kit/ground.js';
+import { glow, shade } from './kit/light.js';
+import { tongue } from './kit/trail.js';
 
 // `core` riempie, `edge` è il fronte; `detail` disegna in aria ciò che distingue il tema
 function nova({ core, edge, detail, floor = null }) {
@@ -59,31 +62,60 @@ const novaBlood = nova({
   },
 });
 
-// Fuoco: corona di lingue che si alza e si spegne
-const novaFire = nova({
-  core: '#f97316', edge: '#fde047',
-  detail(ctx, o, t, { a, reduced }) {
+// Fuoco: una palla che si gonfia e si strappa in lingue sparse; a terra resta la bruciatura.
+// I tempi sono in secondi: il segno dura più dello scoppio
+const novaFire = {
+  ground(ctx, o, t, { a, reduced, own = true }) {
+    const s = t * (o.maxLife || 0.9);
     const seed = seedOf(o);
-    for (const [size, color] of [[1, '#ea580c'], [0.62, '#fde047']]) {
-      ctx.fillStyle = color;
-      for (let i = 0; i < 15; i++) {
-        const angle = (i / 15) * TAU + 0.1;
-        const [x, y] = polar(o, angle, o.radius * easeOut(t / 0.4) * 0.86);
-        const h = (32 + noise(seed, i) * 30) * size * Math.sin(clamp(t * 1.15 + 0.08) * Math.PI);
-        const w = 14 * size;
-        const lean = Math.sin(t * 22 + i) * 6;
-        ctx.globalAlpha = a * clamp((1 - t) * 2.4);
-        ctx.beginPath();
-        ctx.moveTo(x - w, y);
-        ctx.quadraticCurveTo(x - w * 0.8, y - h * 0.55, x + lean, y - h);
-        ctx.quadraticCurveTo(x + w * 0.9, y - h * 0.5, x + w, y);
-        ctx.quadraticCurveTo(x, y + w * 0.5, x - w, y);
-        ctx.fill();
+    const grow = easeOut(s / 0.24);
+    const fade = clamp((1 - t) * 1.7);
+    shade(ctx, o.x, o.y, o.radius * 1.05 * grow, '#160b07', a * 0.72 * fade);
+    blot(ctx, o, o.radius * 0.6 * grow, '#0d0705', a * 0.16 * fade, seed, { wild: 0.5 });
+    blot(ctx, o, o.radius * 0.36 * grow, '#0d0705', a * 0.2 * fade, seed + 1, { wild: 0.5 });
+    if (!reduced) glow(ctx, o.x, o.y, o.radius * 1.45, '#ff8a2e', a * 0.55 * clamp(1 - s / 0.5), { own });
+    ctx.lineCap = 'round';
+    fissures(ctx, o, o.radius * grow, seed, { count: own ? 8 : 5, from: 0.1, to: 0.86 });
+    for (const [w, color, k] of [[6, INK, 0.5], [2.6, '#ff9d3a', clamp(1.15 - t * 1.25)]]) {
+      ctx.globalAlpha = a * fade * k;
+      ctx.lineWidth = w;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+    reach(ctx, o, o.radius * grow, '#fdba74', a * 0.75 * clamp(1.5 - t * 2), seed, { width: 2 });
+    const wave = clamp(1 - s / 0.34);
+    front(ctx, o, o.radius * grow, 30 * wave + 4, '#f97316', a * wave * 0.85, seed);
+    if (own) front(ctx, o, o.radius * grow * 0.985, 13 * wave + 2, '#fde68a', a * wave, seed);
+  },
+  air(ctx, o, t, { a, reduced, own = true }) {
+    const s = t * (o.maxLife || 0.9);
+    const seed = seedOf(o);
+    const grow = easeOut(s / 0.26);
+    // Corpo dello scoppio: tre masse irregolari una dentro l'altra, svuotate in un quarto di secondo
+    const ball = clamp(1 - s / 0.26);
+    const mass = own ? [[0.66, '#ea580c', 0.85], [0.47, '#fb923c', 0.95], [0.28, '#fef3c7', 1]] : [[0.6, '#ea580c', 0.6]];
+    for (const [size, color, k] of mass) blot(ctx, { x: o.x, y: o.y - s * 60 }, o.radius * size * (0.45 + grow * 0.55) * ball ** 0.4, color, a * k * ball, seed + Math.round(size * 90), { wild: 0.7 });
+    const life = clamp(s / 0.55);
+    if (life < 1) {
+      const count = reduced ? 6 : own ? 15 : 8;
+      for (const [size, color] of own ? [[1, '#ea580c'], [0.58, '#fcd34d']] : [[1, '#ea580c']]) {
+        ctx.fillStyle = color;
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * TAU + noise(seed, i) * 0.7;
+          const [x, y] = polar(o, angle, o.radius * grow * (0.3 + noise(seed, i + 20) * 0.6));
+          const h = (30 + noise(seed, i + 40) * 46) * size * Math.sin(clamp(life * 1.05 + 0.1) * Math.PI);
+          ctx.globalAlpha = a * clamp((1 - life) * 2.2) * 0.95;
+          tongue(ctx, x, y, (8 + noise(seed, i + 60) * 7) * size, Math.max(0, h), Math.cos(angle) * 12 + (reduced ? 0 : Math.sin(s * 26 + i) * 5));
+        }
       }
     }
-    if (!reduced) debris(ctx, o, t, { count: 10, colors: ['#292524', '#f97316'], size: 6, alpha: a });
+    if (reduced) return;
+    glow(ctx, o.x, o.y - 8, o.radius * 1.15, '#ff8a2e', a * 0.9 * clamp(1 - s / 0.3), { own, core: clamp(1 - s / 0.15) });
+    if (!own) return;
+    smoke(ctx, o, t, { count: 6, alpha: a * 0.26, delay: 0.16, rise: 54, reach: 0.5 });
+    debris(ctx, o, clamp(s / 0.6), { count: 9, colors: ['#292524', '#f97316', '#fbbf24'], size: 6, alpha: a });
   },
-});
+};
 
 // Luce: raggi che escono da terra e stella al centro
 const novaHoly = nova({

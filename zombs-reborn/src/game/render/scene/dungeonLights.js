@@ -4,6 +4,7 @@ import { SHRINES } from '../../../data/dungeonInteractables.js';
 import { isKnown, isPartSeen } from '../../ExploreSystem.js';
 import { allyAlpha } from '../allyAlpha.js';
 import { elementColor } from '../juice.js';
+import { hasFlash, skillLights } from '../vfx/lights.js';
 import { flicker } from './glow.js';
 import { flameY, torchesFor } from './torches.js';
 
@@ -24,7 +25,8 @@ function flashes(game) {
   const out = [];
   for (const o of game.impacts || []) {
     const age = o.maxLife - o.life;
-    if (o.weight < FLASH.weight || age >= FLASH.time) continue;
+    // Chi illumina già dal proprio disegno non fa luce due volte
+    if (o.weight < FLASH.weight || age >= FLASH.time || hasFlash(o.theme)) continue;
     const k = (1 - age / FLASH.time) * 0.8 * allyAlpha(o);
     out.push({ x: o.x, y: o.y, r: o.radius * 1.5 + 90, color: elementColor(o.theme) || '#fff4e0', k });
   }
@@ -58,9 +60,8 @@ export function collectLights(game, dark, now, reduced, visible) {
     else if (m.telegraph) add(m.x, m.y, m.radius * 2 + 70, '#ff6b4a', 0.4);
     else if (m.def.isBoss || m.def.elite) add(m.x, m.y, m.radius * 2 + 80, m.def.elite ? '#facc15' : '#a78bfa', 0.3);
   }
-  // Skill in volo e a terra: poche, le altre si vedono comunque sopra il buio
-  for (const p of game.projectiles.slice(0, 8)) add(p.x, p.y, 95, p.color, 0.4 * allyAlpha(p));
-  for (const a of game.areas.slice(0, 6)) add(a.x, a.y, (a.radius || 60) * 1.35 + 30, a.color, 0.55 * allyAlpha(a));
+  // Skill in volo, a terra e in pieno colpo: poche, le proprie per prime
+  for (const l of skillLights(game, reduced)) add(l.x, l.y, l.r, l.color, l.k);
   if (!reduced) for (const f of flashes(game)) add(f.x, f.y, f.r, f.color, f.k);
   return lights;
 }

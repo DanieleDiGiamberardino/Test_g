@@ -1,6 +1,9 @@
 // Proiettili con un disegno proprio (`vfx`): il contesto è già nel punto della punta e ruotato. Sola lettura
 import { SKILL_BY_ID } from '../../../data/config.js';
+import { HOT } from '../../../data/vfx.js';
 import { TAU, INK, disc, ink, poly, chunk, noise, hash } from './brush.js';
+import { glow } from './kit/light.js';
+import { flameTail } from './kit/trail.js';
 
 // Scia che sfuma all'indietro
 function tail(ctx, p, length, width, alpha = 0.75) {
@@ -97,22 +100,27 @@ function boltArcane(ctx, p, now, reduced) {
   ctx.stroke();
 }
 
-// Palla di Fuoco: brace scura avvolta da lingue
-function boltFire(ctx, p, now, reduced) {
+// Palla di Fuoco: testa incandescente, coda di fiamma che ondeggia, faville che restano indietro
+function boltFire(ctx, p, now, reduced, { a = 1, own = true } = {}) {
   const beat = reduced ? 1 : beatOf(p);
-  for (const [r, length, color] of [[15, 44, '#c2410c'], [11, 31, '#fb923c'], [7, 18, '#fde047']]) {
+  const phase = reduced ? 0 : now * 26;
+  if (!reduced) glow(ctx, -12, 0, 62, '#ff7a1f', a * 0.75, { own });
+  for (const [width, length, color, k] of [[15, 78, '#c2410c', 0.8], [11, 54, '#fb923c', 0.95], [6.5, 32, own ? '#fde68a' : '#fdba74', 1]]) {
+    ctx.globalAlpha = a * k;
     ctx.fillStyle = color;
-    const wag = (i) => (noise(hash(beat, i), r) - 0.5) * r * 0.9;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, -Math.PI / 2, Math.PI / 2);
-    ctx.quadraticCurveTo(-length * 0.45, r * 0.9, -length * 0.8, r * 0.35 + wag(1));
-    ctx.quadraticCurveTo(-length * 0.5, wag(2) * 0.4, -length * 1.25, wag(3));
-    ctx.quadraticCurveTo(-length * 0.5, -r * 0.2, -length * 0.75, -r * 0.5 + wag(4));
-    ctx.quadraticCurveTo(-length * 0.4, -r, 0, -r);
-    ctx.fill();
+    flameTail(ctx, length, width, phase, hash(Math.floor(beat / 2), width), reduced ? 0 : 1);
   }
-  chunk(ctx, 2, 0, 6.5, 11, now * 8, 7, 0.3);
-  ink(ctx, '#451a03', 2);
+  ctx.globalAlpha = a;
+  chunk(ctx, 3, 0, 7, 11, now * 8, 7, 0.3);
+  ink(ctx, own ? HOT : '#fdba74', 0);
+  if (reduced || !own) return;
+  glow(ctx, 3, 0, 26, '#ffb35c', a, { own, core: 0.9 });
+  ctx.fillStyle = '#fcd34d';
+  for (let i = 0; i < 5; i++) {
+    ctx.globalAlpha = a * (0.9 - i * 0.15);
+    const size = 4 - i * 0.5;
+    ctx.fillRect(-46 - i * 13 - noise(beat, i) * 9, (noise(beat, i + 5) - 0.5) * 26, size, size);
+  }
 }
 
 // Dardo di Luce e Castigo: stella a quattro punte con aureola

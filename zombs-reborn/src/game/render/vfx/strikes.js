@@ -1,38 +1,70 @@
 // Colpi ad arco (`slash`: x, y, angle, radius, arc): lama a mezzaluna e colpo di scudo. Sola lettura
-import { TAU, INK, clamp, easeOut, ink, rim, poly, crescent, cracks, seedOf, noise } from './brush.js';
+import { TAU, INK, clamp, easeOut, ink, rim, poly, cracks, seedOf, noise } from './brush.js';
+import { blade } from './kit/blade.js';
+import { reach } from './kit/ground.js';
+import { glow, hot } from './kit/light.js';
+import { streak } from './kit/trail.js';
+
+// Secondi dal colpo: la lama tiene i suoi tempi anche se il segno a terra dura di più
+const agedOf = (o, t) => t * (o.maxLife || 0.55);
+// Testa e coda della lama corrono da un capo all'altro dell'arco; a 360° è un giro intero
+const headAt = (s) => easeOut(s / 0.17, 2);
+const tailAt = (s) => easeOut((s - 0.06) / 0.24, 2);
 
 export const slash = {
-  air(ctx, o, t, { a, reduced }) {
-    const full = o.arc > 5;
-    const half = o.arc / 2;
-    const swing = easeOut(t / 0.55);
+  ground(ctx, o, t, { a, reduced, own = true }) {
+    const s = agedOf(o, t);
+    const seed = seedOf(o);
+    const start = o.angle - o.arc / 2;
+    const head = headAt(s);
+    if (!reduced) glow(ctx, o.x, o.y, o.radius * 1.5, o.color, a * 0.34 * clamp(1 - s / 0.3), { own });
+    reach(ctx, o, o.radius, o.color, a * 0.7 * clamp(1.6 - t * 1.7), seed, { width: 2, pieces: Math.max(3, Math.round(o.arc * 1.4)), from: start, spread: o.arc * head });
+    // Solchi lasciati dal filo: si accendono al passaggio e si raffreddano
+    const cuts = Math.max(3, Math.round(o.arc * (own && !reduced ? 1.5 : 0.8)));
+    ctx.translate(o.x, o.y);
+    for (let i = 0; i < cuts; i++) {
+      const k = (i + 0.5) / cuts;
+      if (head < k) continue;
+      const from = start + o.arc * (k + (noise(seed, i) - 0.5) * 0.1);
+      const span = 0.24 + noise(seed, i + 9) * 0.26;
+      const r = o.radius * (0.72 + noise(seed, i + 18) * 0.2);
+      const fade = a * clamp((1 - t) * 1.8);
+      blade(ctx, r, from, from + span, 8, seed + i, INK, fade * 0.75);
+      blade(ctx, r - 1.5, from + 0.03, from + span * 0.9, 3.4, seed + i, o.color, fade * clamp(1 - s / 0.42) * 0.9);
+    }
+  },
+  air(ctx, o, t, { a, reduced, own = true }) {
+    const s = agedOf(o, t);
+    const [head, tail] = [headAt(s), tailAt(s)];
+    if (tail >= 1) return;
+    const seed = seedOf(o);
+    const start = o.angle - o.arc / 2;
+    const [from, to] = [start + o.arc * tail, start + o.arc * head];
+    const thick = o.radius * 0.42 * (1 - tail * 0.55);
+    const r = o.radius * 0.97;
     ctx.save();
     ctx.translate(o.x, o.y);
-    // La lama entra da un lato e scorre fino all'altro; a 360° fa un giro intero
-    ctx.rotate(o.angle + (full ? swing * 3.6 - 1.8 : (swing - 0.65) * half * 0.9));
-    const width = full ? 1.9 : half * (0.35 + swing * 0.6);
-    const thick = o.radius * 0.36 * (1 - t * 0.75);
-    for (const [r, k, color, alpha] of [[1.02, 1.2, INK, 0.5], [0.98, 1, o.color, 0.95], [0.97, 0.45, '#ffffff', 0.95]]) {
-      ctx.globalAlpha = a * alpha * clamp((1 - t) * 2.4);
-      ctx.fillStyle = color;
-      for (const turn of full ? [0, Math.PI] : [0]) {
-        ctx.save();
-        ctx.rotate(turn);
-        crescent(ctx, o.radius * r, width, thick * k);
-        ctx.fill();
-        ctx.restore();
-      }
-    }
+    // Scia secondaria: più interna, in ritardo
+    if (!reduced && own) blade(ctx, r * 0.74, start + o.arc * tailAt(s + 0.03), start + o.arc * headAt(s - 0.03), thick * 0.45, seed + 3, o.color, a * 0.4);
+    blade(ctx, r + 2, from, to, thick * 1.16, seed, INK, a * (own ? 0.5 : 0.25));
+    blade(ctx, r, from, to, thick, seed, o.color, a * 0.92);
+    if (own) blade(ctx, r + 1, from + (to - from) * 0.3, to, thick * 0.48, seed + 1, hot(true), a * 0.96, { rough: 0.7 });
+    const [hx, hy] = [Math.cos(to) * r * 0.9, Math.sin(to) * r * 0.9];
+    if (!reduced) glow(ctx, hx, hy, o.radius * 0.62, o.color, a * 0.85 * (1 - tail), { own, core: clamp(1 - s / 0.15) });
     ctx.restore();
-    if (reduced) return;
-    // Scintille sul filo
-    const seed = seedOf(o);
-    ctx.fillStyle = '#fffbeb';
-    for (let i = 0; i < 7; i++) {
-      const angle = o.angle + (noise(seed, i) - 0.5) * o.arc;
-      const r = o.radius * (0.85 + t * 0.4 * noise(seed, i + 9));
-      ctx.globalAlpha = a * clamp((1 - t) * 1.6);
-      ctx.fillRect(o.x + Math.cos(angle) * r - 2, o.y + Math.sin(angle) * r - 2, 4, 4);
+    if (reduced || !own) return;
+    // Schegge strappate dal filo, tangenti al colpo
+    ctx.fillStyle = hot(true);
+    for (let i = 0; i < 9; i++) {
+      const k = noise(seed, i + 40);
+      if (head < k) continue;
+      const angle = start + o.arc * k;
+      const fly = clamp((s - k * 0.12) / 0.22);
+      const d = o.radius * (0.9 + fly * (0.2 + noise(seed, i + 50) * 0.35));
+      const lead = angle + fly * 0.22;
+      const [x, y] = [o.x + Math.cos(lead) * d, o.y + Math.sin(lead) * d];
+      ctx.globalAlpha = a * clamp((1 - fly) * 1.6);
+      streak(ctx, x, y, x - Math.cos(lead + 1.1) * 15, y - Math.sin(lead + 1.1) * 15, 4);
     }
   },
 };

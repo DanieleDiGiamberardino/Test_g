@@ -1,13 +1,13 @@
 // Archetipi visivi delle skill (`vfx`): anelli, fendenti e zone che li portano si disegnano qui,
 // in due passate (a terra sotto i nemici, in aria sopra). Solo lettura
 import { allyAlpha } from './allyAlpha.js';
-import { archetype } from './vfx/registry.js';
+import { archetype, fieldArt } from './vfx/registry.js';
 import { drawWindup, untilImpact } from './vfx/windup.js';
 
 const DEFAULT_COLOR = '#fbbf24';
 
 // Zone persistenti con un disegno proprio (le altre restano in ProjectileRenderer)
-export const isFieldVfx = (area) => Boolean(archetype(area.vfx)?.field);
+export const isFieldVfx = (area) => Boolean(fieldArt(area));
 
 // Colpo annunciato: preavviso a terra, caduta in aria
 function wait(ctx, area, left, layer, view) {
@@ -22,19 +22,19 @@ function wait(ctx, area, left, layer, view) {
 }
 
 function pass(ctx, game, now, reduced, layer) {
-  const draw = (o, t) => {
-    const paint = archetype(o.vfx)?.[layer];
+  const draw = (o, t, art = archetype(o.vfx)) => {
+    const paint = art?.[layer];
     const a = paint ? allyAlpha(o) : 0;
     if (!a) return;
     ctx.save();
-    paint(ctx, o.color ? o : { ...o, color: DEFAULT_COLOR }, t, { a, now, reduced });
+    paint(ctx, o.color ? o : { ...o, color: DEFAULT_COLOR }, t, { a, now, reduced, own: a >= 1 });
     ctx.restore();
   };
   const progress = (o) => Math.max(0, Math.min(1, 1 - o.life / o.maxLife));
   for (const area of game.areas || []) {
     const left = untilImpact(area);
     if (left !== null) wait(ctx, area, left, layer, { a: allyAlpha(area), now, reduced });
-    else if (isFieldVfx(area)) draw(area, null);
+    else if (isFieldVfx(area)) draw(area, null, fieldArt(area));
   }
   for (const ring of game.rings) if (ring.vfx) draw(ring, progress(ring));
   for (const slash of game.slashes) if (slash.vfx) draw(slash, progress(slash));

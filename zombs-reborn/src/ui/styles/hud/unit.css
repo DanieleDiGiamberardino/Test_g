@@ -1,0 +1,48 @@
+/* HUD Forgia: colonna sinistra, telaio dell'eroe e Sopravvivenza. `--h` è l'unità dell'HUD (forge/tokens.css) */
+#left-column { position: absolute; top: calc(var(--h) * 12); left: calc(var(--h) * 12); display: flex; flex-direction: column; gap: calc(var(--h) * 8); width: calc(var(--h) * 260); max-height: calc(100vh - 24px); }
+#left-column > * { flex: none; }
+
+/* Piastra di ferro a cui è inchiodato il medaglione */
+#hero-panel, #coop-pill, #coop-revive {
+  border: calc(var(--h) * 6) solid transparent;
+  border-radius: 0;
+  border-image: var(--art-frame-iron) 20 / calc(var(--h) * 11) / 0 stretch;
+  background: var(--iron) var(--hud-plate) center / 100% 100% no-repeat border-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+#hero-panel { display: flex; gap: calc(var(--h) * 11); padding: calc(var(--h) * 6) calc(var(--h) * 8) calc(var(--h) * 6) calc(var(--h) * 5); }
+
+.portrait { position: relative; flex: none; align-self: center; width: calc(var(--h) * 80); height: calc(var(--h) * 80); padding: calc(var(--h) * 8); border-radius: 50%; background: radial-gradient(circle at 42% 34%, #57504a, #0a0808 78%); }
+.portrait::after { content: ''; position: absolute; inset: 0; background: var(--art-orb) center / 100% 100% no-repeat; pointer-events: none; }
+.portrait canvas { display: block; width: 100%; height: 100%; border-radius: 50%; }
+#hero-level { position: absolute; left: 50%; bottom: calc(var(--h) * -7); z-index: 1; display: grid; place-items: center; width: calc(var(--h) * 31); height: calc(var(--h) * 29); margin-left: calc(var(--h) * -15.5); background: var(--art-seal) center / 100% 100% no-repeat; color: #ffe9d8; font-size: calc(var(--h) * 12); font-weight: 800; text-shadow: 0 1px 0 #3d0810; }
+
+.hero-info { display: flex; flex: 1; flex-direction: column; justify-content: center; gap: calc(var(--h) * 3); min-width: 0; font-size: calc(var(--h) * 13); text-shadow: 0 1px 1px #000; }
+#hero-name { overflow: hidden; color: var(--bone); font-family: var(--font-display); font-size: calc(var(--h) * 13); font-weight: 800; text-overflow: ellipsis; white-space: nowrap; }
+#hero-panel .cp { color: #d9a765; font-size: calc(var(--h) * 10); font-weight: 800; letter-spacing: 1px; line-height: 1; }
+#hero-panel .cp b { color: #ffc067; font-size: calc(var(--h) * 19); letter-spacing: 0; }
+.hero-info small { color: #c9beab; font-size: calc(var(--h) * 10); line-height: 1.1; }
+.hero-info .bar-track { height: calc(var(--h) * 8); }
+.currencies { display: flex; gap: calc(var(--h) * 12); font-size: calc(var(--h) * 12.5); line-height: 1.15; }
+#hero-panel .gold { color: #ffd46b; }
+#hero-panel .fragments { color: #dda6ff; }
+
+/* Barre incassate: solco nero, metallo sotto, liquido con un filo di luce */
+#hero-panel .bar-track, #boss-bar .bar-track, #threat-hud .bar-track, .sv-track, .ally-hp, .ally-mana, .stagger-track, #dummy-panel .dm-bar {
+  overflow: hidden;
+  border: 1px solid #000;
+  border-radius: 2px;
+  background: linear-gradient(#050404, #1b1715);
+  box-shadow: 0 1px 0 rgba(255, 240, 210, 0.22), 0 0 0 1px var(--brass-lo);
+}
+#hero-panel .bar-fill.xp { background: linear-gradient(#8fd8ff, #2f8fd0 45%, #14527f); }
+
+/* Sopravvivenza: targhetta agganciata sotto il telaio */
+#survival-pill { display: flex; align-items: center; gap: calc(var(--h) * 7); margin: calc(var(--h) * -8) calc(var(--h) * 10) 0; padding: calc(var(--h) * 4) calc(var(--h) * 9); border: 1px solid #000; border-radius: 0 0 5px 5px; background: linear-gradient(#26221f, #3a332d); box-shadow: 0 0 0 1px var(--brass-lo), inset 0 -1px 0 rgba(255, 240, 210, 0.16); font-size: calc(var(--h) * 10); font-weight: 800; cursor: help; pointer-events: auto; }
+.sv-label { color: #cdbfa8; letter-spacing: 0.6px; text-transform: uppercase; }
+.sv-track { flex: 1; height: calc(var(--h) * 7); }
+.sv-track i { display: block; height: 100%; background: linear-gradient(#83e9a8, var(--gem-emerald) 50%, #14552f); }
+#survival-pill b { min-width: calc(var(--h) * 28); color: #7fe3a2; text-align: right; }
+#survival-pill.full b, #survival-pill.full .sv-label { color: var(--brass-hi); }
+#survival-pill.full .sv-track i { background: linear-gradient(#ffeeb0, #d99a2b 50%, #7d5110); }
+.sv-max { padding: 0 calc(var(--h) * 6); border-radius: 2px; background: linear-gradient(#fbe3a6, #b98a3a); color: #1c1003; font-style: normal; letter-spacing: 1px; }

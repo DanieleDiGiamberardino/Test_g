@@ -1,0 +1,50 @@
+/* HUD Forgia: colonna destra in Solo. Minimappa nel telaio con la bussola, difficoltà e Minaccia agganciate sotto */
+#side-column { position: absolute; top: calc(var(--h) * 12); right: calc(var(--h) * 12); display: flex; flex-direction: column; align-items: flex-end; gap: calc(var(--h) * 8); }
+.minimap-box { display: flex; flex-direction: column; width: calc(var(--h) * 188); padding: 0; border: 0; border-radius: 0; background: var(--iron) var(--hud-plate) center / 100% 100% no-repeat; box-shadow: 0 0 0 1px #000, 0 2px 6px rgba(0, 0, 0, 0.6); }
+.minimap-open { position: relative; display: block; width: calc(var(--h) * 188); height: calc(var(--h) * 188); padding: calc(var(--h) * 10); border: 0; background: #0b0908; }
+.minimap-open::after { content: ''; position: absolute; inset: 0; background: var(--art-compass) center / 100% 100% no-repeat; pointer-events: none; }
+#minimap { display: block; width: calc(var(--h) * 168); height: calc(var(--h) * 168); }
+.minimap-expand { position: absolute; top: calc(var(--h) * 13); right: calc(var(--h) * 13); width: calc(var(--h) * 20); height: calc(var(--h) * 20); padding: calc(var(--h) * 3); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4641, #1c1918); box-shadow: 0 0 0 1px var(--brass-lo); color: var(--brass-hi); }
+.minimap-open:hover .minimap-expand { box-shadow: 0 0 0 1px var(--brass-hi); color: #fff; }
+
+.minimap-footer { display: flex; align-items: center; gap: calc(var(--h) * 5); padding: calc(var(--h) * 2) calc(var(--h) * 7) calc(var(--h) * 5); border-bottom: 2px solid #7a5726; box-shadow: inset 0 -1px 0 #000; }
+#save-status { flex: 1; color: #d3c8b5; font-size: calc(var(--h) * 9.5); text-shadow: 0 1px 1px #000; }
+#side-column .icon-btn { width: calc(var(--h) * 27); height: calc(var(--h) * 24); padding: calc(var(--h) * 4); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#5a5d65, #2b2d33 55%, #1c1e22); box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px var(--brass-lo); color: var(--bone); }
+#side-column .icon-btn:hover { box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.24), 0 0 0 1px var(--brass-hi); color: #fff; }
+#side-column .icon-btn:active { background: linear-gradient(#17181c, #35383f); }
+
+/* Difficoltà oltre la Normale: targa smaltata nel bordo inferiore */
+#difficulty-badge { display: flex; order: 3; align-items: center; justify-content: center; gap: calc(var(--h) * 6); padding: calc(var(--h) * 2) calc(var(--h) * 8) calc(var(--h) * 3); border-top: 1px solid #000; background: linear-gradient(color-mix(in srgb, var(--diff) 42%, #15110f), color-mix(in srgb, var(--diff) 16%, #0c0a09)); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--diff) 60%, transparent); color: color-mix(in srgb, var(--diff) 55%, #fff); font-family: var(--font-display); font-size: calc(var(--h) * 13); font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 1px #000; }
+#difficulty-badge .diff-ico { width: calc(var(--h) * 18); height: calc(var(--h) * 18); }
+
+/* Minaccia di Zona, agganciata al telaio */
+#threat-hud { display: flex; flex-direction: column; gap: calc(var(--h) * 3); width: calc(var(--h) * 188); margin-top: calc(var(--h) * -8); padding: calc(var(--h) * 5) calc(var(--h) * 9) calc(var(--h) * 6); border: 1px solid #000; border-top: 0; border-radius: 0 0 6px 6px; background: linear-gradient(#1b1512, #332822); box-shadow: 0 0 0 1px var(--brass-lo); color: var(--parch-ink); font-size: calc(var(--h) * 11); text-align: center; }
+#threat-hud .bar-track { height: calc(var(--h) * 8); }
+#threat-hud .bar-fill.threat { background: linear-gradient(90deg, #4c3bb8, #c063d8 60%, #ffe07a); }
+#threat-hud small { font-size: calc(var(--h) * 10); }
+#threat-hud.hunting { background: linear-gradient(#4a2f0c, #6d4a16); color: #ffe9a8; font-weight: 800; }
+
+/* Manichino: foglio di misura inchiodato sotto la minimappa */
+#dummy-panel { width: calc(var(--h) * 188); padding: calc(var(--h) * 5) calc(var(--h) * 8); border: calc(var(--h) * 5) solid transparent; border-radius: 0; border-image: var(--art-frame-parch) 14 / calc(var(--h) * 10) / 0 stretch; background: linear-gradient(160deg, #4a3a27, #2c2116) padding-box; box-shadow: none; color: var(--parch-ink); font-size: calc(var(--h) * 11); }
+#dummy-panel header { display: flex; justify-content: space-between; margin-bottom: calc(var(--h) * 3); color: var(--brass-hi); }
+#dummy-panel header strong { font-family: var(--font-display); }
+#dummy-panel dl { display: grid; grid-template-columns: 1fr auto; gap: 1px calc(var(--h) * 8); }
+#dummy-panel dt { color: #cbb995; }
+#dummy-panel dd { font-weight: 800; text-align: right; }
+#dummy-panel ol { min-height: calc(var(--h) * 42); margin: calc(var(--h) * 4) 0; color: #e2d3b2; font-size: calc(var(--h) * 10); line-height: calc(var(--h) * 14); list-style: none; }
+#dummy-panel .dm-bar { height: calc(var(--h) * 7); margin-bottom: calc(var(--h) * 5); }
+#dummy-panel .dm-bar div { width: 0; height: 100%; background: linear-gradient(#ffe7a4, #c08a2e); }
+#dummy-panel .dm-actions { display: flex; flex-direction: column; gap: calc(var(--h) * 3); }
+#dummy-panel .dm-actions .game-btn { --btn-fs: calc(var(--h) * 10); padding: 1px calc(var(--h) * 3); border-width: calc(var(--h) * 4); border-image-width: calc(var(--h) * 7); font-family: var(--font-body); letter-spacing: 0; }
+
+/* In squadra la colonna destra serve ai compagni: Minaccia compatta, Manichino in basso a sinistra */
+body.coop #threat-hud { padding: calc(var(--h) * 2) calc(var(--h) * 8) calc(var(--h) * 3); font-size: calc(var(--h) * 10); }
+body.coop #threat-hud .bar-track { height: calc(var(--h) * 6); }
+body.coop #threat-hud small { display: none; }
+body.coop #dummy-panel { position: fixed; top: auto; bottom: calc(var(--h) * 10); left: calc(var(--h) * 12); width: calc(var(--h) * 250); padding: calc(var(--h) * 2) calc(var(--h) * 6); font-size: calc(var(--h) * 10); }
+body.coop #dummy-panel header { margin-bottom: 1px; }
+body.coop #dummy-panel dl { gap: 0 calc(var(--h) * 8); line-height: calc(var(--h) * 13); }
+body.coop #dummy-panel ol { min-height: calc(var(--h) * 36); margin: 1px 0; font-size: calc(var(--h) * 9); line-height: calc(var(--h) * 12); }
+body.coop #dummy-panel .dm-bar { margin-bottom: calc(var(--h) * 3); }
+body.coop #dummy-panel .dm-actions { flex-direction: row; }
+body.coop #dummy-panel .dm-actions .game-btn { --btn-fs: calc(var(--h) * 9); flex: 1; min-width: 0; padding: 1px 0; white-space: nowrap; }

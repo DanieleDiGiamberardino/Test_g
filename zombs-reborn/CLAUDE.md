@@ -64,12 +64,34 @@ Idle Action-RPG stile *Mini Legion* / *Outland*: fino a **4 eroi** in slot separ
 - Protocollo co-op `PROTOCOL` 9 (`g.ze` = evento di zona `{k, i, s, d, p, n}`: tipo, luogo, stato, scadenza in tick, avanzamento, obiettivo; la card di stanza porta `look`, l'aspetto codificato): `sk` (sacco: oro, ◆, oggetti, Sigilli), `sv` (Sopravvivenza), `mt` (destriero), `cc` (ricariche delle combo), `pa` = `[skill, scadenza, finestra]` della Parata (0 se assente), `v` = `vfx` di proiettili e aree (anche in coda agli effetti `r` e `s`, prima del flag alleato); `ar[].w` = attesa di un colpo annunciato, `h[].cg` = `[skill, scadenza, durata]` del colpo caricato, effetti `i` (impatto: posizione, raggio, peso, tema) e `k` (uccisione), `snd` = `[nome, 1 se di un alleato]` filtrato entro `NET.hearRadius`; in spedizione `br` (barriera), `ch` (Bauli), `sh` (Santuario).
 
 ## Grafica (tema dark fantasy)
+- Shell e HUD seguono il Design System Forgia (sezione sotto); le regole qui valgono per i modali interni.
 - Colori, cornici, pulsanti e font stanno in `ui/styles/theme.css`: usare i token (`--obsidian`, `--bronze`, `--gold`, `--font-display`…), non colori scritti a mano.
 - Icone illustrate 64×64: `art()`/`shape()` di `icons/base.js`, gradienti solo in `icons/defs.js` (inseriti una volta in pagina da `main.js`). `UI_SVGS` e `BEAST_SVGS` restano glifi lineari.
 - Nei componenti si usano `itemIcon`, `skillIcon`, `relicIcon`, `crestIcon`, `difficultyIcon` (rispettano i PNG di `public/assets/icons/`, vedi il README lì).
 - Un nuovo Set, slot, skill, Reliquia o spedizione richiede la sua icona: lo verifica `tests/step8.test.js`.
 - Le icone del gear non portano gradienti propri né `clipPath`: `icons/gearKit.js` usa solo quelli di `ICON_DEFS` (materiali in `icons/metals.js` e in `heroes/materials.js`), restando sotto 8000 caratteri.
 - Le opzioni grafiche agiscono solo sul disegno: non cambiare la creazione di particelle o numeri (sposterebbe `Math.random`).
+
+## Design System Forgia (UI)
+Ferro battuto, ardesia, ottone e pergamena per Titolo, Cambio e Creazione Eroe, Lobby co-op e HUD (Blocco E1). I modali interni hanno ancora lo stile di `theme.css`: li converte il Blocco E2.
+
+- **Adesione, non sostituzione**: tutto sta sotto `.forge` (in `index.html`, sui contenitori). Chi non ha la classe non cambia. `theme.css` resta com'è: i token nuovi hanno nomi nuovi, nessuno ridefinito. `.forge` riscrive però `--text` e `--muted` per i suoi discendenti.
+- **Fogli** in `ui/styles/`: `forge/` (`fonts`, `tokens`, `surfaces`, `controls`), `shell/` (`title`, `create`, `room`), `hud/` (`unit`, `dock`, `orbs`, `minimap`, `tracker`, `party`, `boss`, `notices`). Si importano in `main.js` in quest'ordine, dopo i fogli vecchi.
+- **Token** (`forge/tokens.css`): `--iron-*`, `--slab-*`, `--brass-*`, `--hide`, `--parch`, `--parch-ink`, `--bone`, `--ash`, `--soot`, `--gem-ruby|sapphire|emerald|amber|amethyst`, `--relief-out|in` (smussi netti, luce da in alto a sinistra). Unità: `--u` per la Shell (1 px a 720p, 1,5 a 1080p), `--h` per l'HUD (da 1 a 4/3, cresce in modo continuo). `#ef4444` resta ai preavvisi nemici.
+- **Arte** (`ui/forge/art.js`, `hall.js`, `hudArt.js`): cornici, trame, scene e ornamenti sono SVG in variabili `--art-*`, iniettate da `installForge()`. Senza casualità; in un'immagine SVG i font della pagina non esistono. Le due lastre che l'HUD ridipinge spesso si cuociono in bitmap (`--hud-plate`, `--hud-slab`).
+- **Componenti**: `.forge-plate`, `.forge-iron`, `.forge-parch`, `.forge.forge-window`, `.forge-medal`, `.forge-socket`, `.forge-seal`, `.forge-divider`; `.forge .game-btn` (`.btn-green|.btn-gold|.btn-red`), `.forge-tab`, campi, interruttori, `.close-btn`. Font del progetto in `public/fonts/` (Cinzel titoli, Rubik testo e numeri), nessuna richiesta esterna.
+- **Trappola di specificità**: `.forge .game-btn{position:relative}` batte un selettore di posizione a una classe (`.scene > *`): serve `.forge .scene > *`.
+- **Eroe nella Shell**: `HeroStage.js` (palco, postazioni, medaglioni, `drawBust` per l'HUD); `hd` numerico in `HeroLayers.js`/`art/manifest.js` dà raster nitidi oltre la scala 2.
+- **Regole HUD**: animazioni solo su `opacity` e `transform`, ombre con sfocatura ≤ 8 px, niente `backdrop-filter`; con `reducedFx` HP bassi, a terra e Auto-Cast restano distinguibili da fermi. Ornamenti nel template o in CSS, mai aggiunti dopo il disegno, mai dentro `skill-bar`, `buff-bar` o `dodge-pips` (si leggono per posizione: `children[i]`, `firstElementChild`, `lastElementChild`). La minimappa resta quadrata; `minimapSize.js` porta il canvas alla misura a cui si vede.
+- **Limiti a 1280×720**: barra inferiore ≤ 656×126 px (oggi 626×124) e `action-bar`/`menu-bar` riquadri distinti; minimappa con difficoltà fondo ≤ 286; pillola co-op 232×32; card alleato 232×74, fondo delle card ≤ 520; colonna sinistra 260 px, fondo ≤ 502 in co-op; barra Boss ≤ 440.
+- **Test**: `tests/visual-ui-hud.test.js` fissa ID, `data-action`/`data-drag`/`data-drop`/`data-tip`, ordine dei figli, regole CSS e HTML per stato. Un ID o un'azione nuova vanno aggiunti lì.
+- **Controllo a vista** (non serve la build): `node tools/ui-hud-visual.mjs <cartella> scatta [shell|hud|e2|<scena>,…]` (per l'HUD scrive `misure.json`), `confronta <prima> <dopo> [hud|<scena>,…]`, `differenze <prima> <dopo>` (pixel, per i modali), `tempi [shell|hud]` (da solo; lavoro medio < 4 ms, intervallo < 16,6 ms), `rete`. Scene in `ui-hud-shell.mjs`, `ui-hud-game.mjs` (Trio col server vero) e `ui-hud-modals.mjs`.
+
+### Per il Blocco E2 (modali)
+- Prima di toccare il codice: `scatta e2` per i «prima». Fuori da E1: Scheda Personaggio, Campo Base, Baule, Mappa, Spedizioni, Diario, Taglie, Bestiario, Riepilogo Spedizione, confronto oggetti, Statistiche e tooltip.
+- Si aggiunge `forge` (o `forge forge-window`) al contenitore della finestra e si spostano le regole nei fogli nuovi, un gruppo alla volta; Pausa, Bentornato e Impostazioni hanno già la pelle.
+- Classi condivise da non togliere alla cieca: `.cp`, `.quest-count` e il keyframe `pulse` (`base.css`; `pulse` anima con `filter` il pulsante Risveglio e il marcatore della Mappa: da sostituire lì), `.skill-bonus` (`gear.css`), `.guild-chest`/`.chest-choice` (Diario e Bacheca), `.diff-*` (Mappa e Titolo), `.combo-ico`, `.hint`, `.panel`.
+- Z-index: finestre 10–12, banner 15, overlay 20, Titolo 30, Impostazioni 35, co-op e tooltip 40, scheda in stanza 41–43, trascinamento 60.
 
 ## Profili visivi: terreno, luce e atmosfera
 - Solo dati e disegno: tutte le 5 regioni (`SCENE_LOOKS` in `data/sceneLooks.js`) e le 10 spedizioni (`DUNGEON_LOOKS`: `crypt` lì, le altre nove in `data/dungeonLooks.js`) hanno un profilo. `sceneLook(game)` (`render/scene/index.js`) lo restituisce; `setSceneLooks(false)` o un id senza voce danno `null` = disegno classico (serve agli scatti «prima» e come riserva).

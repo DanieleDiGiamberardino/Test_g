@@ -58,11 +58,7 @@
 .key-bounty { color: #e8c98a; }
 .key-event { color: #f87171; }
 
-.minimap-open { position: relative; display: block; padding: 0; border: 0; border-radius: 8px; background: none; }
-.minimap-open:hover { filter: brightness(1.15); }
-.minimap-expand { position: absolute; right: 4px; top: 4px; width: 20px; height: 20px; padding: 3px; border-radius: 6px; background: rgba(8, 12, 22, 0.85); color: var(--gold); }
-
-/* Selettore di difficoltà (Mappa e Pre-Home) e badge sotto la minimappa */
+/* Selettore di difficoltà (Mappa e Pre-Home) */
 .difficulty { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-bottom: 8px; text-align: center; }
 .diff-label { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); }
 /* Quattro colonne uguali: niente può uscire dai lati */
@@ -76,7 +72,6 @@
 .diff-btn i svg { width: 100%; height: 100%; }
 .diff-ico { display: inline-flex; flex: none; width: 20px; height: 20px; }
 .difficulty .hint { max-width: 640px; }
-#difficulty-badge { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 6px; padding: 3px 8px; border: 1px solid var(--diff); border-radius: 5px; background: color-mix(in srgb, var(--diff) 18%, var(--obsidian)); box-shadow: 0 0 0 1px #000, 0 0 10px color-mix(in srgb, var(--diff) 35%, transparent); color: var(--diff); font-family: var(--font-display); font-size: 13px; font-weight: 800; letter-spacing: 1px; }
 .item-note { font-size: 11px; color: #fde68a; }
 .item-note.warn { color: #fca5a5; }
 
@@ -89,11 +84,6 @@
 .tmap-label.area[class*="risk-"] { border-bottom: 2px solid var(--risk); }
 .diff-sync { align-self: flex-start; padding: 3px 8px; font-size: 12px; background: none; border: 1px solid var(--gold); color: inherit; }
 .diff-sync.on { color: var(--gold); }
-
-/* Barra Minaccia di Zona */
-#threat-hud { width: 184px; margin-top: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; font-size: 11px; text-align: center; }
-#threat-hud .bar-fill.threat { background: linear-gradient(90deg, #4338ca, #fde047); }
-#threat-hud.hunting { border-color: #fde047; color: #fde047; }
 
 /* Scheda Mondo: regioni come nodi collegati */
 #map-panel.world-tab { top: 10px; z-index: 12; width: min(900px, calc(100vw - 40px)); max-height: calc(100vh - 20px); transform: translateX(-50%); }

@@ -1,0 +1,52 @@
+/* HUD Forgia: squadra. Pillola della stanza, card dei compagni e cariche di rianimazione */
+#coop-pill { position: absolute; top: calc(var(--h) * 294); right: calc(var(--h) * 12); display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: calc(var(--h) * 4); width: calc(var(--h) * 232); height: calc(var(--h) * 32); padding: 0 calc(var(--h) * 4); border-width: calc(var(--h) * 5); border-image-width: calc(var(--h) * 9); font-size: calc(var(--h) * 10); white-space: nowrap; text-shadow: 0 1px 1px #000; pointer-events: auto; }
+.pill-code { padding: 0 calc(var(--h) * 5); border: 0; border-radius: 2px; background: #0f0d0c; box-shadow: var(--relief-in); color: var(--brass-hi); font-family: var(--font-display); font-size: calc(var(--h) * 12); font-weight: 900; letter-spacing: 1px; }
+.pill-ping.good { color: #8df0ae; }
+.pill-ping.fair { color: #ffd27a; }
+.pill-ping.bad { color: #ff9d92; }
+.pill-btn { padding: 1px calc(var(--h) * 7); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4641, #1c1918); box-shadow: 0 0 0 1px var(--brass-lo); font-size: calc(var(--h) * 10); }
+.pill-btn:hover, .ally-lobby:hover, .ally-tp:not(:disabled):hover { box-shadow: 0 0 0 1px var(--brass-hi); color: #fff; }
+.pill-sync { padding: 1px calc(var(--h) * 5); border-radius: 2px; background: #16110d; }
+.pill-sync.mentor { color: #ffcf74; }
+.pill-sync.sidekick { color: #93e7f5; }
+
+#coop-allies { position: absolute; top: calc(var(--h) * 332); right: calc(var(--h) * 12); display: flex; flex-direction: column; gap: calc(var(--h) * 6); width: calc(var(--h) * 232); }
+.ally-wrap { position: relative; }
+/* Card in ferro; il filo a sinistra porta il colore della classe */
+.ally-card { position: relative; display: flex; align-items: center; gap: calc(var(--h) * 8); width: calc(var(--h) * 232); height: calc(var(--h) * 74); padding: calc(var(--h) * 1) calc(var(--h) * 5) calc(var(--h) * 1) calc(var(--h) * 6); border: calc(var(--h) * 6) solid transparent; border-image: var(--art-frame-iron) 20 / calc(var(--h) * 10) / 0 stretch; background: linear-gradient(90deg, var(--cls) calc(var(--h) * 10), transparent 0) border-box, var(--iron) var(--hud-plate) center / 100% 100% no-repeat border-box; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.55); color: var(--bone); text-align: left; text-shadow: 0 1px 1px #000; pointer-events: auto; }
+.ally-card canvas { flex: none; width: calc(var(--h) * 44); height: calc(var(--h) * 56); border: 1px solid #000; border-radius: 3px; background: radial-gradient(circle at 45% 35%, color-mix(in srgb, var(--cls) 50%, #1b1512), #0c0908 82%); box-shadow: 0 0 0 1px var(--brass-lo); }
+.ally-info { display: flex; flex: 1; flex-direction: column; gap: calc(var(--h) * 3); min-width: 0; }
+.ally-head { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--h) * 5); font-size: calc(var(--h) * 12); }
+.ally-head strong { overflow: hidden; font-family: var(--font-display); text-overflow: ellipsis; white-space: nowrap; }
+.ally-head small { flex: none; color: #cdc1ad; font-size: calc(var(--h) * 10); }
+.ally-hp, .ally-mana { position: relative; display: block; height: calc(var(--h) * 11); }
+.ally-mana { height: calc(var(--h) * 5); }
+.ally-hp i, .ally-mana i { position: absolute; inset: 0 auto 0 0; display: block; }
+.ally-hp .fill { background: linear-gradient(#7fe3a2, var(--gem-emerald) 50%, #14552f); }
+.ally-hp .shield { bottom: 58%; background: #a5e8ff; }
+.ally-mana i { background: linear-gradient(#7fb0ff, #2a5fc0); }
+.ally-foot { display: flex; justify-content: space-between; min-height: calc(var(--h) * 13); padding-right: calc(var(--h) * 28); font-size: calc(var(--h) * 10); }
+.ally-state { color: #ffcf74; font-style: normal; font-weight: 700; white-space: nowrap; }
+.ally-debuff { color: #c4f07a; }
+body:not(.reduced-fx) .ally-debuff { animation: hud-blink 0.6s steps(2) infinite; }
+.ally-tp { position: absolute; right: calc(var(--h) * 9); bottom: calc(var(--h) * 8); width: calc(var(--h) * 26); height: calc(var(--h) * 19); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4641, #1c1918); box-shadow: 0 0 0 1px var(--brass-lo); font-size: calc(var(--h) * 12); line-height: 1; pointer-events: auto; }
+.ally-tp:disabled { opacity: 0.45; }
+.ally-lobby { align-self: flex-end; padding: calc(var(--h) * 2) calc(var(--h) * 10); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4641, #1c1918); box-shadow: 0 0 0 1px var(--brass-lo); font-size: calc(var(--h) * 11); pointer-events: auto; }
+.ally-card.focus { border-image-source: var(--art-frame-brass); border-image-slice: 17; }
+.ally-card.focus .ally-head strong { color: #a6efb9; }
+.ally-card.lost { opacity: 0.55; }
+
+/* A terra: piastra rubino, barra della rianimazione alta e stato in grande. Si legge anche da fermo */
+.ally-card.down { background: linear-gradient(90deg, #ff8d7c calc(var(--h) * 10), transparent 0) border-box, linear-gradient(170deg, #8e1f2b, #4a0c15 60%, #2a060b) border-box; }
+.ally-card.down::after { content: ''; position: absolute; inset: 0; border: 2px solid #ff9d8c; opacity: 0.35; pointer-events: none; animation: ally-alarm 0.9s ease-in-out infinite alternate; }
+@keyframes ally-alarm { to { opacity: 1; } }
+body.reduced-fx .ally-card.down::after { opacity: 1; }
+.ally-card.down .ally-hp { height: calc(var(--h) * 13); }
+.ally-card.down .ally-hp .fill { background: linear-gradient(#c9ffd9, #45c677 50%, #1c7a42); }
+.ally-card.down .ally-mana { display: none; }
+.ally-card.down .ally-foot { padding-right: 0; }
+.ally-card.down .ally-state { color: #fff0e6; font-size: calc(var(--h) * 12); font-weight: 800; }
+.ally-card.down .ally-state::before { content: ''; display: inline-block; width: calc(var(--h) * 12); height: calc(var(--h) * 12); margin-right: calc(var(--h) * 5); background: linear-gradient(#fff, #fff) center / 100% 34% no-repeat, linear-gradient(#fff, #fff) center / 34% 100% no-repeat; vertical-align: calc(var(--h) * -2); }
+
+/* Cariche di rianimazione, accanto alla barra del Boss */
+#coop-revive { position: absolute; top: calc(var(--h) * 14); left: calc(50% + min(var(--h) * 220, 20vw) + var(--h) * 10); padding: calc(var(--h) * 2) calc(var(--h) * 8); border-width: calc(var(--h) * 5); border-image-width: calc(var(--h) * 9); color: #a6efb9; font-size: calc(var(--h) * 12); font-weight: 800; text-shadow: 0 1px 1px #000; white-space: nowrap; }

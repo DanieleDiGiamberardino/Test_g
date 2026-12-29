@@ -22,13 +22,14 @@ export function variantKey(base, opts = {}) {
   const spec = MANIFEST[base];
   const parts = spec.tints.filter((t) => opts[t] && opts[t] !== 'common').map((t) => `${t}=${opts[t]}`);
   if (opts.west) parts.push('west');
-  if (opts.hd) parts.push('hd');
+  if (opts.hd) parts.push(opts.hd === true ? 'hd' : `hd${opts.hd}`);
   return parts.length ? `${base}|${parts.join(',')}` : base;
 }
 
 // Case e tende prendono la misura dal dato; tutto il resto è fisso
 export const sizeOf = (spec, opts = {}) => (typeof spec.size === 'function' ? spec.size(opts) : [spec.w, spec.h]);
-export const resOf = (spec, opts = {}) => (opts.hd ? 4 : spec.res || 2);
+// `hd`: `true` = ritratti (4×), un numero = la risoluzione voluta (palco della Pre-Home)
+export const resOf = (spec, opts = {}) => (opts.hd ? Math.max(4, Number(opts.hd)) : spec.res || 2);
 
 export function buildSvg(base, opts = {}) {
   const spec = MANIFEST[base];

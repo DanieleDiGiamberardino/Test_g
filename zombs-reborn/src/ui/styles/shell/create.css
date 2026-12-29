@@ -1,0 +1,43 @@
+/* Creazione: quattro stendardi a sinistra, l'eroe sul palco, il mestiere sulla lastra a destra */
+.create-title { left: 0; right: 0; top: calc(var(--u) * 20); text-align: center; }
+.create-title h2 { font-size: calc(var(--u) * 32); font-weight: 900; letter-spacing: 0.1em; }
+.create-title .forge-divider { width: calc(var(--u) * 360); height: calc(var(--u) * 17); margin: calc(var(--u) * 5) auto 0; }
+
+.class-row { left: calc(var(--u) * 30); top: calc(var(--u) * 104); display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 12) calc(var(--u) * 14); width: calc(var(--u) * 296); }
+/* Stendardo: asta d'ottone, drappo smaltato a coda di rondine */
+.class-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 5); height: calc(var(--u) * 232); padding: calc(var(--u) * 26) calc(var(--u) * 8) 0; border: 0; background: none; text-align: center; transition: transform 0.14s; }
+.class-btn::before { content: ''; position: absolute; inset: calc(var(--u) * 7) calc(var(--u) * 6) 0; z-index: -1; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); background: linear-gradient(90deg, rgba(0, 0, 0, 0.42), transparent 16% 38%, rgba(0, 0, 0, 0.26) 50%, transparent 64% 82%, rgba(0, 0, 0, 0.5)), linear-gradient(180deg, color-mix(in srgb, var(--cls) 46%, #1b1512), color-mix(in srgb, var(--cls) 24%, #0f0c0a)); }
+.class-btn::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--u) * 11); border-radius: calc(var(--u) * 6); background: linear-gradient(180deg, var(--brass-hi), var(--brass) 45%, var(--brass-lo)); box-shadow: 0 0 0 1.5px #0a0705, 0 calc(var(--u) * 3) 0 rgba(0, 0, 0, 0.5); }
+.class-row { isolation: isolate; }
+.class-btn .crest { width: calc(var(--u) * 78); height: calc(var(--u) * 78); }
+.class-btn strong { font-family: var(--font-display); font-size: calc(var(--u) * 18); text-shadow: 0 2px 0 #000; }
+.class-btn span { font-size: calc(var(--u) * 11.5); line-height: 1.25; color: #d9ccb6; text-shadow: 0 1px 0 #000; }
+.class-btn:not(.on):hover { transform: translateY(calc(var(--u) * 4)); }
+.class-btn.on::before { background: linear-gradient(90deg, rgba(0, 0, 0, 0.3), transparent 16% 38%, rgba(0, 0, 0, 0.16) 50%, transparent 64% 82%, rgba(0, 0, 0, 0.36)), linear-gradient(180deg, color-mix(in srgb, var(--cls) 96%, #fff), color-mix(in srgb, var(--cls) 62%, #1b1512)); }
+.class-btn.on strong { color: var(--brass-hi); }
+.class-btn.on span { color: #fff6e2; }
+.class-btn:not(.on) .crest { filter: saturate(0.55) brightness(0.8); }
+
+.create-slab { right: calc(var(--u) * 28); top: calc(var(--u) * 84); display: flex; flex-direction: column; gap: calc(var(--u) * 6); width: calc(var(--u) * 312); height: calc(var(--u) * 560); padding: calc(var(--u) * 10) calc(var(--u) * 8); border-width: calc(var(--u) * 14) !important; border-image-width: calc(var(--u) * 23) !important; background: radial-gradient(ellipse 80% 30% at 50% 0, color-mix(in srgb, var(--cls) 55%, transparent), transparent) border-box, var(--slab) var(--art-slab) center / 100% 100% no-repeat border-box !important; }
+.create-slab > p { font-size: calc(var(--u) * 13); line-height: 1.35; color: var(--parch-ink); text-align: center; }
+.create-slab h3 { font-size: calc(var(--u) * 13); }
+.role-bars { display: grid; gap: calc(var(--u) * 5); list-style: none; }
+.role-bars li { display: grid; grid-template-columns: calc(var(--u) * 94) 1fr; align-items: center; font-size: calc(var(--u) * 12); color: #d9ccb6; }
+.role-notches { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(var(--u) * 4); }
+/* Tacche: gemme incastonate, accese fino al valore */
+.role-notches i { height: calc(var(--u) * 11); background: #0b0908; box-shadow: inset 0 1px 2px #000; clip-path: polygon(8% 0, 100% 0, 92% 100%, 0 100%); }
+.role-notches i.on { background: linear-gradient(180deg, color-mix(in srgb, var(--cls) 55%, #fff), var(--cls) 45%, color-mix(in srgb, var(--cls) 55%, #000)); }
+.create-skills { display: grid; gap: calc(var(--u) * 6); list-style: none; }
+.create-skills li { display: flex; align-items: center; gap: calc(var(--u) * 11); }
+.create-skills .skill-ico { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+.create-skills div { display: flex; flex-direction: column; gap: calc(var(--u) * 1); min-width: 0; }
+.create-skills strong { font-size: calc(var(--u) * 13); }
+.create-skills div span { font-size: calc(var(--u) * 11); line-height: 1.25; color: #cbbda6; }
+.create-combos { display: grid; gap: calc(var(--u) * 4); margin-top: auto; list-style: none; }
+.create-combos li { font-size: calc(var(--u) * 11.5); line-height: 1.3; }
+
+/* Targa del nome ai piedi del palco */
+.name-field { left: 50%; bottom: calc(var(--u) * 104); display: flex; align-items: center; gap: calc(var(--u) * 9); width: calc(var(--u) * 330); height: calc(var(--u) * 50); margin-left: calc(var(--u) * -165); padding: 0 calc(var(--u) * 8); border-width: calc(var(--u) * 7) !important; border-image-width: calc(var(--u) * 12) !important; font-family: var(--font-display); font-size: calc(var(--u) * 14); font-weight: 700; color: var(--brass-hi); }
+.scene .name-field input { flex: 1; min-width: 0; padding: calc(var(--u) * 5) calc(var(--u) * 10); font: 700 calc(var(--u) * 15) var(--font-body); user-select: text; }
+.scene .create-back { left: calc(var(--u) * 30); bottom: calc(var(--u) * 38); width: calc(var(--u) * 170); height: calc(var(--u) * 50); padding: 0; line-height: 1; }
+.scene .create-go { left: 50%; bottom: calc(var(--u) * 28); width: calc(var(--u) * 330); height: calc(var(--u) * 64); margin-left: calc(var(--u) * -165); padding: 0; line-height: 1; border-width: calc(var(--u) * 12); border-image-width: calc(var(--u) * 18); font-size: calc(var(--u) * 21); }

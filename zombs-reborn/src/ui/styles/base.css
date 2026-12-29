@@ -32,27 +32,11 @@ svg { width: 100%; height: 100%; display: block; }
 .fragments { color: #c084fc; }
 .xp { color: #38bdf8; }
 
-/* Banner eventi */
-.event-banner {
-  position: fixed;
-  top: 17%;
-  left: 50%;
-  z-index: 15;
-  transform: translate(-50%, -12px);
-  text-align: center;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.25s, transform 0.25s;
-  text-shadow: 0 3px 8px #000;
-  --eb-accent: var(--gold);
-}
-.event-banner.show { opacity: 1; transform: translate(-50%, 0); }
-.event-banner.banner-boss { --eb-accent: #f87171; }
-.event-banner.banner-chapter { --eb-accent: #38bdf8; }
-.eb-eyebrow { font-size: 12px; letter-spacing: 3px; color: var(--eb-accent); }
-.eb-line { height: 2px; margin: 4px 0; background: var(--eb-accent); }
-.eb-title { font-size: 30px; font-weight: 900; white-space: nowrap; }
-.eb-sub { font-size: 13px; color: #cdc6d6; }
+/* Condivise dalle finestre: Potenza, conteggi degli obiettivi e battito dei segni più importanti */
+.cp { color: #fb923c; font-weight: 800; }
+.cp b { font-size: 18px; }
+.quest-count { font-size: 12px; color: var(--gold); text-align: right; }
+@keyframes pulse { 50% { filter: brightness(1.4); } }
 
 /* Condiviso tra gli eroi / Solo questo eroe */
 .scope-tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--bronze); border-radius: 9px; font-size: 10px; letter-spacing: 0; text-transform: none; color: var(--muted); }

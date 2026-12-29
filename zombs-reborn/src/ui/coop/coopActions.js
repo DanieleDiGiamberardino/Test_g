@@ -23,6 +23,15 @@ const PROFILE_ACTIONS = [
 // In Spedizione talenti, barra e preset non si toccano; lo zaino resta come nel Solo
 const DUNGEON_LOCKED = ['learn', 'refund', 'respec', 'psave', 'papply', 'lequip', 'cbadd', 'cbclear', 'dslot', 'lclear', 'cbput', 'cbdrop', 'wpick', 'wreset', 'whelm'];
 
+// Riscontro della copia nella lobby, letto anche dagli screen reader (in partita è un avviso)
+let copiedTimer = 0;
+function noteCopied() {
+  const note = $('coop-copied');
+  note.textContent = 'Link copiato';
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => { note.textContent = ''; }, 2200);
+}
+
 // `?room=XXXXXX`, più `?ws=` se il server è personalizzato: chi apre il link finisce sullo stesso
 async function copyLink(coop) {
   const link = new URL(window.location.href);
@@ -31,6 +40,8 @@ async function copyLink(coop) {
   if (coop.ui.custom) link.searchParams.set('ws', coop.ui.server);
   try {
     await navigator.clipboard.writeText(link.toString());
+    if (coop.playing()) coop.session.view.pushToast('Link copiato', 'Mandalo a chi vuoi in squadra');
+    else noteCopied();
   } catch {
     // Senza permesso per gli appunti il link si copia a mano
     window.prompt('Copia il link della stanza', link.toString());

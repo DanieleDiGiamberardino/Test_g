@@ -1,14 +1,12 @@
+import './ui/styles/forge/fonts.css';
+import './ui/styles/forge/tokens.css';
 import './ui/styles/theme.css';
 import './ui/styles/base.css';
-import './ui/styles/hud.css';
-import './ui/styles/orbs.css';
-import './ui/styles/actionbar.css';
 import './ui/styles/modals.css';
 import './ui/styles/role.css';
 import './ui/styles/enhance.css';
 import './ui/styles/talents.css';
 import './ui/styles/skills.css';
-import './ui/styles/buffs.css';
 import './ui/styles/endgame.css';
 import './ui/styles/dungeon.css';
 import './ui/styles/gear.css';
@@ -16,7 +14,6 @@ import './ui/styles/wardrobe.css';
 import './ui/styles/tracker.css';
 import './ui/styles/map.css';
 import './ui/styles/cards.css';
-import './ui/styles/lobby.css';
 import './ui/styles/stash.css';
 import './ui/styles/settings.css';
 import './ui/styles/bag.css';
@@ -24,8 +21,20 @@ import './ui/styles/stars.css';
 import './ui/styles/tappa3.css';
 import './ui/styles/camp.css';
 import './ui/styles/coop.css';
-import './ui/styles/survival.css';
 import './ui/styles/drag.css';
+import './ui/styles/forge/surfaces.css';
+import './ui/styles/forge/controls.css';
+import './ui/styles/shell/title.css';
+import './ui/styles/shell/create.css';
+import './ui/styles/shell/room.css';
+import './ui/styles/hud/unit.css';
+import './ui/styles/hud/dock.css';
+import './ui/styles/hud/orbs.css';
+import './ui/styles/hud/minimap.css';
+import './ui/styles/hud/tracker.css';
+import './ui/styles/hud/party.css';
+import './ui/styles/hud/boss.css';
+import './ui/styles/hud/notices.css';
 import { Game } from './game/Game.js';
 import { advance } from './game/FixedStep.js';
 import { Renderer } from './game/Renderer.js';
@@ -55,6 +64,8 @@ import { toggleMap } from './game/MapModel.js';
 import { enterDungeon, abandonDungeon, toggleRepeat } from './game/DungeonSystem.js';
 import { selectDungeonMode, selectExpedition, selectSetPiece } from './ui/DungeonPanel.js';
 import { $ } from './ui/dom.js';
+import { fitMinimap } from './ui/minimapSize.js';
+import { installForge } from './ui/forge/art.js';
 import { UI_SVGS, ICON_DEFS } from './ui/icons.js';
 import { renderHeroHud } from './ui/HeroHud.js';
 import { renderSurvivalHud, survivalTooltip } from './ui/SurvivalHud.js';
@@ -91,6 +102,7 @@ import { renderCoopHud } from './ui/coop/CoopHud.js';
 
 // Gradienti delle icone: una copia sola, prima di qualsiasi ridisegno
 document.body.insertAdjacentHTML('afterbegin', ICON_DEFS);
+installForge();
 
 const canvas = $('game-canvas');
 const renderer = new Renderer(canvas, $('minimap'));
@@ -221,7 +233,8 @@ registerTooltip('survival', survivalTooltip);
 bindTooltips(game);
 bindInputs(game, canvas, () => coop.ui.open);
 bindCoopInput(coop, canvas, COOP_PLAY);
-window.addEventListener('resize', () => renderer.resize());
+fitMinimap(renderer);
+window.addEventListener('resize', () => { renderer.resize(); fitMinimap(renderer); });
 $('btn-pause').innerHTML = UI_SVGS.pause;
 $('minimap-expand').innerHTML = UI_SVGS.expand;
 game.emitHud();
@@ -236,7 +249,7 @@ function loop(now) {
   // Con la lobby co-op aperta la partita locale resta ferma
   if (!coop.ui.open) advance(game, dt);
   renderer.render(active);
-  animatePreviews(active, now / 1000);
+  animatePreviews(active, now / 1000, coop);
 }
 requestAnimationFrame(loop);
 

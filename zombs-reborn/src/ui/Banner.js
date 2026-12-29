@@ -5,7 +5,7 @@ function ensureBannerEl() {
   if (bannerEl) return bannerEl;
   bannerEl = document.createElement('div');
   bannerEl.id = 'event-banner';
-  bannerEl.className = 'event-banner';
+  bannerEl.className = 'event-banner forge';
   bannerEl.innerHTML = `
     <div class="eb-inner">
       <div class="eb-eyebrow"></div>
@@ -28,7 +28,7 @@ export function showBanner(data) {
   subEl.textContent = data.sub || '';
   subEl.style.display = data.sub ? 'block' : 'none';
 
-  el.className = `event-banner banner-${data.kind || 'dawn'}`;
+  el.className = `event-banner forge banner-${data.kind || 'dawn'}`;
   if (data.accent) el.style.setProperty('--eb-accent', data.accent);
   else el.style.removeProperty('--eb-accent');
 

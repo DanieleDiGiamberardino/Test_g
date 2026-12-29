@@ -9,7 +9,7 @@ import { escapeHtml } from '../lobby/lobbyState.js';
 const card = (a) => `
   <div class="ally-wrap">
   <button class="ally-card" style="--cls:${getClass(a.classId).color}" data-action="cfocus" data-arg="${a.id}" data-ally="${a.id}" title="Priorità delle tue cure [F1 / F2]">
-    <canvas width="44" height="56"></canvas>
+    <canvas width="88" height="112"></canvas>
     <span class="ally-info">
       <span class="ally-head"><strong>${escapeHtml(a.name)}</strong><small class="ally-level"></small></span>
       <span class="ally-hp"><i class="fill"></i><i class="shield"></i></span>
@@ -41,7 +41,7 @@ export function renderAllyCards(game) {
     const node = el.querySelector(`[data-ally="${ally.id}"]`);
     if (!node) continue;
     const { hero } = ally;
-    drawClassPreview(node.querySelector('canvas'), ally.classId, { look: ally.look }, performance.now() / 1000, { scale: 0.92, lift: -16 });
+    drawClassPreview(node.querySelector('canvas'), ally.classId, { look: ally.look }, performance.now() / 1000, { scale: 1.84, lift: -32 });
     setText(node.querySelector('.ally-level'), `Lv.${hero.level} • CP ${formatNumber(ally.cp)}`);
     node.querySelector('.ally-hp .fill').style.width = ally.down ? pct(ally.down.progress, 1) : pct(hero.hp, hero.stats.maxHp);
     node.querySelector('.ally-hp .shield').style.width = pct(hero.shield || 0, hero.stats.maxHp);

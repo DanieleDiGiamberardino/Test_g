@@ -1,0 +1,44 @@
+/* Forgia: superfici e cornici. Tutto sotto `.forge`: chi non aderisce non cambia */
+.forge { --text: var(--bone); --muted: var(--ash); color: var(--bone); }
+
+.forge .forge-plate, .forge.forge-window {
+  border: 16px solid transparent;
+  border-image: var(--art-frame-heavy) 32 / 24px / 0 stretch;
+  background: var(--slab) var(--art-slab) center / 100% 100% no-repeat border-box;
+}
+.forge .forge-iron {
+  border: 8px solid transparent;
+  border-image: var(--art-frame-iron) 20 / 14px / 0 stretch;
+  background: var(--iron) var(--art-plate) center / 100% 100% no-repeat border-box;
+}
+.forge .forge-parch {
+  padding: 8px 12px;
+  border: 5px solid transparent;
+  border-image: var(--art-frame-parch) 14 fill / 10px / 0 stretch;
+  color: var(--parch-ink);
+}
+
+/* Ritratto o stemma nella ghiera rivettata */
+.forge .forge-medal { position: relative; display: grid; place-items: center; flex: none; border-radius: 50%; background: radial-gradient(circle at 42% 34%, color-mix(in srgb, var(--cls, #6a5a48) 58%, #17120f), #0a0808 78%); }
+.forge .forge-medal::after { content: ''; position: absolute; inset: -9%; background: var(--art-bezel) center / 100% 100% no-repeat; pointer-events: none; }
+.forge .forge-medal > canvas { width: 100%; height: 100%; border-radius: 50%; }
+
+/* Castone incassato nel ferro */
+.forge .forge-socket { position: relative; flex: none; padding: 3px; border-radius: 6px; background: linear-gradient(145deg, #000, #33363c); box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--brass-lo), 0 1px 0 2px rgba(240, 217, 162, 0.34); }
+.forge .forge-socket .art { border-radius: 4px; }
+
+/* Sigillo in ceralacca */
+.forge .forge-seal { display: inline-grid; place-items: center; background: var(--art-seal) center / 100% 100% no-repeat; color: #ffe2d6; text-shadow: 0 1px 0 #3d0810; }
+
+.forge .forge-divider { height: calc(20px * var(--k, 1)); background: var(--art-divider) center / contain no-repeat; }
+
+/* Finestra breve: Pausa, Bentornato, Impostazioni */
+.forge.forge-window { background-image: var(--art-stone); padding: 14px 24px 18px; overflow: auto; }
+.forge.forge-window h2 { font-size: 24px; letter-spacing: 3px; }
+.forge.forge-window h2::after { content: ''; display: block; height: 14px; margin-top: 5px; background: var(--art-divider) center / contain no-repeat; }
+.forge.forge-window > header h2::after { background-position: left; }
+
+/* Incisione: titoli con luce sotto e ombra sopra */
+.forge h1, .forge h2, .forge h3 { color: var(--brass-hi); text-shadow: 0 -1px 0 #000, 0 2px 0 rgba(0, 0, 0, 0.75); }
+.forge h3 { font-size: 13px; letter-spacing: 1.5px; }
+.forge .hint { color: var(--ash); }

@@ -1,0 +1,74 @@
+/* Lobby co-op. Nel menu è la scena del Titolo; in anteprima e in stanza la parete con le tre postazioni.
+   Misure in `--u`, come title.css */
+.chamber { left: 50%; top: 50%; width: 100vw; height: 100vh; transform: translate(-50%, -50%); background: var(--art-chamber) center / cover no-repeat; }
+#coop-overlay { overflow: hidden; }
+.coop-title { left: 0; right: 0; top: calc(var(--u) * 12); text-align: center; pointer-events: none; }
+.coop-title h2 { font-size: calc(var(--u) * 30); font-weight: 900; line-height: 1.1; letter-spacing: 0.14em; }
+.scene .coop-back { left: calc(var(--u) * 30); bottom: calc(var(--u) * 45); min-width: calc(var(--u) * 200); height: calc(var(--u) * 50); padding-block: 0; line-height: 1; }
+
+/* Targa col codice inciso nel ferro */
+.coop-plaque { left: calc(var(--u) * 30); top: calc(var(--u) * 58); display: flex; align-items: center; gap: calc(var(--u) * 10); width: calc(var(--u) * 900); height: calc(var(--u) * 66); padding: 0 calc(var(--u) * 12); border-width: calc(var(--u) * 8) !important; border-image-width: calc(var(--u) * 14) !important; }
+.coop-plaque > p:last-child { font-size: calc(var(--u) * 14); }
+.coop-code { margin-right: auto; padding: 0 calc(var(--u) * 18); border-radius: 3px; background: linear-gradient(180deg, #070606, #1b1714); box-shadow: var(--relief-in); font-family: var(--font-display); font-size: calc(var(--u) * 32); font-weight: 900; line-height: 1.3; letter-spacing: 0.2em; color: var(--brass-hi); text-shadow: 0 -1px 0 #000, 0 1px 0 rgba(255, 233, 190, 0.35); user-select: text; }
+.coop-plaque .game-btn { height: calc(var(--u) * 42); padding-block: 0; line-height: 1; --btn-fs: calc(var(--u) * 12.5); }
+#coop-copied { position: fixed; left: calc(50vw - var(--u) * 268); top: calc(50vh - var(--u) * 236); z-index: 1; padding: calc(var(--u) * 5) calc(var(--u) * 16); border: 1px solid #000; border-radius: 3px; background: linear-gradient(180deg, #2f7a4c, #123d26); box-shadow: var(--relief-out), 0 0 0 1px var(--brass); font-size: calc(var(--u) * 13); font-weight: 700; }
+#coop-copied:empty { display: none; }
+
+/* Postazioni: nicchia, eroe, targa ai piedi */
+.coop-players { left: calc(var(--u) * 30); top: calc(var(--u) * 134); display: grid; grid-template-columns: repeat(3, calc(var(--u) * 288)); gap: calc(var(--u) * 18); list-style: none; }
+.coop-player { position: relative; height: calc(var(--u) * 440); background: radial-gradient(ellipse 36% 40% at 50% 50%, color-mix(in srgb, var(--cls) 60%, transparent), transparent), var(--art-alcove) center / 100% 100% no-repeat; }
+.coop-player.free { display: grid; place-items: center; background: var(--art-alcove) center / 100% 100% no-repeat; filter: brightness(0.55) saturate(0.6); font-family: var(--font-display); font-size: calc(var(--u) * 17); color: #fff; }
+.coop-player.free span { margin-bottom: calc(var(--u) * 40); }
+.coop-figure { position: absolute; left: calc(var(--u) * -26); top: 0; width: calc(var(--u) * 340); height: calc(var(--u) * 425); pointer-events: none; }
+.coop-player.lost .coop-figure { filter: grayscale(1) brightness(0.55); }
+.coop-plate { position: absolute; left: calc(var(--u) * 14); right: calc(var(--u) * 14); bottom: 0; display: flex; flex-direction: column; justify-content: center; height: calc(var(--u) * 78); padding: 0 calc(var(--u) * 6) 0 calc(var(--u) * 58); border-width: calc(var(--u) * 7) !important; border-image-width: calc(var(--u) * 12) !important; }
+.coop-plate .crest { position: absolute; left: calc(var(--u) * 6); top: 50%; width: calc(var(--u) * 44); height: calc(var(--u) * 44); margin-top: calc(var(--u) * -22); }
+.coop-plate strong { overflow: hidden; font-family: var(--font-display); font-size: calc(var(--u) * 15); line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 0 #000; }
+.coop-plate span { font-size: calc(var(--u) * 11); line-height: 1.35; color: #d3c8b5; }
+.coop-crown { position: absolute; left: 50%; top: calc(var(--u) * 2); width: calc(var(--u) * 60); height: calc(var(--u) * 43); margin-left: calc(var(--u) * -30); }
+/* Pronto: il ceralacca timbrato sulla targa. In attesa: solo inciso */
+.coop-state { position: absolute; right: calc(var(--u) * 4); bottom: calc(var(--u) * 70); padding: calc(var(--u) * 3) calc(var(--u) * 9); border-radius: 3px; background: #0d0b0a; box-shadow: var(--relief-in); font-size: calc(var(--u) * 11); color: var(--ash); }
+.forge .coop-state.forge-seal { display: grid; width: calc(var(--u) * 88); height: calc(var(--u) * 84); padding: 0; background: var(--art-seal) center / 100% 100% no-repeat; box-shadow: none; font-family: var(--font-display); font-size: calc(var(--u) * 12); color: #ffe9d8; transform: rotate(-9deg); }
+/* Nastro della sincronia di livello */
+.sync { position: absolute; left: 0; top: calc(var(--u) * 296); padding: calc(var(--u) * 3) calc(var(--u) * 20) calc(var(--u) * 3) calc(var(--u) * 10); background: linear-gradient(180deg, #4d4640, #26211e); clip-path: polygon(0 0, 100% 0, calc(100% - 0.7em) 50%, 100% 100%, 0 100%); font-size: calc(var(--u) * 11); font-style: normal; font-weight: 700; color: #e4d9c5; text-shadow: 0 1px 0 #000; }
+.sync.mentor { background: linear-gradient(180deg, #b77d25, #5c390b); color: #fff1cf; }
+.sync.sidekick { background: linear-gradient(180deg, #2b7f93, #103c48); color: #dff8ff; }
+
+/* Conto alla rovescia: un solo sigillo sopra la squadra */
+.forge .coop-countdown { left: calc(var(--u) * 427); top: calc(var(--u) * 122); display: grid; width: calc(var(--u) * 106); height: calc(var(--u) * 102); font-family: var(--font-display); font-size: calc(var(--u) * 58); font-weight: 900; line-height: 1; }
+
+/* Lastra di destra: meta, scelta dell'eroe, codice */
+.coop-goal, .coop-pick { top: calc(var(--u) * 58) !important; min-height: calc(var(--u) * 516) !important; }
+.coop-goal h3, .coop-pick h3, .coop-join h3 { font-size: calc(var(--u) * 14); }
+.coop-goal p, .coop-pick p, .coop-join p { font-size: calc(var(--u) * 12.5); line-height: 1.35; }
+.coop-row { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--u) * 6); width: 100%; }
+.coop-row .coop-chip { min-height: calc(var(--u) * 28); padding: calc(var(--u) * 3) calc(var(--u) * 6); font-size: calc(var(--u) * 12); line-height: 1.15; }
+.coop-row.targets .coop-chip { min-height: calc(var(--u) * 36); font-size: calc(var(--u) * 11.5); }
+.coop-chip small { display: block; font-size: calc(var(--u) * 10); opacity: 0.8; }
+.coop-activity { width: 100%; font-weight: 700; }
+.coop-join { justify-content: flex-start; }
+.scene #coop-code { width: 100%; padding: calc(var(--u) * 8); font: 900 calc(var(--u) * 26) var(--font-display); letter-spacing: 0.14em; text-align: center; text-transform: uppercase; color: var(--brass-hi); }
+.coop-join > .game-btn { width: 100%; height: calc(var(--u) * 44); padding-block: 0; line-height: 1; }
+/* Quattro eroi in poco spazio: medaglioni più piccoli */
+.coop-pick .hero-cards { position: static; gap: calc(var(--u) * 6); width: 100%; }
+.coop-pick .hero-card { height: calc(var(--u) * 74); text-align: left; }
+.coop-pick .hero-card.on { transform: none; }
+.coop-pick .hero-card.on::after { display: none; }
+.coop-pick .forge-medal { width: calc(var(--u) * 46); height: calc(var(--u) * 46); }
+.coop-pick .hero-tag strong { font-size: calc(var(--u) * 14); }
+.coop-pick .hero-pick { padding: 0 calc(var(--u) * 6); gap: calc(var(--u) * 12); }
+.scene [data-action="cjoin"].play-btn { font-size: calc(var(--u) * 19); letter-spacing: 0.08em; }
+.coop-none { left: calc(var(--u) * 40); top: calc(var(--u) * 120); width: calc(var(--u) * 260); }
+
+.coop-status { display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 8); margin-top: auto; color: var(--ash); }
+.coop-status.ready { color: #9fe0b6; }
+.coop-status.waking { color: #f3c463; }
+.coop-status.offline, .scene .coop-error { color: #f59a8b; }
+.coop-status .link-btn { font-size: inherit; }
+.coop-spin { width: 1em; height: 1em; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: coop-spin 0.8s linear infinite; }
+@keyframes coop-spin { to { transform: rotate(360deg); } }
+.coop-server { width: 100%; font-size: calc(var(--u) * 11.5); color: var(--ash); }
+.coop-server summary { cursor: pointer; }
+.coop-server div { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: calc(var(--u) * 6); margin-top: calc(var(--u) * 6); --btn-fs: calc(var(--u) * 12); }
+.coop-server input { width: 100%; padding: calc(var(--u) * 6); font: 600 calc(var(--u) * 11.5) var(--font-body); }
+.coop-server .link-btn { font-size: inherit; }

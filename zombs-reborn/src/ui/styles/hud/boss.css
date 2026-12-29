@@ -1,0 +1,32 @@
+/* HUD Forgia: barra del Boss con la cresta e lo Stagger inciso sotto */
+#boss-bar {
+  position: absolute;
+  top: calc(var(--h) * 12);
+  left: 50%;
+  width: min(var(--h) * 440, 40vw);
+  padding: calc(var(--h) * 3) calc(var(--h) * 10) calc(var(--h) * 5) calc(var(--h) * 58);
+  border: calc(var(--h) * 7) solid transparent;
+  border-radius: 0;
+  border-image: var(--art-frame-iron) 20 / calc(var(--h) * 12) / 0 stretch;
+  background: linear-gradient(100deg, rgba(74, 34, 108, 0.6), transparent 62%) border-box, var(--iron) var(--hud-plate) center / 100% 100% no-repeat border-box;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  text-shadow: 0 1px 1px #000;
+  transform: translateX(-50%);
+}
+#boss-bar::before { content: ''; position: absolute; top: 50%; left: calc(var(--h) * -1); width: calc(var(--h) * 56); height: calc(var(--h) * 56); margin-top: calc(var(--h) * -28); background: var(--art-crest) center / 100% 100% no-repeat; }
+.boss-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: calc(var(--h) * 3); font-size: calc(var(--h) * 12); }
+#boss-name { color: #f4e2ff; font-family: var(--font-display); font-size: calc(var(--h) * 14); }
+#boss-hp-text { font-weight: 800; }
+#boss-bar .bar-track { height: calc(var(--h) * 13); }
+#boss-bar .bar-fill.boss { background: linear-gradient(#dcb0ff, var(--gem-amethyst) 45%, #4c2480); }
+#boss-stagger { display: flex; flex-direction: column; gap: calc(var(--h) * 2); margin-top: calc(var(--h) * 4); font-size: calc(var(--h) * 10); text-align: center; }
+/* Tacche incise ogni decimo: la soglia si conta a occhio */
+.stagger-track { position: relative; height: calc(var(--h) * 8); }
+.stagger-track::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), rgba(0, 0, 0, 0.75) calc(10% - 1px) 10%); }
+#boss-stagger-fill { height: 100%; background: linear-gradient(#ffe7a4, #c08a2e); }
+#boss-stagger small { color: #e5d6b8; font-size: calc(var(--h) * 10); line-height: 1.15; }
+#boss-stagger.broken #boss-stagger-fill { background: linear-gradient(#d6fbff, #35b6cf); }
+#boss-stagger.broken small { color: #9df0ff; font-weight: 900; }
+#boss-stagger.casting small { color: #fff3a6; font-size: calc(var(--h) * 11); font-weight: 900; }
+body:not(.reduced-fx) #boss-stagger.casting small { animation: hud-blink 0.4s steps(2, start) infinite; }
+#boss-target { display: block; margin-top: calc(var(--h) * 2); color: #ffb9a8; font-size: calc(var(--h) * 11); font-weight: 800; }

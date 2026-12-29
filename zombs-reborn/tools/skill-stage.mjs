@@ -88,6 +88,8 @@ async function openPage(send, url) {
   };
   const page = {
     run, until, size,
+    // Contatori di Chrome in secondi: stile, layout, attività del thread principale
+    metrics: async () => { await call('Performance.enable'); return Object.fromEntries((await call('Performance.getMetrics')).metrics.map((m) => [m.name, m.value])); },
     step: (n) => run(`window.__step?.(${n});`),
     shot: async (clip) => (await call('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) })).data,
     // Carica il gioco con un eroe pronto, fermo alla Pre-Home

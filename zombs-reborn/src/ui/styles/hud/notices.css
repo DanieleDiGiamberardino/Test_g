@@ -1,0 +1,41 @@
+/* HUD Forgia: stendardo degli eventi, avvisi, registro del bottino e targa «a terra» */
+.event-banner { position: fixed; top: 17%; left: 50%; z-index: 15; opacity: 0; text-align: center; text-shadow: 0 1px 2px #000; pointer-events: none; transform: translate(-50%, -12px); transition: opacity 0.25s, transform 0.25s; --eb-accent: #f0c35a; --eb-cloth: #5c4316; }
+.event-banner.show { opacity: 1; transform: translate(-50%, 0); }
+.event-banner.banner-boss { --eb-accent: #ffa08f; --eb-cloth: #641621; }
+.event-banner.banner-chapter { --eb-accent: #8fd6ff; --eb-cloth: #1c3f63; }
+/* Drappo appeso all'asta: orlo in tinta, lembi tagliati a coda */
+.eb-inner { position: relative; padding: calc(var(--h) * 15) calc(var(--h) * 58) calc(var(--h) * 13); }
+.eb-inner::before { content: ''; position: absolute; inset: calc(var(--h) * 6) calc(var(--h) * 14) 0; z-index: -1; background: linear-gradient(90deg, rgba(0, 0, 0, 0.55), transparent 14% 86%, rgba(0, 0, 0, 0.55)), linear-gradient(color-mix(in srgb, var(--eb-cloth) 74%, #000), var(--eb-cloth) 40%, color-mix(in srgb, var(--eb-cloth) 60%, #000)); clip-path: polygon(0 0, 100% 0, 100% 100%, calc(100% - var(--h) * 16) 78%, calc(100% - var(--h) * 32) 100%, calc(var(--h) * 32) 100%, calc(var(--h) * 16) 78%, 0 100%); }
+.eb-inner::after { content: ''; position: absolute; top: 0; right: 0; left: 0; height: calc(var(--h) * 14); background: var(--art-rod) center / 100% 100% no-repeat; }
+.eb-eyebrow { color: var(--eb-accent); font-size: calc(var(--h) * 12); font-weight: 800; letter-spacing: 3px; }
+.eb-line { height: 2px; margin: calc(var(--h) * 3) auto; background: linear-gradient(90deg, transparent, var(--eb-accent), transparent); }
+.eb-title { color: #fff6e2; font-size: calc(var(--h) * 28); font-weight: 900; line-height: 1.15; white-space: nowrap; }
+.eb-sub { color: #eee0c6; font-size: calc(var(--h) * 13); }
+
+/* A terra o in attesa di rinascere: targa rubino tra lo stendardo e l'eroe, larga quanto il testo */
+#death-note { position: absolute; top: calc(17% + var(--h) * 104); left: 50%; width: max-content; max-width: calc(var(--h) * 620); padding: calc(var(--h) * 4) calc(var(--h) * 20) calc(var(--h) * 5); border: calc(var(--h) * 7) solid transparent; border-image: var(--art-frame-brass) 17 / calc(var(--h) * 11) / 0 stretch; background: linear-gradient(#a12a36, #6a1420 48%, #390810) padding-box; color: #fff0e6; font-family: var(--font-display); font-size: calc(var(--h) * 17); font-weight: 800; text-align: center; text-shadow: 0 1px 1px #2a0308; transform: translateX(-50%); }
+
+#toast-stack { display: flex; flex-direction: column; gap: calc(var(--h) * 6); }
+/* Lastra sottile col taglio d'ottone */
+.toast { display: flex; flex-direction: column; gap: 1px; padding: calc(var(--h) * 6) calc(var(--h) * 12) calc(var(--h) * 7); border: 1px solid #000; border-left: 4px solid var(--brass); border-radius: 2px; background: linear-gradient(90deg, #352d28, #1b1715); box-shadow: 0 0 0 1px var(--brass-lo), inset 0 1px 0 rgba(255, 240, 210, 0.2), 0 2px 5px rgba(0, 0, 0, 0.55); font-size: calc(var(--h) * 12); }
+.toast strong { color: var(--brass-hi); }
+.toast span { color: #ddd0ba; font-size: calc(var(--h) * 11); }
+
+/* Bottino in basso a destra; gli spazi vuoti lasciano passare i clic. Si stringe per non toccare il globo del Mana */
+#loot-feed { position: absolute; right: calc(var(--h) * 12); bottom: calc(var(--h) * 14); display: flex; flex-direction: column; justify-content: flex-end; gap: calc(var(--h) * 4); width: clamp(170px, calc(50vw - var(--h) * 337), var(--h) * 300); height: calc(var(--h) * 186); overflow: hidden; contain: layout style; pointer-events: none; }
+/* Troppo stretto per starle accanto: passa sopra i globi, più basso per non salire sulla colonna destra */
+@media (max-width: 1020px) { #loot-feed { bottom: 136px; height: clamp(72px, calc(100vh - 632px), 186px); } }
+.feed-row { display: flex; flex: none; align-items: center; gap: calc(var(--h) * 6); height: calc(var(--h) * 34); padding: 0 calc(var(--h) * 9); border: 1px solid #000; border-left: 4px solid var(--color); border-radius: 2px; background: linear-gradient(90deg, #332b27, rgba(20, 17, 15, 0.9)); box-shadow: inset 0 1px 0 rgba(255, 240, 210, 0.16); font-size: calc(var(--h) * 12); text-shadow: 0 1px 1px #000; pointer-events: auto; animation: feed-in 0.2s ease-out; transition: opacity 0.5s; }
+.feed-row.fading { opacity: 0; }
+@keyframes feed-in { from { opacity: 0; transform: translateX(24px); } }
+.feed-label { flex: 1; overflow: hidden; color: var(--color); font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.feed-total { color: #c9beab; font-size: calc(var(--h) * 10); }
+.feed-up { display: none; color: #8df0ae; }
+.feed-row.upgrade .feed-up { display: inline; }
+.feed-actions { display: none; gap: calc(var(--h) * 4); }
+.feed-row.actionable:hover .feed-actions { display: flex; }
+.feed-actions button { padding: 2px calc(var(--h) * 6); border: 1px solid #000; border-radius: 3px; background: linear-gradient(#4b4641, #1c1918); box-shadow: 0 0 0 1px var(--brass-lo); font-size: calc(var(--h) * 10); }
+.feed-actions button:hover { box-shadow: 0 0 0 1px var(--brass-hi); color: #fff; }
+
+/* Effetti ridotti: niente dissolvenze decorative, gli avvisi compaiono e basta */
+body.reduced-fx .event-banner, body.reduced-fx .feed-row { transition: none; }

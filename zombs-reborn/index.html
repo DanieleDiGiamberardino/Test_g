@@ -6,18 +6,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Lightshire // Idle RPG</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Rubik:wght@600;700;800;900&display=swap" rel="stylesheet" />
 </head>
 
 <body>
   <canvas id="game-canvas"></canvas>
 
   <div id="hud">
-    <div id="left-column">
+    <div id="left-column" class="forge">
       <div id="hero-panel" class="panel">
-        <div class="portrait"><canvas id="portrait" width="56" height="56"></canvas></div>
+        <div class="portrait"><canvas id="portrait" width="128" height="128"></canvas><b id="hero-level" aria-hidden="true"></b></div>
         <div class="hero-info">
           <strong id="hero-name">Guerriero</strong>
           <span class="cp">CP <b id="hero-cp">0</b></span>
@@ -34,7 +31,7 @@
       <div id="toast-stack"></div>
     </div>
 
-    <div id="side-column">
+    <div id="side-column" class="forge">
       <div class="panel minimap-box">
         <button class="minimap-open" data-action="map" title="Clicca per espandere [M]" aria-label="Apri la mappa tattica">
           <canvas id="minimap" width="168" height="168"></canvas>
@@ -52,7 +49,7 @@
       <div id="dummy-panel" class="panel hidden"></div>
     </div>
 
-    <div id="boss-bar" class="panel hidden">
+    <div id="boss-bar" class="panel forge hidden">
       <div class="boss-head"><strong id="boss-name"></strong><span id="boss-hp-text"></span></div>
       <div class="bar-track"><div id="boss-hp-fill" class="bar-fill boss"></div></div>
       <div id="boss-stagger" class="hidden">
@@ -62,13 +59,13 @@
       <span id="boss-target" class="hidden"></span>
     </div>
 
-    <div id="coop-pill" class="panel hidden"></div>
-    <div id="coop-allies" class="hidden"></div>
-    <div id="coop-revive" class="panel hidden"></div>
+    <div id="coop-pill" class="panel forge hidden"></div>
+    <div id="coop-allies" class="forge hidden"></div>
+    <div id="coop-revive" class="panel forge hidden"></div>
 
-    <div id="death-note" class="hidden"></div>
+    <div id="death-note" class="forge hidden"></div>
 
-    <div id="bottom-dock">
+    <div id="bottom-dock" class="forge">
       <div id="action-bar">
         <div id="orb-hp" class="orb hp">
           <div class="orb-glass"><div id="orb-hp-fill" class="orb-fill"><i class="wave"></i></div></div>
@@ -97,7 +94,7 @@
     <div id="map-panel" class="panel window hidden"></div>
     <div id="stash-panel" class="panel window hidden"></div>
     <div id="camp-panel" class="panel window hidden"></div>
-    <div id="dungeon-hud" class="panel hidden"></div>
+    <div id="dungeon-hud" class="panel forge hidden"></div>
 
     <div id="item-overlay" class="overlay hidden">
       <div id="item-modal" class="panel modal"></div>
@@ -109,7 +106,7 @@
 
 
     <div id="offline-overlay" class="overlay hidden">
-      <div class="panel modal">
+      <div class="modal forge forge-window">
         <h2>BENTORNATO</h2>
         <p id="offline-time"></p>
         <div class="reward-row">
@@ -121,7 +118,7 @@
     </div>
 
     <div id="pause-overlay" class="overlay hidden">
-      <div class="panel modal">
+      <div class="modal forge forge-window">
         <h2>PAUSA</h2>
         <button class="game-btn btn-green" data-action="resume">RIPRENDI [P]</button>
         <button class="game-btn" data-action="save">SALVA ORA</button>
@@ -130,7 +127,7 @@
       </div>
     </div>
 
-    <div id="loot-feed"></div>
+    <div id="loot-feed" class="forge"></div>
 
     <div id="summary-overlay" class="overlay hidden">
       <div id="summary-modal" class="panel modal"></div>
@@ -138,16 +135,17 @@
 
     <div id="ui-tooltip" class="hidden" role="tooltip"></div>
 
-    <div id="lobby-overlay" class="overlay">
-      <div id="lobby" class="panel modal"></div>
+    <div id="lobby-overlay" class="overlay forge">
+      <div id="lobby" class="scene"></div>
     </div>
 
-    <div id="coop-overlay" class="overlay hidden">
-      <div id="coop-lobby" class="panel modal"></div>
+    <div id="coop-overlay" class="overlay forge hidden">
+      <div id="coop-lobby" class="scene"></div>
+      <p id="coop-copied" role="status" aria-live="polite"></p>
     </div>
 
     <div id="settings-overlay" class="overlay hidden">
-      <div id="settings-modal" class="panel modal"></div>
+      <div id="settings-modal" class="modal forge forge-window"></div>
     </div>
   </div>
 

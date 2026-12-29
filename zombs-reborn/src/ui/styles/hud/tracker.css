@@ -1,0 +1,46 @@
+/* HUD Forgia: Obiettivi e Spedizione su pergamena scura, senza coprire il campo */
+#quest-tracker, #dungeon-hud {
+  border: calc(var(--h) * 5) solid transparent;
+  border-radius: 0;
+  border-image: var(--art-frame-parch) 14 / calc(var(--h) * 10) / 0 stretch;
+  background: linear-gradient(160deg, #4a3a27, #2c2116) padding-box;
+  box-shadow: none;
+  color: var(--parch-ink);
+  text-shadow: 0 1px 1px #000;
+}
+#quest-tracker { display: flex; flex-direction: column; gap: calc(var(--h) * 6); padding: calc(var(--h) * 3) calc(var(--h) * 9) calc(var(--h) * 5); font-size: calc(var(--h) * 13); }
+.qt-head { display: flex; align-items: center; gap: calc(var(--h) * 8); padding: 0 0 calc(var(--h) * 3); border: 0; border-bottom: 1px solid rgba(12, 7, 3, 0.7); background: none; box-shadow: 0 1px 0 rgba(255, 233, 196, 0.16); text-align: left; }
+.qt-title { display: flex; flex: 1; flex-direction: column; }
+.qt-title small { color: var(--brass-hi); font-family: var(--font-display); font-size: calc(var(--h) * 11.5); font-weight: 800; letter-spacing: 2px; }
+.qt-arrow { width: calc(var(--h) * 16); height: calc(var(--h) * 16); color: var(--brass-hi); transition: transform 0.15s; }
+.qt-head[aria-expanded="true"] .qt-arrow { transform: rotate(180deg); }
+.qt-row { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 8); }
+.qt-row > span { display: flex; flex-direction: column; color: #fff8e8; font-size: calc(var(--h) * 13); font-weight: 700; line-height: 1.2; }
+.qt-row small { color: #d3ab66; font-size: calc(var(--h) * 9.5); letter-spacing: 1.3px; }
+.qt-row > b { color: #ffd98a; font-size: calc(var(--h) * 14); }
+.qt-row.ready > span { color: #a6efb9; }
+.qt-row.ready > span small { color: #d3ab66; }
+.forge .qt-claim { --btn-fs: calc(var(--h) * 11); flex: none; padding: 1px calc(var(--h) * 6); border-width: calc(var(--h) * 5); border-image-width: calc(var(--h) * 8); }
+.qt-desc { color: #efe3c9; font-size: calc(var(--h) * 11); font-weight: 500; }
+.qt-desc em { color: #cbb995; font-style: normal; }
+.qt-travel { color: #ffc184; font-size: calc(var(--h) * 12); }
+.qt-hint { color: #d8c69c; }
+/* La meta: l'unica riga accesa del foglio */
+.qt-goal { margin-top: calc(var(--h) * -2); padding-left: calc(var(--h) * 8); border-left: 3px solid #e2a63b; color: #ffe49a; font-weight: 700; }
+.qt-note { margin-top: calc(var(--h) * -4); color: #d9ccb0; font-size: calc(var(--h) * 11); }
+.qt-event { padding-top: calc(var(--h) * 1); }
+.qt-event i { font-style: normal; }
+.qt-event b { white-space: nowrap; }
+.qt-event.active > span { color: #ffb3a3; }
+.forge .qt-journal { --btn-fs: calc(var(--h) * 11); padding: 1px calc(var(--h) * 8); border-width: calc(var(--h) * 5); border-image-width: calc(var(--h) * 8); }
+
+/* Spedizione: il tempo si legge da lontano */
+#dungeon-hud { position: absolute; bottom: calc(var(--h) * 12); left: calc(var(--h) * 12); display: flex; flex-direction: column; gap: calc(var(--h) * 3); width: calc(var(--h) * 230); padding: calc(var(--h) * 4) calc(var(--h) * 10) calc(var(--h) * 6); font-size: calc(var(--h) * 13); }
+#dungeon-hud .box-title { padding-bottom: calc(var(--h) * 3); border-bottom: 1px solid rgba(12, 7, 3, 0.7); box-shadow: 0 1px 0 rgba(255, 233, 196, 0.16); color: var(--brass-hi); font-family: var(--font-display); font-size: calc(var(--h) * 12); font-weight: 800; letter-spacing: 0.8px; }
+.dungeon-time { color: #f1d3ff; font-size: calc(var(--h) * 34); font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.05; }
+#dungeon-hud small { color: #d9ccb0; font-size: calc(var(--h) * 11); }
+#dungeon-hud .mastery-line { color: #a4ecf7; }
+#dungeon-hud .sack-line { color: #ffd98a; }
+#dungeon-hud .poisoned { color: #b6f08a; font-weight: 800; }
+#dungeon-hud .game-btn { --btn-fs: calc(var(--h) * 12); margin-top: calc(var(--h) * 3); padding: calc(var(--h) * 2) calc(var(--h) * 8); border-width: calc(var(--h) * 6); border-image-width: calc(var(--h) * 9); }
+@media (max-width: 1040px) { #dungeon-hud { bottom: calc(var(--h) * 160); } }

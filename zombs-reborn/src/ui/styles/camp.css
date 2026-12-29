@@ -33,18 +33,6 @@
 #camp-panel .chest-choice .game-btn { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 #camp-panel .chest-choice small { font-size: 10px; }
 
-/* Manichino DPS, sotto la minimappa */
-#dummy-panel { width: 100%; padding: 8px 10px; font-size: 11px; }
-#dummy-panel header { display: flex; justify-content: space-between; color: var(--gold); margin-bottom: 4px; }
-#dummy-panel dl { display: grid; grid-template-columns: 1fr auto; gap: 1px 8px; }
-#dummy-panel dt { color: var(--muted); }
-#dummy-panel dd { text-align: right; font-weight: 800; }
-#dummy-panel ol { list-style: none; margin: 4px 0; min-height: 42px; color: #cdc6d6; font-size: 10px; line-height: 14px; }
-#dummy-panel .dm-bar { height: 6px; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
-#dummy-panel .dm-bar div { height: 100%; width: 0; background: var(--gold); }
-#dummy-panel .dm-actions { display: flex; flex-direction: column; gap: 3px; }
-#dummy-panel .dm-actions .game-btn { font-size: 10px; padding: 3px 4px; }
-
 /* Le finestre si fermano sopra la barra delle abilità */
 #camp-panel, #quest-panel { max-height: calc(100vh - 212px); }
 

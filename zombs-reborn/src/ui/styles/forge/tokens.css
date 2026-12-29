@@ -1,0 +1,37 @@
+/* Forgia: token del Design System. Solo nomi nuovi, così i fogli dei modali non cambiano.
+   Le immagini `--art-*` (cornici, trame, scene) le aggiunge ui/forge/art.js */
+:root {
+  --iron-hi: #6d7078;
+  --iron: #2f3137;
+  --iron-lo: #131417;
+  --slab-hi: #45403c;
+  --slab: #2a2624;
+  --slab-lo: #151312;
+  --brass-hi: #f0d9a2;
+  --brass: #b78e4b;
+  --brass-lo: #4a3414;
+  --hide: #2a1c13;
+  --parch: #3d2f1f;
+  --parch-ink: #eadcbd;
+  --bone: #f3ead6;
+  --ash: #b0a595;
+  --soot: #080706;
+
+  --gem-ruby: #c22f38;
+  --gem-sapphire: #2f6fd0;
+  --gem-emerald: #2f9a5c;
+  --gem-amber: #e2992b;
+  --gem-amethyst: #9560d6;
+
+  /* Rilievi netti: luce da in alto a sinistra, nessuna sfocatura ampia */
+  --relief-out: inset 1px 1px 0 rgba(255, 240, 210, 0.22), inset -1px -2px 0 rgba(0, 0, 0, 0.55);
+  --relief-in: inset 0 2px 4px rgba(0, 0, 0, 0.85), inset 0 0 0 1px rgba(0, 0, 0, 0.6), 0 1px 0 rgba(255, 240, 210, 0.14);
+
+  /* Unità della Shell: 1 px a 1280×720, 1,5 px a 1920×1080 */
+  --u: max(0.72px, min(calc(100vw / 1280), calc(100vh / 720)));
+  /* Unità dell'HUD: 1 px fino a 1280×720, poi cresce con lo schermo fino a 4/3 (1920×1080 compreso) */
+  --h: clamp(1px, min(calc(100vw / 1280), calc(100vh / 720)), 1.3333px);
+  /* Lastre cotte in bitmap da ui/forge/hudArt.js; fino ad allora vale l'SVG */
+  --hud-plate: var(--art-plate);
+  --hud-slab: var(--art-slab);
+}

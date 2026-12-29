@@ -1,0 +1,33 @@
+/* HUD Forgia: globi di HP e Mana. L'altezza del liquido segue la percentuale reale (stile scritto da SkillHud.js) */
+.orb { position: relative; z-index: 1; flex: none; width: calc(var(--h) * 88); height: calc(var(--h) * 88); padding: calc(var(--h) * 9); border-radius: 50%; background: #0a0808; pointer-events: auto; }
+/* Ghiera di metallo sopra il vetro */
+.orb-glass { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #26211f, #040303 75%); }
+.orb.hp { --liquid: #cf2a2a; --liquid-mid: #97151c; --liquid-deep: #3f060b; --crest: var(--art-wave-hp); --crest2: var(--art-wave-hp2); }
+.orb.mana { --liquid: #3272d8; --liquid-mid: #1f4da6; --liquid-deep: #0a1a48; --crest: var(--art-wave-mana); --crest2: var(--art-wave-mana2); }
+.orb-fill { position: absolute; bottom: 0; width: 100%; height: 0; background: radial-gradient(120% 90% at 40% 0%, var(--liquid), var(--liquid-mid) 55%, var(--liquid-deep)); transition: height 0.35s ease-out; }
+/* Riflesso fisso e ombra ai bordi del vetro */
+.orb-glass::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(ellipse 44% 22% at 38% 17%, rgba(255, 255, 255, 0.55), transparent 72%), radial-gradient(circle at 72% 84%, rgba(255, 255, 255, 0.16), transparent 26%), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.62) 100%); }
+
+/* Pelo del liquido: due creste larghe che scorrono in versi opposti, solo `transform` */
+.wave { position: absolute; top: calc(var(--h) * -6); left: 0; width: 100%; height: calc(var(--h) * 7); }
+.wave::before, .wave::after { content: ''; position: absolute; top: 0; left: calc(var(--h) * -36); width: calc(100% + var(--h) * 72); height: 100%; background: var(--crest) 0 0 / calc(var(--h) * 36) calc(var(--h) * 7) repeat-x; animation: orb-wave 2.8s linear infinite; }
+.wave::after { top: 2px; background-image: var(--crest2); animation-duration: 4.3s; animation-direction: reverse; }
+@keyframes orb-wave { to { transform: translateX(calc(var(--h) * 36)); } }
+.orb-fill.empty .wave { display: none; }
+
+/* Scudo: arco azzurro attorno alla ghiera, lungo quanto lo scudo rispetto agli HP massimi */
+.orb.hp::before { content: ''; position: absolute; inset: calc(var(--h) * -5); border-radius: 50%; background: conic-gradient(#a5e8ff calc(var(--shield, 0) * 1turn), transparent 0); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--h) * 5), #000 calc(100% - var(--h) * 4)); mask: radial-gradient(closest-side, transparent calc(100% - var(--h) * 5), #000 calc(100% - var(--h) * 4)); }
+.orb::after { content: ''; position: absolute; inset: 0; background: var(--art-orb) center / 100% 100% no-repeat; pointer-events: none; }
+
+.orb > span, .orb > small { position: absolute; right: 0; left: 0; z-index: 1; font-family: var(--font-num); font-weight: 800; text-align: center; text-shadow: 0 1px 2px #000, 0 0 4px #000; pointer-events: none; }
+.orb > span { top: 50%; font-size: calc(var(--h) * 11.5); transform: translateY(-50%); }
+.orb > span.long { font-size: calc(var(--h) * 9.5); }
+.orb > small { top: 63%; color: #bdeeff; font-size: calc(var(--h) * 10); }
+
+/* HP bassi: brace attorno al vetro, già accesa da ferma; il battito cambia solo l'opacità */
+.orb-glass::before { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: 50%; background: radial-gradient(circle, transparent 34%, rgba(255, 86, 60, 0.95) 92%); opacity: 0; pointer-events: none; }
+.orb.hp.low .orb-glass::before { opacity: 1; animation: orb-beat 0.9s ease-in-out infinite; }
+/* Anello netto attorno alla ghiera: resta anche con gli effetti ridotti */
+.orb.hp.low { box-shadow: 0 0 0 3px #ff6a4d; }
+.orb.hp.low > span { color: #ffd9cf; }
+@keyframes orb-beat { 50% { opacity: 0.25; } }

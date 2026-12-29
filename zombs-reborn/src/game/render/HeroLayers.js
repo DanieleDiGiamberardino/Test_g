@@ -47,7 +47,7 @@ export function spriteOptions(look, side, hd) {
   let variants = options.get(look);
   if (!variants) options.set(look, variants = {});
   // Lo stesso aspetto serve in mappa e nei ritratti ad alta definizione
-  const id = (side < 0 ? 1 : 0) + (hd ? 2 : 0);
+  const id = (side < 0 ? 1 : 0) + Number(hd || 0) * 2;
   variants[id] ||= build(look, side < 0, hd);
   return variants[id];
 }

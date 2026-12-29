@@ -2,8 +2,9 @@
 import { showGear } from './gallery-gear.js';
 import { showCatalog, showClasses, showIcons } from './gallery-catalog.js';
 import { showHeroes } from './gallery-heroes.js';
+import { showFoes } from './gallery-foes.js';
 import { drawMob } from '../src/game/render/MobRenderer.js';
-import { drawEliteTag } from '../src/game/render/MobStatus.js';
+import { drawEliteTag } from '../src/game/render/EliteSigns.js';
 import { drawNode } from '../src/game/render/TerrainRenderer.js';
 import { getRaster, rasterStats } from '../src/game/render/sprites/SpriteCache.js';
 import { drawSprite } from '../src/game/render/sprites/drawSprite.js';
@@ -107,7 +108,7 @@ function landmarksPage(ctx) {
 }
 
 export function showPage(page, ctx) {
-  const draw = ({ world: worldPage, gear: showGear, heroes: showHeroes, catalog: showCatalog, classes: showClasses, icons: showIcons, landmarks: landmarksPage }[page] || mobsPage)(ctx);
+  const draw = ({ world: worldPage, gear: showGear, heroes: showHeroes, foes: showFoes, catalog: showCatalog, classes: showClasses, icons: showIcons, landmarks: landmarksPage }[page] || mobsPage)(ctx);
   const frame = () => {
     ctx.fillStyle = page === 'world' ? '#4e8a4c' : '#46564a';
     ctx.fillRect(0, 0, 1280, 720);

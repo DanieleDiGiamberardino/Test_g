@@ -5,9 +5,12 @@ import { registerVariantSprites } from './VariantOrnaments.js';
 import { registerSprites, getSprite } from './SpriteRegistry.js';
 import { drawMobSprite, spriteId } from './MobSprite.js';
 import { impactPunch } from './juice.js';
-import { drawEliteRing, drawMobStatus } from './MobStatus.js';
+import { drawMobStatus } from './MobStatus.js';
+import { drawEliteRing } from './EliteSigns.js';
 
-export { drawEliteTag, drawObeliskAuras } from './MobStatus.js';
+export { drawObeliskAuras } from './MobStatus.js';
+export { drawEliteTag } from './EliteSigns.js';
+export { warmMobs } from './MobSprite.js';
 export { spriteId };
 
 function ellipse(ctx, x, y, rx, ry, fill) {
@@ -83,7 +86,7 @@ function hitOffset(m, hero, now) {
 
 // `scene`: difficoltà e spedizione, che cambiano l'aspetto senza toccare il nemico
 export function drawMob(ctx, m, now, hero, scene = {}) {
-  if (m.def.elite) drawEliteRing(ctx, m, now);
+  if (m.def.elite) drawEliteRing(ctx, m, now, scene.reduced);
   const hit = hitOffset(m, hero, now);
   const punch = impactPunch(m, scene.impacts, scene.reduced);
   if (punch) Object.assign(hit, { x: hit.x + punch.x, y: hit.y + punch.y, flash: punch.flash });

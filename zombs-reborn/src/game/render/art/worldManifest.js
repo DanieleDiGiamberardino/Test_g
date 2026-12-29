@@ -1,5 +1,6 @@
 // Sprite del mondo: Campo Base, Manichino, abitanti, case, ostacoli e oggetti scenici
 import { STROKE } from './bible.js';
+import { mobDoc } from './mobKit.js';
 import * as stations from './camp/stations.js';
 import { stable } from './camp/stable.js';
 import { dummy } from './camp/dummy.js';
@@ -21,8 +22,11 @@ const nodes = { ...ruinNodes, ...biomeNodes };
 
 const make = (draw, w, h, ax, ay, extra = {}) => ({ draw, w, h, ax, ay, stroke: STROKE.structure, tints: [], ...extra });
 
+// Campo, abitanti e Manichini: tre toni e contorno sottile, come gli eroi (mobKit.js)
+const FINE = { stroke: 1.25, doc: mobDoc };
+
 // Riquadro comune delle stazioni: griglia 96×88 con margine in alto per gemme e insegne
-const station = (draw, tints = ['lv']) => make((k, o) => `<g transform="translate(4 12)">${draw(k, o)}</g>`, 104, 100, 52, 80, { tints, top: 8 });
+const station = (draw, tints = ['lv']) => make((k, o) => `<g transform="translate(4 12)">${draw(k, o)}</g>`, 104, 100, 52, 80, { tints, top: 8, ...FINE });
 
 const framed = (draw) => (k, o) => `<g transform="translate(8 10)">${draw(k, o)}</g>`;
 
@@ -31,11 +35,11 @@ export function worldEntries() {
   for (const id of ['fire', 'forge', 'board', 'altar', 'stash']) out[`camp/${id}`] = station(stations[id]);
   out['camp/stable'] = station(stable, []);
   out['camp/portal'] = station(stations.portal, ['lv', 'glow', 'warm']);
-  out['camp/crystal'] = make(stations.crystal, 32, 40, 16, 20, { tints: ['lv'] });
-  const target = { r: 22, res: 2 };
+  out['camp/crystal'] = make(stations.crystal, 32, 40, 16, 20, { tints: ['lv'], ...FINE });
+  const target = { r: 22, res: 2, ...FINE };
   out['mob/training_dummy'] = make(framed((k) => dummy(k, {})), 80, 76, 40, 66, { ...target, top: 4 });
   out['mob/training_dummy_boss'] = make(framed((k) => dummy(k, { boss: true })), 80, 76, 40, 66, { ...target, top: 0 });
-  for (const id of ['elder', 'guard', 'scout', 'nomad', 'warden', 'smith']) out[`npc/${id}`] = make((k) => `<g transform="translate(0 4)">${folk[id](k)}</g>`, 64, 64, 32, 60);
+  for (const id of ['elder', 'guard', 'scout', 'nomad', 'warden', 'smith']) out[`npc/${id}`] = make((k) => `<g transform="translate(4 14)">${folk[id](k)}</g>`, 74, 76, 36, 70, FINE);
   const sized = { size: (o) => [o.sw + 20, o.sh + 24], ax: 10, ay: 14, stroke: STROKE.structure, tints: ['sw', 'sh', 'roof'], baked: true };
   out['world/waypoint'] = make(waypoint, 88, 92, 44, 86, { tints: ['lit'] });
   out['dprop/chest'] = make(dungeonProps.chest, 64, 64, 32, 58, { tints: ['open'] });

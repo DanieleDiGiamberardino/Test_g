@@ -1,5 +1,5 @@
-// Sopra i nemici: stati, barre, nomi, Élite e alone degli Obelischi. Solo lettura
-import { COMBO_STATES, ELITE, ELITE_AFFIXES } from '../../data/config.js';
+// Sopra i nemici: stati, barre, nomi e alone degli Obelischi. Le insegne degli Élite stanno in EliteSigns.js. Solo lettura
+import { COMBO_STATES } from '../../data/config.js';
 import { mobTop } from './MobSprite.js';
 
 // Stati di Combo: alone sul corpo se Congelato o Consacrato, un rombo per gli altri sopra il livello
@@ -29,46 +29,6 @@ function drawStates(ctx, m, by) {
     ctx.fill();
     ctx.stroke();
   });
-}
-
-// Anello a terra del capobranco Élite
-export function drawEliteRing(ctx, m, now) {
-  ctx.fillStyle = 'rgba(250, 204, 21, 0.18)';
-  ctx.strokeStyle = ELITE.color;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(m.x, m.y + 3, m.radius + 9 + Math.sin(now * 4) * 2, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  // Scintille in orbita: l'aura resta visibile anche dietro lo sprite
-  ctx.fillStyle = '#fef08a';
-  for (let i = 0; i < 5; i++) {
-    const a = now * 1.6 + (i * Math.PI * 2) / 5;
-    ctx.fillRect(m.x + Math.cos(a) * (m.radius + 12) - 2, m.y + 3 + Math.sin(a) * (m.radius + 12) - 2, 4, 4);
-  }
-}
-
-// Corona, nome e affissi: si disegnano dopo tutti i nemici, per restare leggibili nel branco
-export function drawEliteTag(ctx, m) {
-  const by = mobTop(m) - 8;
-  ctx.font = '700 11px Rubik, sans-serif';
-  ctx.textAlign = 'center';
-  const affixes = m.def.elite.map((id) => ELITE_AFFIXES[id]);
-  ctx.lineWidth = 3;
-  ctx.strokeStyle = '#0f172a';
-  const text = (value, y, color) => {
-    ctx.strokeText(value, m.x, y);
-    ctx.fillStyle = color;
-    ctx.fillText(value, m.x, y);
-  };
-  text(`[Élite] Lv.${m.def.level}`, by - 17, ELITE.color);
-  text(affixes.map((a) => a.name).join(' • '), by - 5, affixes[0].color);
-  ctx.fillStyle = ELITE.color;
-  ctx.beginPath();
-  for (const [x, y] of [[-10, 0], [-10, -11], [-5, -5], [0, -13], [5, -5], [10, -11], [10, 0]]) ctx.lineTo(m.x + x, by - 31 + y);
-  ctx.closePath();
-  ctx.stroke();
-  ctx.fill();
 }
 
 // Alone degli Obelischi: chi ci sta dentro è potenziato

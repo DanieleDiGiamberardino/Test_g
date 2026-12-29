@@ -1,7 +1,8 @@
 import {
   DUNGEON_BOSSES, TELEGRAPHS, DUNGEON_MODIFIERS, DUNGEON_REWARDS, PARTY, ITEM_SETS, ITEM_SLOTS, ITEM_LORE, AFFIXES,
   RARITIES, CP_BANDS, MASTERY, SLOT_STATS, ITEM_LEVEL_SCALING, BASE_ROLL, endgameScale, getXpForLevel, EXPEDITION_BY_ID, getClass } from '../../data/config.js';
-import { getRaster, canRaster } from '../../game/render/sprites/SpriteCache.js';
+import { canRaster } from '../../game/render/sprites/SpriteCache.js';
+import { mobReady } from '../../game/render/MobSprite.js';
 import { drawMob } from '../../game/render/MobRenderer.js';
 import { itemIcon, crestIcon } from '../icons.js';
 import { STAT_LABELS, formatStat, percent } from '../role/shared.js';
@@ -119,9 +120,9 @@ export function drawBossPreview(canvas, id, tries = 0) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   const def = { ...DUNGEON_BOSSES[id], art: id, isBoss: false, level: EXPEDITION_BY_ID[id].level };
   drawMob(ctx, {
-    def, radius: 24, x: canvas.width / 2, y: canvas.height - 26, angle: Math.PI / 2,
+    def, radius: 24, x: canvas.width / 2, y: canvas.height - 23, angle: Math.PI / 2,
     state: 'idle', homeX: 0, attackAnim: 0, hitFlash: 0, hp: 1, maxHp: 1,
   }, 0, null);
-  // Lo sprite arriva in modo asincrono: si ridisegna finché non c'è
-  if (canRaster() && !getRaster(`mob/boss_${id}`) && tries < 20 && canvas.dataset.boss === id) setTimeout(() => drawBossPreview(canvas, id, tries + 1), 60);
+  // I pezzi arrivano in modo asincrono: si ridisegna finché non ci sono tutti
+  if (canRaster() && !mobReady(def) && tries < 20 && canvas.dataset.boss === id) setTimeout(() => drawBossPreview(canvas, id, tries + 1), 60);
 }

@@ -1,85 +1,104 @@
-// I tre Draghi di Aldemara, disegnati da zero sulla griglia 64×64 (sguardo a destra): stesso corpo,
-// ali, cresta e respiro diversi per elemento
-export const DRAGON_POINTS = { shoulders: [[22, 29], [40, 29]], chest: [34, 42], head: [50, 14], back: [16, 36] };
+// I tre Draghi di Aldemara: stesso scheletro (coda, ali, zampe, collo), sagome diverse per ali, corna, cresta e coda
+import { join, taper, BONE } from '../foes/palette.js';
+import { tone } from '../mobKit.js';
+import { WORLD, fissure } from './bossKit.js';
 
-// `membrane`: colori dell'ala; `rim`: bordo interno acceso
-function wing(k, d, membrane, rim, bone) {
-  return [k.cel(d, membrane, { w: 2.4, drop: 5 }), k.line(bone, '#14141c', 2), k.line(bone, rim, 0.9)].join('');
-}
+const PIVOTS = { tail: [18, 41], wingB: [35, 32], legB: [22, 42], torso: [32, 46], legF: [43, 41], head: [42, 37], wingF: [30, 34], pads: [32, 46] };
+const POINTS = { crest: [48, 8], head: [52, 13], chest: [27, 41], shoulders: [[17, 20], [56, 14]], back: [14, 34], focus: [67, 21] };
 
-function body(k, skin, belly) {
-  return [
-    // Coda, zampe posteriori, tronco, collo
-    k.line('M20 46Q4 50 2 40Q1 31 9 30', '#14141c', 9),
-    k.line('M20 46Q4 50 2 40Q1 31 9 30', skin[0], 5),
-    k.cel('M17 46Q15 58 12 61H27Q26 54 29 50Z', [skin[1], '#1a1014']),
-    k.cel('M14 42C14 29 28 28 37 32C48 36 48 53 36 56C24 59 14 53 14 42Z', skin, { drop: 6 }),
-    k.cel('M33 36C43 36 47 50 37 55Q28 56 30 47Z', belly, { w: 1.6 }),
-    k.line('M33 42h9M32 47h11M32 52h8', '#14141c', 1),
-    k.cel('M36 38C38 28 40 22 43 17L53 20C50 27 49 33 46 42Z', skin),
-    k.cel('M37 47Q39 56 36 61H49Q45 55 46 46Z', skin),
-    k.path('M38 61l2 3 2-3 2 3 2-3 2 3 1-3ZM14 61l2 3 2-3 2 3 2-3 2 3 1-3Z', '#f4ead0', 0.9),
-  ].join('');
-}
+const claws = (k, x, y) => k.solid(`M${x} ${y - 2.6}L${x + 1.8} ${y + 0.4}L${x + 3} ${y - 2.4}L${x + 4.8} ${y + 0.4}L${x + 6} ${y - 2.4}L${x + 8} ${y + 0.4}L${x + 8.4} ${y - 2.800}Z`, BONE, { w: 0.6 });
+const scales = (k, mat, list) => list.map(([x, y]) => k.line(`M${x} ${y}Q${x + 1.6} ${y + 1.700} ${x + 3.2} ${y}`, mat[2], 0.8, 0.7));
 
-function head(k, skin, eye) {
-  return [
-    // Mascella, muso e occhio
-    k.cel('M47 22L62 24L57 28L47 27Z', [skin[1], '#1a1014'], { w: 2 }),
-    k.cel('M41 14C43 7 52 6 56 11L65 17L63 22L50 22Q43 22 41 14Z', skin, { w: 2.6 }),
-    k.path('M52 22l1.500 3 2-3 1.500 3 2-3 1.500 2.500 1.500-2.500Z', '#fdf6e3', 0.8),
-    k.path('M48 12L55 14L51 17L48 15Z', eye, 1),
-    k.disc(61, 17.500, 1, '#14141c', 0),
-  ].join('');
-}
+const hind = (k, mat, dx = 0) => k.at(dx, 0, () => join([
+  k.solid('M11.500 41Q18 32.500 27.500 38Q32 45.500 26 50L27 52.500L33 53.500L34 56H16.500L18.500 50Q10.500 47 11.500 41Z', mat), claws(k, 25.500, 56), k.line('M15 40Q19 36 24.500 38.500', mat[0], 0.8, 0.8), scales(k, mat, [[17, 42], [21.500, 43.500], [18.500, 46.500]]),
+]));
+const fore = (k, mat, dx = 0) => k.at(dx, 0, () => join([
+  k.solid('M37 40Q43 34.500 49 39.500L48 48.500L48.500 52.500L54 53.500L55 56H40L42 49Q36 45.500 37 40Z', mat), claws(k, 46.500, 56), k.line('M39.500 39.500Q43 37 47 39', mat[0], 0.8, 0.8), scales(k, mat, [[41, 43], [44, 46.500]]),
+]));
 
-// Sabbia e braci: ali da pipistrello lacerate, corna curve all'indietro, ventaglio alla coda
-export function duneDragon(k, [scale, dark], ember) {
-  const skin = [scale, dark];
-  return [
-    wing(k, 'M30 33L22 2L14 12L5 9L8 22L1 29L15 30L20 39Z', ['#a8431c', '#5a1d08'], ember, 'M30 33L22 3M28 30L6 10M25 33L3 28'),
-    body(k, skin, ['#f3d08a', '#b98a45']),
-    k.cel('M9 30L2 22L12 24L14 16L16 29Z', [ember, '#a8431c'], { w: 1.8 }),
-    wing(k, 'M34 35L40 4L32 15L24 13L27 25L19 33L31 36Z', ['#d9622a', '#83300f'], ember, 'M34 35L40 5M32 33L25 14M31 35L21 33'),
-    k.path('M42 12Q34 8 31 0Q40 2 47 9ZM47 9Q44 3 45 -3Q52 2 52 9Z', '#f4ead0', 1.8),
-    head(k, skin, ember),
-    k.halo(63, 25, 6, '#ff8a1f'),
-    k.line('M18 33l4-5 3 6 4-5 3 6', ember, 2),
-  ].join('');
-}
+const body = (k, c, belly) => join([
+  hind(k, c.d, 8), fore(k, c.d, 6),
+  k.solid('M11 42C11 31 23 27.500 35 29C47 30 53 37 50 45C46.500 52.500 32 53.500 23 52C14.500 50.500 11 48 11 42Z', c.m), k.solid('M38 30.500Q51 33 50 44Q46 52.500 33 52.800Q42.500 43 38 30.500Z', belly, { w: 0.8 }), k.line('M42.500 36L49.500 36.500M43 40.500L50 41M41 45L48.500 46M37.500 49L45 50', belly[2], 0.9, 0.8),
+  scales(k, c.m, [[18, 36], [23, 34], [28, 36.500], [33, 34.500], [24, 40], [30, 41], [35, 40], [28, 46], [33, 47]]), k.line('M15 36Q22 30.500 33 31', c.m[0], 0.9, 0.8),
+]);
 
-// Ghiaccio: ali a lame di cristallo, cresta di schegge, soffio di brina
-export function frostDragon(k, [scale, dark], glow) {
-  const skin = [scale, dark];
-  const crystal = ['#eaf8ff', '#7fb8dd'];
-  return [
-    wing(k, 'M30 33L26 -2L20 14L13 2L13 19L2 13L10 27L1 34L18 34L22 40Z', ['#8cc9ec', '#3d6f9c'], glow, 'M29 32L26 0M27 31L14 4M25 33L4 15'),
-    body(k, skin, ['#f4fbff', '#a9cbe0']),
-    k.cel('M9 31L0 24L8 22L5 14L13 22L14 30Z', crystal, { w: 1.8 }),
-    k.cel('M17 33L19 22L24 31L29 19L32 32Z', crystal, { w: 1.8 }),
-    wing(k, 'M34 36L42 6L35 18L31 8L29 22L22 18L27 31L20 36L32 38Z', crystal, glow, 'M34 36L42 8M32 34L31 10M31 35L23 20'),
-    k.cel('M43 11L36 -2L46 6L49 -4L52 9Z', crystal, { w: 1.8 }),
-    head(k, skin, glow),
-    k.path('M50 27l3 6 2-5M56 27l2 4 1-4', '#eaf8ff', 1.2),
-    k.halo(64, 27, 7, '#7dd3fc'),
-    k.spark(60, 32, 2.4) + k.spark(66, 24, 1.8),
-  ].join('');
-}
+// Collo e testa; `extra`: corna, cresta e fiato di ogni Drago
+const neck = (k, c, belly, back, front) => join([
+  back,
+  k.solid('M32.500 40C33 30 39 26.500 42 17L53 21C52.500 29 53 36 47 43.500Z', c.m), k.solid('M44.500 42.500C48 34 46 28 48.500 20L53 21C52.500 29 53 36 47 43.500Z', belly, { w: 0.7 }), k.line('M47 27L52.500 28M47 31.500L52 33M46.500 36L50.500 37.500', belly[2], 0.8, 0.8), scales(k, c.m, [[39, 27], [41.500, 31], [37, 34], [41, 37]]),
+  k.solid('M46 20.500L63.500 21.500L59.500 26.500L50 27.500L45.500 25Z', c.d), k.flat('M49 21L64 21.500L60 24.500L50 24Z', '#3d0a12'),
+  k.solid('M40.500 15C41 7 49.500 4.500 56 8.500L66.500 14.500Q69.500 17.500 67 20.500L54.500 21.500L49.500 24.500Q41 23.500 40.500 15Z', c.m), k.solid(taper(43.500, 19, 48, 21.500, 3.200, 2.400), c.m, { w: 0.7 }),
+  k.flat('M53.500 21.200L54.800 24.500L56.300 21.200ZM57.500 21L58.700 23.500L60 20.900ZM61.500 20.800L62.800 24L64.500 20.700ZM51.500 26.500L52.700 24L54 26.300ZM56 26.200L57 23.800L58.200 26Z', '#fff6dc'), k.solid('M46.500 10Q52 6.500 58.500 12.500L55 13.500Q50 11 46.500 13Z', c.d, { w: 0.7 }),
+  k.glare('M49.500 13.800L57.500 15.300L53 17.500Z', 53.500, 15.300, c.light, 6), k.line('M53.300 14.200L53.600 16.800', '#160a08', 0.9), k.line('M62.500 13.800L65 15.500', c.m[2], 1.100), k.line('M57 10.500L63 13.500', c.m[0], 0.8, 0.8),
+  front,
+]);
 
-// Ossidiana: ali pesanti a punte, corna gemelle, vene di lava
-export function obsidianDragon(k, [scale, dark], magma) {
-  const skin = [scale, dark];
-  return [
-    wing(k, 'M29 34L18 0L13 11L2 2L5 17L-4 20L7 27L0 37L17 34L21 40Z', ['#4c1d57', '#220b2b'], magma, 'M29 33L19 2M26 31L3 4M24 33L-2 20'),
-    body(k, skin, ['#6b5a78', '#322640']),
-    k.path('M9 30L1 30L6 24L3 17L11 21L16 19L14 30Z', '#1c1626', 2),
-    k.halo(33, 43, 11, '#ff6a1f'),
-    k.line('M20 40l6 4-3 6 6 3M38 30l3 6-4 5M16 58l3-7M44 58l-1-8', magma, 1.8),
-    wing(k, 'M34 36L47 1L40 9L33 2L32 15L23 9L27 24L17 28L31 38Z', ['#6b297a', '#321039'], magma, 'M34 36L47 3M33 33L33 4M31 34L24 11'),
-    k.path('M43 11Q33 11 28 3Q39 1 47 8ZM48 8Q42 1 45 -5Q55 -1 55 10Z', '#2a2233', 2),
-    k.line('M31 4q6 5 13 5M46 -2q5 4 6 10', magma, 1),
-    head(k, skin, magma),
-    k.line('M52 23h9', magma, 2),
-    k.halo(64, 25, 6, '#ff6a1f'),
-  ].join('');
-}
+const tail = (k, c, tip) => join([
+  k.solid('M25 36C17 37 9 38 6.500 33.500C4.500 29 7.500 25 11.500 25.500L10.500 21.500C3 21 -2 27 -0.500 34C1.500 45 13 48 25 48Z', c.m), k.line('M2 30Q3 39 12 42.500', c.m[2], 0.9, 0.6), scales(k, c.m, [[3, 35], [7, 39], [12.500, 40.500], [17.500, 42]]), k.line('M1 31Q1.500 26 6 23.500', c.m[0], 0.8, 0.8), tip,
+]);
+
+// Ala: membrana, poi dita e bordo. `d` la sagoma, `bones` le dita dal polso
+const wing = (k, d, bones, membrane, bone, folds) => join([k.solid(d, membrane), k.line(folds, membrane[2], 0.9, 0.7), k.trim(bones, bone, 1.700)]);
+const rig = (c, parts) => ({ rig: 'dragon', size: WORLD, peak: -5, focusOn: 'head', waist: [32, 48], light: c.light, pivots: PIVOTS, points: POINTS, parts });
+
+const SAND = ['#fff0c4', '#dba75c', '#75481c'];
+
+// Dune: ali di pipistrello lacerate, corna ricurve all'indietro, sonaglio a ventaglio
+export const duneDragon = (c) => {
+  const belly = c.isVoid ? c.a : SAND;
+  const skin = c.isVoid ? c.m : ['#e58a4a', '#a13f16', '#451405'];
+  const membrane = (dark) => (dark ? [skin[1], skin[2], '#1c0702'] : skin);
+  const sail = 'M31 36L25 9L20.500 0.500L18.500 10L8 3.500L11 14L-4 11L5 21.500L1 24L9 27.500L2 34L15 33L19 39Z';
+  const bones = 'M31 35L24.500 9L20.500 1M24.500 9L8.500 4M24.500 9L-3 11.500M24.500 9L3 33.500';
+  const folds = 'M27 28L20 15M25 32L13 19M23 35L10 28';
+  const horn = 'M45 12Q36 13 27 4Q31 15 42 18ZM48 8Q42 7 37 -1Q38 9 46 13Z';
+  return rig(c, {
+    tail: (k) => tail(k, c, join([k.solid('M10 26L1 18L6 18.500L4.500 10L11 15.500L15 9L16.500 17L22 15.500L15 26Z', c.a), k.line('M11 24L6.500 14M12.500 24L14.500 12M13.500 24.500L19 18', c.a[2], 0.8)])),
+    wingB: (k) => k.at(9, -3, () => wing(k, sail, bones, membrane(true), c.d, folds)), wingF: (k) => wing(k, sail, bones, membrane(false), c.m, folds),
+    legB: (k) => hind(k, c.m), legF: (k) => fore(k, c.m), torso: (k) => join([k.solid('M17 33L20 25L24 31L28 24L32 30.500L36 25L39 32Z', c.a, { w: 0.8 }), body(k, c, belly)]),
+    head: (k) => neck(k, c, belly, k.solid('M36 30L29 28L35 25.500L31 21L39 21Z', c.a, { w: 0.8 }), join([k.solid(horn, BONE), k.line('M34 10L33 13M38 13.500L37.500 16M41 4.500L43 7', BONE[2], 0.8), k.solid(taper(47, 26.500, 44, 32, 1.500, 0.4), BONE, { w: 0.7 }), k.glow(67, 21, 9, c.isVoid ? c.light : '#ff9a3a', 0.6)])),
+    wound: fissure(33, 41, c.light, 'M33 41L27 38L21 40M33 41L38 45L37 50M33 41L35 34L30 31'),
+  });
+};
+
+const CRYSTAL = ['#ffffff', '#a4dcf6', '#3f7fae'];
+
+// Gelo: ali di lame di cristallo, cresta alta di schegge, coda a lancia
+export const frostDragon = (c) => {
+  const belly = c.isVoid ? c.a : ['#ffffff', '#c6dff0', '#6d92b0'];
+  const shard = (k, list, mat) => list.map(([x, y, tx, ty, w]) => join([k.solid(taper(x, y, tx, ty, w, 0.3), mat, { w: 0.9 }), k.line(`M${x} ${y}L${x + (tx - x) * 0.85} ${y + (ty - y) * 0.85}`, mat[0], 0.6, 0.9)]));
+  const blades = [[24, 31, -4, 32, 3], [24, 29, -5, 21, 3.400], [25, 27, 0, 8, 3.800], [26, 25, 10, -1, 4], [28, 26, 22, -2, 3.800]];
+  const ice = c.isVoid ? ['#e4e0ff', '#7f74e2', '#2a2280'] : CRYSTAL;
+  const dim = c.isVoid ? c.d : ['#9ccbea', '#4b83b4', '#1f4468'];
+  return rig(c, {
+    tail: (k) => tail(k, c, shard(k, [[11, 25, -1, 14, 2.800], [12, 24, 9, 9, 3], [13, 25, 19, 15, 2.600]], ice)),
+    wingB: (k) => k.at(9, -2, () => join([shard(k, blades, dim), k.solid(taper(31, 35, 25, 25, 3.200, 3), c.d)])), wingF: (k) => join([shard(k, blades, ice), k.solid(taper(31, 36, 25, 26, 3.600, 3.400), c.m), k.gem(25.500, 27, 2.200, ice)]),
+    legB: (k) => join([hind(k, c.m), shard(k, [[14, 41, 8, 35, 1.800]], ice)]), legF: (k) => join([fore(k, c.m), shard(k, [[40, 39, 35, 34, 1.600]], ice)]), torso: (k) => join([shard(k, [[18, 32, 15, 23, 2.200], [24, 31, 22, 19, 2.600], [30, 31, 31, 20, 2.400]], ice), body(k, c, belly)]),
+    head: (k) => neck(k, c, belly, join(shard(k, [[36, 31, 27, 28, 2], [38, 26, 29, 19, 2.400], [41, 20, 32, 9, 2.600]], ice)), join([shard(k, [[44, 12, 34, 1, 2.600], [48, 9, 44, -2, 2.600], [52, 8, 54, -1, 2]], ice), shard(k, [[49, 26, 46.500, 32, 1.300], [52.500, 27, 52, 32, 1.100]], ice), k.glow(68, 21, 10, c.isVoid ? c.light : '#7dd3fc', 0.6), k.gem(70.500, 17, 1.300, ice), k.gem(72, 24, 1, ice)])),
+    wound: fissure(33, 41, '#aeeaff', 'M33 41L28 36L22 37M33 41L30 47L24 48M33 41L39 39L42 34'),
+  });
+};
+
+const GLASS = ['#8b76a3', '#30233f', '#0d0814'];
+
+// Ossidiana: ali pesanti a uncini, corna d'ariete in avanti, vene di lava, mazza alla coda
+export const obsidianDragon = (c) => {
+  const belly = c.isVoid ? c.a : ['#8d7a9c', '#4e3d5e', '#1f1529'];
+  const hot = c.isVoid ? c.light : '#ff8f2e';
+  const plate = c.isVoid ? c.d : GLASS;
+  const skin = c.isVoid ? c.m : tone('#6d2a63');
+  const vane = 'M32 37L29 13L31 4L21 9L12 -1L11 10L-1 4L2 15L-9 19L0 25L-7 36L7 33L12 41L21 36Z';
+  const bones = 'M32 36L28 12L30.500 5M28 12L12 0M28 12L-8 19M28 12L-6 35M28 12L12.500 39.500';
+  const cracks = 'M24 17L15 11M20 20L6 20M21 24L8 30M23 27L15 35';
+  const vane2 = (k, mat, edge) => join([k.solid(vane, mat), k.vein(cracks, hot, 0.7), k.trim(bones, edge, 2)]);
+  return rig(c, {
+    tail: (k) => tail(k, c, join([...[[1, 16], [7, 9], [16, 11], [20, 19], [15, 28]].map(([x, y]) => k.solid(taper(10.500, 20, x, y, 2.800, 0.4), plate, { w: 0.9 })), k.ball(10.500, 20, 5, plate, 0.9), k.vein('M7.500 18L10.500 20.500L9.500 23M10.500 20.500L14 18.500', hot, 0.8)])),
+    wingB: (k) => k.at(8, -3, () => vane2(k, [skin[1], skin[2], '#0e0510'], c.d)), wingF: (k) => join([vane2(k, skin, plate), k.solid('M26 14L31 -1L33 13Z', plate, { w: 0.9 })]),
+    legB: (k) => join([hind(k, c.m), k.solid('M13 40L18 34.500L25 36.500L22 41Z', plate, { w: 0.9 }), k.vein('M19 43L22 46L21 49.500', hot, 0.8)]), legF: (k) => join([fore(k, c.m), k.solid('M38 39L43.500 34L49 38.500L44 42Z', plate, { w: 0.9 }), k.vein('M44 44L46 47.500', hot, 0.8)]),
+    torso: (k) => join([body(k, c, belly), k.solid('M13 36L16 27L22 31L27 24.500L32 30L38 26L41 32L34 35L26 33.500L19 36.500Z', plate), k.glow(33, 42, 11, hot, 0.5), k.vein('M22 40L27 42.500L25 47L30 49M36 34L38 39L35 43', hot, 0.9)]),
+    head: (k) => neck(k, c, belly, k.solid('M34 34L27 33L33 28.500L28 23.500L36 22.500L35 16L42 18Z', plate), join([
+      k.solid('M43 13Q32 13 30 3Q29 -2 35 -1Q34.500 7 47 7.500Z', plate), k.solid('M49 9Q48 0 57 -1.500Q64 -1 63 5Q58 1.500 55 5.500L54 10Z', plate), k.line('M33 3L36 2.500M35 7.500L38 5.500M54 1L55.500 3.500M59 0.500L59 3', hot, 0.7), k.vein('M44 18L48 19.500M50 10L54 11.500', hot, 0.7), k.solid(taper(49, 26, 47, 32, 1.800, 0.4), plate, { w: 0.8 }), k.glow(67, 21, 10, hot, 0.7), k.line('M50 23.500L61 23.500', hot, 1),
+    ])),
+    wound: fissure(33, 41, '#ffc24a', 'M33 41L27 37L19 39M33 41L31 47L36 50M33 41L40 37L43 31M27 37L25 32'),
+  });
+};

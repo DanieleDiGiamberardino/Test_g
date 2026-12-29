@@ -8,6 +8,9 @@ import { breath } from './sprites/anim.js';
 import { campStage } from './campStage.js';
 import { groundShadow } from './scene/shadows.js';
 
+// Gli abitanti sono alti come gli eroi (HeroSprite.js)
+const FOLK = 1.1;
+
 export function drawVillageGround(ctx, zone, theme) {
   const v = zone.village;
   ctx.fillStyle = theme.camp || 'rgba(214, 190, 140, 0.55)';
@@ -148,11 +151,11 @@ export function drawNpcs(ctx, game, now) {
       const { sx, sy } = breath(now + npc.x);
       ctx.save();
       ctx.translate(npc.x, npc.y + 14);
-      ctx.scale(sx, sy);
+      ctx.scale(sx * FOLK, sy * FOLK);
       drawSprite(ctx, sprite, 0, 0);
       ctx.restore();
-      label(ctx, npc.name, npc.x, npc.y - 46, '#fef3c7');
-      if (npc.questGiver) label(ctx, '!', npc.x, npc.y - 64 + Math.sin(now * 4) * 3, '#facc15');
+      label(ctx, npc.name, npc.x, npc.y - 56, '#fef3c7');
+      if (npc.questGiver) label(ctx, '!', npc.x, npc.y - 74 + Math.sin(now * 4) * 3, '#facc15');
       continue;
     }
     ctx.fillStyle = npc.color;

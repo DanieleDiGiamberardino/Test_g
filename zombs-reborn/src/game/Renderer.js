@@ -17,7 +17,7 @@ import { drawNpcs, drawPortals, drawMoveMarker } from './render/VillageRenderer.
 import { drawWaypoints } from './render/WaypointRenderer.js';
 import { drawLandmarks } from './render/LandmarkRenderer.js';
 import { drawZoneEvent, drawEventLabel } from './render/ZoneEventRenderer.js';
-import { drawMob, drawEliteTag, drawObeliskAuras } from './render/MobRenderer.js';
+import { drawMob, drawEliteTag, drawObeliskAuras, warmMobs } from './render/MobRenderer.js';
 import { drawMobStatus } from './render/MobStatus.js';
 import { drawHero } from './render/HeroRenderer.js';
 import { onRasterReady } from './render/sprites/SpriteCache.js';
@@ -108,6 +108,7 @@ export class Renderer {
     if (this.terrainDirty && !game.dungeon) rebuildTerrainCache(this, game);
 
     setLight(look?.light || null);
+    warmMobs(game.mobs, game.difficulty, game.dungeon?.id);
     ctx.fillStyle = '#0b1120';
     ctx.fillRect(0, 0, w, h);
     ctx.save();

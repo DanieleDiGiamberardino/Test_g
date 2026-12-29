@@ -17,7 +17,7 @@ export function drawWarrior(ctx, s) {
   ctx.restore();
 
   ctx.lineWidth = 3;
-  circle(ctx, 0, 0, r, flash ? '#ef4444' : '#2563eb');
+  circle(ctx, 0, 0, r, flash ? '#fca5a5' : '#2563eb');
   if (s.armor) {
     ctx.strokeStyle = s.armor;
     ctx.lineWidth = 3.5;

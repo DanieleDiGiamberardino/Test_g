@@ -41,7 +41,7 @@ export function renderAllyCards(game) {
     const node = el.querySelector(`[data-ally="${ally.id}"]`);
     if (!node) continue;
     const { hero } = ally;
-    drawClassPreview(node.querySelector('canvas'), ally.classId, { look: ally.look }, performance.now() / 1000, { scale: 1, lift: 6 });
+    drawClassPreview(node.querySelector('canvas'), ally.classId, { look: ally.look }, performance.now() / 1000, { scale: 0.92, lift: -16 });
     setText(node.querySelector('.ally-level'), `Lv.${hero.level} • CP ${formatNumber(ally.cp)}`);
     node.querySelector('.ally-hp .fill').style.width = ally.down ? pct(ally.down.progress, 1) : pct(hero.hp, hero.stats.maxHp);
     node.querySelector('.ally-hp .shield').style.width = pct(hero.shield || 0, hero.stats.maxHp);

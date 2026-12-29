@@ -31,7 +31,7 @@ function pipsHtml(item) {
 // `classId` = eroe attivo: decide l'arma mostrata quando l'oggetto non dice la sua
 export function slotButton(item, slot, { classId, selected = null, enhanceLevel = 0, upgrade = false, pinned = false, drag = null } = {}) {
   if (!item) {
-    const ghost = slot === 'weapon' ? itemIcon({ slot, rarity: 'common' }, classId) : SLOT_SVGS[slot] || '';
+    const ghost = ['weapon', 'helm', 'armor'].includes(slot) ? itemIcon({ slot }, classId) : SLOT_SVGS[slot] || '';
     return `<div class="item-slot empty">${ghost}</div>`;
   }
   const relic = item.slot === 'relic';

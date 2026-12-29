@@ -104,7 +104,7 @@ export function renderLobby(game) {
 export function animateLobby(now) {
   for (const canvas of $('lobby').querySelectorAll('canvas.lobby-hero')) {
     const hero = slots.find((h) => h.slot === Number(canvas.dataset.slot));
-    if (hero) drawClassPreview(canvas, hero.classId, hero, now, { scale: 1.3, lift: -4 });
+    if (hero) drawClassPreview(canvas, hero.classId, hero, now, { scale: 1.4, lift: -19 });
   }
-  drawClassPreview($('lobby').querySelector('canvas.create-hero'), lobby.classId, {}, now, { scale: 2.8, lift: 20 });
+  drawClassPreview($('lobby').querySelector('canvas.create-hero'), lobby.classId, {}, now, { scale: 2.6, lift: -30 });
 }

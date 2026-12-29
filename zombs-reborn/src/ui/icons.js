@@ -6,9 +6,9 @@ import { withCustom } from './icons/customAssets.js';
 
 export { SKILL_SVGS, RELIC_SVGS, CREST_SVGS, DIFFICULTY_SVGS };
 export { UI_SVGS } from './icons/hud.js';
-export { SLOT_SVGS } from './icons/gear.js';
 export { BEAST_SVGS } from './icons/bestiary.js';
-export { itemIcon, weaponClass } from './icons/itemIcon.js';
+export { powerIcon } from './icons/powers.js';
+export { itemIcon, SLOT_SVGS, weaponClass } from './icons/itemIcon.js';
 export { ICON_DEFS } from './icons/defs.js';
 
 // Le interfacce passano da qui: un eventuale PNG in public/assets/icons/ ha la precedenza

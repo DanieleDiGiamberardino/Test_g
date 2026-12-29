@@ -13,7 +13,7 @@ export function drawArcher(ctx, s) {
   ctx.restore();
 
   ctx.lineWidth = 3;
-  ellipse(ctx, 0, 0, r - 3, r - 1, flash ? '#ef4444' : '#15803d');
+  ellipse(ctx, 0, 0, r - 3, r - 1, flash ? '#fca5a5' : '#15803d');
   if (s.armor) {
     ctx.strokeStyle = s.armor;
     ctx.beginPath();

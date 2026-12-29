@@ -1,58 +1,43 @@
-import { art, shape, flat, line, disc, grad } from './base.js';
-import { WEAPON_SHAPES } from './weapons.js';
+// Pezzi con una sagoma solo da icona, 64×64: anello, Reliquia e arma in diagonale. Pantaloni e stivali in legwear.js.
+// Stesso linguaggio del gear indossato: `f` viene da materials.js
+import { BONE, LEATHER, WOOD } from '../../game/render/art/heroes/materials.js';
+import { drawWeapon } from '../../game/render/art/heroManifest.js';
+import { gearKit as k } from './gearKit.js';
+import { boots, join, pants } from './legwear.js';
 
-// Sagome dei pezzi d'armatura: `m` materiale, `t` finitura, `gem` colore della gemma
-export const GEAR_SHAPES = {
-  helm: (m, t, gem) => [
-    shape('M13 54V30C13 16 22 8 32 8S51 16 51 30V54H40V40H36V46H28V40H24V54Z', grad(m), 3),
-    shape('M29 8C27 2 38 0 46 5C40 5 37 8 36 11Z', grad('blood'), 2),
-    shape('M14 27C24 23 40 23 50 27V33C40 30 24 30 14 33Z', grad(t), 2),
-    shape('M29 30H35V47L32 50L29 47Z', grad(t), 1.5),
-    flat('M18 30C18 18 24 12 31 11C24 16 22 22 22 30Z', '#fff', 0.55),
-    disc(32, 27, 3.5, gem, 1.5),
-  ].join(''),
-  armor: (m, t, gem) => [
-    shape('M22 9C25 17 39 17 42 9L52 14V42L46 46V55C38 60 26 60 18 55V46L12 42V14Z', grad(m), 3),
-    shape('M12 14C4 14 2 24 5 31C11 28 17 25 19 20Z', grad(t), 2.5),
-    shape('M52 14C60 14 62 24 59 31C53 28 47 25 45 20Z', grad(t), 2.5),
-    shape('M18 45H46V51C38 55 26 55 18 51Z', grad('leather'), 2),
-    line('M32 20V44M21 33C27 37 37 37 43 33', '#07070b', 2, 0.6),
-    flat('M16 17L22 13C21 24 21 34 18 41L16 39Z', '#fff', 0.45),
-    shape('M32 22L38 29L32 37L26 29Z', gem, 2),
-  ].join(''),
-  pants: (m, t, gem) => [
-    shape('M18 9H46L51 56H37L32 27L27 56H13Z', grad(m), 3),
-    shape('M17 8H47L48 17H16Z', grad('leather'), 2.5),
-    shape('M17 33L27 31L26 42L20 46L16 41Z', grad(t), 2),
-    shape('M47 33L37 31L38 42L44 46L48 41Z', grad(t), 2),
-    flat('M20 19H24L19 53H16Z', '#fff', 0.4),
-    shape('M28 8H36V17H28Z', grad(t), 1.5),
-    disc(32, 12.5, 2.5, gem),
-  ].join(''),
-  boots: (m, t, gem) => [
-    shape('M17 9H39V36L52 44C57 47 57 54 54 56H17Z', grad(m), 3),
-    shape('M14 7H42V18H14Z', grad(t), 2.5),
-    shape('M16 51H56V58H16Z', grad('leather'), 2.5),
-    line('M22 26H34M22 33H34M38 44L32 50', '#07070b', 2, 0.6),
-    flat('M20 20H24V48H20Z', '#fff', 0.4),
-    disc(28, 12.5, 3, gem, 1.5),
-  ].join(''),
-  relic: (m, t, gem) => [
-    shape('M32 4C40 4 44 10 42 16H22C20 10 24 4 32 4Z', grad(t), 2),
-    shape('M32 13L54 30L46 54L32 61L18 54L10 30Z', grad(m), 3),
-    shape('M32 24L43 34L32 50L21 34Z', gem, 2),
-    flat('M16 30L30 18C24 26 20 32 20 44Z', '#fff', 0.45),
-  ].join(''),
-  ring: (m, t, gem) => [
-    `<circle cx="32" cy="40" r="16" stroke="#07070b" stroke-width="11"/>`,
-    `<circle cx="32" cy="40" r="16" stroke="${grad(m)}" stroke-width="6.5"/>`,
-    `<path d="M19 34A14 14 0 0 1 30 26" stroke="#fff" stroke-width="2" stroke-opacity="0.7"/>`,
-    shape('M22 22L27 25H37L42 22L38 31H26Z', grad(t), 2),
-    shape('M32 4L44 16L32 28L20 16Z', gem, 2.5),
-    flat('M32 7L38 15L32 14L26 15Z', '#fff', 0.75),
-  ].join(''),
-};
+// Fascia dell'anello: legno e spago, ferro inciso, doppia treccia, segmenti runici, drago che si morde la coda
+const BANDS = [
+  () => [k.ring(32, 43, 13.5, 13.5, WOOD, 5.5), k.line('M19 48L24.5 45.5M20.5 51.5L26 48.5M45 48L39.5 45.5', LEATHER[0], 2.2)],
+  ({ metal }) => [k.solid('M32 27A16 16 0 1 0 32.1 27ZM32 34A9.5 9.5 0 1 1 31.9 34Z', metal, { w: 1.8 }), k.line('M18.5 47L23 45M22 54L25.5 50.5M32 58.5V53.5M42 54L38.5 50.5M45.5 47L41 45', metal[2], 1.8)],
+  ({ metal }) => [k.ring(32, 41, 15.5, 13, metal, 4), k.ring(32, 45.5, 13.5, 13, metal, 4), k.line('M19 47L23.5 38M45 47L40.5 38M29 58L35 52.5', metal[2], 1.5)],
+  ({ metal, light }) => [k.ring(32, 43, 12, 12, [light, light, metal[1]], 1.6), ['M15.5 36L22 31L25.5 36L21 40L20.5 45L14.5 45Z', 'M48.5 36L42 31L38.5 36L43 40L43.5 45L49.5 45Z', 'M15 48L21 48L25.5 53.5L22.5 59Q16 55 15 48Z', 'M49 48L43 48L38.5 53.5L41.5 59Q48 55 49 48Z', 'M25.5 60.5L28 54.5H36L38.5 60.5Q32 63.5 25.5 60.5Z'].map((d) => k.solid(d, metal, { w: 1.5 }))],
+  ({ metal, light }) => [
+    k.solid('M39 30Q51 35 49 48Q45 61 31 60.5Q16 59 15.5 45Q16 35 24 30L27.5 35.5Q22 39 22.5 45Q23.5 53.5 32 53.5Q41 53.5 42.5 45Q43 39 36 36.5Z', metal, { w: 1.8 }), k.line('M46 38Q43 41 48.5 43M45.5 47Q42 48 46.5 52M37 54Q37 57 40 58.5M26 53.5Q24.5 57 26.5 60M22 47Q19 47.5 16.5 50', metal[2], 1.5),
+    k.solid('M17 38L7 33L15 45ZM47 37L58 31L50 45Z', BONE, { w: 1.5 }), k.dot(22.5, 34.5, 1.6, light),
+  ],
+];
+// Castone: sigillo piatto, cabochon, quadro con griffe, rombo alto, corona a tre pietre
+const SETTINGS = [
+  ({ metal, trim }) => [k.solid('M24 21H40L38 32H26Z', metal, { w: 1.8 }), k.line('M28.5 26.5H35.5', trim[2], 2)],
+  ({ trim, gem }) => [k.solid('M22 25L42 25L37.5 33H26.5Z', trim, { w: 1.7 }), k.ball(32, 21, 7, gem, 1.6)],
+  ({ trim, gem }) => [k.solid('M20 28L23 11H41L44 28L37.5 34H26.5Z', trim, { w: 1.7 }), k.solid('M25 13.5H39V27L32 30.5L25 27Z', gem, { w: 1.6 }), k.flat('M26.5 15H32V27.5L26.5 25.5Z', gem[0], 0.6)],
+  ({ trim, gem }) => [k.solid('M16 13L23 21L21 9L28 25H36L43 9L41 21L48 13L43 30L37 34H27L21 30Z', trim, { w: 1.6 }), k.gem(32, 16.5, 10, gem)],
+  ({ trim, gem }) => [k.solid('M12 12L19 19L20 5L27 15H37L44 5L45 19L52 12L46 29L38 34.5H26L18 29Z', trim, { w: 1.7 }), k.gem(20.5, 24, 4.6, gem), k.gem(43.5, 24, 4.6, gem), k.gem(32, 15, 9.8, gem), k.trim('M26 31.5H38', trim, 1.6)],
+];
+// Il medesimo anello racconta la classe solo nel metallo
+const ring = (f) => join([BANDS[f.b](f), `<g transform="translate(0 ${f.r >= 3 ? 1.5 : 0})">${join([SETTINGS[f.r](f)])}</g>`, f.r >= 1 && k.dot(29, [0, 18, 17, 13, 11][f.r], 1.5, '#ffffff', 0.9)]);
 
-// Base neutra degli slot vuoti (l'arma dipende dalla classe: vedi itemIcon.js)
-export const SLOT_SVGS = Object.fromEntries(Object.entries({ weapon: WEAPON_SHAPES.warrior, ...GEAR_SHAPES })
-  .map(([slot, draw]) => [slot, art('neutral', draw('iron', 'bronze', grad('shadow')))]));
+const relic = ({ metal, trim, gem }) => join([
+  k.solid('M32 4C40 4 44 10 42 16H22C20 10 24 4 32 4Z', trim, { w: 1.7 }),
+  k.solid('M32 13L54 30L46 54L32 61L18 54L10 30Z', metal, { w: 2.2 }),
+  k.solid('M32 24L43 34L32 50L21 34Z', gem, { w: 1.7 }),
+  k.flat('M16 30L30 18C24 26 20 32 20 44Z', '#fff', 0.4),
+]);
+
+export const GEAR_SHAPES = { pants, boots, ring, relic };
+
+// Arma in diagonale, punta in alto a destra
+export function weaponShape(classId, opts, [w, h]) {
+  const scale = (86 / (Math.max(w, h) + Math.min(w, h) * 0.45)).toFixed(3);
+  return `<g transform="translate(32 32) rotate(-45) scale(${scale}) translate(${-w / 2} ${-h / 2})">${drawWeapon(k, classId, opts)}</g>`;
+}

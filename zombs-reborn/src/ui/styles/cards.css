@@ -34,3 +34,5 @@
 .class-box p { margin: 2px 0 0; }
 .class-box .power b { color: var(--gold); font-family: var(--font-display); margin-right: 4px; }
 .class-box.off { opacity: 0.55; }
+/* Sigillo del Potere Leggendario accanto al nome */
+.class-box .power-ico { display: inline-block; width: 22px; height: 22px; margin-right: 5px; vertical-align: middle; }

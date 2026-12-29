@@ -157,6 +157,24 @@ export function drawDropBadges(ctx, drops, now) {
   }
 }
 
+// Taglio della gemma: luce sulla faccia in alto a sinistra, ombra su quella in basso a destra
+function drawFacets(ctx, x, y) {
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.beginPath();
+  ctx.moveTo(x, y - 7);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x - 6, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.32)';
+  ctx.beginPath();
+  ctx.moveTo(x, y + 7);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x + 6, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
 export function drawDrops(ctx, drops, now) {
   for (const d of drops) {
     drawBeam(ctx, d, now);
@@ -177,6 +195,7 @@ export function drawDrops(ctx, drops, now) {
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    if (d.item) drawFacets(ctx, d.x, d.y + bob);
   }
 }
 

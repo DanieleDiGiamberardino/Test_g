@@ -33,5 +33,5 @@ export const resOf = (spec, opts = {}) => (opts.hd ? 4 : spec.res || 2);
 export function buildSvg(base, opts = {}) {
   const spec = MANIFEST[base];
   const [w, h] = sizeOf(spec, opts);
-  return doc(w, h, (k) => spec.draw(k, opts), { west: opts.west, scale: resOf(spec, opts), width: spec.stroke });
+  return (spec.doc || doc)(w, h, (k) => spec.draw(k, opts), { west: opts.west, scale: resOf(spec, opts), width: spec.stroke });
 }

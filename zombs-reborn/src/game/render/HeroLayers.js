@@ -1,7 +1,7 @@
 // Dall'aspetto dell'eroe agli strati da disegnare. Sola lettura: le memorie stanno in WeakMap locali
 import { resolveAppearance } from '../Appearance.js';
 import { parseLook, HIDDEN } from '../../data/gearLooks.js';
-import { pickRaster } from './sprites/SpriteCache.js';
+import { getRaster, pickRaster } from './sprites/SpriteCache.js';
 import { headKey } from './art/heroManifest.js';
 
 const resolved = new WeakMap();
@@ -44,22 +44,33 @@ function build(look, west, hd) {
 }
 
 export function spriteOptions(look, side, hd) {
-  let pair = options.get(look);
-  if (!pair) {
-    pair = [build(look, false, hd), build(look, true, hd)];
-    options.set(look, pair);
-  }
-  return pair[side < 0 ? 1 : 0];
+  let variants = options.get(look);
+  if (!variants) options.set(look, variants = {});
+  // Lo stesso aspetto serve in mappa e nei ritratti ad alta definizione
+  const id = (side < 0 ? 1 : 0) + (hd ? 2 : 0);
+  variants[id] ||= build(look, side < 0, hd);
+  return variants[id];
 }
+
+const PARTS = ['cape', 'thigh', 'shin', 'body', 'upper', 'fore', 'pads', 'main', 'off'];
+
+// Strati definitivi, per opzioni: finché l'aspetto non cambia non si ricompongono le chiavi a ogni fotogramma
+const settled = new WeakMap();
 
 // Tutti gli strati pronti, o null
 export function heroLayers(classId, opts) {
-  const parts = {
-    cape: pickRaster(`hero/${classId}/cape`, opts),
-    body: pickRaster(`hero/${classId}/body`, opts),
-    head: pickRaster(headKey(classId, opts.hidden), opts),
-    main: pickRaster(`hero/${classId}/main`, opts),
-    off: pickRaster(`hero/${classId}/off`, opts),
-  };
-  return parts.cape && parts.body && parts.head && parts.main && parts.off ? parts : null;
+  const kept = settled.get(opts);
+  if (kept?.classId === classId) return kept.parts;
+  const parts = { head: pickRaster(headKey(classId, opts.hidden), opts) };
+  let ready = Boolean(parts.head);
+  let exact = parts.head === getRaster(headKey(classId, opts.hidden), opts);
+  // Si chiedono tutti subito, così si caricano insieme
+  for (const name of PARTS) {
+    parts[name] = pickRaster(`hero/${classId}/${name}`, opts);
+    ready = ready && Boolean(parts[name]);
+    exact = exact && parts[name] === getRaster(`hero/${classId}/${name}`, opts);
+  }
+  if (!ready) return null;
+  if (exact) settled.set(opts, { classId, parts });
+  return parts;
 }

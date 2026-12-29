@@ -8,7 +8,7 @@ export const SET_STYLES = {
   seeker: { color: '#5ee6a8', emblem: shape('M39 49Q49 38 59 49Q49 60 39 49Z', grad('bone'), 1.5) + disc(49, 49, 4, grad('set-seeker'), 1.2) + disc(49, 49, 1.5, '#07070b') },
   conqueror: { color: '#ff7a6b', emblem: shape('M42 57V41H45V44H47V41H51V44H53V41H56V57H51V51H47V57Z', grad('set-conqueror'), 1.5) },
   eclipse: { color: '#ffb36b', emblem: disc(49, 49, 8.5, grad('fire'), 1.2) + disc(52, 46.5, 7.5, '#1d1145') + flat('M42 52C44 56 48 58 52 57C47 57 44 55 42 52Z', '#fff', 0.6) },
-  void: { color: '#ff6bd6', emblem: line('M49 49C52 46 55 51 51 53C45 55 42 48 46 44C51 39 59 43 58 50C57 59 46 61 41 55', '#ffb3ea', 2.5) },
+  void: { color: '#c45fdc', emblem: line('M49 49C52 46 55 51 51 53C45 55 42 48 46 44C51 39 59 43 58 50C57 59 46 61 41 55', '#e3a6f0', 2.5) },
 };
 
 // Cornice ornata e medaglione del Set, da sovrapporre al pezzo

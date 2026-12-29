@@ -5,8 +5,9 @@ import { HERO } from '../data/config.js';
 const heroes = new WeakMap();
 
 // Ritratto animato: fermo, di 3/4 verso destra, con un colpo ogni tanto.
+// `lift` negativo abbassa la figura: ritratti piccoli inquadrano testa e busto, gli altri l'eroe intero.
 // `source`: { equipped, enhance, transmog } oppure { look } già risolto
-export function drawClassPreview(canvas, classId, source, now, { scale = 1.7, attack = true, lift = -2 } = {}) {
+export function drawClassPreview(canvas, classId, source, now, { scale = 1.95, attack = true, lift = -26 } = {}) {
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -15,7 +16,7 @@ export function drawClassPreview(canvas, classId, source, now, { scale = 1.7, at
   const beat = now % 2.4;
   let hero = heroes.get(canvas);
   if (!hero || hero.classId !== classId) {
-    hero = { classId, x: 0, y: 9, radius: HERO.radius, angle: 0.3, hd: scale > 2, hitFlash: 0, buffTimer: 0, shield: 0 };
+    hero = { classId, x: 0, y: 9, radius: HERO.radius, angle: 0.3, hd: scale > 1.8, hitFlash: 0, buffTimer: 0, shield: 0 };
     heroes.set(canvas, hero);
   }
   hero.swingTimer = attack && beat < 0.4 ? 0.2 * (1 - beat / 0.4) : 0;

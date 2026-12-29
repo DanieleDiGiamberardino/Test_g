@@ -1,10 +1,15 @@
 // Gli alleati sulla mappa: stesso disegno dell'eroe, nome, HP e stato di chi è a terra
 import { drawHero } from '../HeroRenderer.js';
+import { drawFallenHero } from '../HeroSprite.js';
+import { groundShadow } from '../scene/shadows.js';
 import { drawParry } from '../ParryRenderer.js';
 import { drawCharge } from '../vfx/windup.js';
 import { allyAlpha } from '../allyAlpha.js';
 import { getClass } from '../../../data/config.js';
 import { MOUNT } from '../../../data/mounts.js';
+
+// Barra e nome sopra la testa, cimieri compresi
+const LABEL = 69;
 
 const proxies = new WeakMap();
 
@@ -19,15 +24,20 @@ function sceneFor(game, ally) {
   return Object.assign(scene, { hero: ally.hero, equipped: {}, buffs: {}, look: ally.look, auraAlpha: allyAlpha({ ally: true }) });
 }
 
-function drawDowned(ctx, hero, down, name, color, now) {
-  ctx.save();
-  ctx.translate(hero.x, hero.y);
-  ctx.globalAlpha = 0.85;
+// Il corpo steso; finché gli sprite si caricano, un'ombra nel colore di classe
+function drawFallen(ctx, scene, color, now) {
+  const { hero } = scene;
+  groundShadow(ctx, hero.x, hero.y + 12, 25, 7);
+  if (drawFallenHero(ctx, scene, now)) return;
   ctx.fillStyle = color;
   ctx.beginPath();
-  ctx.ellipse(0, 6, hero.radius, hero.radius * 0.55, 0, 0, Math.PI * 2);
+  ctx.ellipse(hero.x, hero.y + 6, hero.radius, hero.radius * 0.55, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.globalAlpha = 1;
+}
+
+function drawDownedSigns(ctx, hero, down, name, now) {
+  ctx.save();
+  ctx.translate(hero.x, hero.y);
   ctx.strokeStyle = '#f87171';
   ctx.lineWidth = 3;
   ctx.beginPath();
@@ -51,7 +61,7 @@ function drawLabel(ctx, ally, color, outlined) {
   const { hero } = ally;
   const w = 46;
   const x = hero.x - w / 2;
-  const y = hero.y - hero.radius - 30 - (hero.mount ? MOUNT.ride : 0);
+  const y = hero.y - LABEL - (hero.mount ? MOUNT.ride : 0);
   ctx.textAlign = 'center';
   ctx.font = '700 11px Rubik, sans-serif';
   if (outlined) {
@@ -73,7 +83,8 @@ export function drawAllies(ctx, game, now, only = null) {
   for (const ally of game.allies.values()) {
     const { color } = getClass(ally.classId);
     if (ally.down) {
-      if (only !== 'bodies') drawDowned(ctx, ally.hero, ally.down, ally.name, color, now);
+      if (only !== 'signs') drawFallen(ctx, sceneFor(game, ally), color, now);
+      if (only !== 'bodies') drawDownedSigns(ctx, ally.hero, ally.down, ally.name, now);
       continue;
     }
     if (ally.hero.dead || !ally.hero.stats) continue;
@@ -87,5 +98,7 @@ export function drawAllies(ctx, game, now, only = null) {
     if (only !== 'bodies') drawLabel(ctx, ally, color, only === 'signs');
     ctx.restore();
   }
-  if (game.down && only !== 'bodies') drawDowned(ctx, game.hero, game.down, game.heroName, getClass(game.hero.classId).color, now);
+  if (!game.down) return;
+  if (only !== 'signs') drawFallen(ctx, game, getClass(game.hero.classId).color, now);
+  if (only !== 'bodies') drawDownedSigns(ctx, game.hero, game.down, game.heroName, now);
 }

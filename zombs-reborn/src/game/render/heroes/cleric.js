@@ -21,7 +21,7 @@ export function drawCleric(ctx, s) {
 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
-  circle(ctx, 0, 0, r - 1, flash ? '#ef4444' : '#e2e8f0');
+  circle(ctx, 0, 0, r - 1, flash ? '#fca5a5' : '#e2e8f0');
   // Stola dorata
   ctx.fillStyle = s.armor || '#d97706';
   for (const side of [-1, 1]) {

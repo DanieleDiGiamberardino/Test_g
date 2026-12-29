@@ -29,7 +29,7 @@ export function drawMage(ctx, s) {
 
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
-  ellipse(ctx, -1, 0, r - 2, r - 1, flash ? '#ef4444' : '#7c3aed');
+  ellipse(ctx, -1, 0, r - 2, r - 1, flash ? '#fca5a5' : '#7c3aed');
   if (s.armor) {
     ctx.strokeStyle = s.armor;
     ctx.beginPath();

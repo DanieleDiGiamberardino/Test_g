@@ -3,6 +3,7 @@ import { getAffixTier } from '../../game/AffixSystem.js';
 import { itemIcon, SLOT_SVGS, UI_SVGS } from '../icons.js';
 import { SET_STYLES } from '../icons/setEmblems.js';
 import { formatNumber } from '../../core/format.js';
+import { setRimVar } from '../forge/itemArt.js';
 
 export const STAT_LABELS = { attack: 'Attacco', defense: 'Difesa', hp: 'HP', mana: 'Mana', crit: 'Critico', speed: 'Velocità' };
 
@@ -20,7 +21,7 @@ export function itemColor(item) {
 }
 
 // Colore della cornice del Set, da accodare allo style di slot e card
-export const setFrame = (item) => (SET_STYLES[item.setId] ? `;--frame:${SET_STYLES[item.setId].color}` : '');
+export const setFrame = (item) => (SET_STYLES[item.setId] ? `;--frame:${SET_STYLES[item.setId].color};--rim:${setRimVar(item.setId)}` : '');
 
 // Un rombo per affisso, nel colore del suo tier
 function pipsHtml(item) {
@@ -43,7 +44,7 @@ export function slotButton(item, slot, { classId, selected = null, enhanceLevel 
   const title = item.setId ? `${item.name} (${ITEM_SETS[item.setId].name})` : item.name;
   const classes = ['item-slot', `rar-${item.rarity}`, item.setId && 'set', selected === item.uid && 'selected', pinned && 'pinned'];
   return `
-    <button class="${classes.filter(Boolean).join(' ')}" style="--rar:${itemColor(item)}${setFrame(item)}" data-action="select" data-arg="${item.uid}" title="${title}"${drag ? ` data-drag="${drag}"` : ''}>
+    <button class="${classes.filter(Boolean).join(' ')}" style="--rar:${itemColor(item)}${setFrame(item)}" data-action="select" data-arg="${item.uid}" data-tip="item:${item.uid}" aria-label="${title}"${drag ? ` data-drag="${drag}"` : ''}>
       ${itemIcon(item, classId)}${plus}<span class="item-lv">${corner}</span>${lock}${arrow}${pipsHtml(item)}${pinned ? '<span class="item-pin">✓</span>' : ''}
     </button>`;
 }

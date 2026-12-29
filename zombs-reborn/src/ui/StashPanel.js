@@ -24,6 +24,10 @@ export function selectStashTab(next) {
   picked = null;
 }
 
+// Ciò che il Baule mostra adesso, per il tooltip
+let drawn = { stash: [], team: [] };
+export const stashEntry = (from, id) => drawn[from]?.find((i) => keyOf(from, i) === id) || null;
+
 const keyOf = (from, item) => String(from === 'bag' ? item.uid : from === 'team' ? item.eid : item.stashId);
 
 function grid(items, size, from, classId) {
@@ -33,9 +37,9 @@ function grid(items, size, from, classId) {
     const id = keyOf(from, item);
     const on = picked?.from === from && picked.id === id;
     return slotButton(item, null, { classId, selected: on ? item.uid : null, drag: `${from}:${id}` })
-      .replace(/data-action="select" data-arg="[^"]*"/, `data-action="stsel" data-arg="${from}:${id}"`);
+      .replace(/data-action="select" data-arg="[^"]*" data-tip="[^"]*"/, `data-action="stsel" data-arg="${from}:${id}" data-tip="item:${from === 'bag' ? id : `${from}:${id}`}"`);
   }).join('');
-  return `<div class="inv-grid stash-grid" data-drop="${from}">${cells}</div>`;
+  return `<div class="inv-grid stash-grid inset" data-drop="${from}">${cells}</div>`;
 }
 
 const button = (action, arg, label, note) => `<button class="game-btn btn-green" data-action="${action}" data-arg="${arg}" ${note ? 'disabled' : ''}>${note || label}</button>`;
@@ -60,7 +64,7 @@ function preview(game, item, team) {
 }
 
 const tabs = (team) => `<nav class="stash-tabs">${[['personal', 'PERSONALE'], ['team', 'SQUADRA']].map(([id, label]) => (
-  `<button class="game-btn ${(id === 'team') === team ? 'btn-gold' : ''}" data-action="sttab" data-arg="${id}">${label}</button>`)).join('')}</nav>`;
+  `<button class="role-tab ${(id === 'team') === team ? 'active' : ''}" data-action="sttab" data-arg="${id}">${label}</button>`)).join('')}</nav>`;
 
 export function renderStashPanel(game) {
   const el = $('stash-panel');
@@ -72,6 +76,7 @@ export function renderStashPanel(game) {
   // La griglia vuole un numero proprio per ogni casella
   const stored = team ? game.net.stash.map((e) => ({ ...e.item, uid: `t:${e.eid}`, eid: e.eid, owner: e.owner, ownerName: e.ownerName, locked: e.locked }))
     : stash?.items || [];
+  drawn = { stash: team ? [] : stored, team: team ? stored : [] };
   const list = picked?.from === 'bag' ? game.inventory : stored;
   const item = picked && list.find((i) => keyOf(picked.from, i) === picked.id);
   const size = team ? TEAM_STASH_SIZE : STASH_SIZE;
@@ -82,6 +87,6 @@ export function renderStashPanel(game) {
     <div class="stash-columns">
       <section><h3>ZAINO ${game.inventory.length}/${INVENTORY_SIZE}</h3>${grid(game.inventory, INVENTORY_SIZE, 'bag', game.hero.classId)}</section>
       <section><h3>${team ? 'SQUADRA' : 'BAULE'} ${stored.length}/${size}</h3>${team || stash ? grid(stored, size, source, game.hero.classId) : '<p class="stash-warning">Il Baule è illeggibile e non verrà modificato.</p>'}</section>
-      <section class="stash-preview">${preview(game, item, team)}</section>
+      <section class="stash-preview inset">${preview(game, item, team)}</section>
     </div>`);
 }

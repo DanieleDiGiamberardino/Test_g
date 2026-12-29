@@ -8,5 +8,3 @@ body.dragging #ui-tooltip { display: none; }
 .drag-ghost .combo-ico .art, .drag-ghost.combo-ico .art { width: 100%; height: 100%; }
 .drag-ok { outline: 2px dashed var(--gold); outline-offset: 2px; }
 .drag-over { outline: 3px solid var(--accent); outline-offset: 2px; }
-.load-remove { margin-bottom: 8px; padding: 4px; border: 1px dashed var(--line); border-radius: 8px; text-align: center; font-size: 10px; color: var(--muted); }
-body.dragging .load-remove.drag-ok { border-color: var(--danger); color: var(--text); }

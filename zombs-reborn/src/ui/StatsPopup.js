@@ -51,10 +51,10 @@ export function renderStatsPopup(game) {
   setHtml($('stats-modal'), JSON.stringify([shown, active]), () => {
     const def = STAT_INFO.base[active] || STAT_INFO.advanced[active];
     const box = def
-      ? `<p class="stat-help"><b>${def.label}:</b> ${def.desc} <span>Fonte: ${def.source}</span>${def.cap ? ` <span>Cap: ${def.cap}</span>` : ''}</p>`
-      : '<p class="stat-help hint">Clicca una statistica per la spiegazione.</p>';
+      ? `<p class="stat-help leaf"><b>${def.label}:</b> ${def.desc} <span>Fonte: ${def.source}</span>${def.cap ? ` <span>Cap: ${def.cap}</span>` : ''}</p>`
+      : '<p class="stat-help leaf hint">Clicca una statistica per la spiegazione.</p>';
     return `
-      <button class="close-btn" data-action="closeoverlay" title="Chiudi [Esc]">✕</button>
+      <button class="close-btn modal-close" data-action="closeoverlay" title="Chiudi [Esc]">✕</button>
       <h2>STATISTICHE</h2>
       <div class="stats-columns">
         ${section('BASE', STAT_INFO.base, shown, active)}

@@ -2,6 +2,7 @@
 // Sono immagini: si rasterizzano una volta, hanno gradienti propri e non pesano sul DOM. Niente casualità
 import { alcove, chamber, hall, pedestal } from './hall.js';
 import { HUD_ART, bakeHudArt } from './hudArt.js';
+import { ITEM_ART } from './itemArt.js';
 
 const stops = (list) => list.map(([at, color]) => `<stop offset="${at}" stop-color="${color}"/>`).join('');
 export const linear = (id, list, axis = 'x1="0" y1="0" x2="0" y2="1"') => `<linearGradient id="${id}" ${axis}>${stops(list)}</linearGradient>`;
@@ -107,6 +108,7 @@ export const FORGE_ART = {
   alcove: alcove(),
   pedestal: pedestal(),
   ...HUD_ART,
+  ...ITEM_ART,
 };
 
 const encode = (source) => `data:image/svg+xml,${encodeURIComponent(source.replace(/>\s+</g, '><'))}`;

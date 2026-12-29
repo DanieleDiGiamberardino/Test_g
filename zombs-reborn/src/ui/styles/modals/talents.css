@@ -1,0 +1,74 @@
+/* Talenti: un ramo alla volta su una lastra tinta. `offsetTop` delle celle si misura dalla griglia: niente `position` in mezzo */
+.forge .talent-head { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 8); margin-bottom: calc(var(--h) * 6); color: #d8cdb9; font-size: calc(var(--h) * 11.5); }
+.forge .talent-head b { color: #ffd98a; font-size: calc(var(--h) * 14); }
+.forge .talent-head .game-btn { --btn-fs: calc(var(--h) * 10.5); flex: none; letter-spacing: 0; }
+.forge .build-badge { padding: calc(var(--h) * 3) calc(var(--h) * 12); border: 1px solid #120b05; border-radius: 3px; background: linear-gradient(160deg, #54401f, #2c2010); box-shadow: inset 0 0 0 1px rgba(240, 200, 120, 0.45); color: #ffe2a0; font-family: var(--font-display); font-size: calc(var(--h) * 11.5); white-space: nowrap; }
+.forge .spec-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--h) * 6); margin-bottom: calc(var(--h) * 7); }
+.forge .spec-btn { display: flex; flex-direction: column; align-items: center; gap: 0; padding: calc(var(--h) * 3) calc(var(--h) * 6); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #3b3632, #1d1917); box-shadow: var(--relief-out), 0 0 0 1px #4d402e; }
+.forge .spec-btn:hover { border-color: #000; box-shadow: var(--relief-out), 0 0 0 1px var(--branch); }
+.forge .spec-btn b { color: color-mix(in srgb, var(--branch) 72%, #fff); font-family: var(--font-display); font-size: calc(var(--h) * 14); }
+.forge .spec-btn small { color: #c2b7a5; font-size: calc(var(--h) * 10.5); }
+.forge .spec-btn.on { background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 55%, #1d1917), color-mix(in srgb, var(--branch) 20%, #120f0d)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 0 0 2px var(--branch); }
+.forge .spec-btn.on b, .forge .spec-btn.on small { color: #fff; }
+
+.forge .talent-columns { width: 100%; max-width: none; margin: 0; }
+.forge .talent-branch { padding: calc(var(--h) * 6) calc(var(--h) * 12) calc(var(--h) * 9); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 15%, #14100e), color-mix(in srgb, var(--branch) 5%, #0d0a09)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 240, 210, 0.13); }
+.forge .branch-bar { position: relative; height: calc(var(--h) * 7); margin-bottom: calc(var(--h) * 15); border: 1px solid #000; border-radius: 2px; background: #080605; box-shadow: 0 0 0 1px #3a3027; }
+.forge .branch-bar i { display: block; height: 100%; border-radius: 1px; background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 60%, #fff), var(--branch) 45%, color-mix(in srgb, var(--branch) 60%, #000)); }
+.forge .branch-bar .mark { position: absolute; top: calc(var(--h) * 7); transform: translateX(-50%); color: #b0a595; font-size: calc(var(--h) * 9.5); }
+.forge .branch-bar .mark::before { content: ''; position: absolute; bottom: 100%; left: 50%; width: 1px; height: calc(var(--h) * 6); background: #b0a595; }
+.forge .branch-bar .mark:last-child { transform: translateX(-90%); }
+.forge .branch-bar .mark.on { color: color-mix(in srgb, var(--branch) 60%, #fff); font-weight: 800; }
+
+.forge .talent-grid { position: relative; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(var(--h) * 5) calc(var(--h) * 16); }
+.forge .talent-links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.forge .talent-links line { stroke: #57493a; stroke-width: 3; }
+.forge .talent-links line.on { stroke: var(--branch); stroke-width: 4; }
+.forge .talent-cell { position: relative; z-index: 1; height: calc(var(--h) * 42); }
+.forge .talent-cell.tier-5 { grid-column: 1 / -1; justify-self: center; width: 62%; }
+.forge .talent-node { display: flex; align-items: center; gap: calc(var(--h) * 8); width: 100%; height: 100%; padding: calc(var(--h) * 3) calc(var(--h) * 8); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #35302b, #1a1614); box-shadow: var(--relief-out), 0 0 0 1px #57493a; text-align: left; }
+.forge .talent-ico { flex: none; width: calc(var(--h) * 31); height: calc(var(--h) * 31); }
+.forge .talent-text { display: flex; flex-direction: column; gap: calc(var(--h) * 1); min-width: 0; line-height: 1.12; }
+.forge .talent-columns .talent-text b { color: #cbbfab; font-size: calc(var(--h) * 12); }
+.forge .talent-columns .talent-text small { color: #b9ad9a; font-size: calc(var(--h) * 10.5); }
+.forge .talent-columns .talent-text small.gate { color: #ffa893; }
+
+/* Quattro stati, distinti da fondo e bordo prima che dal colore */
+.forge .talent-node.locked { opacity: 1; background: #14110f; box-shadow: inset 0 0 0 1px #2c2724; }
+.forge .talent-node.locked .talent-ico { filter: grayscale(1); opacity: 0.5; }
+.forge .talent-node.available { border: 1px dashed var(--branch); box-shadow: none; }
+.forge .talent-node.partial { background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 34%, #211c19), #1a1614); box-shadow: var(--relief-out), 0 0 0 1px var(--branch); }
+.forge .talent-node.partial.can { box-shadow: var(--relief-out), 0 0 0 2px var(--branch); }
+.forge .talent-node.maxed { background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 58%, #211c19), color-mix(in srgb, var(--branch) 20%, #14100e)); box-shadow: var(--relief-out), 0 0 0 2px var(--brass-hi); }
+.forge .talent-columns .available .talent-text b, .forge .talent-columns .partial .talent-text b, .forge .talent-columns .maxed .talent-text b { color: #fff; }
+.forge .talent-columns .partial .talent-text small, .forge .talent-columns .maxed .talent-text small { color: #f3ead6; }
+.forge .talent-node.keystone { border: calc(var(--h) * 4) double color-mix(in srgb, var(--branch) 70%, #fff); }
+.forge .talent-node.keystone.locked { border-color: #57493a; }
+.forge .talent-node[aria-disabled] { cursor: default; }
+.forge .talent-node:not(.locked):hover { filter: none; outline: 1px solid #fff3d6; }
+
+.forge .rank { position: absolute; right: calc(var(--h) * -4); bottom: calc(var(--h) * -5); z-index: 2; padding: 0 calc(var(--h) * 5); border: 1px solid #000; border-radius: 3px; background: #14100d; box-shadow: 0 0 0 1px var(--branch); color: #fff; font-size: calc(var(--h) * 10); font-style: normal; font-weight: 800; pointer-events: none; }
+.forge .talent-minus { position: absolute; top: calc(var(--h) * -5); right: calc(var(--h) * -5); z-index: 2; width: calc(var(--h) * 17); height: calc(var(--h) * 17); padding: 0; border: 1px solid #000; border-radius: 50%; background: linear-gradient(#a33a30, #611a18); box-shadow: 0 0 0 1px #d99a6a; color: #fff; font-size: calc(var(--h) * 12); line-height: calc(var(--h) * 14); }
+
+/* Scelta esclusiva: due metà della stessa lastra, quella presa si accende */
+.forge .choice-node { gap: 2px; padding: 2px; border: 0; border-radius: 4px; background: var(--branch); clip-path: none; }
+.forge .choice-node.locked, .forge .choice-node.available { border: 0; background: color-mix(in srgb, var(--branch) 45%, #2c2724); }
+.forge .choice-node.maxed { background: var(--brass-hi); }
+.forge .half { display: flex; flex: 1; flex-direction: row; align-items: center; justify-content: flex-start; gap: calc(var(--h) * 6); min-width: 0; height: 100%; padding: calc(var(--h) * 2) calc(var(--h) * 6); border: 0; border-radius: 3px; background: linear-gradient(180deg, #35302b, #1a1614); text-align: left; }
+.forge .half .talent-ico { width: calc(var(--h) * 28); height: calc(var(--h) * 28); }
+.forge .half b { color: #cbbfab; font-size: calc(var(--h) * 10.5); line-height: 1.1; }
+.forge .half.on { background: linear-gradient(180deg, color-mix(in srgb, var(--branch) 62%, #211c19), color-mix(in srgb, var(--branch) 28%, #14100e)); }
+.forge .half.on b { color: #fff; }
+.forge .choice-node.maxed .half:not(.on) { opacity: 1; background: #14110f; }
+.forge .choice-node.maxed .half:not(.on) .talent-ico { opacity: 0.5; }
+
+/* La skill che il gradino sblocca: targhetta a tutta riga sopra i suoi nodi */
+.forge .tier-skill { position: relative; z-index: 2; display: flex; grid-column: 1 / -1; align-items: center; gap: calc(var(--h) * 6); height: calc(var(--h) * 19); padding: 0 calc(var(--h) * 9) 0 calc(var(--h) * 2); border: 1px solid #000; border-radius: 3px; background: linear-gradient(90deg, color-mix(in srgb, var(--branch) 45%, #14100e), #14100e); box-shadow: 0 0 0 1px var(--branch); font-size: calc(var(--h) * 11); }
+.forge .tier-skill .pill-ico { flex: none; width: calc(var(--h) * 16); height: calc(var(--h) * 16); }
+.forge .tier-skill b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.forge .tier-skill small { flex: none; color: #8df0ae; font-size: calc(var(--h) * 10); font-weight: 700; }
+.forge .tier-skill.locked { background: #14110f; box-shadow: 0 0 0 1px #3d342b; }
+.forge .tier-skill.locked b { color: #b0a595; }
+.forge .tier-skill.locked .pill-ico { filter: grayscale(1); }
+.forge .tier-skill.locked small { color: #ffa893; }
+.forge .tier-skill svg.pill-lock { display: inline-block; vertical-align: -1px; width: calc(var(--h) * 9); height: calc(var(--h) * 9); }

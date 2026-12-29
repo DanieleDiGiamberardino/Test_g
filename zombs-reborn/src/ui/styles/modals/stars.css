@@ -1,0 +1,22 @@
+/* Stelle: progresso in testa, poi una costellazione di medaglioni */
+.forge .star-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: calc(var(--h) * 10); margin-bottom: calc(var(--h) * 6); }
+.forge .star-head strong { color: #ffe2a0; font-family: var(--font-display); font-size: calc(var(--h) * 15); }
+.forge .star-head .game-btn { --btn-fs: calc(var(--h) * 11); }
+.forge .star-xp { margin-bottom: calc(var(--h) * 8); }
+.forge .star-xp .hint { margin-top: calc(var(--h) * 3); }
+.forge .star-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--h) * 7); }
+.forge .star-card { display: grid; grid-template-columns: calc(var(--h) * 50) minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; align-content: start; column-gap: calc(var(--h) * 10); min-width: 0; padding: calc(var(--h) * 9) calc(var(--h) * 10); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #2b2a33, #141318); box-shadow: var(--relief-out), 0 0 0 1px #3d342b; font-size: calc(var(--h) * 12); text-align: left; }
+.forge .star-card[aria-disabled] { cursor: default; }
+.forge .star-card:not([aria-disabled]) { border-color: #000; box-shadow: var(--relief-out), 0 0 0 2px var(--brass-hi); }
+.forge .star-card:not([aria-disabled]):hover { background: linear-gradient(180deg, #3f3d4b, #1d1b23); }
+.forge .star-card.learned { background: linear-gradient(180deg, #54401f, #211708); }
+.forge .star-card.learned:not([aria-disabled]):hover { background: linear-gradient(180deg, #6b5228, #2d200d); }
+.forge .star-icon { grid-row: 1 / 5; align-self: center; width: calc(var(--h) * 50); height: calc(var(--h) * 50); padding: calc(var(--h) * 7); border: 1px solid #000; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #3a3f63, #0c0d1a 72%); box-shadow: 0 0 0 2px var(--iron-hi), 0 0 0 3px #000; }
+.forge .star-card.learned .star-icon { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3px #000; }
+.forge .star-icon > svg { display: block; width: 100%; height: 100%; }
+.forge .star-card strong { color: #fff3d6; font-family: var(--font-display); font-size: calc(var(--h) * 12.5); line-height: 1.15; }
+.forge .star-card b { color: #ffd98a; font-size: calc(var(--h) * 11.5); }
+.forge .star-card span { color: #e4d9c6; font-size: calc(var(--h) * 11); line-height: 1.25; }
+.forge .star-card small { color: #b9ad9a; font-size: calc(var(--h) * 10.5); line-height: 1.25; }
+
+@media (max-width: 900px) { .forge .star-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

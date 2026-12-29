@@ -1,0 +1,27 @@
+/* Guardaroba: eroe in nicchia a sinistra, a destra una riga per rarità e una colonna per fascia */
+.forge .wardrobe-head { display: flex; align-items: center; gap: calc(var(--h) * 12); }
+.forge .wardrobe-head h3 { font-size: calc(var(--h) * 15); }
+.forge .shared-tag { margin-left: calc(var(--h) * 8); padding: calc(var(--h) * 1) calc(var(--h) * 8); border: 1px solid #120b05; border-radius: 2px; background: #3b2d1d; box-shadow: inset 0 0 0 1px rgba(176, 134, 74, 0.5); color: var(--parch-ink); font-family: var(--font-body); font-size: calc(var(--h) * 10.5); letter-spacing: 0; }
+.forge .wardrobe { display: grid; grid-template-columns: calc(var(--h) * 190) minmax(0, 1fr); gap: calc(var(--h) * 12); margin-top: calc(var(--h) * 6); }
+.forge .wardrobe aside { position: sticky; top: 0; display: flex; flex-direction: column; align-items: center; align-self: start; gap: calc(var(--h) * 5); }
+.forge .wardrobe aside .game-btn { --btn-fs: calc(var(--h) * 11); width: 100%; padding: calc(var(--h) * 2) calc(var(--h) * 4); }
+.forge .wardrobe .hero-preview { width: calc(var(--h) * 190); height: calc(var(--h) * 218); border: 1px solid #000; border-radius: 4px; background: radial-gradient(ellipse 60% 50% at 50% 45%, rgba(255, 214, 140, 0.34), transparent), var(--art-alcove) center / 100% 100% no-repeat, #14100e; box-shadow: inset 0 0 0 1px rgba(183, 142, 75, 0.4); }
+.forge .look-current { min-height: calc(var(--h) * 28); color: var(--parch-ink); font-size: calc(var(--h) * 11.5); line-height: 1.2; text-align: center; }
+.forge .wardrobe h4 { margin: calc(var(--h) * 6) 0 calc(var(--h) * 4); }
+.forge .wardrobe .role-tabs { margin-bottom: calc(var(--h) * 5); }
+.forge .look-grid { display: grid; gap: calc(var(--h) * 5); }
+.forge .look-grid.tiers { grid-template-columns: calc(var(--h) * 68) repeat(5, minmax(0, 1fr)); align-items: center; }
+.forge .look-grid.sets { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.forge .look-band { color: #c2b7a5; font-size: calc(var(--h) * 10.5); text-align: center; }
+.forge .look-rarity { color: color-mix(in srgb, var(--rar) 78%, #fff); font-size: calc(var(--h) * 10.5); font-weight: 700; line-height: 1.15; }
+.forge .look { height: calc(var(--h) * 50); padding: calc(var(--h) * 2); border: 1px solid #000; border-radius: 4px; background: radial-gradient(circle, #5a5148, #231f1b); box-shadow: 0 0 0 1px #57493a, inset 0 1px 0 rgba(255, 240, 210, 0.2); }
+/* Le armi hanno aste scure e sottili: serve un fondo più chiaro */
+.forge .wardrobe[data-slot="weapon"] .look { background: radial-gradient(circle, #8a8074, #2e2925); }
+.forge .look:not(:disabled):hover { border-color: #000; box-shadow: 0 0 0 2px var(--brass); }
+.forge .look img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.forge .look.on { border-color: #000; box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3px #000; }
+/* Spento ma con la sagoma leggibile: si vede cosa resta da trovare */
+.forge .look.locked, .forge .wardrobe[data-slot="weapon"] .look.locked { border: 1px dashed #6a5c4a; background: #1a1614; box-shadow: none; opacity: 1; }
+.forge .look.locked img { opacity: 0.65; filter: grayscale(1) brightness(1.6); }
+
+@media (max-width: 760px) { .forge .wardrobe { grid-template-columns: 1fr; } .forge .wardrobe aside { position: static; } }

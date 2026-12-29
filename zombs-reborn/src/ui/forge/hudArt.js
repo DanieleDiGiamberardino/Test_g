@@ -56,9 +56,9 @@ export const HUD_ART = {
   'wave-mana2': wave('#3272d8'),
 };
 
-// Lastre che nell'HUD si ridipingono coi numeri: si cuociono una volta in bitmap, così il rumore dell'SVG non si
+// Lastre che nell'HUD e nelle finestre si ridipingono coi numeri: si cuociono una volta in bitmap, così il rumore dell'SVG non si
 // ricalcola a ogni ridisegno. Finché non sono pronte (o senza canvas) vale l'SVG della Forgia
-const BAKED = { plate: [564, 212], slab: [456, 720] };
+const BAKED = { plate: [564, 212], slab: [456, 720], stone: [980, 772] };
 export async function bakeHudArt(uris, doc = document) {
   await Promise.all(Object.entries(BAKED).map(async ([name, [w, h]]) => {
     const image = new Image(w, h);

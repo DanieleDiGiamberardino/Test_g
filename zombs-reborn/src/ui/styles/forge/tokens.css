@@ -34,4 +34,5 @@
   /* Lastre cotte in bitmap da ui/forge/hudArt.js; fino ad allora vale l'SVG */
   --hud-plate: var(--art-plate);
   --hud-slab: var(--art-slab);
+  --hud-stone: var(--art-stone);
 }

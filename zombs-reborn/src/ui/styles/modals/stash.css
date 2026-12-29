@@ -1,0 +1,12 @@
+/* Baule: Zaino, Baule e anteprima affiancati */
+.forge#stash-panel { width: calc(var(--h) * 980); }
+.forge .stash-columns { display: grid; flex: 1; grid-template-columns: calc(var(--h) * 290) calc(var(--h) * 290) minmax(0, 1fr); gap: calc(var(--h) * 12); min-height: 0; }
+.forge .stash-columns section { min-width: 0; min-height: 0; }
+.forge .stash-columns h3 { margin-bottom: calc(var(--h) * 5); font-size: calc(var(--h) * 13); }
+.forge .stash-grid.inv-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.forge .stash-preview { display: flex; flex-direction: column; gap: calc(var(--h) * 8); padding: calc(var(--h) * 9); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--brass) #14100e; }
+.forge .stash-preview > * { flex: none; }
+.forge .stash-preview .item-card { width: 100%; }
+.forge .stash-tabs { display: flex; gap: calc(var(--h) * 5); }
+.forge .stash-tabs .role-tab { padding: calc(var(--h) * 4) calc(var(--h) * 14); border-bottom: 1px solid #000; border-radius: 3px; }
+.forge .send-btn { --btn-fs: calc(var(--h) * 11); }

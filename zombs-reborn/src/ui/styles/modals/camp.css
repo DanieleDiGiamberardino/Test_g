@@ -1,0 +1,47 @@
+/* Campo Base: la stazione e il suo potenziamento in testa, sotto le righe di lavoro */
+.forge#camp-panel { width: calc(var(--h) * 700); }
+.forge.forge-win > header > .camp-wallet { padding: calc(var(--h) * 2) calc(var(--h) * 10); border: 1px solid #000; border-radius: 3px; background: #0c0a09; box-shadow: 0 0 0 1px var(--brass-lo); color: #ffe2a0; font-weight: 700; }
+.forge .camp-body { display: flex; flex: 1; flex-direction: column; gap: calc(var(--h) * 7); min-height: 0; padding: calc(var(--h) * 2) calc(var(--h) * 3) calc(var(--h) * 3) calc(var(--h) * 2); overflow-x: hidden; overflow-y: auto; font-size: calc(var(--h) * 13); scrollbar-width: thin; scrollbar-color: var(--brass) #14100e; }
+.forge .camp-body > * { flex-shrink: 0; }
+.forge .camp-body > ul { display: flex; flex-direction: column; gap: calc(var(--h) * 5); list-style: none; }
+.forge .camp-body > .enhance-list { display: grid; }
+.forge.forge-win .camp-body h3 { font-size: calc(var(--h) * 13); }
+.forge .camp-body p b { color: #ffd98a; }
+
+.forge .station-head { display: flex; align-items: center; gap: calc(var(--h) * 12); padding: calc(var(--h) * 7) calc(var(--h) * 12); border: 1px solid #120b05; border-radius: 3px; background: linear-gradient(160deg, #54401f, #2c2010); box-shadow: inset 0 0 0 1px rgba(240, 200, 120, 0.45), 0 2px 3px rgba(0, 0, 0, 0.45); }
+.forge .station-head > div, .forge .forge-row > div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.forge .station-head strong { color: #ffe2a0; font-family: var(--font-display); font-size: calc(var(--h) * 15); }
+.forge .station-head span { color: var(--parch-ink); font-size: calc(var(--h) * 11.5); }
+.forge.forge-win .station-head .game-btn, .forge.forge-win .forge-row .game-btn { display: flex; flex: none; flex-direction: column; align-items: center; min-width: calc(var(--h) * 122); padding: calc(var(--h) * 1) calc(var(--h) * 6); }
+.forge .station-head .game-btn strong, .forge .forge-row .game-btn strong { color: inherit; font-size: calc(var(--h) * 11.5); }
+.forge .station-head .game-btn small, .forge .forge-row .game-btn small, .forge .stable-row .game-btn small { color: inherit; font-family: var(--font-body); font-size: calc(var(--h) * 10.5); letter-spacing: 0; }
+.forge .station-scope { color: #c2b7a5; font-size: calc(var(--h) * 11); }
+.forge .station-scope .scope-tag.hero { margin-left: calc(var(--h) * 10); }
+.forge.forge-win .scope-tag { padding: calc(var(--h) * 1) calc(var(--h) * 7); border: 1px solid #120b05; border-radius: 2px; background: #3b2d1d; box-shadow: inset 0 0 0 1px rgba(176, 134, 74, 0.5); color: var(--parch-ink); font-size: calc(var(--h) * 10.5); }
+.forge.forge-win .scope-tag.account { color: #ffd98a; }
+
+.forge .sub-tabs { display: flex; gap: calc(var(--h) * 5); }
+.forge .sub-tabs .role-tab { padding: calc(var(--h) * 4) calc(var(--h) * 6); border-bottom: 1px solid #000; border-radius: 3px; }
+.forge .forge-row { display: flex; align-items: center; gap: calc(var(--h) * 9); padding: calc(var(--h) * 4) calc(var(--h) * 9); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #322d29, #191513); box-shadow: var(--relief-out), 0 0 0 1px #3d342b; }
+.forge .forge-row strong { color: #fff3d6; font-size: calc(var(--h) * 13); }
+.forge .forge-row span:not(.slot-ico), .forge .forge-row small { color: #c2b7a5; font-size: calc(var(--h) * 11); line-height: 1.25; }
+.forge .forge-row .slot-ico { width: calc(var(--h) * 38); height: calc(var(--h) * 38); }
+.forge .forge-row .slot-ico.empty > .art { opacity: 0.4; }
+
+/* Tre casse, due Trasmutazioni o tre Benedizioni: stessa fila di lastre */
+.forge .chest-choice { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: calc(var(--h) * 7); width: 100%; }
+.forge.forge-win .chest-choice .game-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--h) * 2); min-width: 0; padding: calc(var(--h) * 3) calc(var(--h) * 6); white-space: normal; }
+.forge .chest-choice .game-btn b { color: #ffd98a; font-size: calc(var(--h) * 12); }
+.forge .chest-choice .game-btn small { font-family: var(--font-body); font-size: calc(var(--h) * 10.5); font-weight: 600; letter-spacing: 0; line-height: 1.25; }
+.forge .chest-choice .btn-green b { color: #fff; }
+
+/* Stalla: il manto è un sigillo tondo accanto al nome */
+.forge .stable-title small { margin-left: calc(var(--h) * 6); color: #c2b7a5; font-family: var(--font-body); font-size: calc(var(--h) * 11); letter-spacing: 0; }
+.forge .stable-row { display: flex; align-items: center; gap: calc(var(--h) * 11); padding: calc(var(--h) * 6) calc(var(--h) * 10); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #322d29, #191513); box-shadow: var(--relief-out), 0 0 0 1px #3d342b; }
+.forge .stable-row i { flex: none; width: calc(var(--h) * 30); height: calc(var(--h) * 30); border: calc(var(--h) * 5) solid; border-radius: 50%; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--brass), inset 0 2px 3px rgba(0, 0, 0, 0.5); }
+.forge .stable-row span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.forge .stable-row strong { color: #fff3d6; font-size: calc(var(--h) * 13); }
+.forge .stable-row span small { color: #c2b7a5; font-size: calc(var(--h) * 11); line-height: 1.3; }
+.forge .stable-row.locked { background: #171412; box-shadow: inset 0 0 0 1px #2c2724; }
+.forge .stable-row.locked span strong { color: #b0a595; }
+.forge.forge-win .stable-row .game-btn { display: flex; flex: none; flex-direction: column; align-items: center; min-width: calc(var(--h) * 142); }

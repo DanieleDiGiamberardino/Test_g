@@ -72,7 +72,7 @@ function affixSection(game, item, other, forge) {
        </div>`
     : '';
   const hint = canForge ? `<small class="hint">${item.reforge ? 'Solo un affisso resta riforgiabile.' : 'La prima riforgia blocca gli altri affissi.'}</small>` : '';
-  return `<div class="affix-box"><strong>AFFISSI</strong>${hint}<ul>${rows}${lost}</ul>${choice}</div>`;
+  return `<div class="affix-box"><strong class="card-part">AFFISSI</strong>${hint}<ul>${rows}${lost}</ul>${choice}</div>`;
 }
 
 // Fuori dal Guerriero i Set parlano delle abilità nello stesso slot
@@ -119,7 +119,7 @@ function relicBlock(game, item, other, interactive) {
   const button = !interactive || cost === null ? ''
     : `<button class="game-btn btn-gold" data-action="relicup" data-arg="${item.uid}" ${canUpgradeRelic(game, item) ? '' : 'disabled'}>GRADO ${RELIC_GRADES.roman[item.grade]} — ${cost}◆</button>`;
   const current = other?.slot === 'relic' ? `<p class="hint">Ora indossi: ${other.name} — ${relicDescription(other)}</p>` : '';
-  return `<div class="affix-box"><strong>EFFETTO</strong><p>${relicDescription(item)}</p>${next}${current}${button}</div>`;
+  return `<div class="affix-box"><strong class="card-part">EFFETTO</strong><p>${relicDescription(item)}</p>${next}${current}${button}</div>`;
 }
 
 // `interactive` = card con lucchetto, riforgia e azioni; `other` = pezzo con cui confrontare

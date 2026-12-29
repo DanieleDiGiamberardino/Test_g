@@ -41,21 +41,3 @@
 .window header { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 10px; }
 .window h2 { font-size: 17px; letter-spacing: 1px; }
 .close-btn { width: 28px; height: 28px; border-radius: 6px; }
-
-#quest-panel { width: 440px; }
-#quest-panel ul { list-style: none; display: flex; flex-direction: column; gap: 7px; }
-.quest-row {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 3px 10px;
-  padding: 8px 10px;
-  border: 2px solid var(--line);
-  border-radius: 10px;
-  font-size: 13px;
-}
-.quest-row div { display: flex; flex-direction: column; }
-.quest-row span, .quest-row small { font-size: 11px; color: #cdc6d6; }
-.quest-row small { grid-column: 1 / -1; color: var(--muted); }
-.quest-row.active { border-color: var(--gold); }
-.quest-row.done { opacity: 0.55; }
-.quest-row.locked { opacity: 0.4; }

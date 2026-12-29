@@ -3,21 +3,28 @@
 //   node tools/ui-hud-visual.mjs <cartella> confronta <prima> <dopo> [shell|<scena>,…]   tavole affiancate
 //   node tools/ui-hud-visual.mjs <cartella> differenze <prima> <dopo>                    pixel diversi (finestre di E2)
 //   node tools/ui-hud-visual.mjs <cartella> tempi [shell|hud] [luogo,…]                    Titolo e Creazione, o Trio in partita, a orologio vero: da solo
+//   node tools/ui-hud-visual.mjs <cartella> tempi modali                                 Scheda, tooltip e Mappa aperti: da solo
+//   node tools/ui-hud-visual.mjs <cartella> trascina                                     trascinamenti veri col mouse
 //   node tools/ui-hud-visual.mjs <cartella> rete                                         nessuna richiesta esterna, font del progetto
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { errors, openStage, sleep } from './skill-stage.mjs';
 import { diffFolders } from './visual-slice-lib.mjs';
 import { SHELL, closeServer } from './ui-hud-shell.mjs';
-import { MODALS } from './ui-hud-modals.mjs';
+import { MODALS, E2_MEASURE } from './ui-hud-modals.mjs';
+import { MODALS_COOP, dragCheck, modalTimes } from './ui-hud-modals-live.mjs';
 import { HUD, MEASURE, hudTimes } from './ui-hud-game.mjs';
 
 const [OUT, MODE = 'scatta', ...ARGS] = process.argv.slice(2);
-if (!OUT || !['scatta', 'confronta', 'differenze', 'rete', 'tempi'].includes(MODE)) throw new Error('uso: ui-hud-visual.mjs <cartella> scatta|confronta|differenze|rete|tempi …');
+if (!OUT || !['scatta', 'confronta', 'differenze', 'rete', 'tempi', 'trascina'].includes(MODE)) throw new Error('uso: ui-hud-visual.mjs <cartella> scatta|confronta|differenze|rete|tempi|trascina …');
 mkdirSync(OUT, { recursive: true });
 const SIZES = [[1280, 720], [1920, 1080]];
-const GROUPS = { shell: SHELL, hud: HUD, e2: MODALS };
-const ALL = Object.assign({}, ...Object.values(GROUPS));
+const E2 = { ...MODALS, ...MODALS_COOP };
+// Finestre del secondo gruppo di E2 (Campo, Diario, Mappa, Spedizioni): le altre sono il primo
+const WORLD = /^e2-(falo|forgia|bacheca|altare|stalla|mappa|mondo|spedizion|diario|taglie|bestiario|riepilogo|sconfitta|ridotti-(mappa|altare|riepilogo)|coop-(mondo|riepilogo))/;
+const part = (world) => Object.fromEntries(Object.entries(E2).filter(([k]) => WORLD.test(k) === world));
+const GROUPS = { shell: SHELL, hud: HUD, e2: E2, e2a: part(false), e2b: part(true) };
+const ALL = { ...SHELL, ...HUD, ...E2 };
 const pick = (list) => (list ? list.split(',').flatMap((k) => (GROUPS[k] ? Object.keys(GROUPS[k]) : [k])) : Object.keys(ALL));
 
 // Ciò che esce dallo schermo o scorre senza volerlo nelle schermate della Shell
@@ -57,12 +64,13 @@ async function shoot(stage) {
           const fit = name in SHELL ? await page.run(FIT) : [];
           if (fit.length) console.log(`  ! ${name} ${h}: ${[...new Set(fit)].join(' · ')}`);
           if (name in HUD) measures.push({ scena: name, altezza: h, ...await page.run(MEASURE) });
+          if (name in E2) measures.push({ scena: name, altezza: h, ...await page.run(E2_MEASURE) });
           writeFileSync(join(OUT, `${name}-${h}.png`), Buffer.from(await page.shot(), 'base64'));
         }
         if (typeof stop === 'function') stop();
         console.log(name);
       } catch (error) { errors.push(`${name}: ${error.message}`); }
-      await page.run("location.href = 'about:blank'").catch(() => {});
+      await page.close();
     }
   }));
   if (measures.length) reportMeasures(measures);
@@ -111,6 +119,8 @@ try {
   if (MODE === 'scatta') await shoot(stage);
   else if (MODE === 'confronta') await compare(stage, ARGS);
   else if (MODE === 'differenze') await diffFolders(stage, ...ARGS, { readdirSync, readFileSync, join });
+  else if (MODE === 'trascina') await dragCheck(stage);
+  else if (MODE === 'tempi' && ARGS[0] === 'modali') writeFileSync(join(OUT, 'tempi-modali.json'), JSON.stringify(await modalTimes(stage, SIZES), null, 1));
   else if (MODE === 'tempi') { if (ARGS[0] === 'hud') writeFileSync(join(OUT, 'tempi-hud.json'), JSON.stringify(await hudTimes(stage, SIZES, ARGS[1]?.split(',')), null, 1)); else await times(stage); }
   else await network(stage);
 } catch (error) { errors.push(error.stack || String(error)); }

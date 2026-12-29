@@ -64,5 +64,5 @@ export function bagHtml(game) {
     </div>
     ${toolsHtml(game)}
     ${batchHtml(game, uids)}
-    <div class="inv-grid ${game.batch ? 'selecting' : ''}" data-drop="bag">${grid}</div>`;
+    <div class="inv-grid inset ${game.batch ? 'selecting' : ''}" data-drop="bag">${grid}</div>`;
 }

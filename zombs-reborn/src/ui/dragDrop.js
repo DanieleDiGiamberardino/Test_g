@@ -54,7 +54,8 @@ export function bindDragDrop({ game, dispatch }) {
     press.h = Math.max(box.height, 30);
     setDragging(true);
     ghost = document.createElement('div');
-    ghost.className = 'drag-ghost';
+    // Sta in `body`: senza `forge` la copia perderebbe i castoni
+    ghost.className = 'drag-ghost forge';
     ghost.style.width = `${press.w}px`;
     ghost.style.height = `${press.h}px`;
     ghost.style.setProperty('--branch', getComputedStyle(el).getPropertyValue('--branch'));

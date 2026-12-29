@@ -1,0 +1,53 @@
+/* Forgia per le finestre: cornice, linguette, pulsanti compatti, targhe. Misure in `--h`, come l'HUD */
+.forge.forge-win {
+  top: calc(var(--h) * 10);
+  display: flex;
+  flex-direction: column;
+  max-width: 98vw;
+  max-height: calc(100vh - var(--h) * 140);
+  padding: calc(var(--h) * 7) calc(var(--h) * 12) calc(var(--h) * 9);
+  overflow: hidden;
+  border: calc(var(--h) * 14) solid transparent;
+  border-radius: 0;
+  border-image: var(--art-frame-heavy) 32 / calc(var(--h) * 21) / 0 stretch;
+  background: var(--slab) var(--hud-stone) center / 100% 100% no-repeat border-box;
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.55);
+  transform: translateX(-50%);
+  font-size: calc(var(--h) * 13);
+  --btn-fs: calc(var(--h) * 12);
+}
+.forge.forge-win > header { flex: none; display: flex; align-items: center; gap: calc(var(--h) * 12); margin: 0 0 calc(var(--h) * 7); padding-bottom: calc(var(--h) * 5); border-bottom: 1px solid #060504; box-shadow: 0 1px 0 rgba(255, 236, 200, 0.2); }
+.forge.forge-win > header h2 { margin-right: auto; font-size: calc(var(--h) * 18); letter-spacing: 1.5px; line-height: 1.2; }
+.forge.forge-win > header > span { color: var(--parch-ink); font-size: calc(var(--h) * 12.5); font-variant-numeric: tabular-nums; }
+.forge.forge-win .close-btn, .forge .modal-close { flex: none; width: calc(var(--h) * 28); height: calc(var(--h) * 28); font-size: calc(var(--h) * 13); }
+
+/* Nelle righe dense il pulsante ha un bordo più sottile */
+.forge.forge-win .game-btn, .forge.item-sheet .game-btn { padding: calc(var(--h) * 2) calc(var(--h) * 9); border-width: calc(var(--h) * 6); border-image-width: calc(var(--h) * 9); line-height: 1.2; letter-spacing: 0.03em; }
+.forge .btn-awaken { --face-hi: #8a4fc4; --face: #522487; --face-lo: #260b45; border-image-source: var(--art-frame-brass); color: #fff; }
+/* Risveglio pronto: un velo di luce già disegnato che cambia solo opacità */
+.forge .btn-awaken:not(:disabled) { animation: none; }
+.forge .btn-awaken:not(:disabled)::after { content: ''; position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(180deg, rgba(255, 240, 200, 0.6), rgba(214, 150, 255, 0.3)); opacity: 0.4; pointer-events: none; animation: forge-breath 1.6s ease-in-out infinite; }
+
+/* Linguette delle finestre: lastrine appoggiate sul bordo della tavola */
+.forge .role-tabs { flex: none; display: flex; gap: calc(var(--h) * 5); margin: 0 0 calc(var(--h) * 8); padding: 0 calc(var(--h) * 2); border-bottom: 2px solid var(--brass-lo); }
+.forge .role-tab { flex: 1; min-width: 0; padding: calc(var(--h) * 5) calc(var(--h) * 6); border: 1px solid #000; border-bottom: 0; border-radius: calc(var(--h) * 5) calc(var(--h) * 5) 0 0; background: linear-gradient(180deg, #4b4641, #2b2725 60%, #1c1918); box-shadow: inset 1px 1px 0 rgba(255, 240, 210, 0.2), 0 0 0 1px #4d402e; color: #d8cbb4; font-size: calc(var(--h) * 12.5); font-weight: 700; line-height: 1.3; text-shadow: 0 1px 0 #000; }
+.forge .role-tab:not(:disabled):hover { border-color: #000; color: #fff; box-shadow: inset 1px 1px 0 rgba(255, 240, 210, 0.3), 0 0 0 1px var(--brass); }
+.forge .role-tab:not(:disabled):active { background: linear-gradient(180deg, #100e0d, #2b2725); }
+.forge .role-tab.active { border-color: #000; background: linear-gradient(180deg, #e0bd75, #b98d43 30%, #7d5a22); box-shadow: inset 0 1px 0 #fff0c4, 0 0 0 1px var(--brass-hi); color: #1c1003; text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5); }
+.forge .role-tab small { color: inherit; font-size: calc(var(--h) * 10); opacity: 0.8; }
+.forge .role-tab b { display: inline-block; min-width: calc(var(--h) * 18); margin-left: calc(var(--h) * 3); padding: 0 calc(var(--h) * 5); border: 1px solid #000; border-radius: calc(var(--h) * 9); background: linear-gradient(#a33a30, #611a18); box-shadow: 0 0 0 1px #d99a6a; color: #fff3e0; font-size: calc(var(--h) * 10.5); text-shadow: none; }
+.forge .role-tab:disabled { opacity: 1; background: #1b1817; box-shadow: inset 0 0 0 1px #2c2724; color: #8a8073; }
+.forge .role-tab .tab-lock { display: inline-block; width: calc(var(--h) * 11); height: calc(var(--h) * 11); margin-right: calc(var(--h) * 4); vertical-align: -1px; }
+
+/* Riga incassata nella pietra, targa di pergamena, targhetta */
+.forge .inset { border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, rgba(8, 6, 5, 0.72), rgba(24, 19, 16, 0.6)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 240, 210, 0.13); }
+.forge .leaf { border: 1px solid #120b05; border-radius: 3px; background: linear-gradient(160deg, #4a3a27, #2c2116); box-shadow: inset 0 0 0 1px rgba(176, 134, 74, 0.35), 0 2px 3px rgba(0, 0, 0, 0.45); color: var(--parch-ink); }
+.forge.forge-win .bar-track, .forge .item-card .bar-track { height: calc(var(--h) * 9); border: 1px solid #000; border-radius: 2px; background: #0a0807; box-shadow: var(--relief-in); }
+.forge.forge-win .hint, .forge.item-sheet .hint { color: #c2b7a5; font-size: calc(var(--h) * 11); }
+.forge.forge-win .keycap { padding: 0 calc(var(--h) * 4); border: 1px solid #000; border-radius: 2px; background: linear-gradient(#5a4c38, #231b12); box-shadow: 0 0 0 1px #8a6a36; color: #ffe9bd; font-size: calc(var(--h) * 9.5); line-height: calc(var(--h) * 12); }
+
+/* Interruttori a targhetta: filtri, protezioni, Auto */
+.forge .check-btn, .forge .filter-btn, .forge .preset-save, .forge .load-auto { padding: calc(var(--h) * 2) calc(var(--h) * 7); border: 1px solid #000; border-radius: 3px; background: linear-gradient(180deg, #3b3733, #1e1b19); box-shadow: var(--relief-out), 0 0 0 1px #4d402e; color: #d8cbb4; font-size: calc(var(--h) * 11); font-weight: 700; line-height: 1.3; }
+.forge .filter-btn { color: var(--rar); }
+.forge .check-btn:hover, .forge .filter-btn:hover, .forge .preset-save:hover, .forge .load-auto:hover { border-color: #000; box-shadow: var(--relief-out), 0 0 0 1px var(--brass-hi); }
+.forge .check-btn.on, .forge .filter-btn.on { border-color: #000; background: linear-gradient(180deg, #14110f, #2d2723); box-shadow: inset 0 2px 3px #000, 0 0 0 1px var(--rar, var(--brass-hi)); color: var(--rar, #fff0cf); }

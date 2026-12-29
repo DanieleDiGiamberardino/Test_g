@@ -1,6 +1,0 @@
-/* Forziere della Gilda */
-.guild-chest { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
-.guild-chest strong, .guild-chest b { color: var(--gold); }
-.chest-choice { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.chest-choice button { display: flex; flex-direction: column; gap: 3px; white-space: normal; }
-.chest-choice small { font-size: 10px; }

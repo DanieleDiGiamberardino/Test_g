@@ -32,19 +32,30 @@ function presetsHtml(game) {
     </div>`).join('');
 }
 
+// Le statistiche che contano di più, sotto l'eroe: le altre stanno in STATS
+function vitalsHtml({ hero: { stats: s } }) {
+  return [['Attacco', s.attack], ['HP', s.maxHp], ['Difesa', s.defense], ['Mana', s.maxMana]]
+    .map(([label, value]) => `<li><span>${label}</span><b>${formatNumber(value)}</b></li>`).join('');
+}
+
 export function inventoryTabHtml(game) {
   if (buildUi.wardrobe) return wardrobeHtml(game);
   return `
+    <div class="sheet">
+    <section class="sheet-hero">
     <div class="paperdoll">
       ${dollColumn(game, LEFT_SLOTS)}
       <div class="doll-center">
         <div class="doll-buttons"><button class="game-btn" data-action="stats">STATS</button><button class="game-btn" data-action="wopen" title="Cambia l’aspetto senza toccare le statistiche">GUARDAROBA</button></div>
-        <canvas class="hero-preview" width="170" height="170"></canvas>
+        <canvas class="hero-preview" width="340" height="400"></canvas>
         <span class="cp">CP <b>${formatNumber(game.hero.stats.cp)}</b></span>
         ${relicCell(game)}
       </div>
       ${dollColumn(game, RIGHT_SLOTS)}
     </div>
+    <ul class="vitals inset">${vitalsHtml(game)}</ul>
     <div class="preset-bar">${presetsHtml(game)}</div>
-    ${bagHtml(game)}`;
+    </section>
+    <section class="sheet-bag">${bagHtml(game)}</section>
+    </div>`;
 }

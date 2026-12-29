@@ -1,0 +1,91 @@
+/* Mappa. Zona: carta da 500 a sinistra, comandi in colonna a destra. Mondo: comandi in due righe, poi le regioni */
+.forge#map-panel { display: grid; gap: calc(var(--h) * 7) calc(var(--h) * 14); }
+.forge#map-panel > .role-tabs { margin: 0; }
+.forge#map-panel.zone-tab { grid-template-columns: auto calc(var(--h) * 250); grid-template-rows: auto auto auto 1fr; }
+.forge#map-panel.zone-tab > * { grid-column: 2; }
+.forge#map-panel.zone-tab > header { margin: 0; }
+.forge#map-panel.zone-tab > .tmap { grid-row: 1 / 5; grid-column: 1; }
+/* Nel Dungeon al posto della carta c'è solo una riga */
+.forge#map-panel.zone-tab > .hint:not(.tmap-legend) { grid-row: 1 / 5; grid-column: 1; align-self: center; width: calc(var(--h) * 220); text-align: center; }
+
+.forge#map-panel .difficulty { display: flex; flex-direction: column; align-items: stretch; gap: calc(var(--h) * 5); margin: 0; padding: calc(var(--h) * 8) calc(var(--h) * 10); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, rgba(8, 6, 5, 0.72), rgba(24, 19, 16, 0.6)); box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 240, 210, 0.13); text-align: left; }
+.forge#map-panel .diff-label { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--h) * 8); color: var(--brass-hi); font-family: var(--font-display); font-size: calc(var(--h) * 12); font-weight: 800; letter-spacing: 0.5px; text-transform: none; }
+.forge#map-panel .diff-label .scope-tag { font-family: var(--font-body); font-weight: 600; letter-spacing: 0; }
+.forge#map-panel .diff-grid { grid-template-columns: 1fr 1fr; gap: calc(var(--h) * 6); max-width: none; }
+.forge#map-panel .diff-btn { gap: calc(var(--h) * 6); padding: calc(var(--h) * 4) calc(var(--h) * 5); border: 1px solid #000; border-radius: 3px; background: linear-gradient(180deg, #4b4641, #2b2725 55%, #1c1918); box-shadow: var(--relief-out), 0 0 0 1px #5a4a35; color: #ded1ba; font-size: calc(var(--h) * 12); font-weight: 700; }
+.forge#map-panel .diff-btn:not(:disabled):hover { box-shadow: var(--relief-out), 0 0 0 1px var(--diff); }
+.forge#map-panel .diff-btn.on { background: linear-gradient(180deg, color-mix(in srgb, var(--diff) 30%, #0c0a09), color-mix(in srgb, var(--diff) 58%, #1c1713)); box-shadow: inset 0 2px 4px #000, 0 0 0 1px var(--brass-hi), 0 0 0 2px #000; color: #fff; }
+.forge#map-panel .diff-btn:disabled:not(.on) { opacity: 1; background: #1b1817; box-shadow: inset 0 0 0 1px #2c2724; color: #9d9284; }
+.forge#map-panel .diff-btn:disabled:not(.on) .diff-ico { opacity: 0.5; }
+.forge#map-panel .diff-ico { width: calc(var(--h) * 20); height: calc(var(--h) * 20); }
+.forge#map-panel .diff-btn i { width: calc(var(--h) * 11); height: calc(var(--h) * 11); }
+.forge#map-panel .diff-sync { align-self: stretch; padding: calc(var(--h) * 4) calc(var(--h) * 8); border: 1px solid #000; border-radius: 3px; background: linear-gradient(180deg, #3b3733, #1e1b19); box-shadow: var(--relief-out), 0 0 0 1px #6b5230; color: #e8dcc6; font-size: calc(var(--h) * 11.5); }
+.forge#map-panel .diff-sync.on { background: linear-gradient(180deg, #7d5a22, #c79a4d); color: #1c1003; }
+
+/* Carta della zona: le etichette sono disposte per 500 unità di lato */
+.forge .tmap { position: relative; box-sizing: content-box; width: calc(var(--h) * 500); height: calc(var(--h) * 500); overflow: hidden; border: 3px solid #120b05; border-radius: 3px; background: #0a0f18; box-shadow: 0 0 0 2px var(--brass), 0 0 0 3px #000; }
+.forge .tmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.forge #tactical-hero { z-index: 3; pointer-events: none; }
+.forge .tmap-label { position: absolute; z-index: 2; padding: calc(var(--h) * 1) calc(var(--h) * 7); transform: translate(-50%, -50%); border: 1px solid #8a7a62; border-radius: 3px; background: rgba(18, 13, 10, 0.93); color: #f6eedd; font-size: calc(var(--h) * 11); line-height: calc(var(--h) * 16); white-space: nowrap; }
+.forge .tmap-label.area { border-color: #c98a6c; }
+.forge .tmap-label.boss { border-color: #b68ae0; color: #ecdcff; }
+.forge .tmap-label.poi.safe { border-color: #58b880; color: #c9f5d8; }
+.forge .tmap-label.poi.portal { border-color: #c79be0; color: #f0ddff; }
+.forge .tmap-label.poi.exit { border-color: #e0a468; color: #ffdfb8; }
+.forge .tmap-label.poi.npc { border-color: #6aa9d8; color: #cfe8ff; }
+.forge .tmap-label.area[class*="risk-"] { border-bottom: 3px solid var(--risk); }
+.forge .tmap-label.quest-primary { border: 2px solid var(--brass-hi); background: #3d2c12; color: #ffe2a0; }
+.forge .tmap-label.quest-secondary { border: 1px dashed var(--brass-hi); }
+.forge .tmap-marker { position: absolute; z-index: 1; width: calc(var(--h) * 19); height: calc(var(--h) * 19); padding: calc(var(--h) * 3); transform: translate(-50%, -50%); border-radius: 50%; background: #14100d; box-shadow: 0 0 0 1px #000, 0 0 0 2px var(--brass); color: #cfe8ff; }
+.forge .tmap-marker.safe { color: #8df0ae; }
+.forge .tmap-marker.portal { color: #e0b8f5; }
+.forge .tmap-marker.exit { color: #ffc58a; }
+.forge .tmap-marker.entrance { color: #ffd98a; }
+/* Meta della Campagna: anello già disegnato, varia solo l'opacità; da fermo resta acceso */
+.forge .tmap-marker.quest-primary { box-shadow: 0 0 0 1px #000, 0 0 0 3px var(--brass-hi); }
+.forge .tmap-marker.quest-primary::after { content: ''; position: absolute; inset: calc(var(--h) * -9); border: 3px solid #ffe2a0; border-radius: 50%; box-shadow: 0 0 0 1px #000; opacity: 0.8; pointer-events: none; animation: forge-breath 1.2s ease-in-out infinite; }
+
+.forge.forge-win .tmap-legend { display: flex; flex-direction: column; gap: calc(var(--h) * 3); align-self: start; margin: 0; padding: calc(var(--h) * 8) calc(var(--h) * 10); border: 1px solid #120b05; border-radius: 3px; background: linear-gradient(160deg, #4a3a27, #2c2116); box-shadow: inset 0 0 0 1px rgba(176, 134, 74, 0.35); color: var(--parch-ink); font-size: calc(var(--h) * 12); }
+.forge .tmap-legend span { display: flex; gap: calc(var(--h) * 6); align-items: center; }
+.forge .tmap-legend b { width: calc(var(--h) * 18); font-size: calc(var(--h) * 14); line-height: 1.3; text-align: center; }
+.forge .key-hero { color: #fff; }
+.forge .key-quest, .forge .key-train { color: #ffd98a; }
+.forge .key-bounty { color: #f0d3a0; }
+.forge .key-event { color: #ff9d8c; }
+
+.forge .risk-easy { --risk: #b3bac4; }
+.forge .risk-ideal { --risk: #7fe0a2; }
+.forge .risk-danger { --risk: #f29a7c; }
+.forge .risk { color: var(--risk); font-weight: 800; }
+
+/* Mondo: titolo, linguette e chiusura sulla stessa riga */
+.forge#map-panel.world-tab { grid-template-columns: auto minmax(0, 1fr) auto; width: calc(var(--h) * 960); }
+.forge#map-panel.world-tab > * { grid-column: 1 / -1; }
+.forge#map-panel.world-tab > header { display: contents; }
+.forge#map-panel.world-tab h2 { grid-row: 1; grid-column: 1; align-self: center; font-size: calc(var(--h) * 18); letter-spacing: 1.5px; }
+.forge#map-panel.world-tab .close-btn { grid-row: 1; grid-column: 3; align-self: center; }
+.forge#map-panel.world-tab > .role-tabs { grid-row: 1; grid-column: 2; }
+.forge#map-panel.world-tab .difficulty { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: calc(var(--h) * 3) calc(var(--h) * 14); padding: calc(var(--h) * 5) calc(var(--h) * 10); }
+.forge#map-panel.world-tab .diff-label { flex-direction: column; align-items: flex-start; justify-content: center; grid-row: 1 / 3; gap: calc(var(--h) * 1); }
+.forge#map-panel.world-tab .diff-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.forge#map-panel.world-tab .difficulty .hint { max-width: none; }
+.forge#map-panel.world-tab .diff-sync { grid-row: 1 / 3; grid-column: 3; align-self: center; }
+
+.forge .world-map { position: relative; height: calc(var(--h) * 404); border: 3px solid #120b05; border-radius: 3px; background: radial-gradient(ellipse at 50% 45%, rgba(214, 172, 104, 0.2), transparent 70%), linear-gradient(160deg, #3f3120, #1f170f); box-shadow: 0 0 0 2px var(--brass), 0 0 0 3px #000; }
+.forge .world-links { position: absolute; inset: 0; width: 100%; height: 100%; }
+.forge .world-links line { stroke: #c29a58; stroke-dasharray: 8 7; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.forge .world-node { position: absolute; display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * 2); width: calc(var(--h) * 222); padding: calc(var(--h) * 6) calc(var(--h) * 8); transform: translate(-50%, -50%); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #35302b, #181412); box-shadow: var(--relief-out), 0 0 0 1px #8a6a3c; font-size: calc(var(--h) * 11); text-align: center; }
+.forge .world-node strong { color: #fff3d6; font-family: var(--font-display); font-size: calc(var(--h) * 14); line-height: 1.15; }
+.forge .world-node.portal { box-shadow: var(--relief-out), 0 0 0 2px #6aa9d8; }
+.forge .world-node.locked { opacity: 1; background: #171412; box-shadow: inset 0 0 0 1px #2c2724, 0 0 0 1px #000; }
+.forge .world-node.locked strong { color: #b0a595; }
+.forge .world-node.here { background: linear-gradient(180deg, #5e4722, #241a0c); box-shadow: var(--relief-out), 0 0 0 2px var(--brass-hi), 0 0 0 3px #000; }
+.forge .world-state { color: #d3c6af; font-size: calc(var(--h) * 10); letter-spacing: 0.5px; text-transform: uppercase; }
+.forge .world-node > small { color: #c2b7a5; font-size: calc(var(--h) * 10.5); }
+.forge .world-boss { color: #e3d0fa; }
+.forge .world-boss.dragon { color: #ffc58a; font-weight: 800; }
+.forge .world-portals { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(var(--h) * 4); margin-top: calc(var(--h) * 2); }
+.forge.forge-win .world-portals .game-btn { --btn-fs: calc(var(--h) * 11); padding: 0 calc(var(--h) * 7); }
+.forge .world-unknown { padding: calc(var(--h) * 2) calc(var(--h) * 6); border: 1px dashed #8a7a62; border-radius: 3px; color: #c2b7a5; font-size: calc(var(--h) * 10.5); }
+
+@media (max-width: 760px) { .forge#map-panel.zone-tab { display: flex; overflow-y: auto; } .forge#map-panel.zone-tab > .tmap { flex: none; width: 88vw; height: 88vw; } }

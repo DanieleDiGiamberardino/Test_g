@@ -60,7 +60,7 @@ export function wardrobeHtml(game) {
     ${locked ? '<p class="hint">In Spedizione l’aspetto non si cambia.</p>' : '<p class="hint">Cambia solo l’aspetto: statistiche, set e potenziamenti restano quelli dell’equipaggiamento.</p>'}
     <div class="wardrobe" data-slot="${slot}">
       <aside>
-        <canvas class="hero-preview" width="200" height="200"></canvas>
+        <canvas class="hero-preview" width="400" height="460"></canvas>
         <p class="look-current">${t[slot] ? lookName(slot, t[slot], game.hero.classId) : 'Come l’oggetto indossato'}</p>
         <button class="game-btn ${t.hideHelm ? 'btn-gold' : ''}" data-action="whelm" aria-pressed="${t.hideHelm}" ${off}>${t.hideHelm ? '☑' : '☐'} Nascondi Elmo</button>
         <button class="game-btn" data-action="wreset" data-arg="${slot}" ${!locked && (t[slot] || (slot === 'helm' && t.hideHelm)) ? '' : 'disabled'} title="Torna all’aspetto dell’oggetto indossato">Ripristina ${LOOK_SLOT_NAMES[slot]}</button>

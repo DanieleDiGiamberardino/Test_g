@@ -37,11 +37,16 @@ export function renderQuestHud(game) {
   if (game.panel !== 'quest') return;
 
   const sig = `${activeTab}|${JSON.stringify([game.milestones, game.bestiary])}|${bountySig(game)}`;
-  setHtml($('quest-panel'), sig, () => {
+  // Scorre l'elenco: un ridisegno (un'uccisione, un premio) non lo riporta in cima
+  const el = $('quest-panel');
+  const scroll = el.dataset.tab === activeTab ? el.querySelector('ul')?.scrollTop || 0 : 0;
+  const redrawn = setHtml(el, sig, () => {
     const tabs = TABS.map((t) => `<button class="role-tab ${t.id === activeTab ? 'active' : ''}" data-action="qtab" data-arg="${t.id}">${t.label}</button>`).join('');
     const body = { campaign: campaignHtml, bounties: bountiesHtml, bestiary: bestiaryHtml }[activeTab](game);
     return `
       <header><h2>DIARIO</h2><span>Sigilli della Gilda: ${game.camp.sigils}</span><button class="close-btn" data-action="battle">✕</button></header>
       <nav class="role-tabs">${tabs}</nav>${body}`;
   });
+  el.dataset.tab = activeTab;
+  if (redrawn && scroll) el.querySelector('ul').scrollTop = scroll;
 }

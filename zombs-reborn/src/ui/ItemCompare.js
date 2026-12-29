@@ -21,7 +21,7 @@ export function renderItemCompare(game) {
       : `${current ? itemCardHtml(game, current, { equipped: true, interactive: false }) : '<article class="item-card none"><p class="hint">Slot vuoto</p></article>'}
          ${itemCardHtml(game, item, { other: current || { stats: {}, affixes: [] } })}`;
     return `
-      <button class="close-btn" data-action="closeoverlay" title="Chiudi [Esc]">✕</button>
+      <button class="close-btn modal-close" data-action="closeoverlay" title="Chiudi [Esc]">✕</button>
       <div class="compare">${cards}</div>`;
   });
 }

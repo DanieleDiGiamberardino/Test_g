@@ -1,0 +1,31 @@
+/* Enhance: ogni slot è una targa. `.enhance-info` si scioglie nella griglia, così i numeri usano tutta la riga.
+   Lo stesso markup vive nella Forgia del Campo coi fogli vecchi: qui solo regole sotto `.forge` */
+.forge .enhance-cap { color: #ffd98a; }
+.forge .enhance-list { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--h) * 6); margin-top: calc(var(--h) * 6); list-style: none; }
+.forge .enhance-row { display: grid; grid-template-columns: calc(var(--h) * 40) minmax(0, 1fr) calc(var(--h) * 94); grid-template-areas: "ico name name" "ico bonus btn" "delta delta btn" "note note note" "steps steps steps"; align-items: center; gap: calc(var(--h) * 2) calc(var(--h) * 8); padding: calc(var(--h) * 6) calc(var(--h) * 9); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #322d29, #191513); box-shadow: var(--relief-out), 0 0 0 1px #3d342b; font-size: calc(var(--h) * 12); }
+.forge .enhance-row.ready { border-color: #000; box-shadow: var(--relief-out), 0 0 0 1px var(--brass); }
+.forge .enhance-row.ready.awaken { background: linear-gradient(180deg, #43285e, #1c1226); box-shadow: var(--relief-out), 0 0 0 2px var(--brass-hi); }
+.forge .enhance-info { display: contents; }
+.forge .enhance-row .slot-ico { grid-area: ico; width: calc(var(--h) * 40); height: calc(var(--h) * 40); }
+.forge .enhance-row .slot-ico.empty > .art, .forge .enhance-row .slot-ico.empty > svg { opacity: 0.4; }
+.forge .enhance-info > strong { grid-area: name; overflow: hidden; color: #fff3d6; font-size: calc(var(--h) * 13); text-overflow: ellipsis; white-space: nowrap; }
+.forge .enhance-info > span { grid-area: bonus; color: #c2b7a5; font-size: calc(var(--h) * 11); }
+.forge .enhance-info > strong small { color: #c2b7a5; font-size: calc(var(--h) * 11); }
+.forge .enhance-info b { color: #ffd98a; }
+.forge .enhance-delta { grid-area: delta; font-size: calc(var(--h) * 11.5); font-variant-numeric: tabular-nums; list-style: none; }
+.forge .enhance-delta b { color: #ffd98a; }
+.forge .enhance-delta em { color: #8df0ae; font-style: normal; font-weight: 700; }
+.forge .enhance-info > .awaken-note { grid-area: note; color: #b9ad9a; font-size: calc(var(--h) * 10.5); }
+.forge .enhance-row.awaken .awaken-note { color: #ffd98a; }
+.forge .notches { display: flex; grid-area: steps; align-items: center; gap: calc(var(--h) * 3); }
+.forge .notches i { width: calc(var(--h) * 22); height: calc(var(--h) * 7); border: 1px solid #000; border-radius: 1px; background: #0a0807; box-shadow: 0 0 0 1px #3d342b; }
+.forge .notches i.on { background: linear-gradient(180deg, #fff0b8, #d79a35 45%, #8a5a1a); }
+.forge .notches small { margin-left: calc(var(--h) * 6); color: #c2b7a5; font-size: calc(var(--h) * 10.5); }
+.forge.forge-win .enhance-row .game-btn { display: flex; grid-area: btn; flex-direction: column; align-items: center; gap: 1px; width: calc(var(--h) * 94); padding: calc(var(--h) * 2) 0; }
+.forge .enhance-row .game-btn strong { font-size: calc(var(--h) * 11); }
+.forge .enhance-row .game-btn small { font-family: var(--font-body); font-size: calc(var(--h) * 10.5); letter-spacing: 0; }
+.forge .enhance-title { margin-top: calc(var(--h) * 8); font-size: calc(var(--h) * 12); }
+.forge .relic-row { display: flex; grid-column: 1 / -1; gap: calc(var(--h) * 10); }
+.forge .relic-row .enhance-info { display: flex; flex: 1; flex-direction: column; gap: calc(var(--h) * 2); min-width: 0; }
+
+@media (max-width: 760px) { .forge .enhance-list { grid-template-columns: 1fr; } }

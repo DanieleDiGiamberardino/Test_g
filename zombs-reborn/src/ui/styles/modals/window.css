@@ -1,0 +1,6 @@
+/* Regole comuni alle finestre interne. Il respiro di luce sta qui: varia solo l'opacità di uno strato già disegnato */
+@keyframes forge-breath { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.8; } }
+
+.forge .role-wallet { padding: calc(var(--h) * 2) calc(var(--h) * 10); border: 1px solid #000; border-radius: 3px; background: #0c0a09; box-shadow: 0 0 0 1px var(--brass-lo); color: #ffe2a0; font-weight: 700; }
+.forge h4 { color: var(--brass-hi); font-family: var(--font-display); font-size: calc(var(--h) * 11.5); letter-spacing: 1px; }
+.forge.forge-win h3 { color: var(--brass-hi); letter-spacing: 1px; }

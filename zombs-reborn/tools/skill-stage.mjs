@@ -19,7 +19,9 @@ const CLOCK = `(() => {
   let clock = 1000, queue = [], seed = 7;
   performance.now = () => clock;
   Date.now = () => ${EPOCH} + clock;
-  window.requestAnimationFrame = (cb) => queue.push(cb);
+  let handle = 0;
+  window.requestAnimationFrame = (cb) => { queue.push(Object.assign((t) => cb(t), { handle: ++handle })); return handle; };
+  window.cancelAnimationFrame = (id) => { const at = queue.findIndex((q) => q.handle === id); if (at >= 0) queue.splice(at, 1); };
   window.__step = (n) => { for (let i = 0; i < n; i++) { clock += 1000 / 60; for (const cb of queue.splice(0)) cb(clock); } };
   window.__random = () => { seed = 7; }; Math.random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 })()`;
@@ -88,8 +90,12 @@ async function openPage(send, url) {
   };
   const page = {
     run, until, size,
+    // Chiude scheda e contesto: senza, la memoria di Chrome cresce a ogni scena
+    close: async () => { await call('Page.navigate', { url: 'about:blank' }).catch(() => {}); await Promise.race([send('Target.disposeBrowserContext', { browserContextId }).catch(() => {}), sleep(1500)]); },
     // Contatori di Chrome in secondi: stile, layout, attività del thread principale
     metrics: async () => { await call('Performance.enable'); return Object.fromEntries((await call('Performance.getMetrics')).metrics.map((m) => [m.name, m.value])); },
+    // Mouse vero: `type` = mouseMoved | mousePressed | mouseReleased
+    mouse: (type, x, y, held = false) => call('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !held ? 'none' : 'left', buttons: type === 'mouseReleased' || !held ? 0 : 1, clickCount: 1 }),
     step: (n) => run(`window.__step?.(${n});`),
     shot: async (clip) => (await call('Page.captureScreenshot', { format: 'png', ...(clip && { clip: { ...clip, scale: 1 } }) })).data,
     // Carica il gioco con un eroe pronto, fermo alla Pre-Home

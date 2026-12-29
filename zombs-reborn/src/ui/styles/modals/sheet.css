@@ -1,0 +1,31 @@
+/* Scheda Personaggio: finestra, foglio dell'eroe a sinistra e Zaino a destra */
+.forge#role-panel { width: calc(var(--h) * 736); }
+/* Intestazione e linguette ferme: scorre solo il corpo (lo cerca anche dragDrop.js) */
+.forge .role-body { display: flex; flex: 1; flex-direction: column; min-height: 0; padding: calc(var(--h) * 2) calc(var(--h) * 3) calc(var(--h) * 3) calc(var(--h) * 2); overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--brass) #14100e; }
+.forge .role-body > * { flex-shrink: 0; }
+.forge .sheet { display: grid; grid-template-columns: calc(var(--h) * 268) minmax(0, 1fr); gap: calc(var(--h) * 12); align-items: start; }
+
+/* Nicchia dell'eroe: luce dall'alto, slot appesi ai lati */
+.forge .paperdoll { display: grid; grid-template-columns: calc(var(--h) * 56) minmax(0, 1fr) calc(var(--h) * 56); justify-content: center; gap: calc(var(--h) * 6); padding: calc(var(--h) * 8); border: 1px solid #000; border-radius: 4px; background: radial-gradient(ellipse 52% 44% at 50% 40%, rgba(255, 214, 140, 0.34), transparent), var(--art-alcove) center / 100% 100% no-repeat, #14100e; box-shadow: inset 0 0 0 1px rgba(183, 142, 75, 0.4), 0 1px 0 rgba(255, 240, 210, 0.13); }
+.forge .doll-column { display: flex; flex-direction: column; justify-content: space-between; gap: calc(var(--h) * 4); }
+.forge .equip-cell { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * 3); color: var(--parch-ink); font-size: calc(var(--h) * 10.5); line-height: 1.2; text-shadow: 0 1px 2px #000; }
+.forge .equip-cell .item-slot { width: calc(var(--h) * 56); }
+.forge .doll-center { display: flex; flex-direction: column; align-items: center; gap: calc(var(--h) * 2); min-width: 0; }
+.forge .doll-buttons { display: flex; flex-direction: column; gap: calc(var(--h) * 3); width: 100%; }
+.forge .doll-buttons .game-btn { --btn-fs: calc(var(--h) * 10.5); padding: calc(var(--h) * 1) calc(var(--h) * 2); }
+.forge .doll-center .hero-preview { width: calc(var(--h) * 144); height: calc(var(--h) * 169); margin: calc(var(--h) * -8) calc(var(--h) * -16) calc(var(--h) * -4); pointer-events: none; }
+.forge .doll-center .cp { color: var(--parch-ink); font-size: calc(var(--h) * 12); text-shadow: 0 1px 2px #000; }
+.forge .doll-center .cp b { color: #ffd98a; font-size: calc(var(--h) * 21); line-height: 1; }
+.forge .relic-cell .item-slot { width: calc(var(--h) * 48); }
+
+.forge .vitals { display: grid; grid-template-columns: 1fr 1fr; gap: calc(var(--h) * 2) calc(var(--h) * 14); margin-top: calc(var(--h) * 7); padding: calc(var(--h) * 5) calc(var(--h) * 10); list-style: none; font-size: calc(var(--h) * 12); }
+.forge .vitals li { display: flex; justify-content: space-between; }
+.forge .vitals span { color: #c2b7a5; }
+.forge .vitals b { color: #fff3d6; font-variant-numeric: tabular-nums; }
+
+.forge .preset-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--h) * 6); margin-top: calc(var(--h) * 7); }
+.forge .preset { display: flex; flex-direction: column; gap: calc(var(--h) * 3); }
+.forge .preset .game-btn { width: 100%; padding: calc(var(--h) * 2) calc(var(--h) * 2); }
+.forge .preset-save { font-size: calc(var(--h) * 10.5); }
+
+@media (max-width: 760px) { .forge .sheet { grid-template-columns: 1fr; } }

@@ -1,0 +1,38 @@
+/* Diario: Campagna, Taglie col Forziere e Bestiario. Intestazione ferma, scorre l'elenco */
+.forge#quest-panel { width: calc(var(--h) * 600); }
+.forge#quest-panel > ul { display: flex; flex: 1; flex-direction: column; gap: calc(var(--h) * 5); min-height: 0; padding: calc(var(--h) * 2) calc(var(--h) * 3) calc(var(--h) * 3) calc(var(--h) * 2); overflow-x: hidden; overflow-y: auto; list-style: none; scrollbar-width: thin; scrollbar-color: var(--brass) #14100e; }
+.forge#quest-panel > ul > li { flex: none; }
+.forge#quest-panel > .guild-chest, .forge#quest-panel > .scope-tag { flex: none; align-self: flex-start; }
+.forge#quest-panel > .scope-tag { margin-bottom: calc(var(--h) * 6); }
+/* Il Bestiario è lungo: due colonne */
+.forge#quest-panel:has(.beast-row) { width: calc(var(--h) * 760); }
+.forge#quest-panel > ul:has(.beast-row) { display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: calc(var(--h) * 6); }
+
+.forge .quest-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: calc(var(--h) * 2) calc(var(--h) * 10); padding: calc(var(--h) * 6) calc(var(--h) * 11); border: 1px solid #000; border-radius: 4px; background: linear-gradient(180deg, #322d29, #191513); box-shadow: var(--relief-out), 0 0 0 1px #3d342b; font-size: calc(var(--h) * 13); }
+.forge .quest-row > div:not(.bar-track) { display: flex; flex-direction: column; min-width: 0; }
+.forge .quest-row strong { color: #fff3d6; font-size: calc(var(--h) * 13); }
+.forge .quest-row span { color: #d8cdb9; font-size: calc(var(--h) * 11.5); }
+.forge .quest-row small { grid-column: 1 / -1; color: #d3b679; font-size: calc(var(--h) * 11); }
+.forge .quest-row .quest-count { color: #ffd98a; font-size: calc(var(--h) * 13); font-weight: 800; text-align: right; }
+/* Da riscattare: pergamena accesa. Fatta: incassata e spenta, ancora leggibile */
+.forge .quest-row.active { background: linear-gradient(160deg, #5e4722, #2f2211); box-shadow: inset 0 0 0 1px rgba(240, 200, 120, 0.5), 0 0 0 1px var(--brass-hi); }
+.forge .quest-row.done { background: #171412; box-shadow: inset 0 0 0 1px #2c2724; }
+.forge .quest-row.done strong { color: #b0a595; }
+.forge .quest-row.done span, .forge .quest-row.done small { color: #9d9284; }
+.forge .quest-row.done .quest-count { color: #8df0ae; }
+
+.forge .guild-chest { display: grid; grid-template-columns: 1fr auto; gap: calc(var(--h) * 5) calc(var(--h) * 10); width: 100%; margin-bottom: calc(var(--h) * 7); padding: calc(var(--h) * 8) calc(var(--h) * 12); border: 1px solid #120b05; border-radius: 3px; background: linear-gradient(160deg, #4a3a27, #2c2116); box-shadow: inset 0 0 0 1px rgba(176, 134, 74, 0.4), 0 2px 3px rgba(0, 0, 0, 0.45); }
+.forge .camp-body .guild-chest { margin: 0; }
+.forge .guild-chest > strong { color: #ffe2a0; font-family: var(--font-display); font-size: calc(var(--h) * 14); }
+.forge .guild-chest > b { color: #ffd98a; font-size: calc(var(--h) * 14); }
+.forge .guild-chest > .bar-track, .forge .guild-chest > .hint, .forge .guild-chest > .chest-choice { grid-column: 1 / -1; }
+.forge.forge-win .guild-chest .hint { color: #e3d3b0; }
+.forge.forge-win .bar-fill.quest { background: linear-gradient(180deg, #ffe9a8, #d79a35 45%, #8a5a1a); }
+
+/* Bestiario: la tinta della creatura si smorza verso l'osso, così il rosso pieno resta ai preavvisi */
+.forge .beast-row { grid-template-columns: auto minmax(0, 1fr) auto; align-content: start; }
+.forge .beast-badge { --muted-tint: color-mix(in srgb, var(--tint) 52%, #c9b796); width: calc(var(--h) * 40); height: calc(var(--h) * 40); padding: calc(var(--h) * 6); border: 1px solid #000; border-radius: 50%; background: radial-gradient(circle at 40% 32%, #3b342d, #0f0c0a 75%); box-shadow: 0 0 0 2px var(--muted-tint), 0 0 0 3px #000; }
+.forge .quest-row .beast-badge { color: var(--muted-tint); }
+.forge .beast-row.active .beast-badge { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 0 3px #000; }
+.forge .quest-row .stars { color: #ffd98a; font-size: calc(var(--h) * 13); letter-spacing: 2px; }
+.forge .bar-track.wide { grid-column: 1 / -1; }

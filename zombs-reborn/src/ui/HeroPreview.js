@@ -28,5 +28,7 @@ export function drawClassPreview(canvas, classId, source, now, { scale = 1.95, a
 }
 
 export function drawHeroPreview(canvas, game, now = performance.now() * 0.001) {
-  drawClassPreview(canvas, game.hero.classId, game, now);
+  // La figura segue il lato del canvas, con un margine per l'arma più lunga
+  const k = (canvas?.width || 200) / 200;
+  drawClassPreview(canvas, game.hero.classId, game, now, { scale: 1.95 * k, lift: -26 * k });
 }

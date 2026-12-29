@@ -32,12 +32,22 @@ svg { width: 100%; height: 100%; display: block; }
 .fragments { color: #c084fc; }
 .xp { color: #38bdf8; }
 
-/* Condivise dalle finestre: Potenza, conteggi degli obiettivi e battito dei segni più importanti */
+/* Condivise dalle finestre: Potenza e conteggi degli obiettivi */
 .cp { color: #fb923c; font-weight: 800; }
 .cp b { font-size: 18px; }
 .quest-count { font-size: 12px; color: var(--gold); text-align: right; }
-@keyframes pulse { 50% { filter: brightness(1.4); } }
 
 /* Condiviso tra gli eroi / Solo questo eroe */
 .scope-tag { display: inline-block; padding: 1px 7px; border: 1px solid var(--bronze); border-radius: 9px; font-size: 10px; letter-spacing: 0; text-transform: none; color: var(--muted); }
 .scope-tag.account { color: var(--gold); }
+
+/* Note di servizio, ovunque */
+.hint { font-size: 11px; color: var(--muted); }
+
+/* Bonus del gear sulla barra di gioco */
+.skill-bonus { position: absolute; top: 2px; right: 2px; padding: 0 3px; border-radius: 5px; background: #7c3aed; font-size: 10px; }
+
+/* Il banner di evento non deve coprire il Riepilogo */
+body:has(#summary-overlay:not(.hidden)) .event-banner { display: none; }
+.mastery-line { color: #67e8f9; }
+.sack-line { color: var(--gold); }
